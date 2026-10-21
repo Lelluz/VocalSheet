@@ -30,6 +30,14 @@ Il codice e `package.json` descrivono il comportamento effettivo. Se trovi discr
 - Se una porta è occupata, verifica quale processo la usa; non fermare processi sconosciuti e non cambiare automaticamente porta o hostname. L'origine determina i cookie di sessione; il workspace dipende da `VOCALSHEET_DB`.
 - A fine lavoro riporta risultato, verifiche eseguite e limiti rimasti. Distingui le prove simulate da una verifica sul sito Musixmatch reale.
 
+## Commit
+
+- Tutti i nuovi commit creati dagli agenti devono seguire [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `<tipo>[scope opzionale][!]: <descrizione>`.
+- Usa `feat` per nuove funzionalità, `fix` per correzioni e tipi coerenti come `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `perf`, `style` o `revert` per gli altri interventi. Tipo e scope devono essere in minuscolo.
+- Scrivi una descrizione breve e concreta; aggiungi uno scope solo quando chiarisce la parte coinvolta, per esempio `fix(musixmatch): handle canonical lyrics redirects`.
+- Segnala modifiche incompatibili con `!` prima dei due punti oppure con un footer `BREAKING CHANGE: <descrizione>`. Se serve un corpo, separalo dal titolo con una riga vuota e spiega motivazione, comportamento e verifiche pertinenti.
+- Prima del commit controlla il diff in staging e l'identità effettiva con `git var GIT_AUTHOR_IDENT` e `git var GIT_COMMITTER_IDENT`. Usa l'identità Git locale del repository; non cambiare la configurazione globale o quella di altri repository.
+
 ## Convenzioni e vincoli
 
 - JavaScript ESM senza TypeScript o framework UI; CSS personalizzato. Segui lo stile del file: due spazi, apici singoli e punto e virgola nel JavaScript.
