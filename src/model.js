@@ -15,11 +15,12 @@ function isLyricsLocation(value, absolute = false) {
 
 export function isSettings(value) {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value)
-    && Object.keys(value).every(key => ['fontSize', 'columns', 'font', 'showNotes'].includes(key))
+    && Object.keys(value).every(key => ['fontSize', 'columns', 'font', 'showNotes', 'theme'].includes(key))
     && (value.fontSize === undefined || Number.isFinite(value.fontSize) && value.fontSize >= 12 && value.fontSize <= 24)
     && (value.columns === undefined || [1, 2].includes(value.columns))
     && (value.font === undefined || ['sans', 'serif'].includes(value.font))
-    && (value.showNotes === undefined || typeof value.showNotes === 'boolean'));
+    && (value.showNotes === undefined || typeof value.showNotes === 'boolean')
+    && (value.theme === undefined || ['system', 'light', 'dark'].includes(value.theme)));
 }
 
 export function isSong(song) {
@@ -97,6 +98,7 @@ export function normalizeWorkspace(value) {
       columns: value.settings?.columns === 2 ? 2 : 1,
       font: value.settings?.font === 'serif' ? 'serif' : 'sans',
       showNotes: value.settings?.showNotes !== false,
+      theme: ['light', 'dark'].includes(value.settings?.theme) ? value.settings.theme : 'system',
     },
   };
 }

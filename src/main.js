@@ -13,6 +13,33 @@ const uid = prefix => `${prefix}-${crypto.randomUUID()}`;
 const safeCover = url => /^https:\/\//.test(url || '') || (/^\/covers\/[a-z]+\.svg$/.test(url || '') || /^\/api\/covers\/[a-zA-Z0-9_-]+$/.test(url || '')) ? url : '/covers/fallback.svg';
 const api = new ApiClient();
 let state = createInitialState();
+const systemTheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+const isDarkTheme = () => state.settings.theme === 'dark' || state.settings.theme !== 'light' && Boolean(systemTheme?.matches);
+
+function themeButton() {
+  const dark = isDarkTheme();
+  return `<button class="icon-button theme-toggle" data-action="toggle-theme" aria-label="Tema scuro" aria-pressed="${Boolean(dark)}" title="${dark ? 'Passa al tema chiaro' : 'Passa al tema scuro'}">${icon(dark ? 'sun' : 'moon')}</button>`;
+}
+
+function applyTheme() {
+  document.documentElement.dataset.theme = isDarkTheme() ? 'dark' : 'light';
+  const button = $('[data-action="toggle-theme"]');
+  if (button) {
+    const dark = isDarkTheme();
+    button.setAttribute('aria-pressed', String(Boolean(dark)));
+    button.title = dark ? 'Passa al tema chiaro' : 'Passa al tema scuro';
+    button.innerHTML = icon(dark ? 'sun' : 'moon');
+    refreshIcons();
+  }
+}
+
+async function setTheme(theme) {
+  state.settings.theme = theme;
+  applyTheme();
+  await persist();
+}
+
+systemTheme?.addEventListener('change', applyTheme);
 let user = null;
 let saver = null;
 let pendingSaves = 0;
@@ -115,6 +142,7 @@ const cover = (song, cls = '') => `<img class="cover ${cls}" src="${escape(safeC
 
 function render() {
   resizeObserver?.disconnect();
+  applyTheme();
   if (!user || user.mustChangePassword) return renderAccess();
   recalculatePages();
   const current = setlist();
@@ -137,7 +165,7 @@ function render() {
     </aside>
     <div class="sidebar-backdrop ${sidebarOpen ? 'visible' : ''}" data-action="toggle-sidebar"></div>
     <main class="main">
-      <header class="topbar"><div class="breadcrumb"><button class="icon-button mobile-menu" data-action="toggle-sidebar" title="Apri navigazione">${icon('menu')}</button><span>Il mio spazio</span>${icon('chevron-right')}<strong>${view === 'library' ? 'Libreria brani' : 'Le mie scalette'}</strong></div><div class="topbar-right"><button class="help-button" data-action="help" title="Guida a VocalSheet">${icon('circle-help')}</button><button class="avatar" data-action="settings" title="Impostazioni personali">A</button></div></header>
+      <header class="topbar"><div class="breadcrumb"><button class="icon-button mobile-menu" data-action="toggle-sidebar" title="Apri navigazione">${icon('menu')}</button><span>Il mio spazio</span>${icon('chevron-right')}<strong>${view === 'library' ? 'Libreria brani' : 'Le mie scalette'}</strong></div><div class="topbar-right">${themeButton()}<button class="help-button" data-action="help" title="Guida a VocalSheet">${icon('circle-help')}</button><button class="avatar" data-action="settings" title="Impostazioni personali">A</button></div></header>
       <div id="save-banner" class="save-banner"></div><div class="page-content">
       ${view === 'library' ? renderLibrary() : `
         <div class="page-heading"><div><div class="eyebrow">LA TUA PROSSIMA BELLA SERATA</div><div class="title-row"><h1>${escape(current?.name || 'La tua prossima scaletta')}</h1>${current ? `<button class="icon-button title-menu" data-action="setlist-menu" title="Gestisci scaletta">${icon('more-horizontal')}</button>` : ''}</div><p>${escape(current?.description || 'Un palco, una voce. Tutto comincia dal primo brano.')}</p></div><div class="heading-actions"><button class="button secondary" data-action="print" ${!pages.length ? 'disabled' : ''}>${icon('printer')}<span>Stampa</span></button><button class="button primary" data-action="export" ${!pages.length ? 'disabled' : ''}>${icon('file-down')} Esporta PDF ${icon('chevron-down', 'small-icon')}</button></div></div>
@@ -499,7 +527,7 @@ function layoutModal() {
   openModal('Una pagina fatta per te.', 'Regola la leggibilità. La paginazione si aggiorna automaticamente.', `<form id="layout-form"><div class="form-row"><label>Dimensione del testo<select name="fontSize">${[12,14,15,16,17,18,20,22,24].map(n => `<option value="${n}" ${state.settings.fontSize === n ? 'selected' : ''}>${n} px${n === 17 ? ' · Consigliata' : ''}</option>`).join('')}</select></label><label>Carattere<select name="font"><option value="sans" ${state.settings.font === 'sans' ? 'selected' : ''}>DM Sans · Essenziale</option><option value="serif" ${state.settings.font === 'serif' ? 'selected' : ''}>Georgia · Classico</option></select></label></div><label>Colonne<div class="column-options"><label><input type="radio" name="columns" value="1" ${state.settings.columns === 1 ? 'checked' : ''} />${icon('align-left')} Una colonna</label><label><input type="radio" name="columns" value="2" ${state.settings.columns === 2 ? 'checked' : ''} />${icon('columns-2')} Due colonne</label></div></label><label class="checkbox-label"><input type="checkbox" name="showNotes" ${state.settings.showNotes ? 'checked' : ''} /> Mostra le note per il live sul foglio</label><div class="info-box">${icon('info')}<span>Formato A4 verticale, con margini ampi. I brani lunghi continuano automaticamente sul foglio successivo.</span></div><div class="modal-actions"><button type="button" class="button secondary" data-action="close-modal">Annulla</button><button type="submit" class="button primary">${icon('check')} Applica impaginazione</button></div></form>`);
   $('#layout-form').addEventListener('submit', async event => {
     event.preventDefault(); const data = new FormData(event.target);
-    state.settings = { fontSize: Number(data.get('fontSize')), font: data.get('font'), columns: Number(data.get('columns')), showNotes: data.has('showNotes') };
+    state.settings = { ...state.settings, fontSize: Number(data.get('fontSize')), font: data.get('font'), columns: Number(data.get('columns')), showNotes: data.has('showNotes') };
     if (!await persist()) return; closeModal(); render(); toast('Impaginazione aggiornata');
   });
 }
@@ -627,6 +655,7 @@ async function performLogout() {
 
 function renderAccess(changePassword = false) {
   resizeObserver?.disconnect();
+  applyTheme();
   const change = Boolean(user?.mustChangePassword || changePassword);
   $('#app').innerHTML = `<main class="access-page"><section class="access-card"><div class="brand">VocalSheet</div><h1>${change ? 'Scegli la tua password' : 'Accedi al tuo studio'}</h1><p>${change ? 'Usa da 12 a 1024 caratteri. La password temporanea va cambiata prima di aprire lo studio.' : 'Libreria e scalette private, nel database locale.'}</p><form id="access-form">${change ? '' : '<label>Email<input name="email" type="email" autocomplete="username" required maxlength="254" /></label>'}<label>${change ? 'Password attuale o temporanea' : 'Password'}<input name="password" type="password" autocomplete="current-password" required maxlength="1024" /></label>${change ? '<label>Nuova password<input name="newPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="1024" /></label><label>Ripeti la nuova password<input name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="1024" /></label>' : ''}<p id="access-error" class="inline-error" role="alert"></p><button class="button primary" type="submit">${change ? 'Cambia password' : 'Accedi'}</button>${user ? '<button class="button secondary" type="button" data-action="logout">Esci</button>' : ''}</form>${change ? '' : '<p class="muted">Gli account sono creati dall’amministratore. Primo avvio: esegui <code>npm run admin:init</code> nel terminale del progetto.</p>'}</section></main>`;
   $('#access-form').addEventListener('submit', async event => {
@@ -707,8 +736,9 @@ function emergencyCopy() {
 }
 
 function settingsModal() {
-  openModal('Il tuo piccolo studio.', 'Musica e scalette restano sul tuo dispositivo.', `<div class="settings-section"><p>${escape(user.email)}</p><button class="button secondary" data-action="change-password">Cambia password</button></div><div class="settings-section"><h3>${icon('monitor')} Dati e salvataggio</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Esporta un backup per trasferirle su un altro dispositivo.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div><div class="settings-section"><h3>${icon('audio-lines')} Musixmatch</h3>${musixmatchControls()}<p>La ricerca usa la tua scheda Musixmatch. Non serve una chiave API e non devi copiare cookie.</p><p class="muted">La disponibilità dei testi dipende dal sito. Se il testo non è disponibile, puoi inserirlo manualmente.</p></div><div class="settings-section"><h3>${icon('sliders-horizontal')} Leggibilità e impaginazione</h3><p>Scegli carattere, dimensione e numero di colonne per tutti i tuoi fogli.</p><button class="button secondary" data-action="layout">Personalizza i fogli A4 ${icon('arrow-up-right')}</button></div><input type="file" id="import-file" accept="application/json,.json" hidden />`);
+  openModal('Il tuo piccolo studio.', 'Musica e scalette restano sul tuo dispositivo.', `<div class="settings-section"><p>${escape(user.email)}</p><button class="button secondary" data-action="change-password">Cambia password</button></div><div class="settings-section"><h3>${icon('sun')} Aspetto</h3><label class="theme-setting" for="theme-select">Tema dell’interfaccia<select id="theme-select" name="theme">${[['system', 'Sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([value, label]) => `<option value="${value}" ${state.settings.theme === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><p>Con Sistema il tema segue le preferenze del dispositivo. I fogli A4 restano bianchi anche con il tema scuro.</p></div><div class="settings-section"><h3>${icon('monitor')} Dati e salvataggio</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Esporta un backup per trasferirle su un altro dispositivo.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div><div class="settings-section"><h3>${icon('audio-lines')} Musixmatch</h3>${musixmatchControls()}<p>La ricerca usa la tua scheda Musixmatch. Non serve una chiave API e non devi copiare cookie.</p><p class="muted">La disponibilità dei testi dipende dal sito. Se il testo non è disponibile, puoi inserirlo manualmente.</p></div><div class="settings-section"><h3>${icon('sliders-horizontal')} Leggibilità e impaginazione</h3><p>Scegli carattere, dimensione e numero di colonne per tutti i tuoi fogli.</p><button class="button secondary" data-action="layout">Personalizza i fogli A4 ${icon('arrow-up-right')}</button></div><input type="file" id="import-file" accept="application/json,.json" hidden />`);
   refreshMusixmatchStatus();
+  $('#theme-select').addEventListener('change', event => setTheme(event.target.value));
   $('#import-file').addEventListener('change', async event => {
     const file = event.target.files[0]; if (!file) return;
     if (file.size > BACKUP_LIMIT) return toast('Il backup supera il limite di 100 MiB.', 'error');
@@ -733,6 +763,7 @@ function settingsModal() {
 }
 
 const actions = {
+  'toggle-theme': () => setTheme(isDarkTheme() ? 'light' : 'dark'),
   logout: logout,
   'admin-users': adminUsers,
   'change-password': () => {

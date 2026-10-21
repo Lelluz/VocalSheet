@@ -5,6 +5,6 @@ export function createInitialState() {
     setlists: [],
     activeSetId: null,
     selectedSongId: null,
-    settings: { fontSize: 17, columns: 1, font: 'sans', showNotes: true },
+    settings: { fontSize: 17, columns: 1, font: 'sans', showNotes: true, theme: 'system' },
   };
 }

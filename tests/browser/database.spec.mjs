@@ -61,16 +61,19 @@ test('offline cover, long A4, columns, print selection and real PDF download sha
     await client.request('/imports/musixmatch', { method: 'POST', body: { setlistId: 'live', song: {
       id: 'mxm-42', title: 'Brano con cover', artist: 'Artista', lyrics, cover: 'https://s.mxmcdn.net/images-storage/cover.png', source: 'musixmatch', copyright: '© Fixture', partial: true,
     } } });
-    await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: 'mxm-42' } });
+    await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: 'mxm-42', settings: { theme: 'dark' } } });
     await context.route('https://s.mxmcdn.net/**', route => route.abort());
     await context.route('https://www.musixmatch.com/**', route => route.abort());
     await page.goto('/'); await login(page);
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect(page.locator('.paper')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(page.locator('.paper-cover')).toHaveAttribute('src', /^\/api\/covers\//);
     await expect.poll(() => page.locator('.paper-cover').evaluate(image => image.complete && image.naturalWidth)).toBe(1);
     await page.locator('[data-action="layout"]').first().click();
     await page.locator('input[name="columns"][value="2"]').check();
     await page.locator('#layout-form button[type="submit"]').click();
     await expect(page.locator('.lyric-column')).toHaveCount(2);
+    expect(readWorkspace(backend.db, backend.admin.id).settings.theme).toBe('dark');
     const pageCount = Number((await page.locator('.page-navigation').innerText()).match(/di (\d+)/)[1]);
     expect(pageCount).toBeGreaterThan(1);
     await page.screenshot({ path: 'test-results/anteprima-a4.png', fullPage: true, animations: 'disabled' });
@@ -81,6 +84,8 @@ test('offline cover, long A4, columns, print selection and real PDF download sha
     await page.locator('#export-submit').click();
     await expect.poll(() => page.evaluate(() => window.__printed)).toBe(2);
     await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#print-root .paper').first()).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('#print-root .paper-lyrics').first()).toHaveCSS('color', 'rgb(62, 52, 45)');
     expect(await page.locator('#print-root .paper').first().evaluate(element => Math.round(element.getBoundingClientRect().width))).toBe(794);
     await page.emulateMedia({ media: 'screen' });
     await page.locator('[data-action="export"]').click();

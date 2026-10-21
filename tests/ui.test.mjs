@@ -64,6 +64,10 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   assert.equal(saved().activeSetId, null);
   assert.equal(saved().selectedSongId, null);
 
+  await click('[data-action="toggle-theme"]');
+  assert.equal(document.documentElement.dataset.theme, 'dark');
+  assert.equal(saved().settings.theme, 'dark');
+
   await click('[data-action="view-library"]');
   for (const [title, artist] of [['Brano uno', 'Sofia'], ['Brano due', 'Lorenzo']]) {
     await click('[data-action="new-song"]');
@@ -128,6 +132,7 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   document.querySelector('input[name="columns"][value="2"]').checked = true;
   await submit('#layout-form');
   assert.equal(saved().settings.columns, 2);
+  assert.equal(saved().settings.theme, 'dark', 'Changing the page layout must preserve the theme');
   assert.equal(document.querySelectorAll('.lyric-column').length, 2);
 
   await click('[data-action="view-library"]');

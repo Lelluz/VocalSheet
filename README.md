@@ -105,6 +105,7 @@ La ricerca Musixmatch richiede Internet anche quando l’app viene eseguita in l
 
 ## Funzionalità
 
+- Tema chiaro o scuro, con pulsante rapido nella barra superiore e scelta **Sistema / Chiaro / Scuro** in **Impostazioni → Aspetto**. La preferenza è privata per account e salvata in SQLite; di default segue il dispositivo. All’accesso si usa il tema di sistema. I fogli A4 restano bianchi in anteprima, stampa e PDF.
 - Creazione, modifica, duplicazione ed eliminazione delle scalette, con nome e descrizione facoltativa.
 - Libreria locale con ricerca per titolo, artista e album; creazione e modifica dei brani.
 - Drag & drop dei brani, con alternative accessibili “Sposta verso l’alto” e “Sposta verso il basso”.

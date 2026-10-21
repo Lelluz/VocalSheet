@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState } from '../src/data.js';
-import { isWorkspace, isSong, normalizeWorkspace, moveSong, parsePageRange, formatDuration, musixmatchSongUpdate, musixmatchSongLocation } from '../src/model.js';
+import { isWorkspace, isSong, isDatabaseBackup, normalizeWorkspace, moveSong, parsePageRange, formatDuration, musixmatchSongUpdate, musixmatchSongLocation } from '../src/model.js';
 import { wrapText, paginateSong, PAPER } from '../src/pagination.js';
 
 test('Musixmatch updates preserve local performance data and reject empty lyrics or another recording', () => {
@@ -46,7 +46,23 @@ test('normalization restores safe settings and an existing active setlist', () =
   state.settings = { fontSize: 999, columns: 7, font: '<script>' };
   const result = normalizeWorkspace(state);
   assert.equal(result.activeSetId, state.setlists[0].id);
-  assert.deepEqual(result.settings, { fontSize: 24, columns: 1, font: 'sans', showNotes: true });
+  assert.deepEqual(result.settings, { fontSize: 24, columns: 1, font: 'sans', showNotes: true, theme: 'system' });
+});
+
+test('theme settings accept existing version 1 backups and preserve explicit preferences', () => {
+  const workspace = createInitialState();
+  delete workspace.settings.theme;
+  const backup = { format: 'vocalsheet-database-backup', version: 1, workspace, attachments: [] };
+  assert.equal(isDatabaseBackup(backup), true);
+  assert.equal(normalizeWorkspace(workspace).settings.theme, 'system');
+  for (const theme of ['system', 'light', 'dark']) {
+    workspace.settings.theme = theme;
+    assert.equal(isDatabaseBackup(backup), true);
+    assert.equal(normalizeWorkspace(workspace).settings.theme, theme);
+  }
+  workspace.settings.theme = '<script>';
+  assert.equal(isDatabaseBackup(backup), false);
+  assert.equal(normalizeWorkspace(workspace).settings.theme, 'system');
 });
 
 test('normalization removes event details from saved workspaces and imported backups', () => {

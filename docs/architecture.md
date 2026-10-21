@@ -12,7 +12,7 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | `src/model.js` | Validazione condivisa di brani, workspace, impostazioni e formato backup; riordino, intervalli e durata. |
 | `src/data.js` | Stato iniziale vuoto. Nessuna lettura o pulizia del vecchio browser storage. |
 | `src/pagination.js` | Geometria A4 e paginazione con misura fornita dal chiamante. |
-| `src/style.css`, `src/icons.js` | Aspetto responsive, stampa e icone Lucide. |
+| `src/style.css`, `src/theme.css`, `src/icons.js` | Aspetto responsive, tema chiaro/scuro, stampa e icone Lucide. |
 | `server/db.mjs`, `server/migrations/` | Driver better-sqlite3, WAL/foreign keys/busy timeout, migrazioni numerate e operazioni SQL parametrizzate. |
 | `server/auth.mjs` | Scrypt asincrono con concorrenza limitata, utenti, sessioni, CSRF/origine, limiti login ed eventi admin. |
 | `server/app-api.mjs` | Unico handler applicativo per tutti i server, isolamento e transazioni con revisione. |
@@ -31,7 +31,9 @@ Le tabelle sono `users`, `sessions`, `songs`, `covers`, `setlists`, `setlist_ite
 
 Brani, cover e scalette hanno chiavi composte `(user_id,id)`; gli elementi hanno riferimenti composti allo stesso proprietario, posizione univoca e nessun brano duplicato per scaletta. I campi normalizzati del brano sono conservati in `songs.data` JSON validato, con `cover_id` relazionale. Testo, metadati Musixmatch e modifiche personali non sono scartati. Le cover sono BLOB con MIME, dimensione e SHA-256, deduplicati solo nello stesso account. Le immagini non più referenziate vengono eliminate nella transazione.
 
-Il workspace in memoria mantiene `version: 1`, `songs`, `setlists`, `activeSetId`, `selectedSongId` e `settings` (fontSize, columns, font, showNotes). Questa versione interna è distinta dal formato backup e dalle migrazioni SQL. Le impostazioni e le selezioni valide risiedono in `user_settings`; query, modali e pagina corrente sono transitorie. Eliminare un brano elimina i riferimenti; eliminare una scaletta conserva i brani. La selezione viene normalizzata nella stessa transazione.
+Il workspace in memoria mantiene `version: 1`, `songs`, `setlists`, `activeSetId`, `selectedSongId` e `settings` (fontSize, columns, font, showNotes, theme). Questa versione interna è distinta dal formato backup e dalle migrazioni SQL. Le impostazioni e le selezioni valide risiedono in `user_settings`; query, modali e pagina corrente sono transitorie. Eliminare un brano elimina i riferimenti; eliminare una scaletta conserva i brani. La selezione viene normalizzata nella stessa transazione.
+
+`theme` accetta `system` (predefinito), `light` e `dark`. È un campo opzionale nel backup versione 1: i backup precedenti senza tema restano importabili e usano `system`; i nuovi backup conservano la preferenza e richiedono questa versione dell’app per il ripristino. Non serve una migrazione SQL. Il tema risolto è applicato a `html[data-theme]`; `matchMedia` aggiorna il tema di sistema senza ricreare form o spostare il focus. Accesso e logout seguono il dispositivo; dopo il login viene applicata la preferenza dell’account. Il CSS del tema vale solo su schermo e mantiene il foglio A4 bianco. Nessuna preferenza viene scritta nello storage del browser.
 
 La prima installazione è vuota. Il vecchio LocalStorage e i vecchi backup sono ignorati/rifiutati senza migrazione o cancellazione. Nessuna credenziale o workspace viene scritto nel browser storage.
 

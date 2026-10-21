@@ -1,0 +1,135 @@
+/* The interface changes theme; the A4 paper and its print/PDF colors stay fixed. */
+:root { color-scheme: light; }
+.paper { color-scheme: light; }
+button.theme-toggle { width: 34px; height: 34px; }
+.theme-setting { margin-top: 18px; }
+
+@media screen {
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    color: #eee4da;
+    background: #191b1e;
+    --accent: #efb382;
+    --dark: #eee4da;
+    --muted: #b9ada2;
+    --line: #45413e;
+    --accent-soft: #473327;
+    --theme-surface: #242528;
+    --theme-raised: #303033;
+    --theme-line: #45413e;
+    --theme-text: #eee4da;
+    --theme-muted: #b9ada2;
+
+    & :is(.sidebar, .preview-toolbar, .preview-footer, .musixmatch-connection,
+      .stage-promo, .access-card) {
+      background: var(--theme-surface);
+      border-color: var(--theme-line);
+    }
+    & :is(.topbar, .workspace-label, .song-card, .song-search, .library-card,
+      .modal, .action-list > button, .column-options > label, .export-options > label,
+      .button.secondary, .panel-title .icon-button) {
+      background: var(--theme-surface);
+      border-color: var(--theme-line);
+      color: var(--theme-text);
+    }
+    & :is(.workspace-avatar, .avatar, .local-pill, .nav-count, .panel-title h2 span,
+      .close-modal, .song-info > small > span:first-child, .settings-section code,
+      .info-box, .api-notice, .export-preview, .added-button) {
+      background: var(--theme-raised);
+      border-color: var(--theme-line);
+      color: var(--theme-muted);
+    }
+    & :is(.icon-button:hover, .button.secondary:hover, .nav-item:hover,
+      .action-list > button:hover, .add-song-button:hover) {
+      background: var(--theme-raised);
+      border-color: #736051;
+      color: var(--theme-text);
+    }
+    & :is(.nav-item.active, .setlist-nav.selected, .song-card.selected,
+      .export-options > label:has(input:checked)) {
+      background: #3c2e25;
+      border-color: #9d7557;
+      color: #f3c39d;
+    }
+    & .song-card.selected .song-info > small > span:first-child {
+      background: #49372a;
+      border-color: #79583f;
+      color: #f3c39d;
+    }
+    & .song-card.selected::before, & .workspace-tab.active::after,
+    & :is(.setlist-nav.selected .setlist-dot, .live-dot) { background: var(--accent); }
+    & .setlist-dot { background: #8b7c70; }
+    & .mini-wave i { background: #786555; }
+    & .stage-promo:after { opacity: .3; }
+    & :is(h1, .song-info > strong, .stage-promo strong, .search-result strong,
+      .export-preview strong, .settings-section h3, .help-steps h3, .workspace-tab.active) {
+      color: var(--theme-text);
+    }
+    & :is(.icon-button, .subtle-button, .eyebrow, .brand small, .workspace-label small,
+      .nav-section-label, .nav-item, .setlist-nav, .setlist-nav small, .new-setlist-button,
+      .stage-promo-icon, .stage-promo p, .stage-promo button, .breadcrumb,
+      .breadcrumb > .icon, .breadcrumb strong, .help-button, .page-heading p,
+      .setlist-meta, .setlist-meta strong, .setlist-meta .icon, .setlist-meta > button,
+      .workspace-tab, .song-search > .icon, .song-search kbd,
+      .drag-handle, .song-number, .song-card.selected .song-number, .song-info > span,
+      .song-info > small, .song-more .icon, .add-song-button, .reorder-hint,
+      .setlist-summary > div > span, .setlist-summary strong, .setlist-summary strong small,
+      .preview-toolbar-label, .preview-toolbar-label > .icon, .preview-toolbar-actions > span,
+      .preview-toolbar-actions .icon-button .icon, .page-navigation, .page-navigation strong,
+      .paper-size, .zoom-info, .workspace-footer, .footer-note, .paper-empty,
+      .paper-empty > .icon, .paper-empty p, .empty-list, .empty-list > .icon,
+      .library-card p, .library-card-meta, .library-card-meta > span:first-child,
+      .library-footnote, .modal-header .eyebrow, .modal-header p, .modal label,
+      .field-hint,
+      .action-list > button small, .action-list > button > .icon:last-child,
+      .modal-tabs button, .search-result span, .search-result small, .create-song-prompt,
+      .search-empty, .search-empty > .icon, .search-empty small, .export-preview > .icon,
+      .export-preview span, .export-options small, .modal #range-label small,
+      .settings-section p, .settings-section p.muted, .help-steps > div > span,
+      .help-steps p, .musixmatch-connection p, .extension-install p, .extension-install ol) {
+      color: var(--theme-muted);
+    }
+    & .setlist-meta #save-status, & .setlist-meta #save-status .icon { color: var(--theme-muted); }
+    & .song-search input::placeholder, & .modal input::placeholder,
+    & .modal textarea::placeholder { color: var(--theme-muted); }
+    & :is(.song-search input, .modal input:not([type='radio']):not([type='checkbox']),
+      .modal textarea, .modal select, .access-card input) {
+      color: var(--theme-text);
+    }
+    & :is(.modal input:not([type='radio']):not([type='checkbox']),
+      .modal textarea, .modal select, .access-card input) {
+      background: #1c1e21;
+      border-color: #69605a;
+    }
+    & :is(.modal input[type='radio'], .modal input[type='checkbox']) { accent-color: var(--accent); }
+    & :is(.workspace-tabs, .setlist-summary, .song-search kbd, .preview-panel,
+      .preview-toolbar-actions .icon-button:last-child, .library-card-actions,
+      .modal-actions, .modal-tabs, .search-result, .create-song-prompt,
+      .settings-section, .help-steps > div, .export-preview .file-badge, .admin-user,
+      .stage-promo button) { border-color: var(--theme-line); }
+    & :is(.preview-panel, .preview-canvas) { background-color: #141619; }
+    & .preview-canvas { background-image: radial-gradient(#b9ada215 .7px, transparent .7px); }
+    & .add-song-button { background: #242528; border-color: #736051; }
+    & .button.primary { background: #a3532a; color: #fff; }
+    & .button.primary:hover { background: #b45e30; }
+    & .brand-mark { background: #a3532a; color: #fff; }
+    & .text-button, & .modal-tabs button.active { color: var(--accent); }
+    & .modal-tabs button.active { border-color: var(--accent); }
+    & :is(.lyrics-attribution, .connection-badge, .connection-badge.connected) {
+      background: #383126;
+      border-color: #62523e;
+      color: #e3c99b;
+    }
+    & .lyrics-attribution button { color: #e3c99b; }
+    & :is(.inline-error, .save-banner) { background: #402b23; border-color: #8b5e45; color: #f1bc9e; }
+    & :is(.form-error, .confirm-illustration) { color: #f1b3a7; }
+    & .danger-text { color: #f1b3a7 !important; }
+    & #toast { background: #303033; color: var(--theme-text); border-color: #736051; }
+    & #toast.error { background: #402b23; color: #f1bc9e; border-color: #8b5e45; }
+    & .modal-backdrop { background: #0009; }
+    & .sidebar-backdrop.visible { background: #0008; }
+    & :is(button, a, input, textarea, select):focus-visible { outline-color: #efb382; }
+  }
+}
+
+@media print { :root { color-scheme: light; } }
