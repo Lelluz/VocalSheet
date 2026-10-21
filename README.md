@@ -164,3 +164,5 @@ Stack: JavaScript vanilla, Vite, CSS personalizzato, Lucide, jsPDF, SQLite trami
 ## Sviluppo con agenti
 
 [AGENTS.md](AGENTS.md) contiene le istruzioni operative, i vincoli e le verifiche da scegliere in base alla modifica. La [mappa dell'architettura](docs/architecture.md) descrive moduli e flussi; il [registro delle decisioni](docs/decisions.md) raccoglie le scelte attuali da preservare. Per interventi sull'estensione si applicano anche le [istruzioni dedicate](extension/musixmatch/AGENTS.md).
+
+Il [piano per tracce audio e integrazione Deezer](docs/piano-audio.md) descrive le funzionalità richieste e ancora da implementare: traccia con voce, base senza voce, player, storage privato, backup e acquisizione da Deezer da verificare separatamente.
