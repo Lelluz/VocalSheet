@@ -149,6 +149,25 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   await click('.stage-controls [data-action="stage"]');
   assert.ok(!document.body.classList.contains('stage-mode'));
 
+  await click('[data-action="add-song"]');
+  await click('[data-source="musixmatch"]');
+  assert.equal(document.querySelector('.musixmatch-connection'), null);
+  assert.match(document.querySelector('[data-musixmatch-alert]').textContent, /collega Musixmatch/);
+  input('#musixmatch-search [name="title"]', 'Ricerca da conservare');
+  await click('[data-action="show-musixmatch-connection"]');
+  assert.equal(document.querySelector('#add-song-search').hidden, true);
+  assert.ok(document.querySelector('[data-action="connect-musixmatch"]'));
+  await click('[data-action="install-musixmatch"]');
+  assert.match(document.querySelector('.extension-install').textContent, /extension\/musixmatch/);
+  await click('[data-action="return-to-search"]');
+  assert.equal(document.querySelector('#musixmatch-search [name="title"]').value, 'Ricerca da conservare');
+  assert.equal(document.querySelector('.musixmatch-connection'), null);
+  extensionResponse = () => ({ok:true,data:{installed:true,tabOpen:true,needsLogin:true}});
+  win.dispatchEvent(new win.Event('focus'));
+  await settled();
+  assert.match(document.querySelector('[data-musixmatch-alert]').textContent, /Completa il login/);
+  await click('[data-action="close-modal"]');
+
   extensionResponse = message => {
     const data = message.action === 'SEARCH'
       ? {tracks:[{id:'mxm-42',trackId:42,lyricsPath:'/lyrics/21/84',title:'Brano online',artist:'Artista online',album:'Album online',lyrics:'',source:'musixmatch',shareUrl:'https://www.musixmatch.com/lyrics/21/84'}]}
@@ -159,11 +178,22 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   await click('[data-action="add-song"]');
   await click('[data-source="musixmatch"]');
   assert.doesNotMatch(document.querySelector('#add-song-content').textContent,/MUSIXMATCH_API_KEY/);
+  assert.equal(document.querySelector('[data-musixmatch-alert]').hidden, true);
+  assert.equal(document.querySelector('.musixmatch-connection'), null);
   input('#musixmatch-search [name="title"]','Brano online');
   input('#musixmatch-search [name="artist"]','Artista online');
   await submit('#musixmatch-search');
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(document.querySelectorAll('.search-result').length,1);
+  const connectedResponse = extensionResponse;
+  extensionResponse = () => ({ok:true,data:{installed:true,tabOpen:true,needsLogin:true}});
+  win.dispatchEvent(new win.Event('focus'));
+  await settled();
+  await click('[data-musixmatch-alert] button');
+  await click('[data-action="return-to-search"]');
+  assert.equal(document.querySelectorAll('.search-result').length, 1);
+  assert.equal(document.querySelector('#musixmatch-search [name="artist"]').value, 'Artista online');
+  extensionResponse = connectedResponse;
   await click('[data-action="add-result"][data-id="mxm-42"]');
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(extensionMessages.find(message => message.action === 'LYRICS').payload.path,'/lyrics/21/84');

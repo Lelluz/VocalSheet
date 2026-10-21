@@ -45,18 +45,25 @@ test('real unpacked extension connects, handles login/expiry and imports data wi
     await app.locator('[data-action="view-library"]').click();
     await app.locator('[data-action="add-song"]').first().click();
     await app.locator('[data-source="musixmatch"]').click();
-    await expect(app.locator('[data-musixmatch-status]')).toHaveText('Estensione pronta · collega Musixmatch');
+    await expect(app.locator('[data-musixmatch-alert]')).toContainText('Estensione pronta · collega Musixmatch');
+    await expect(app.locator('.musixmatch-connection')).toHaveCount(0);
+    await app.locator('#musixmatch-search [name="title"]').fill('Brano di prova');
+    await app.locator('[data-action="show-musixmatch-connection"]').click();
     const tabPromise = context.waitForEvent('page');
     await app.locator('[data-action="connect-musixmatch"]').click();
     const site = await tabPromise;
     await expect(site).toHaveURL('https://auth.musixmatch.com/login');
-    await app.locator('#musixmatch-search [name="title"]').fill('Brano di prova');
+    await app.locator('[data-action="return-to-search"]').click();
+    await expect(app.locator('#musixmatch-search [name="title"]')).toHaveValue('Brano di prova');
     await app.locator('#musixmatch-search button[type="submit"]').click();
     await expect(app.locator('#add-results')).toContainText('Completa il login');
     await site.getByRole('link',{name:'Accedi nella prova'}).click();
     await expect(site).toHaveURL(origin+'/search');
     await app.locator('#musixmatch-search button[type="submit"]').click();
     await expect(app.locator('.search-result')).toHaveCount(1);
+    await expect(app.locator('[data-musixmatch-alert]')).toBeHidden();
+    await expect(app.locator('.musixmatch-connection')).toHaveCount(0);
+    await app.screenshot({path:testInfo.outputPath('aggiungi-brano-collegato.png')});
     await expect(site).toHaveURL(origin+'/search?query=Brano+di+prova');
     await app.locator('[data-action="add-result"][data-id="mxm-42"]').click();
     await expect(site).toHaveURL(origin+'/lyrics/Artista/Brano');
@@ -137,7 +144,7 @@ test('real unpacked extension connects, handles login/expiry and imports data wi
   } finally { await context.close(); await backend.close(); }
 });
 
-test('without an extension the app explains installation and keeps local work available', async ({ page, context }) => {
+test('without an extension the app explains installation and keeps local work available', async ({ page, context }, testInfo) => {
   const backend = await attachBackend(context);
   try {
   await page.goto('/');
@@ -145,12 +152,33 @@ test('without an extension the app explains installation and keeps local work av
   await page.locator('[data-action="view-library"]').click();
   await page.locator('[data-action="add-song"]').first().click();
   await page.locator('[data-source="musixmatch"]').click();
-  await expect(page.locator('[data-musixmatch-status]')).toHaveText('Estensione da installare o abilitare');
+  await expect(page.locator('[data-musixmatch-alert]')).toContainText('Estensione da installare o abilitare');
+  await expect(page.locator('.musixmatch-connection')).toHaveCount(0);
   await page.locator('#musixmatch-search [name="title"]').fill('Prova');
   await page.locator('#musixmatch-search button[type="submit"]').click();
   await expect(page.locator('#add-results')).toContainText('Installa o abilita');
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({colorScheme:'dark'});
+  const warning = page.locator('[data-musixmatch-alert] button');
+  await warning.focus(); await page.keyboard.press('Enter');
+  await expect(page.locator('[data-action="connect-musixmatch"]')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('.close-modal')).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('[data-action="return-to-search"]')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.close-modal')).toBeFocused();
   await page.locator('[data-action="install-musixmatch"]').click();
   await expect(page.locator('.extension-install')).toContainText('extension/musixmatch');
+  await page.screenshot({path:testInfo.outputPath('collegamento-mobile.png')});
+  await page.keyboard.press('Escape');
+  await expect(warning).toBeFocused();
+  await expect(page.locator('#musixmatch-search [name="title"]')).toHaveValue('Prova');
+  await expect(page.locator('#add-results')).toContainText('Installa o abilita');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({path:testInfo.outputPath('aggiungi-brano-avviso-mobile.png')});
+  await page.locator('[data-source="library"]').click();
+  await expect(page.locator('#add-local-search')).toBeVisible();
   } finally { await backend.close(); }
 });
 

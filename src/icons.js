@@ -4,7 +4,7 @@ import {
   FileDown, Printer, GripVertical, X, Check, Clock3, ArrowLeft,
   Pencil, Trash2, Copy, LayoutTemplate, Maximize2, Minimize2, Minus, SlidersHorizontal,
   BookOpen, Mic2, ArrowUp, ArrowDown, Download, Upload, Info, ExternalLink, CheckCheck,
-  FolderOpen, CircleHelp, Monitor, LoaderCircle, Menu, AlignLeft, Columns2, Save, CircleCheck, RefreshCw, Sun, Moon,
+  FolderOpen, CircleHelp, Monitor, LoaderCircle, Menu, AlignLeft, Columns2, Save, CircleCheck, RefreshCw, Sun, Moon, Play,
 } from 'lucide';
 
 const icons = { AudioLines, Plus, Search, ChevronDown, ChevronRight, ChevronLeft, ArrowUpRight,
@@ -12,6 +12,6 @@ const icons = { AudioLines, Plus, Search, ChevronDown, ChevronRight, ChevronLeft
   FileDown, Printer, GripVertical, X, Check, Clock3, ArrowLeft,
   Pencil, Trash2, Copy, LayoutTemplate, Maximize2, Minimize2, Minus, SlidersHorizontal,
   BookOpen, Mic2, ArrowUp, ArrowDown, Download, Upload, Info, ExternalLink, CheckCheck,
-  FolderOpen, CircleHelp, Monitor, LoaderCircle, Menu, AlignLeft, Columns2, Save, CircleCheck, RefreshCw, Sun, Moon };
+  FolderOpen, CircleHelp, Monitor, LoaderCircle, Menu, AlignLeft, Columns2, Save, CircleCheck, RefreshCw, Sun, Moon, Play };
 export const icon = (name, cls = '') => `<i data-lucide="${name}" class="icon ${cls}" aria-hidden="true"></i>`;
 export const refreshIcons = () => createIcons({ icons, attrs: { 'stroke-width': 1.65 } });

@@ -72,10 +72,12 @@ La ricerca e il recupero dei testi usano una piccola estensione locale per Brave
 1. Apri `brave://extensions`, `chrome://extensions` oppure `edge://extensions` nello stesso browser in cui usi VocalSheet e Musixmatch.
 2. Attiva **Modalità sviluppatore** e scegli **Carica estensione non pacchettizzata** (il nome può variare leggermente tra browser).
 3. Seleziona la cartella `extension/musixmatch` dentro questo progetto. Non selezionare la cartella principale VocalSheet.
-4. Ricarica VocalSheet e apri **Impostazioni → Musixmatch**, oppure la scheda Musixmatch nella finestra **Aggiungi brano**.
+4. Ricarica VocalSheet e apri **Impostazioni → Musixmatch**, oppure premi **Gestisci collegamento** nell’avviso della scheda Musixmatch nella finestra **Aggiungi brano**.
 5. Premi **Collega Musixmatch**. Completa eventuali richieste di login nella scheda aperta, poi torna a VocalSheet e cerca il brano.
 
 L’installazione avviene sul tuo computer senza pubblicare l’estensione o il progetto. Puoi anche consultare **Come installare l’estensione** direttamente nell’app.
+
+In **Aggiungi brano → Musixmatch** il collegamento viene verificato automaticamente all’apertura della scheda e quando torni alla finestra VocalSheet. Se è attivo, compaiono direttamente i campi di ricerca. Se manca l’estensione, la scheda non è collegata o serve il login, un avviso **Gestisci collegamento** apre i comandi dedicati. **Torna alla ricerca** (oppure Esc) conserva campi e risultati già presenti.
 
 Il collegamento usa una scheda Musixmatch dedicata per ciascuna scheda VocalSheet. Durante ricerca e importazione questa scheda naviga sulle pagine richieste: lasciala aperta. Puoi continuare a usare altre schede Musixmatch. Dopo un ricaricamento di VocalSheet il collegamento alla scheda viene ritrovato; dopo il riavvio del browser o dell’estensione può essere necessario premere nuovamente **Collega Musixmatch**. La sessione del sito continua a essere gestita dal browser. Quando Musixmatch richiede un nuovo accesso, lo completi nella scheda e riprovi l’operazione, senza modificare file.
 
@@ -105,13 +107,13 @@ La ricerca Musixmatch richiede Internet anche quando l’app viene eseguita in l
 
 ## Audio e Deezer
 
-Nell’aggiunta/modifica del brano trovi **Audio**, con una **Traccia con voce** e una **Base senza voce**, entrambe facoltative e caricabili dal PC. La selezione per un brano esistente salva subito l’audio; per un nuovo brano i file vengono caricati dopo **Crea brano**. Puoi provarli, sostituirli e rimuoverli indipendentemente. Gli originali sul PC restano invariati e tutte le scalette usano gli stessi allegati del brano.
+Dalle card della libreria e della scaletta, **Audio** apre un pannello laterale dedicato, separato dall’editor del testo, con una **Traccia con voce** e una **Base senza voce**. Per un nuovo brano salva prima il testo, poi apri Audio dalla card. La selezione del file avvia il caricamento; puoi ascoltarlo, sostituirlo e rimuoverlo. Gli originali sul PC restano invariati e tutte le scalette usano gli stessi allegati del brano.
 
 Sono supportati **MP3** e **WAV PCM mono/stereo a 8/16 bit**. Valori iniziali: **100 MiB per file**, **due ore**, **10 GiB per account**, **due upload contemporanei per account**. Le variabili `VOCALSHEET_AUDIO_*` in [.env.example](.env.example) permettono di modificarli; non sovrascrivere `.env`. La sezione mostra quota usata, nome, durata e dimensione. La pulizia fisica dei file non più referenziati avviene all’avvio dopo sette giorni: lo spazio su disco può superare temporaneamente la quota degli allegati attivi.
 
-Il lettore offre versione, play/pausa, posizione e volume, anche sul palco mobile. Cambiare pagina dello stesso brano conserva l’ascolto; cambiare brano/versione lo ferma senza autoplay. I comandi audio hanno le proprie scorciatoie quando hanno focus. Audio esclusi da A4, stampa e PDF. L’ascolto locale funziona senza Internet con il server acceso.
+**Play** direttamente sulla card avvia la traccia nella barra fissa in basso, senza dialog. Se manca un audio, Play è disabilitato. La barra offre versione, play/pausa, posizione, volume e chiusura, anche sul palco mobile. Cercare in libreria, cambiare vista o pagina dello stesso brano conserva l’ascolto; selezionare un altro testo o cambiare versione lo ferma senza autoplay. Anche l’ascolto dal pannello Audio usa la barra fissa e continua quando chiudi il pannello. I controlli mantengono le proprie scorciatoie quando hanno focus. Player e pannello sono esclusi da A4, stampa e PDF. L’ascolto locale funziona senza Internet con il server acceso.
 
-**Cerca su Deezer** propone titolo e artista, query modificabile e candidati ordinati per corrispondenza, album e durata. Mostra versioni differenti, anteprima se disponibile e collegamento originale; l’associazione richiede scelta e salvataggio espliciti e non sovrascrive i dati del testo. Il **download completo da Deezer è rinviato** e non è disponibile: associazione e anteprima non lo sostituiscono. Dettagli, formati e contratto dei backup in [docs/audio.md](docs/audio.md).
+**Cerca su Deezer** propone titolo e artista, query modificabile e candidati ordinati per corrispondenza, album e durata. Mostra versioni differenti, anteprima se disponibile e collegamento originale; il pulsante **Associa questa versione** salva l’associazione dal pannello Audio e non sovrascrive i dati del testo. Il **download completo da Deezer è rinviato** e non è disponibile: associazione e anteprima non lo sostituiscono. Dettagli, formati e contratto dei backup in [docs/audio.md](docs/audio.md).
 
 ## Funzionalità
 

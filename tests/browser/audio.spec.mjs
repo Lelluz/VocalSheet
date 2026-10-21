@@ -4,7 +4,7 @@ import { apiSession } from '../helpers/database.mjs';
 import { wav, mp3 } from '../helpers/audio.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 
-test('audio editor, Deezer choice, persistent reader playback, native keyboard controls, mobile stage and complete archive restore', async ({ page, context }) => {
+test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage and complete archive restore', async ({ page, context }) => {
   const tracks = [
     { id: 10, title: 'Canzone (Live)', artist: 'Artista', album: 'Live', duration: 200, version: 'Live' },
     { id: 11, title: 'Canzone', artist: 'Artista', album: 'Album', duration: 180, version: '' },
@@ -18,44 +18,58 @@ test('audio editor, Deezer choice, persistent reader playback, native keyboard c
     await client.request('/setlists', { method: 'POST', body: { id: 'live', name: 'Prova audio', songIds: ['first', 'second'] } });
     await client.request('/settings', { method: 'PATCH', body: { selectedSongId: 'first', activeSetId: 'live' } });
     await page.goto('/'); await login(page);
-    await page.locator('[data-action="song-menu"][data-id="first"]').click();
-    await page.locator('[data-action="edit-song"]').click();
+    await expect(page.locator('.audio-player')).toBeHidden();
+    await page.locator('[data-action="song-audio"][data-id="first"]').click();
+    await expect(page.locator('#audio-panel-title')).toBeFocused();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     const audioFile = { name: 'voce è.wav', mimeType: 'audio/wav', buffer: wav(30) };
     await page.locator('[data-audio-file="original"]').setInputFiles(audioFile);
     await expect(page.locator('[data-audio-role="original"] [data-audio-status]')).toHaveText('Audio salvato.');
+    await expect(page.locator('.audio-player')).toBeHidden();
     await page.locator('[data-audio-file="instrumental"]').setInputFiles({ ...audioFile, name: 'base.wav' });
     await expect(page.locator('[data-audio-role="instrumental"] [data-audio-status]')).toHaveText('Audio salvato.');
     await page.locator('[data-audio-preview="original"]').click();
-    await page.locator('[data-audition-play]').click();
-    await expect(page.locator('[data-audition-play]')).toHaveText('Pausa');
-    await page.locator('[data-audition-play]').click();
+    await expect.poll(() => page.locator('.audio-player audio').evaluate(element => element.paused)).toBe(false);
+    await page.locator('.audio-player audio').evaluate(element => element.pause());
     await page.locator('[data-audio-file="instrumental"]').setInputFiles({ name: 'silenzio.mp3', mimeType: 'audio/mpeg', buffer: mp3() });
     await expect(page.locator('[data-audio-role="instrumental"] [data-audio-status]')).toHaveText('Audio salvato.');
     await page.locator('[data-audio-preview="instrumental"]').click();
-    await page.locator('[data-audition-play]').click();
-    await expect(page.locator('[data-audition-play]')).toHaveText('Pausa');
+    await expect.poll(() => page.locator('.audio-player audio').evaluate(element => element.paused)).toBe(false);
     await expect.poll(() => page.locator('.audio-player audio').evaluate(element => element.currentTime)).toBeGreaterThan(0);
-    await page.locator('[data-audition-play]').click();
+    await page.locator('.audio-player audio').evaluate(element => element.pause());
     const firstAsset = readWorkspace(backend.db, backend.admin.id).songs[0].audio.original.id;
-    await page.locator('#song-form [name="notes"]').fill('Input da conservare');
+    const lyrics = readWorkspace(backend.db, backend.admin.id).songs[0].lyrics;
     await page.locator('[data-audio-file="original"]').setInputFiles({ name: 'falso.wav', mimeType: 'audio/wav', buffer: Buffer.from('not audio') });
     await expect(page.locator('[data-audio-role="original"] [data-audio-status]')).toContainText('non valido');
-    await expect(page.locator('#song-form [name="notes"]')).toHaveValue('Input da conservare');
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0].lyrics).toBe(lyrics);
+    expect(await page.locator('[data-audio-file="original"]').evaluate(element => element.files.length)).toBe(1);
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.original.id).toBe(firstAsset);
     // Explicitly discard the failed temporary selection, retaining the stored original.
-    await page.locator('[data-audio-file="original"]').setInputFiles([]);
+    await page.locator('[data-audio-role="original"] [data-file-discard]').click();
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.original.id).toBe(firstAsset);
     await page.locator('[data-deezer-open]').click();
     await expect(page.locator('.deezer-result').first()).toContainText('Versione originale');
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].deezer).toBeUndefined();
     await page.locator('[data-deezer-choose="0"]').click();
+    await expect(page.locator('[data-deezer-status]')).toHaveText('Associazione salvata.');
     await expect(page.locator('[data-deezer-selected]')).toContainText('Associato: Canzone');
     await page.screenshot({ path: 'test-results/audio-editor.png', fullPage: true, animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#audio-panel-root')).toBeEmpty();
+    await expect(page.locator('[data-action="song-audio"][data-id="first"]')).toBeFocused();
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0].deezer.id).toBe(11);
+    await page.locator('[data-action="song-menu"][data-id="first"]').click();
+    await page.locator('[data-action="edit-song"]').click();
+    await expect(page.locator('#song-form .audio-editor, #song-form input[type="file"]')).toHaveCount(0);
+    await page.locator('#song-form [name="notes"]').fill('Note separate dagli audio');
     await page.locator('#song-form button[type="submit"]').click();
     await expect(page.locator('#modal-root')).toBeEmpty();
-    expect(readWorkspace(backend.db, backend.admin.id).songs[0].deezer.id).toBe(11);
-    expect(readWorkspace(backend.db, backend.admin.id).songs[0].notes).toBe('Input da conservare');
     const audio = page.locator('.audio-player audio'); await expect(audio).toHaveCount(1);
-    await audio.evaluate(element => { window.__originalAudio = element; return element.play(); });
+    await page.locator('[aria-label="Versione audio"]').selectOption('original');
+    await page.locator('[data-action="play-song"][data-id="first"]').focus(); await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.audio-player')).toHaveCSS('position', 'fixed');
+    await audio.evaluate(element => { window.__originalAudio = element; });
     await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
     await expect.poll(() => audio.evaluate(element => element.currentTime)).toBeGreaterThan(0);
     await page.locator('[data-action="tab-reader"]').click();
@@ -68,6 +82,21 @@ test('audio editor, Deezer choice, persistent reader playback, native keyboard c
     expect(await page.locator('.page-navigation').innerText()).toBe(pageBefore);
     await page.locator('[aria-label="Versione audio"]').selectOption('instrumental');
     expect(await audio.evaluate(element => element.paused)).toBe(true);
+    await page.locator('[data-action="view-library"]').click();
+    await page.locator('.library-card [data-action="play-song"][data-id="first"]').click();
+    await page.locator('#library-search').fill('Canzone');
+    expect(await audio.evaluate(element => element === window.__originalAudio)).toBe(true);
+    await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
+    await page.locator('.library-card [data-action="song-audio"][data-id="first"]').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => page.locator('.audio-panel').evaluate(element => element.getBoundingClientRect().bottom)
+      .then(async bottom => bottom <= await page.locator('.audio-player').evaluate(element => element.getBoundingClientRect().top))).toBe(true);
+    await page.screenshot({ path: 'test-results/audio-pannello-mobile.png', fullPage: true, animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.audio-player')).toBeVisible();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.locator('[data-action="view-setlist"]').click();
     await page.locator('[data-action="stage"]').first().click();
     await expect(page.locator('.audio-player')).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
@@ -80,6 +109,7 @@ test('audio editor, Deezer choice, persistent reader playback, native keyboard c
     await page.emulateMedia({ media: 'print' }); await expect(page.locator('.audio-player')).toBeHidden(); await page.emulateMedia({ media: 'screen' });
     await page.keyboard.press('Escape');
     await page.setViewportSize({ width: 1280, height: 900 });
+    await page.locator('[data-action="tab-preview"]').click();
     await page.locator('[data-action="select-song"][data-id="second"]').click();
     await expect(page.locator('.audio-player')).toBeHidden();
     expect(await audio.evaluate(element => element.paused)).toBe(true);
@@ -95,26 +125,68 @@ test('audio editor, Deezer choice, persistent reader playback, native keyboard c
     await page.locator('#confirm-import').click(); await expect(page.locator('#toast')).toContainText('ripristinato');
     expect(readWorkspace(backend.db, backend.ordinary.id).songs[0].audio.original.id).toBe(firstAsset);
     await page.reload(); await expect(page.locator('[data-action="select-song"][data-id="first"]')).toBeVisible();
-    await page.locator('[data-action="select-song"][data-id="first"]').click();
-    await audio.evaluate(element => element.play()); await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
+    await expect(page.locator('.audio-player')).toBeHidden();
+    await page.locator('[data-action="play-song"][data-id="first"]').click(); await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
     await page.locator('[data-action="logout"]').click(); await expect(page.locator('.audio-player')).toBeHidden();
   } finally { await backend.close(); }
 });
 
-test('new-song audio is staged until explicit save and quota errors retain the draft file and text', async ({ page, context }) => {
+test('library cards play instrumental-only tracks, switch sources and close the fixed player when the active audio is removed', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
+    for (const [id, title] of [['base', 'Solo base'], ['voce', 'Con voce']]) await client.request('/songs', { method: 'POST', body: { id, title, artist: 'Artista', lyrics: 'Testo conservato' } });
+    await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
+    const audio = page.locator('.audio-player audio');
+    for (const [id, role] of [['base', 'instrumental'], ['voce', 'original']]) {
+      await page.locator(`[data-action="song-audio"][data-id="${id}"]`).click();
+      await page.locator(`[data-audio-file="${role}"]`).setInputFiles({ name: `${id}.wav`, mimeType: 'audio/wav', buffer: wav(30) });
+      await expect(page.locator(`[data-audio-role="${role}"] [data-audio-status]`)).toHaveText('Audio salvato.');
+      await page.locator('[data-action="close-audio-panel"]').click();
+      if (id === 'voce') expect(await audio.evaluate(element => element.paused)).toBe(false);
+      await page.locator(`[data-action="play-song"][data-id="${id}"]`).click();
+      await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.locator('.audio-player select')).toHaveValue(role);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: 'test-results/audio-cards-mobile.png', fullPage: true, animations: 'disabled' });
+    await page.getByRole('button', { name: 'Chiudi player', exact: true }).click();
+    await expect(page.locator('.audio-player')).toBeHidden();
+    await expect(page.locator('[data-action="play-song"][data-id="voce"]')).toBeFocused();
+    expect(await audio.evaluate(element => element.paused)).toBe(true);
+    await page.locator('[data-action="play-song"][data-id="voce"]').click();
+    await page.locator('[data-action="song-audio"][data-id="voce"]').click();
+    await page.locator('[data-audio-remove="original"]').click();
+    await expect(page.locator('[data-audio-role="original"] [data-audio-details]')).toContainText('Nessun audio');
+    await expect(page.locator('.audio-player')).toBeHidden();
+    await expect(page.locator('[data-action="play-song"][data-id="voce"]')).toBeDisabled();
+    expect(readWorkspace(backend.db, backend.admin.id).songs.find(song => song.id === 'voce').lyrics).toBe('Testo conservato');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-action="song-audio"][data-id="voce"]')).toBeFocused();
+  } finally { await backend.close(); }
+});
+
+test('new songs keep text editing separate and upload failures retain the selected file in the dedicated panel', async ({ page, context }) => {
   const backend = await attachBackend(context, { limits: { file: 100000, duration: 10, quota: 8000, concurrent: 2 } });
   try {
     await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-action="new-song"]').click();
+    await expect(page.locator('#song-form .audio-editor, #song-form input[type="file"]')).toHaveCount(0);
     await page.locator('#song-form [name="title"]').fill('Nuovo con audio'); await page.locator('#song-form [name="artist"]').fill('Artista');
     await page.locator('#song-form [name="lyrics"]').fill('Non perdere questo testo');
-    await page.locator('[data-audio-file="original"]').setInputFiles({ name: 'draft.wav', mimeType: 'audio/wav', buffer: wav() });
-    expect(readWorkspace(backend.db, backend.admin.id).songs).toHaveLength(0);
     await page.locator('#song-form button[type="submit"]').click();
+    await expect(page.locator('.library-card [data-action="play-song"]')).toBeDisabled();
+    await page.locator('.library-card [data-action="song-audio"]').focus(); await page.keyboard.press('Enter');
+    await page.locator('[data-audio-file="original"]').setInputFiles({ name: 'draft.wav', mimeType: 'audio/wav', buffer: wav() });
     await expect(page.locator('[data-audio-role="original"] [data-audio-status]')).toContainText('Quota audio esaurita');
-    await expect(page.locator('#song-form [name="lyrics"]')).toHaveValue('Non perdere questo testo');
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0].lyrics).toBe('Non perdere questo testo');
     expect(await page.locator('[data-audio-file="original"]').evaluate(element => element.files.length)).toBe(1);
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio).toBeUndefined();
+    await expect(page.locator('.audio-player')).toBeHidden();
     await page.screenshot({ path: 'test-results/audio-quota.png', fullPage: true, animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.library-card [data-action="song-audio"]')).toBeFocused();
   } finally { await backend.close(); }
 });

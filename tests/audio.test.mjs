@@ -202,7 +202,7 @@ test('Vite denies custom private media and @fs paths, including files outside th
   process.env.VOCALSHEET_DB = join(directory, 'vite.sqlite'); process.env.VOCALSHEET_MEDIA_DIR = join(directory, 'external-media');
   const { createServer } = await import('vite'); let server;
   try {
-    server = await createServer({ envFile: false, server: { host: '127.0.0.1', port: 0, strictPort: true, hmr: false }, logLevel: 'silent' });
+    server = await createServer({ envFile: false, cacheDir: join(directory, 'vite-cache'), server: { host: '127.0.0.1', port: 0, strictPort: true, hmr: false }, logLevel: 'silent' });
     // Vite's listen(0) normalizes zero to 5173; the native test listener explicitly requests an ephemeral port.
     await new Promise((resolve, reject) => { server.httpServer.once('error', reject); server.httpServer.listen(0, '127.0.0.1', resolve); });
     const origin = `http://127.0.0.1:${server.httpServer.address().port}`;

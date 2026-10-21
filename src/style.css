@@ -1,5 +1,7 @@
 @import './theme.css';
 
+.musixmatch-alert{margin-bottom:20px;border:1px solid var(--line);border-radius:9px;background:var(--accent-soft);color:var(--accent)}.musixmatch-alert>button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 15px;text-align:left;font-size:12px;line-height:1.6}.musixmatch-alert span{flex:1;min-width:0}.musixmatch-alert strong{font-weight:600;text-decoration:underline}#add-song-connection>h3{font-size:15px;margin-bottom:16px}#connection-install-guide{margin-bottom:20px}
+
 .musixmatch-connection{padding:15px;margin:0 0 20px;background:#f5efe7;border:1px solid #e9e1da;border-radius:9px}.musixmatch-connection .settings-buttons{flex-wrap:wrap;margin:12px 0;gap:12px}.musixmatch-connection p,.extension-install p{font-size:11px;line-height:1.7;color:#877768}.extension-install ol{padding-left:21px;font-size:12px;line-height:1.8;color:#65584d}.extension-install li{margin-bottom:13px}.extension-install code{overflow-wrap:anywhere}.extension-install p+p{margin-top:12px}
 .lyrics-attribution{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:9px;line-height:1.6;color:#9c8c63;background:#f7f3e6;border-bottom:1px solid #eae1cb;padding:9px 15px}.lyrics-attribution>span,.lyrics-attribution>button{display:flex;align-items:center;gap:5px}.lyrics-attribution .icon{width:12px;height:12px}.lyrics-attribution button{font-size:9px;color:#8b825f;padding:0}
 :root{font-family:'DM Sans',sans-serif;color:#3f2e25;background:#faf7f2;font-synthesis:none;text-rendering:optimizeLegibility;-webkit-font-smoothing:antialiased;--accent:#8c431f;--dark:#3b2922;--muted:#877768;--line:#eee8e3;--accent-soft:#f5e8dc;--sidebar:232px}
@@ -49,34 +51,52 @@
 .audio-player audio { flex: 1; min-width: 200px; height: 44px; }
 .audio-player [role="alert"]:empty { display: none; }
 .audio-player [role="alert"] { max-width: 200px; font-size: 11px; }
-.has-audio-player #app { padding-bottom: 100px; }
-.has-audio-player #toast { bottom: 108px; }
-.has-audio-player .stage-controls { bottom: 88px; }
-.has-audio-player.stage-mode .page-content { padding-bottom: 180px; }
+.has-audio-player { --audio-player-space: max(var(--audio-player-height, 0px), 88px); }
+.has-audio-player #app { padding-bottom: calc(var(--audio-player-space) + 12px); }
+.has-audio-player .sidebar { bottom: var(--audio-player-space); }
+.has-audio-player #toast { bottom: calc(var(--audio-player-space) + 20px); }
+.has-audio-player .stage-controls { bottom: var(--audio-player-space); }
+.has-audio-player.stage-mode .page-content { padding-bottom: calc(var(--audio-player-space) + 90px); }
+.has-audio-player.stage-mode #toast { bottom: calc(var(--audio-player-space) + 90px); }
 html[data-theme="dark"] .audio-player { --audio-surface: #29231f; --audio-text: #eee4db; }
-.audio-editor { margin-top: 25px; border-top: 1px solid #cbbdaf; padding-top: 20px; }
+.audio-editor { padding: 0; }
 .audio-editor p { font-size: 12px; line-height: 1.7; margin: 8px 0; overflow-wrap: anywhere; }
 .audio-editor fieldset { border: 1px solid #cbbdaf; border-radius: 8px; padding: 12px; margin: 16px 0; min-width: 0; }
 .audio-editor legend { padding: 0 6px; font-weight: 600; }
 .audio-editor input[type="file"] { width: 100%; }
-.audio-audition { background: #b8896720; border: 1px solid #cbbdaf; border-radius: 8px; padding: 12px; margin: 12px 0; }
-.audio-audition .settings-buttons { align-items: center; flex-wrap: wrap; }
-.audio-audition label { margin: 8px 0; min-width: 100px; }
-.audio-audition span { font-size: 12px; }
 .deezer-result { padding: 14px 0; border-bottom: 1px solid #cbbdaf; }
 .deezer-result .button { margin: 8px; }
 .deezer-result a { text-decoration: underline; font-size: 12px; }
 @media (max-width: 600px) {
+  .has-audio-player { --audio-player-space: max(var(--audio-player-height, 0px), 156px); }
   .audio-player { min-height: 156px; padding: 8px 12px; gap: 6px 12px; flex-wrap: wrap; }
   .audio-player > strong { max-width: 45%; flex: 1; }
   .audio-player audio { width: 100%; flex-basis: 100%; }
   .audio-player [role="alert"] { max-width: none; }
-  .has-audio-player #app { padding-bottom: 180px; }
-  .has-audio-player #toast { bottom: 174px; }
-  .has-audio-player .stage-controls { bottom: 156px; }
-  .has-audio-player.stage-mode .page-content { padding-bottom: 260px; }
 }
-@media print { .audio-player, .audio-editor { display: none !important; } }
+/* Audio management is separate from the song form and leaves the fixed player usable. */
+.audio-panel { position: fixed; z-index: 40; top: 78px; bottom: calc(var(--audio-player-space, 0px) + 12px); right: 18px; width: min(440px, calc(100vw - 36px)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--theme-line, #d9cec4); border-radius: 14px; background: var(--theme-surface, #fffcf8); color: var(--theme-text, #3f2e25); box-shadow: 0 12px 48px #281b1430; }
+.audio-panel-header { display: flex; align-items: flex-start; gap: 12px; padding: 22px 20px 16px; border-bottom: 1px solid var(--theme-line, #e7dfd8); }
+.audio-panel-header > div { min-width: 0; flex: 1; }
+.audio-panel-header h2 { font-size: 20px; margin: 6px 0; overflow-wrap: anywhere; }
+.audio-panel-header p { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.audio-panel-content { padding: 20px; }
+.audio-panel label { display: grid; gap: 8px; margin: 14px 0; font-size: 12px; }
+.audio-panel input { min-width: 0; width: 100%; font-size: 12px; }
+.audio-panel input:not([type="file"]) { padding: 10px; border: 1px solid var(--theme-line, #d9cec4); border-radius: 7px; background: var(--theme-raised, #fff); color: inherit; }
+.audio-panel .settings-buttons { flex-wrap: wrap; }
+.audio-panel fieldset, .audio-panel .deezer-result { border-color: var(--theme-line, #cbbdaf); }
+.audio-player .audio-player-close { flex-shrink: 0; font-size: 25px; }
+.song-card-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.song-card-actions .icon-button { width: 28px; height: 32px; }
+.song-card-actions .icon { width: 16px; height: 16px; }
+.card-play:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 600px) {
+  .audio-panel { top: 12px; right: 12px; width: calc(100vw - 24px); }
+  .audio-player audio { order: 3; }
+  .audio-player [role="alert"] { order: 4; }
+}
+@media print { .audio-player, #audio-panel-root { display: none !important; } }
 
 /* Let the preview start beside the setlist controls on wider screens. */
 .heading-actions { align-self: flex-start; padding-top: 0; }
