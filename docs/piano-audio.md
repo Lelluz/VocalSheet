@@ -1,5 +1,7 @@
 # Piano per tracce audio e integrazione Deezer
 
+**Stato di implementazione:** upload locale, due ruoli, player, catalogo/anteprime Deezer, backup versione 2 e snapshot coordinati sono implementati; contratti e limiti effettivi in [audio.md](audio.md). Il download completo da Deezer (fase 5) è rinviato su richiesta dell’utente del 21 ottobre 2026 e resta da definire e verificare separatamente. Il testo seguente conserva il piano originario.
+
 VocalSheet deve permettere di associare a ogni brano una traccia con voce e una base senza voce, ascoltabili mentre si legge il testo. Entrambe possono essere caricate dal computer; per la traccia con voce è richiesto anche il download da Deezer, con ricerca e suggerimenti facoltativi basati sui dati del brano.
 
 Questo piano, concordato il 21 ottobre 2026, descrive funzionalità da implementare. Il comportamento attuale resta documentato in [architecture.md](architecture.md) e [decisions.md](decisions.md). Nessuna modifica applicativa, migrazione o pubblicazione è compresa nella stesura del piano. Sviluppo e verifiche restano locali, con server su `127.0.0.1` e dati di prova separati da quelli personali.

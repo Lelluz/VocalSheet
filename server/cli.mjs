@@ -1,10 +1,12 @@
-import { existsSync, mkdirSync, renameSync, chmodSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { dirname, resolve, relative, isAbsolute, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 import { openDatabase, databasePath } from './db.mjs';
 import { createUser, hashPassword, audit } from './auth.mjs';
 import { createPrompter } from './terminal.mjs';
+import { createAudioStorage } from './audio-storage.mjs';
+import { snapshotInstallation, restoreInstallationMedia } from './media-snapshots.mjs';
 
 const [command, argument] = process.argv.slice(2);
 const project = fileURLToPath(new URL('..', import.meta.url));
@@ -38,8 +40,9 @@ try {
     mkdirSync(dirname(target), { recursive: true });
     const staging = target + '.restore';
     if (existsSync(staging)) throw new Error('Esiste già un file temporaneo di ripristino. Verificalo prima di continuare.');
-    try { await db.backup(staging); renameSync(staging, target); } catch (error) { rmSync(staging, { force: true }); throw error; }
-    console.log('Database ripristinato. Puoi riavviare il server.');
+    const undoMedia = await restoreInstallationMedia(db, source, createAudioStorage());
+    try { await db.backup(staging); renameSync(staging, target); } catch (error) { rmSync(staging, { force: true }); undoMedia(); throw error; }
+    console.log('Database e audio ripristinati. Puoi riavviare il server.');
   } else {
     db = openDatabase();
     if (command === 'db:backup') {
@@ -47,8 +50,8 @@ try {
       const destination = outsideProject(argument);
       if (existsSync(destination)) throw new Error('Il file di destinazione esiste già.');
       mkdirSync(dirname(destination), { recursive: true });
-      await db.backup(destination); chmodSync(destination, 0o600);
-      console.log('Snapshot SQLite completato. Su Windows proteggi la cartella con le autorizzazioni del tuo account.');
+      await snapshotInstallation(db, createAudioStorage(), destination);
+      console.log('Snapshot completo: SQLite e, se presenti, audio nella directory .media accanto al file. Conserva insieme entrambi. Su Windows proteggi la cartella con le autorizzazioni del tuo account.');
     } else if (command === 'admin:init' || command === 'admin:recover') {
       if (command === 'admin:init' && db.prepare("SELECT 1 FROM users WHERE role='admin'").get()) throw new Error('Esiste già un amministratore. Usa admin:recover.');
       await credentials(values => db.transaction(() => {

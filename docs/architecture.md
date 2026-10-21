@@ -17,7 +17,10 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | `server/auth.mjs` | Scrypt asincrono con concorrenza limitata, utenti, sessioni, CSRF/origine, limiti login ed eventi admin. |
 | `server/app-api.mjs` | Unico handler applicativo per tutti i server, isolamento e transazioni con revisione. |
 | `server/covers.mjs` | Allowlist CDN, DNS pubblico vincolato alla connessione HTTPS, timeout/limiti, firme e BLOB deduplicati per proprietario. |
-| `server/backups.mjs` | Esportazione portabile, budget 100 MiB e ripristino validato e transazionale. |
+| `server/backups.mjs`, `server/audio-backups.mjs` | Compatibilità JSON v1, archivio v2 a flusso, budget manifest 100 MiB e ripristino validato e transazionale. |
+| `server/audio-storage.mjs`, `server/media-snapshots.mjs` | Validazione audio, storage privato, Range, staging, quote, pin, pulizia e snapshot DB/media. |
+| `src/audio-player.js`, `src/audio-editor.js` | Elemento audio persistente, risorse temporanee e interfaccia degli allegati. |
+| `src/deezer-client.js`, `server/deezer.mjs` | Ordinamento dei candidati e ricerca pubblica limitata; nessuna acquisizione completa. |
 | `server/cli.mjs`, `server/terminal.mjs` | Bootstrap/recupero admin interattivo con prompt visibili e password nascosta; backup/ripristino dell’installazione. |
 | `server/api.mjs` | Proxy diagnostico Musixmatch, disabilitato di default; se abilitato richiede admin tramite app-api. |
 | `server/index.mjs`, `vite.config.js` | Asset e stesso handler API in produzione, sviluppo e preview; chiusura connessioni, binding loopback. |
@@ -27,7 +30,7 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 
 `VOCALSHEET_DB` seleziona il file (default `data/vocalsheet.sqlite`), escluso da Git e vietato dentro `dist/` e `public/`. Vite ne vieta il download statico, compresi WAL/SHM e accessi `@fs`. Tutti i server devono usare lo stesso percorso per condividere l’istanza. Non esiste sincronizzazione remota.
 
-Le tabelle sono `users`, `sessions`, `songs`, `covers`, `setlists`, `setlist_items`, `user_settings`, `admin_events` e `schema_migrations`. Gli ID utente sono UUID indipendenti dall’email; `password_hash` è nullable per una futura identità esterna, che non è implementata.
+Le tabelle sono `users`, `sessions`, `songs`, `covers`, `setlists`, `setlist_items`, `user_settings`, `admin_events`, `audio_assets`, `song_audio`, `media_pins`, `installation` e `schema_migrations`. Gli ID utente sono UUID indipendenti dall’email; `password_hash` è nullable per una futura identità esterna, che non è implementata.
 
 Brani, cover e scalette hanno chiavi composte `(user_id,id)`; gli elementi hanno riferimenti composti allo stesso proprietario, posizione univoca e nessun brano duplicato per scaletta. I campi normalizzati del brano sono conservati in `songs.data` JSON validato, con `cover_id` relazionale. Testo, metadati Musixmatch e modifiche personali non sono scartati. Le cover sono BLOB con MIME, dimensione e SHA-256, deduplicati solo nello stesso account. Le immagini non più referenziate vengono eliminate nella transazione.
 
@@ -73,7 +76,7 @@ Il client continua a inviare `STATUS`, `CONNECT`, `DISCONNECT`, `SEARCH`, `LYRIC
 
 `LYRICS` accetta percorso e ID Musixmatch atteso e può restituire anche `track`, con metadati selezionati esplicitamente. Un reindirizzamento verso un’altra pagina lyrics dello stesso sito richiede corrispondenza dell’ID (o della coppia artista/commontrack per client precedenti). L’importazione conserva l’indirizzo canonico verificato; in caso di testo non disponibile richiede la scelta esplicita senza testo.
 
-La sincronizzazione parte solo da pulsante e conferma, usando il percorso salvato senza ricerca per titolo. `musixmatchSongUpdate()` nel modello valida testo e identità e aggiorna solo i campi del provider, preservando tonalità, BPM e note. La UI richiede la coda di salvataggio libera, consente di annullare il recupero e blocca la chiusura durante il commit; nessuna modifica viene applicata allo stato prima della risposta del server. L’endpoint verifica proprietario e revisione prima del download e ricontrolla sessione e revisione nella transazione. Una cover non fornita viene conservata, una cover fornita deve superare gli stessi controlli dell’importazione. Un risultato identico conserva revisione e dati; un errore non lascia scritture parziali. Origine e collegamenti restano nel backup versione 1, senza nuovi campi obbligatori o migrazioni.
+La sincronizzazione parte solo da pulsante e conferma, usando il percorso salvato senza ricerca per titolo. `musixmatchSongUpdate()` nel modello valida testo e identità e aggiorna solo i campi del provider, preservando tonalità, BPM e note. La UI richiede la coda di salvataggio libera, consente di annullare il recupero e blocca la chiusura durante il commit; nessuna modifica viene applicata allo stato prima della risposta del server. L’endpoint verifica proprietario e revisione prima del download e ricontrolla sessione e revisione nella transazione. Una cover non fornita viene conservata, una cover fornita deve superare gli stessi controlli dell’importazione. Un risultato identico conserva revisione e dati; un errore non lascia scritture parziali. Origine e collegamenti restano nel backup. Audio e associazione Deezer sono conservati durante la sincronizzazione.
 
 Il client invia il risultato all’importazione autenticata. Il server scarica la cover solo da `https://s.mxmcdn.net`, non segue redirect, rifiuta credenziali/porte arbitrarie e verifica tutti gli indirizzi IPv4 risolti contro reti private/riservate. La connessione usa l’IP validato mantenendo hostname TLS. IPv6 non è usato per questi download. Limite 5 MiB, scadenza complessiva 12 secondi e inattività 10 secondi; firme/MIME JPEG, PNG e WebP devono coincidere. Un fallimento non lascia dati parziali e permette la scelta esplicita senza cover. Dopo il commit i brani usano solo `/api/covers/:id`, anche con i domini esterni bloccati.
 
@@ -81,7 +84,17 @@ Il proxy `/status`, `/search`, `/lyrics` resta diagnostico e separato. È disabi
 
 ## Backup e A4
 
-Il backup utente è `vocalsheet-database-backup` versione 1, con workspace e allegati base64 identificati per ID, MIME e SHA-256. Si accetta solo questo formato; firma, codifica, hash, riferimenti e totale decodificato sono validati prima della sostituzione. Il restore è transazionale e modifica soltanto il workspace autenticato. Ogni commit controlla che il JSON esportabile resti entro 100 MiB. Gli snapshot dell’installazione usano `db.backup()`, sono fuori dal repository e contengono dati riservati di tutti gli account; il ripristino richiede server fermi e destinazione vuota. Procedura nel [README](../README.md#backup).
+Il backup utente completo è `vocalsheet-database-backup` versione 2, archivio `.vsb` a flusso con manifest, cover base64 e audio binari separati. Il manifest resta entro 100 MiB a ogni commit, i byte audio rispettano quota e limiti dedicati. Il restore valida hash, strutture e riferimenti in staging prima della transazione. I JSON versione 1 restano importabili e producono brani senza audio. La cache delle cover e la copia di emergenza non caricano i byte audio; dichiarano gli allegati esclusi. Gli snapshot amministrativi proteggono i file con pin, eseguono `db.backup()` e copiano gli audio immutabili nella directory adiacente `.media`; il solo SQLite è parziale se ha audio. Ripristino su DB assente e media vuoti, a server fermi. Procedure nel [README](../README.md#backup), contratto in [audio.md](audio.md).
+
+## Audio e Deezer
+
+La migrazione 002 aggiunge asset e associazioni per ruolo con proprietario composto; la 003 aggiunge identità d’installazione e pin delle copie. `VOCALSHEET_MEDIA_DIR` seleziona uno storage privato legato all’installazione SQLite e bloccato nei percorsi statici, anche Vite `@fs`. File caricati a flusso, verificati, sincronizzati e rinominati prima di registrare il collegamento in transazione. Sessione e revisione ricontrollate dopo le attese; sostituzioni fallite preservano il precedente audio. Riconciliazione all’avvio con cancellazione differita di sette giorni. Il workspace trasporta soltanto metadati e riferimenti; le normali PATCH del testo non possono riscrivere le associazioni audio.
+
+Un elemento audio persistente fuori da `#app` serve lettore e prove dell’editor. La navigazione fra pagine dello stesso brano conserva la riproduzione; brano/versione diversi, rimozione dell’asset, logout e sessione scaduta la fermano. Le modali offrono controlli accessibili sullo stesso elemento; gli URL dei file selezionati vengono liberati. Player escluso dalla paginazione e dalla stampa.
+
+La ricerca Deezer usa soltanto `api.deezer.com` senza credenziali, con host fisso, timeout, limite risposta e frequenza. L’ordinamento è suggerito, l’associazione `song.deezer` è facoltativa e salvata esplicitamente senza cambiare metadati editoriali/Musixmatch. Le anteprime ammesse dal CDN esatto restano transitorie. Il download completo è rinviato su richiesta dell’utente: non esiste un connettore e l’interfaccia lo dichiara. Vedi [audio.md](audio.md) per formati, limiti, API e verifiche.
+
+## Paginazione
 
 `recalculatePages()` passa la misura Canvas a `paginateSong()`. `PAPER` è 794 × 1123; `paperHTML()` serve anteprima/stampa e `drawPage()` il PDF raster jsPDF a doppia risoluzione. La stessa selezione pagine è usata da entrambi i percorsi. La stampa browser consente PDF con testo selezionabile. Questi contratti restano invariati.
 

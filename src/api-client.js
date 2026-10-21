@@ -1,12 +1,12 @@
 export class ApiClient {
   constructor() { this.csrf = ''; this.etag = ''; this.generation = 0; this.controller = new AbortController(); }
   reset() { this.controller.abort(); this.controller = new AbortController(); this.generation++; this.csrf = ''; this.etag = ''; }
-  async request(path, { method = 'GET', body, revision = false } = {}) {
+  async request(path, { method = 'GET', body, revision = false, signal } = {}) {
     const generation = this.generation;
     let response;
     try {
       response = await fetch(`/api${path}`, {
-        method, credentials: 'same-origin', cache: 'no-store', signal: this.controller.signal,
+        method, credentials: 'same-origin', cache: 'no-store', signal: signal ? AbortSignal.any([this.controller.signal, signal]) : this.controller.signal,
         headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
           ...(method !== 'GET' ? { 'X-CSRF-Token': this.csrf } : {}), ...(revision ? { 'If-Match': this.etag } : {}) },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
@@ -17,10 +17,35 @@ export class ApiClient {
     }
     const data = await response.json();
     if (generation !== this.generation) throw Object.assign(new Error('Sessione cambiata.'), { code: 'ABORTED' });
-    if (!response.ok) throw Object.assign(new Error(data.error?.message || 'Operazione non riuscita.'), { status: response.status, code: data.error?.code });
+    if (!response.ok) { if (response.status === 401) this.onUnauthorized?.(); throw Object.assign(new Error(data.error?.message || 'Operazione non riuscita.'), { status: response.status, code: data.error?.code }); }
     if (data.csrf) this.csrf = data.csrf;
     if (response.headers.get('etag')) this.etag = response.headers.get('etag');
     return data;
+  }
+  upload(path, file, { method = 'PUT', mime = 'application/vnd.vocalsheet.backup', signal, onProgress } = {}) {
+    const generation = this.generation;
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      const abort = () => xhr.abort();
+      const sessionSignal = this.controller.signal;
+      const clean = () => { sessionSignal.removeEventListener('abort', abort); signal?.removeEventListener('abort', abort); };
+      const fail = (message, code, status) => { clean(); reject(Object.assign(new Error(message), { code, status })); };
+      xhr.open(method, `/api${path}`); xhr.withCredentials = true;
+      xhr.setRequestHeader('Content-Type', mime); xhr.setRequestHeader('X-File-Name', encodeURIComponent(file.name || 'backup'));
+      xhr.setRequestHeader('X-CSRF-Token', this.csrf); xhr.setRequestHeader('If-Match', this.etag);
+      xhr.upload.onprogress = event => onProgress?.(event.lengthComputable ? Math.round(event.loaded / event.total * 100) : null);
+      xhr.onload = () => {
+        if (generation !== this.generation) return fail('Sessione cambiata.', 'ABORTED');
+        let data; try { data = JSON.parse(xhr.responseText); } catch { return fail('Risposta del server non valida. Ricarica prima di riprovare: l’esito è incerto.', 'NETWORK'); }
+        if (xhr.status < 200 || xhr.status >= 300) { if (xhr.status === 401) this.onUnauthorized?.(); return fail(data.error?.message || 'Caricamento non riuscito.', data.error?.code, xhr.status); }
+        clean(); if (xhr.getResponseHeader('etag')) this.etag = xhr.getResponseHeader('etag'); resolve(data);
+      };
+      xhr.onerror = () => fail('Connessione interrotta. Ricarica prima di riprovare: l’esito è incerto.', 'NETWORK');
+      xhr.onabort = () => fail('Caricamento annullato. Verifica lo studio prima di riprovare: il server potrebbe aver già completato il salvataggio.', 'ABORTED');
+      sessionSignal.addEventListener('abort', abort, { once: true }); signal?.addEventListener('abort', abort, { once: true });
+      if (signal?.aborted || sessionSignal.aborted) return fail('Caricamento annullato.', 'ABORTED');
+      xhr.send(file);
+    });
   }
 }
 
@@ -29,6 +54,17 @@ const preferences = workspace => ({ settings: workspace.settings, activeSetId: w
 
 export class WorkspaceSaver {
   constructor(api, workspace) { this.api = api; this.generation = api.generation; this.confirmed = structuredClone(workspace); this.queue = Promise.resolve(); this.error = null; }
+  run(callback) {
+    const operation = this.queue.then(async () => {
+      if (this.generation !== this.api.generation) throw Object.assign(new Error('Sessione cambiata.'), { code: 'ABORTED' });
+      if (this.error) throw this.error;
+      const result = await callback();
+      if (this.generation !== this.api.generation) throw Object.assign(new Error('Sessione cambiata.'), { code: 'ABORTED' });
+      this.confirmed = structuredClone(result.workspace); return structuredClone(result.workspace);
+    });
+    this.queue = operation.catch(error => { this.error = error; });
+    return operation;
+  }
   save(workspace) {
     const target = structuredClone(workspace);
     const operation = this.queue.then(async () => {

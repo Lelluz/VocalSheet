@@ -5,6 +5,7 @@ import { join, resolve, sep, basename } from 'node:path';
 import { openDatabase } from '../../server/db.mjs';
 import { appApi } from '../../server/app-api.mjs';
 import { createUser, hashPassword } from '../../server/auth.mjs';
+import { createAudioStorage } from '../../server/audio-storage.mjs';
 
 export const password = 'Password di prova 2026!';
 const httpFetch = globalThis.fetch;
@@ -16,11 +17,12 @@ export async function testBackend(options = {}) {
   const hash = await hashPassword(password);
   const admin = createUser(db, { email: 'admin@example.test', name: 'Amministratore prova', passwordHash: hash, role: 'admin', mustChange: false });
   const ordinary = createUser(db, { email: 'user@example.test', name: 'Utente prova', passwordHash: hash, mustChange: false });
-  const handler = appApi({ db, ...options });
+  const storage = options.storage || createAudioStorage(join(directory, 'media'), options.limits);
+  const handler = appApi({ db, storage, ...options });
   const server = createServer(handler);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
-  return { db, admin, ordinary, origin, filename, directory, handler,
+  return { db, admin, ordinary, origin, filename, directory, handler, storage,
     close: async () => {
       await new Promise(resolve => server.close(resolve)); if (db.open) db.close();
       if (!resolve(directory).startsWith(resolve(tmpdir()) + sep) || !basename(directory).startsWith('vocalsheet-test-')) throw new Error('Directory temporanea non valida.');

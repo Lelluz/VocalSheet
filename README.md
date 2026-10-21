@@ -30,11 +30,11 @@ Il server serve l’app e `/api` sulla stessa origine, normalmente `http://127.0
 
 Per controllare la build tramite Vite puoi anche usare `npm run preview`, su `http://127.0.0.1:4173`. Premi `Ctrl+C` nel terminale per fermare un server.
 
-I tre server e i comandi amministrativi usano `VOCALSHEET_DB` (predefinito `data/vocalsheet.sqlite`), fuori da `dist/` ed escluso da Git. Il percorso relativo è risolto dalla radice del checkout. Vite legge la configurazione `.env` e le varianti del proprio modo; i comandi Node leggono `.env`. Per condividere l’istanza mantieni lo stesso percorso. Le sessioni sono cookie: cambiare hostname richiede un nuovo accesso. Tutti i server restano su `127.0.0.1`.
+I tre server e i comandi amministrativi usano `VOCALSHEET_DB` (predefinito `data/vocalsheet.sqlite`) e `VOCALSHEET_MEDIA_DIR` (predefinito `data/media`), fuori da `dist/` ed esclusi da Git. Mantieni DB e media come coppia: ogni directory media è legata a una sola installazione. Il percorso relativo è risolto dalla radice del checkout. Vite legge la configurazione `.env` e le varianti del proprio modo; i comandi Node leggono `.env`. Per condividere l’istanza mantieni lo stesso percorso. Le sessioni sono cookie: cambiare hostname richiede un nuovo accesso. Tutti i server restano su `127.0.0.1`.
 
 ## Account e dati
 
-Ogni account ha libreria, testi, cover, scalette e impostazioni privati in SQLite. Il nuovo account parte vuoto. I valori LocalStorage esistenti sono ignorati senza leggerli, modificarli o cancellarli; i vecchi backup browser non vengono importati. Questo passaggio parte intenzionalmente da zero.
+Ogni account ha libreria, testi, cover, scalette e impostazioni privati in SQLite, più audio privati nella directory media. Il nuovo account parte vuoto. I valori LocalStorage esistenti sono ignorati senza leggerli, modificarli o cancellarli; i vecchi backup browser non vengono importati. Questo passaggio parte intenzionalmente da zero.
 
 **Gestione utenti**, visibile agli admin, permette ricerca, creazione di utenti ordinari, modifica nome, disabilitazione/riattivazione, reset password e revoca delle sessioni. Le password temporanee generate sono mostrate una sola volta e vanno cambiate al primo accesso. La consegna avviene fuori dall’app. Non ci sono registrazione pubblica, recupero via email o accesso Google. L’admin gestisce gli account e vede soltanto i propri contenuti; chi possiede la macchina e il file DB ha comunque accesso tecnico ai dati.
 
@@ -42,13 +42,13 @@ Se perdi la password amministrativa, ferma eventuali operazioni in corso ed eseg
 
 Le sessioni scadono dopo 24 ore di inattività o 7 giorni assoluti. I cookie sono `HttpOnly`, `SameSite=Lax`, senza `Domain`; `VOCALSHEET_SECURE_COOKIE=0` serve per HTTP locale. Un eventuale uso di rete richiede un progetto separato con HTTPS e cookie `Secure`, non è abilitato da questa configurazione.
 
-L’indicatore mostra **Salvataggio in corso**, poi **Salvato** dopo il commit. Le scritture sono serializzate e inviano la revisione: una scheda obsoleta riceve un conflitto e mantiene l’input. Scarica la **Copia di emergenza** prima di ricaricare. Se manca il server, le modifiche restano in memoria; **Riprova** controlla prima che il database non sia cambiato. Non vengono ripetute automaticamente le creazioni. Dopo una risposta persa con esito incerto occorre conservare la copia e ricaricare, evitando duplicati. La copia di emergenza include le cover già caricate in memoria e segnala quelle non disponibili.
+L’indicatore mostra **Salvataggio in corso**, poi **Salvato** dopo il commit. Le scritture sono serializzate e inviano la revisione: una scheda obsoleta riceve un conflitto e mantiene l’input. Scarica la **Copia di emergenza** prima di ricaricare. Se manca il server, le modifiche restano in memoria; **Riprova** controlla prima che il database non sia cambiato. Non vengono ripetute automaticamente le creazioni. Dopo una risposta persa con esito incerto occorre conservare la copia e ricaricare, evitando duplicati. La copia di emergenza include le cover già caricate in memoria e segnala quelle non disponibili. Elenca gli audio confermati esclusi e i file ancora selezionati: i byte audio sono inclusi soltanto nel backup completo.
 
 ## Backup
 
-Nelle impostazioni, **Esporta backup** scarica i dati confermati del solo account, con immagini base64 e hash SHA-256, nel formato `vocalsheet-database-backup`, versione 1. **Importa backup** valida il file e richiede conferma prima di sostituire il workspace; credenziali e altri account restano invariati. Limite: **100 MiB** di JSON UTF-8, cover **5 MiB** ciascuna. Ogni commit rispetta anche il limite del backup esportabile. Non sono accettati URL remoti degli allegati né i vecchi JSON LocalStorage.
+Nelle impostazioni, **Esporta backup** scarica a flusso i dati confermati del solo account in un archivio **.vsb**, formato `vocalsheet-database-backup` versione 2: workspace, cover e audio binari con hash SHA-256. **Importa backup** richiede conferma e valida tutti gli allegati prima di sostituire il workspace; credenziali e altri account restano invariati. Limite manifest: **100 MiB**, cover **5 MiB** ciascuna; gli audio rispettano i limiti configurati. Restano importabili i JSON versione 1, che ripristinano brani senza audio. Le vecchie versioni dell’app non leggono `.vsb`; i vecchi JSON LocalStorage restano rifiutati. Contratto e gestione degli errori in [docs/audio.md](docs/audio.md#contratto-del-backup-versione-2).
 
-Il backup dell’installazione include tutti gli utenti, hash password, sessioni e BLOB. Conservalo in una cartella privata **fuori dal repository**, con autorizzazioni del solo proprietario (ACL su Windows). Il comando usa l’API snapshot SQLite anche con WAL attivo e rifiuta destinazioni già esistenti:
+Il backup dell’installazione include tutti gli utenti, hash password, sessioni, BLOB e audio. Conserva insieme il file SQLite e la directory adiacente `<snapshot>.media` creata se sono presenti audio: il solo DB sarebbe una copia parziale. Conservalo in una cartella privata **fuori dal repository**, con autorizzazioni del solo proprietario (ACL su Windows). Il comando usa l’API snapshot SQLite anche con WAL attivo e rifiuta destinazioni già esistenti:
 
 ```powershell
 npm run db:backup -- C:\VocalSheet-backups\istanza-2026-10-21.sqlite
@@ -58,10 +58,10 @@ Per ripristinare l’installazione:
 
 1. Ferma **tutti** i server Vite/Node e i comandi che usano il DB.
 2. Conserva in una cartella privata il database corrente e gli eventuali file `-wal` e `-shm`, senza separarli mentre un server è attivo. Il comando di ripristino rifiuta una destinazione esistente; non sovrascrive i dati.
-3. Esegui `npm run db:restore -- C:\VocalSheet-backups\istanza-2026-10-21.sqlite` usando `VOCALSHEET_DB` come destinazione configurata. Il comando verifica l’integrità, crea una copia tramite l’API SQLite e la rinomina nella destinazione vuota.
+3. Configura `VOCALSHEET_DB` come destinazione assente e `VOCALSHEET_MEDIA_DIR` come directory vuota per gli audio; conserva lo snapshot con la sua directory `.media`. Esegui `npm run db:restore -- C:\VocalSheet-backups\istanza-2026-10-21.sqlite`. Il comando verifica integrità e hash, copia gli allegati e rende definitivo il DB solo al termine.
 4. Riavvia il server e accedi. Un ripristino dell’intera installazione riporta anche password e sessioni al momento dello snapshot; usa `admin:recover` se serve revocare quelle dell’admin.
 
-Non copiare soltanto il file principale di un database aperto in WAL. Il ripristino completo e il confronto dei BLOB sono coperti dai test con database temporanei.
+Non copiare soltanto il file principale di un database aperto in WAL. Il ripristino completo, gli hash audio e il confronto dei BLOB sono coperti dai test con database e media temporanei.
 
 ## Musixmatch
 
@@ -103,6 +103,16 @@ Dopo l’importazione il server salva anche la cover pubblica come BLOB; antepri
 
 La ricerca Musixmatch richiede Internet anche quando l’app viene eseguita in locale. Libreria, scalette, modifica dei testi ed esportazione PDF non richiedono Musixmatch.
 
+## Audio e Deezer
+
+Nell’aggiunta/modifica del brano trovi **Audio**, con una **Traccia con voce** e una **Base senza voce**, entrambe facoltative e caricabili dal PC. La selezione per un brano esistente salva subito l’audio; per un nuovo brano i file vengono caricati dopo **Crea brano**. Puoi provarli, sostituirli e rimuoverli indipendentemente. Gli originali sul PC restano invariati e tutte le scalette usano gli stessi allegati del brano.
+
+Sono supportati **MP3** e **WAV PCM mono/stereo a 8/16 bit**. Valori iniziali: **100 MiB per file**, **due ore**, **10 GiB per account**, **due upload contemporanei per account**. Le variabili `VOCALSHEET_AUDIO_*` in [.env.example](.env.example) permettono di modificarli; non sovrascrivere `.env`. La sezione mostra quota usata, nome, durata e dimensione. La pulizia fisica dei file non più referenziati avviene all’avvio dopo sette giorni: lo spazio su disco può superare temporaneamente la quota degli allegati attivi.
+
+Il lettore offre versione, play/pausa, posizione e volume, anche sul palco mobile. Cambiare pagina dello stesso brano conserva l’ascolto; cambiare brano/versione lo ferma senza autoplay. I comandi audio hanno le proprie scorciatoie quando hanno focus. Audio esclusi da A4, stampa e PDF. L’ascolto locale funziona senza Internet con il server acceso.
+
+**Cerca su Deezer** propone titolo e artista, query modificabile e candidati ordinati per corrispondenza, album e durata. Mostra versioni differenti, anteprima se disponibile e collegamento originale; l’associazione richiede scelta e salvataggio espliciti e non sovrascrive i dati del testo. Il **download completo da Deezer è rinviato** e non è disponibile: associazione e anteprima non lo sostituiscono. Dettagli, formati e contratto dei backup in [docs/audio.md](docs/audio.md).
+
 ## Funzionalità
 
 - Tema chiaro o scuro, con pulsante rapido nella barra superiore e scelta **Sistema / Chiaro / Scuro** in **Impostazioni → Aspetto**. La preferenza è privata per account e salvata in SQLite; di default segue il dispositivo. All’accesso si usa il tema di sistema. I fogli A4 restano bianchi in anteprima, stampa e PDF.
@@ -115,7 +125,7 @@ La ricerca Musixmatch richiede Internet anche quando l’app viene eseguita in l
 - PDF lato client dell’intera scaletta, della pagina visibile o di intervalli come `1-3, 5`.
 - Stampa A4 con la stessa selezione di pagine e regole `@media print`.
 - Modalità palco con navigazione tramite frecce, Page Up/Down e barra spaziatrice; Esc per uscire.
-- SQLite con workspace privati, account amministrati, backup JSON con immagini e ripristino transazionale.
+- SQLite con workspace privati, account amministrati, audio privati e backup completo `.vsb` con ripristino transazionale.
 - Gestione di liste vuote, errori del server, conflitti tra schede e copertine mancanti.
 
 Le modifiche ai brani della libreria si riflettono in tutte le scalette che li contengono. I dati restano sul disco della macchina che esegue il server, separati per account: usa il backup per trasferirli o conservarli. La prima visita carica i caratteri da Google Fonts; senza rete vengono utilizzati i caratteri di sistema. Per l’uso locale senza Internet mantieni il server avviato. Non è una PWA con service worker.
@@ -165,4 +175,4 @@ Stack: JavaScript vanilla, Vite, CSS personalizzato, Lucide, jsPDF, SQLite trami
 
 [AGENTS.md](AGENTS.md) contiene le istruzioni operative, i vincoli e le verifiche da scegliere in base alla modifica. La [mappa dell'architettura](docs/architecture.md) descrive moduli e flussi; il [registro delle decisioni](docs/decisions.md) raccoglie le scelte attuali da preservare. Per interventi sull'estensione si applicano anche le [istruzioni dedicate](extension/musixmatch/AGENTS.md).
 
-Il [piano per tracce audio e integrazione Deezer](docs/piano-audio.md) descrive le funzionalità richieste e ancora da implementare: traccia con voce, base senza voce, player, storage privato, backup e acquisizione da Deezer da verificare separatamente.
+Il [piano per tracce audio e integrazione Deezer](docs/piano-audio.md) è implementato per upload, player, storage privato, backup e catalogo; il download completo Deezer è rinviato. [docs/audio.md](docs/audio.md) documenta il comportamento effettivo e i limiti delle verifiche reali e simulate.

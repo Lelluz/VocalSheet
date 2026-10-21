@@ -172,7 +172,7 @@ test('cover failure requires an explicit choice, and portable backup restores th
     const stream = await (await downloadPromise).createReadStream(); const chunks = []; for await (const chunk of stream) chunks.push(chunk);
     const backup = Buffer.concat(chunks);
     const original = readWorkspace(backend.db, backend.admin.id);
-    await page.locator('#import-file').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: backup });
+    await page.locator('#import-file').setInputFiles({ name: 'backup.vsb', mimeType: 'application/vnd.vocalsheet.backup', buffer: backup });
     await expect(page.locator('.modal-header h2')).toHaveText('Ripristina il tuo studio');
     await page.locator('#confirm-import').click();
     await expect(page.locator('#toast')).toContainText('ripristinato');

@@ -218,16 +218,16 @@ test('database restart, repeated migrations and installation backup/restore pres
   await client.request('/imports/musixmatch', post({ song: { ...song, cover: 'https://s.mxmcdn.net/cover.png' } }));
   const expected = exportBackup(backend.db, backend.admin.id);
   const snapshot = join(backend.directory, 'snapshot.sqlite');
-  const run = (command, filename, target) => spawnSync(process.execPath, ['server/cli.mjs', command, filename], { encoding: 'utf8', env: { ...process.env, VOCALSHEET_DB: target } });
+  const run = (command, filename, target) => spawnSync(process.execPath, ['server/cli.mjs', command, filename], { encoding: 'utf8', env: { ...process.env, VOCALSHEET_DB: target, VOCALSHEET_MEDIA_DIR: join(backend.directory, 'cli-media') } });
   assert.equal(run('db:backup', snapshot, backend.filename).status, 0);
   assert.ok(existsSync(snapshot));
   const restoredPath = join(backend.directory, 'restored.sqlite');
   const restore = run('db:restore', snapshot, restoredPath); assert.equal(restore.status, 0, restore.stderr);
   assert.notEqual(run('db:restore', snapshot, restoredPath).status, 0);
   restored = openDatabase(restoredPath);
-  assert.equal(restored.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 1);
+  assert.equal(restored.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 3);
   assert.deepEqual(exportBackup(restored, backend.admin.id), expected);
-  const api = appApi({ db: restored }); server = createServer(api); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const api = appApi({ db: restored, storage: backend.storage }); server = createServer(api); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const second = apiSession(`http://127.0.0.1:${server.address().port}`); await second.login();
   assert.deepEqual((await second.request('/workspace')).data.workspace, expected.workspace);
   assert.notEqual(run('admin:init', '', restoredPath).status, 0); // No credentials accepted through a pipe.

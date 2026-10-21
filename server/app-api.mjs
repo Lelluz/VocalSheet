@@ -5,9 +5,13 @@ import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, se
 import { downloadCover, storeCover } from './covers.mjs';
 import { exportBackup, checkBackupBudget, validateBackup, restoreBackup } from './backups.mjs';
 import { apiHandler } from './api.mjs';
+import { createAudioStorage, storeAudio, streamAudio } from './audio-storage.mjs';
+import { exportArchive, receiveArchive, restoreArchive } from './audio-backups.mjs';
+import { searchDeezer } from './deezer.mjs';
 
-const songFields = ['id','title','artist','lyrics','album','duration','key','bpm','notes','source','trackId','lyricsPath','shareUrl','copyright','partial','cover'];
-const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, song[key]]));
+const songFields = ['id','title','artist','lyrics','album','duration','key','bpm','notes','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer'];
+const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, key === 'deezer' && song[key]
+  ? Object.fromEntries(['id', 'title', 'artist', 'album', 'duration', 'version'].filter(field => song[key][field] !== undefined).map(field => [field, song[key][field]])) : song[key]]));
 const notFound = () => fail(404, 'NOT_FOUND', 'Elemento non trovato.');
 const requireValid = condition => { if (!condition) throw fail(400, 'INVALID_DATA', 'Dati non validi.'); };
 
@@ -24,8 +28,10 @@ async function readJson(req, limit) {
   catch (error) { if (error.status) throw error; throw fail(400, 'JSON_INVALID', 'JSON non valido.'); }
 }
 
-export function appApi({ db = openDatabase(), fetchCover = downloadCover, diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
+export function appApi({ db = openDatabase(), fetchCover = downloadCover, storage = createAudioStorage(), findDeezer = searchDeezer, diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
   const limitLogin = loginLimiter(); const diagnosticApi = apiHandler();
+  const searches = new Map();
+  storage.reconcile(db);
   const handler = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -123,10 +129,32 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, diagno
       }
       const userId = session.id;
       const revision = () => db.prepare('SELECT revision FROM users WHERE id=?').get(userId).revision;
+      const assertRevision = () => { if (req.headers['if-match'] !== `"${revision()}"`) throw fail(412, 'REVISION_CONFLICT', 'Lo studio è cambiato in un’altra scheda. Conserva la tua copia e ricarica prima di riprovare.'); };
       const workspaceResponse = () => { res.setHeader('ETag', `"${revision()}"`); return json({ workspace: readWorkspace(db, userId) }); };
       if (path === '/workspace' && method === 'GET') return db.transaction(workspaceResponse)();
+      if (path === '/audio/usage' && method === 'GET') return json({ used: storage.usage(db, userId), limits: storage.limits });
+      if (path === '/deezer/search' && method === 'GET') {
+        const now = Date.now(); for (const [id, time] of searches) if (time < now - 60000) searches.delete(id);
+        if (now - (searches.get(userId) || 0) < 1000) throw fail(429, 'DEEZER_RATE', 'Attendi un secondo prima di una nuova ricerca.');
+        searches.set(userId, now);
+        const controller = new AbortController(); const cancel = () => controller.abort(); res.once('close', cancel);
+        try {
+          const tracks = await findDeezer(new URL(req.url, 'http://127.0.0.1').searchParams.get('q'), { signal: controller.signal });
+          authorized(); return json({ tracks, acquisitionAvailable: false });
+        } finally { res.off('close', cancel); }
+      }
+      if (path === '/backup/archive' && method === 'GET') return await exportArchive(db, userId, storage, res);
       if (path === '/backup' && method === 'GET') {
-        res.setHeader('Content-Disposition', 'attachment; filename="VocalSheet-backup.json"'); return db.transaction(() => json(exportBackup(db, userId)))();
+        const backup = exportBackup(db, userId);
+        const excludedAudio = backup.workspace.songs.flatMap(song => Object.entries(song.audio || {}).map(([role, asset]) => ({ songId: song.id, role, ...asset })));
+        if (excludedAudio.length && !new URL(req.url, 'http://127.0.0.1').searchParams.has('metadata')) throw fail(409, 'BACKUP_AUDIO', 'Usa il backup completo .vsb per includere gli audio.');
+        for (const song of backup.workspace.songs) delete song.audio;
+        return json({ ...backup, ...(excludedAudio.length ? { incomplete: true, excludedAudio } : {}) });
+      }
+      const audio = /^\/audio\/([a-zA-Z0-9_-]{1,128})$/.exec(path);
+      if (audio && ['GET', 'HEAD'].includes(method)) {
+        const asset = db.prepare('SELECT * FROM audio_assets WHERE user_id=? AND id=? AND EXISTS (SELECT 1 FROM song_audio WHERE user_id=? AND asset_id=audio_assets.id)').get(userId, audio[1], userId);
+        if (!asset) throw notFound(); return await streamAudio(req, res, asset, storage);
       }
       const cover = /^\/covers\/([a-zA-Z0-9_-]+)$/.exec(path);
       if (cover && method === 'GET') {
@@ -134,9 +162,48 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, diagno
         if (!image) throw notFound(); res.writeHead(200, { 'Content-Type': image.mime }); return res.end(image.bytes);
       }
       if (!writing) throw notFound();
+      const audioRole = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/audio\/(original|instrumental)$/.exec(path);
+      if (audioRole && ['PUT', 'DELETE'].includes(method)) {
+        assertRevision();
+        if (!db.prepare('SELECT 1 FROM songs WHERE user_id=? AND id=?').get(userId, audioRole[1])) throw notFound();
+        let asset; const release = storage.reserve(userId);
+        try {
+          if (method === 'PUT') {
+            const mime = req.headers['content-type'];
+            if (!['audio/mpeg', 'audio/wav'].includes(mime)) throw fail(415, 'AUDIO_FORMAT', 'Scegli un file MP3 o WAV PCM.');
+            if (Number(req.headers['content-length']) > storage.limits.file) { req.resume(); throw fail(413, 'AUDIO_SIZE', 'Il file supera il limite audio configurato.'); }
+            let name; try { name = decodeURIComponent(req.headers['x-file-name'] || 'audio'); } catch { throw fail(400, 'AUDIO_NAME', 'Nome del file non valido.'); }
+            asset = await storage.receive(req, { mime, name });
+          }
+          db.transaction(() => {
+            authorized(); assertRevision();
+            if (!db.prepare('SELECT 1 FROM songs WHERE user_id=? AND id=?').get(userId, audioRole[1])) throw notFound();
+            const previous = db.prepare('SELECT a.* FROM audio_assets a JOIN song_audio s ON a.user_id=s.user_id AND a.id=s.asset_id WHERE s.user_id=? AND song_id=? AND role=?').get(userId, audioRole[1], audioRole[2]);
+            const replacedSize = previous && db.prepare('SELECT count(*) AS n FROM song_audio WHERE user_id=? AND asset_id=?').get(userId, previous.id).n === 1 ? previous.size : 0;
+            if (asset && storage.usage(db, userId) - replacedSize + asset.size > storage.limits.quota) throw fail(413, 'AUDIO_QUOTA', 'Quota audio esaurita. Rimuovi un allegato prima di caricare altri file.');
+            if (asset) {
+              const id = storeAudio(db, storage, userId, asset);
+              db.prepare('INSERT INTO song_audio VALUES (?,?,?,?) ON CONFLICT(user_id,song_id,role) DO UPDATE SET asset_id=excluded.asset_id').run(userId, audioRole[1], audioRole[2], id);
+            } else db.prepare('DELETE FROM song_audio WHERE user_id=? AND song_id=? AND role=?').run(userId, audioRole[1], audioRole[2]);
+            checkBackupBudget(db, userId, readWorkspace(db, userId));
+            db.prepare('UPDATE users SET revision=revision+1 WHERE id=?').run(userId);
+          })();
+          return workspaceResponse();
+        } finally { asset?.discard(); release(); }
+      }
+      if (path === '/restore/archive' && method === 'POST') {
+        assertRevision();
+        if (req.headers['content-type'] !== 'application/vnd.vocalsheet.backup') throw fail(415, 'CONTENT_TYPE', 'Invia un archivio VocalSheet .vsb.');
+        const release = storage.reserve(userId); let restored;
+        try {
+          restored = await receiveArchive(req, storage);
+          db.transaction(() => { authorized(); assertRevision(); restoreArchive(db, userId, storage, restored);
+            checkBackupBudget(db, userId, readWorkspace(db, userId)); db.prepare('UPDATE users SET revision=revision+1 WHERE id=?').run(userId); })();
+          return workspaceResponse();
+        } finally { restored?.discard(); release(); }
+      }
       const body = method === 'DELETE' ? {} : await readJson(req, path === '/restore' ? BACKUP_LIMIT : 2 * 1024 * 1024);
       requireValid(!('user_id' in body) && !('userId' in body) && !('owner' in body));
-      const assertRevision = () => { if (req.headers['if-match'] !== `"${revision()}"`) throw fail(412, 'REVISION_CONFLICT', 'Lo studio è cambiato in un’altra scheda. Conserva la tua copia e ricarica prima di riprovare.'); };
       assertRevision();
       let image = null; let restored = null;
       const sync = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/musixmatch$/.exec(path);
@@ -215,6 +282,8 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, diagno
       res.setHeader('ETag', `"${committed.revision}"`);
       return json({ workspace: committed.workspace, ...(sync ? { changed: committed.changed } : {}) });
     } catch (error) {
+      if (!req.readableEnded) req.resume();
+      if (error.code === 'ENOSPC') error = fail(507, 'AUDIO_DISK', 'Spazio sul disco esaurito. I dati e gli audio precedenti sono conservati.');
       if (res.headersSent) { res.end(); return; }
       if (!error.status) console.error('Errore API VocalSheet:', error.code || error.name);
       json({ error: { code: error.code && error.status ? error.code : 'SERVER_ERROR', message: error.status ? error.message : 'Salvataggio non riuscito. I dati confermati restano nel database.' } }, error.status || 500);

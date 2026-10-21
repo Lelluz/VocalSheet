@@ -18,7 +18,7 @@ Le porte Vite sono fisse per evitare cambi di origine e apparente perdita dei da
 
 **Stato:** implementata con il [piano database](piano-database-utenti.md).
 
-SQLite su disco locale, SQL parametrizzato e migrazioni numerate sostituiscono LocalStorage. Il passaggio parte da zero per richiesta esplicita: lo storage precedente non viene letto, modificato o cancellato, e i vecchi backup sono rifiutati. Il nuovo backup `vocalsheet-database-backup` versione 1 include BLOB base64 con hash; limite 100 MiB, verificato anche prima di ogni commit per garantire il successivo ripristino. Gli snapshot completi usano l’API SQLite, fuori dal repository.
+SQLite su disco locale, SQL parametrizzato e migrazioni numerate sostituiscono LocalStorage. Il passaggio parte da zero per richiesta esplicita: lo storage precedente non viene letto, modificato o cancellato, e i vecchi backup sono rifiutati. Il backup `vocalsheet-database-backup` versione 2 è un archivio `.vsb` a flusso, con cover base64 e audio binari con hash. Limite manifest 100 MiB verificato prima di ogni commit, audio entro quota dedicata. Resta importabile il JSON versione 1 senza audio. Gli snapshot completi usano l’API SQLite e una directory `.media` adiacente per gli audio, fuori dal repository; un DB con riferimenti audio copiato da solo è parziale. Vedi [contratto audio e backup](audio.md).
 
 I contenuti sono privati per ID utente derivato dalla sessione; chiavi esterne composte impediscono riferimenti incrociati. L’admin gestisce account ma non impersona utenti né consulta librerie altrui. L’isolamento applicativo non cifra il file contro il proprietario della macchina. Il DB non è un asset statico: vietato in public/dist, download Vite bloccato anche via @fs.
 
@@ -93,3 +93,16 @@ Tutte le mutazioni controllano origine e CSRF. Il workspace usa ETag/If-Match e 
 Ricerca e testi continuano attraverso l’estensione, senza nuovi permessi. Il backend salva la cover pubblica in SQLite e restituisce una rotta privata. Solo `s.mxmcdn.net` HTTPS è consentito; DNS pubblico, IP vincolato alla connessione, nessun redirect, firma/MIME e limiti proteggono il download. Le fixture coprono l’allowlist; il comportamento del CDN reale va verificato separatamente. Se la cover fallisce, niente scritture parziali; salvare senza cover è una scelta esplicita. I risultati non salvati possono mostrare immagini remote. Una cover confermata resta utilizzabile con Musixmatch/CDN bloccati.
 
 **Riferimenti:** [covers.mjs](../server/covers.mjs), [database.spec.mjs](../tests/browser/database.spec.mjs).
+
+
+## D10 — Audio privati, lettore persistente e catalogo Deezer
+
+**Stato:** implementata la prima versione locale del [piano audio](piano-audio.md); download completo Deezer rinviato su richiesta dell’utente.
+
+Ogni brano può avere una traccia con voce e una base, condivise fra le scalette per ID del brano. File immutabili esterni a SQLite evitano base64 e caricamento dell’intera libreria audio in memoria. `VOCALSHEET_MEDIA_DIR` è privato, escluso dagli statici e legato all’identità del DB per impedire pulizie su media di un’altra installazione. Upload e restore a flusso, staging verificato, rename e transazione con revisione; vecchio collegamento conservato fino al successo. Gli orfani vengono puliti dopo sette giorni e i pin proteggono le copie. Non c’è deduplicazione audio. Formati iniziali MP3 e WAV PCM 8/16 bit, limiti configurabili, nessuna dipendenza FFmpeg.
+
+Un solo elemento audio resta montato fuori dal rendering e alimenta anche la prova nella modale; nessun autoplay al cambio di brano/versione. Il player riserva spazio in lettura e sul palco, conserva la tastiera nativa e resta escluso da A4/PDF. I backup v2 sono completi, i JSON v1 restano importabili senza audio, la copia di emergenza dichiara gli allegati esclusi.
+
+Ricerca pubblica Deezer e associazione facoltativa sono separate dall’acquisizione. Suggerimenti ordinati senza selezione implicita, metadati del testo preservati, anteprime transitorie da CDN esatto. Nessun cookie, downloader Python o percorso di acquisizione completo viene introdotto. La disponibilità reale del download non è attestata da anteprime o fixture. Test su DB/media e profili temporanei, con riproduzione PCM/MP3 effettiva in Chromium; prova reale limitata alla risposta del catalogo pubblico.
+
+**Riferimenti:** [audio.md](audio.md), [audio-storage.mjs](../server/audio-storage.mjs), [audio-backups.mjs](../server/audio-backups.mjs), [audio-player.js](../src/audio-player.js), [audio.test.mjs](../tests/audio.test.mjs), [audio.spec.mjs](../tests/browser/audio.spec.mjs).

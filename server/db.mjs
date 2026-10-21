@@ -4,6 +4,7 @@ import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInitialState } from '../src/data.js';
 import { normalizeWorkspace } from '../src/model.js';
+import { audioMetadata } from './audio-storage.mjs';
 
 export const databasePath = () => resolve(process.env.VOCALSHEET_DB || 'data/vocalsheet.sqlite');
 
@@ -35,10 +36,12 @@ export function openDatabase(filename = databasePath()) {
 export function readWorkspace(db, userId) {
   const settings = db.prepare('SELECT data FROM user_settings WHERE user_id=?').get(userId);
   const items = db.prepare('SELECT * FROM setlist_items WHERE user_id=? ORDER BY position').all(userId);
+  const audio = db.prepare('SELECT a.*,s.song_id,s.role FROM audio_assets a JOIN song_audio s ON a.user_id=s.user_id AND a.id=s.asset_id WHERE a.user_id=?').all(userId);
   return normalizeWorkspace({
     ...createInitialState(), ...(settings ? JSON.parse(settings.data) : {}),
     songs: db.prepare('SELECT * FROM songs WHERE user_id=? ORDER BY rowid').all(userId).map(row => ({
       ...JSON.parse(row.data), cover: row.cover_id ? `/api/covers/${row.cover_id}` : '/covers/fallback.svg',
+      ...(audio.some(asset => asset.song_id === row.id) ? { audio: Object.fromEntries(audio.filter(asset => asset.song_id === row.id).map(asset => [asset.role, audioMetadata(asset)])) } : {}),
     })),
     setlists: db.prepare('SELECT * FROM setlists WHERE user_id=? ORDER BY rowid').all(userId).map(row => ({
       id: row.id, name: row.name, description: row.description,
@@ -54,7 +57,7 @@ export function saveSettings(db, userId, workspace) {
 }
 
 export function saveSong(db, userId, song, coverId = null) {
-  const { cover, ...data } = song;
+  const { cover, audio, ...data } = song;
   db.prepare('INSERT INTO songs VALUES (?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET data=excluded.data,cover_id=excluded.cover_id')
     .run(userId, song.id, JSON.stringify(data), coverId);
 }

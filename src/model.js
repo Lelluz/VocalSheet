@@ -3,6 +3,19 @@ export const COVER_LIMIT = 5 * 1024 * 1024;
 const identifier = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
 const optionalText = (value, max) => value === undefined || typeof value === 'string' && value.length <= max;
 
+export function isAudioAsset(value) {
+  return Boolean(value && identifier(value.id) && typeof value.name === 'string' && value.name.length <= 255
+    && ['audio/mpeg', 'audio/wav'].includes(value.mime) && Number.isSafeInteger(value.size) && value.size > 0
+    && /^[a-f0-9]{64}$/.test(value.hash) && Number.isFinite(value.duration) && value.duration > 0
+    && ['upload', 'deezer'].includes(value.source) && typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt)));
+}
+
+export function isDeezerTrack(value) {
+  return Boolean(value && Number.isSafeInteger(value.id) && value.id > 0 && typeof value.title === 'string' && value.title.length <= 300
+    && typeof value.artist === 'string' && value.artist.length <= 300 && typeof value.album === 'string' && value.album.length <= 2000
+    && Number.isFinite(value.duration) && value.duration >= 0 && value.duration <= 86400 && optionalText(value.version, 300));
+}
+
 function isLyricsLocation(value, absolute = false) {
   if (typeof value !== 'string' || value.length > 1000 || /[%](?:2f|5c|2e)|[\\\u0000-\u0020]/i.test(value)) return false;
   if (absolute ? !value.startsWith('https://www.musixmatch.com/lyrics/') : !value.startsWith('/lyrics/')) return false;
@@ -36,7 +49,9 @@ export function isSong(song) {
     && (song.partial === undefined || typeof song.partial === 'boolean')
     && optionalText(song.cover, 2048)
     && (song.lyricsPath === undefined || isLyricsLocation(song.lyricsPath))
-    && (song.shareUrl === undefined || isLyricsLocation(song.shareUrl, true)));
+    && (song.shareUrl === undefined || isLyricsLocation(song.shareUrl, true))
+    && (song.deezer === undefined || song.deezer === null || isDeezerTrack(song.deezer))
+    && (song.audio === undefined || song.audio && !Array.isArray(song.audio) && Object.keys(song.audio).every(role => ['original', 'instrumental'].includes(role) && isAudioAsset(song.audio[role]))));
 }
 
 export function musixmatchSongUpdate(current, result) {
@@ -72,8 +87,8 @@ export function isDatabaseBackup(value) {
     && value.attachments.every(a => a && identifier(a.id) && ['image/jpeg', 'image/png', 'image/webp'].includes(a.mime)
       && /^[a-f0-9]{64}$/.test(a.hash) && typeof a.base64 === 'string' && a.base64.length <= Math.ceil(COVER_LIMIT / 3) * 4
       && a.base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(a.base64))
-    && value.workspace.songs.every(song => !song.cover || song.cover === '/covers/fallback.svg'
-      || value.attachments.some(a => song.cover === `/api/covers/${a.id}`)));
+    && value.workspace.songs.every(song => (!song.audio || !Object.keys(song.audio).length) && (!song.cover || song.cover === '/covers/fallback.svg'
+      || value.attachments.some(a => song.cover === `/api/covers/${a.id}`))));
 }
 
 export function isWorkspace(value) {
