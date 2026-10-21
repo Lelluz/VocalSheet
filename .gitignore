@@ -3,6 +3,9 @@ dist/
 .env
 .env.*
 !.env.example
-.openai/*.tar.gz
-.openai/*.log
 test-results/
+data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite.restore

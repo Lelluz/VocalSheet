@@ -1,0 +1,74 @@
+import Database from 'better-sqlite3';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createInitialState } from '../src/data.js';
+import { normalizeWorkspace } from '../src/model.js';
+
+export const databasePath = () => resolve(process.env.VOCALSHEET_DB || 'data/vocalsheet.sqlite');
+
+export function openDatabase(filename = databasePath()) {
+  if (filename !== ':memory:') {
+    const target = resolve(filename).toLowerCase();
+    for (const directory of ['../dist/', '../public/']) {
+      const root = fileURLToPath(new URL(directory, import.meta.url)).toLowerCase();
+      if (target.startsWith(root.endsWith(sep) ? root : root + sep)) throw new Error('Il database deve essere fuori da dist/ e public/.');
+    }
+  }
+  if (filename !== ':memory:') mkdirSync(dirname(filename), { recursive: true });
+  const db = new Database(filename);
+  db.pragma('foreign_keys = ON');
+  db.pragma('journal_mode = WAL');
+  db.pragma('busy_timeout = 5000');
+  db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
+  const directory = new URL('./migrations/', import.meta.url);
+  db.transaction(() => {
+    for (const name of readdirSync(directory).filter(name => /^\d+.*\.sql$/.test(name)).sort()) {
+      if (db.prepare('SELECT 1 FROM schema_migrations WHERE name=?').get(name)) continue;
+      db.exec(readFileSync(new URL(name, directory), 'utf8'));
+      db.prepare('INSERT INTO schema_migrations VALUES (?,?)').run(name, new Date().toISOString());
+    }
+  })();
+  return db;
+}
+
+export function readWorkspace(db, userId) {
+  const settings = db.prepare('SELECT data FROM user_settings WHERE user_id=?').get(userId);
+  const items = db.prepare('SELECT * FROM setlist_items WHERE user_id=? ORDER BY position').all(userId);
+  return normalizeWorkspace({
+    ...createInitialState(), ...(settings ? JSON.parse(settings.data) : {}),
+    songs: db.prepare('SELECT * FROM songs WHERE user_id=? ORDER BY rowid').all(userId).map(row => ({
+      ...JSON.parse(row.data), cover: row.cover_id ? `/api/covers/${row.cover_id}` : '/covers/fallback.svg',
+    })),
+    setlists: db.prepare('SELECT * FROM setlists WHERE user_id=? ORDER BY rowid').all(userId).map(row => ({
+      id: row.id, name: row.name, description: row.description,
+      songIds: items.filter(item => item.setlist_id === row.id).map(item => item.song_id),
+    })),
+  });
+}
+
+export function saveSettings(db, userId, workspace) {
+  const { settings, activeSetId, selectedSongId } = normalizeWorkspace(workspace);
+  db.prepare('INSERT INTO user_settings VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET data=excluded.data')
+    .run(userId, JSON.stringify({ settings, activeSetId, selectedSongId }));
+}
+
+export function saveSong(db, userId, song, coverId = null) {
+  const { cover, ...data } = song;
+  db.prepare('INSERT INTO songs VALUES (?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET data=excluded.data,cover_id=excluded.cover_id')
+    .run(userId, song.id, JSON.stringify(data), coverId);
+}
+
+export function saveSetlist(db, userId, setlist) {
+  const now = new Date().toISOString();
+  db.prepare(`INSERT INTO setlists VALUES (?,?,?,?,?,?) ON CONFLICT(user_id,id)
+    DO UPDATE SET name=excluded.name,description=excluded.description,updated_at=excluded.updated_at`)
+    .run(userId, setlist.id, setlist.name, setlist.description || '', now, now);
+  db.prepare('DELETE FROM setlist_items WHERE user_id=? AND setlist_id=?').run(userId, setlist.id);
+  const insert = db.prepare('INSERT INTO setlist_items VALUES (?,?,?,?)');
+  setlist.songIds.forEach((id, position) => insert.run(userId, setlist.id, id, position));
+}
+
+export function cleanupCovers(db, userId) {
+  db.prepare('DELETE FROM covers WHERE user_id=? AND id NOT IN (SELECT cover_id FROM songs WHERE user_id=? AND cover_id IS NOT NULL)').run(userId, userId);
+}

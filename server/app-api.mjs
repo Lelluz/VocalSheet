@@ -1,0 +1,225 @@
+import { randomBytes } from 'node:crypto';
+import { openDatabase, readWorkspace, saveSong, saveSetlist, saveSettings, cleanupCovers } from './db.mjs';
+import { isWorkspace, isSong, musixmatchSongUpdate, BACKUP_LIMIT } from '../src/model.js';
+import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, sessionFor, checkOrigin, publicUser, fail, audit, loginLimiter } from './auth.mjs';
+import { downloadCover, storeCover } from './covers.mjs';
+import { exportBackup, checkBackupBudget, validateBackup, restoreBackup } from './backups.mjs';
+import { apiHandler } from './api.mjs';
+
+const songFields = ['id','title','artist','lyrics','album','duration','key','bpm','notes','source','trackId','lyricsPath','shareUrl','copyright','partial','cover'];
+const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, song[key]]));
+const notFound = () => fail(404, 'NOT_FOUND', 'Elemento non trovato.');
+const requireValid = condition => { if (!condition) throw fail(400, 'INVALID_DATA', 'Dati non validi.'); };
+
+async function readJson(req, limit) {
+  if (!(req.headers['content-type'] || '').startsWith('application/json')) throw fail(415, 'CONTENT_TYPE', 'Invia dati JSON.');
+  if (Number(req.headers['content-length']) > limit) { req.resume(); throw fail(413, 'BODY_SIZE', 'Richiesta troppo grande.'); }
+  const chunks = []; let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw fail(413, 'BODY_SIZE', 'Richiesta troppo grande.');
+    chunks.push(chunk);
+  }
+  try { const value = JSON.parse(Buffer.concat(chunks).toString('utf8')); requireValid(value && typeof value === 'object' && !Array.isArray(value)); return value; }
+  catch (error) { if (error.status) throw error; throw fail(400, 'JSON_INVALID', 'JSON non valido.'); }
+}
+
+export function appApi({ db = openDatabase(), fetchCover = downloadCover, diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
+  const limitLogin = loginLimiter(); const diagnosticApi = apiHandler();
+  const handler = async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    const json = (value, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); };
+    try {
+      const path = new URL(req.url, 'http://127.0.0.1').pathname.replace(/^\/api(?=\/)/, '');
+      const method = req.method;
+      const writing = !['GET', 'HEAD'].includes(method);
+      if (writing) checkOrigin(req);
+      if (path === '/auth/login' && method === 'POST') {
+        const body = await readJson(req, 8192);
+        const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 255) : '';
+        limitLogin(email, req.socket.remoteAddress);
+        const user = db.prepare('SELECT * FROM users WHERE email=?').get(email);
+        const valid = await verifyPassword(body.password, user?.password_hash);
+        const current = user && db.prepare('SELECT * FROM users WHERE id=?').get(user.id);
+        if (!valid || !current?.active || current.password_hash !== user.password_hash) throw fail(401, 'LOGIN_FAILED', 'Email o password non validi.');
+        const previous = sessionFor(db, req);
+        if (previous) db.prepare('DELETE FROM sessions WHERE token_hash=?').run(previous.token_hash);
+        const csrf = issueSession(db, user.id, res);
+        db.prepare('UPDATE users SET last_login=? WHERE id=?').run(new Date().toISOString(), user.id);
+        return json({ user: publicUser(current), csrf });
+      }
+      let session = sessionFor(db, req);
+      if (!session) throw fail(401, 'AUTH_REQUIRED', 'Accedi per aprire il tuo studio.');
+      const authorized = () => {
+        const current = sessionFor(db, req);
+        if (!current) throw fail(401, 'SESSION_EXPIRED', 'Sessione scaduta. Accedi nuovamente.');
+        if (writing && req.headers['x-csrf-token'] !== current.csrf) throw fail(403, 'CSRF_INVALID', 'Richiesta scaduta o non valida. Ricarica la pagina.');
+        return current;
+      };
+      if (writing) session = authorized();
+      if (path === '/auth/me' && method === 'GET') return json({ user: publicUser(session), csrf: session.csrf });
+      if (path === '/auth/logout' && method === 'POST') {
+        db.prepare('DELETE FROM sessions WHERE token_hash=?').run(session.token_hash); clearCookie(res); return json({ ok: true });
+      }
+      if (path === '/auth/change-password' && method === 'POST') {
+        const body = await readJson(req, 8192);
+        if (!await verifyPassword(body.currentPassword, session.password_hash)) throw fail(400, 'PASSWORD_CURRENT', 'Password attuale non valida.');
+        requireValid(body.password !== body.currentPassword);
+        const hash = await hashPassword(body.password);
+        const csrf = db.transaction(() => {
+          const current = authorized();
+          requireValid(current.password_hash === session.password_hash);
+          db.prepare('UPDATE users SET password_hash=?,must_change_password=0 WHERE id=?').run(hash, session.id);
+          db.prepare('DELETE FROM sessions WHERE user_id=?').run(session.id);
+          return issueSession(db, session.id, res);
+        })();
+        return json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(session.id)), csrf });
+      }
+      if (session.must_change_password) throw fail(403, 'PASSWORD_CHANGE_REQUIRED', 'Cambia la password temporanea prima di continuare.');
+      if (['/status','/search','/lyrics'].includes(path)) {
+        if (!diagnostics) throw notFound();
+        if (session.role !== 'admin') throw fail(403, 'ADMIN_REQUIRED', 'Accesso riservato agli amministratori.');
+        req.url = req.url.replace(/^\/api(?=\/)/, ''); return diagnosticApi(req, res);
+      }
+      if (path.startsWith('/admin/')) {
+        if (session.role !== 'admin') throw fail(403, 'ADMIN_REQUIRED', 'Accesso riservato agli amministratori.');
+        if (path === '/admin/users' && method === 'GET') {
+          const query = new URL(req.url, 'http://127.0.0.1').searchParams.get('q')?.toLowerCase() || '';
+          return json({ users: db.prepare('SELECT * FROM users ORDER BY created_at,id').all().filter(user => `${user.name} ${user.email}`.toLowerCase().includes(query)).map(publicUser) });
+        }
+        if (path === '/admin/users' && method === 'POST') {
+          const body = await readJson(req, 8192); const password = randomBytes(18).toString('base64url');
+          const passwordHash = await hashPassword(password);
+          const user = db.transaction(() => { authorized(); const user = createUser(db, { ...body, role: 'user', mustChange: true, passwordHash }); audit(db, session.id, user.id, 'create'); return user; })();
+          return json({ user: publicUser(user), temporaryPassword: password }, 201);
+        }
+        const match = /^\/admin\/users\/([^/]+)(?:\/(reset-password|revoke-sessions))?$/.exec(path);
+        if (!match) throw notFound();
+        const user = db.prepare('SELECT * FROM users WHERE id=?').get(match[1]); if (!user) throw notFound();
+        if (method === 'PATCH' && !match[2]) {
+          const body = await readJson(req, 8192);
+          requireValid(Object.keys(body).every(key => ['name','active'].includes(key)) && (body.name === undefined || typeof body.name === 'string' && body.name.trim() && body.name.length <= 100)
+            && (body.active === undefined || typeof body.active === 'boolean'));
+          db.transaction(() => {
+            authorized();
+            if (body.active === false && user.role === 'admin' && db.prepare("SELECT count(*) AS count FROM users WHERE role='admin' AND active=1").get().count <= 1) throw fail(409, 'LAST_ADMIN', 'Non puoi disabilitare l’ultimo amministratore attivo.');
+            db.prepare('UPDATE users SET name=?,active=? WHERE id=?').run(body.name?.trim() || user.name, body.active === undefined ? user.active : Number(body.active), user.id);
+            if (body.active === false) db.prepare('DELETE FROM sessions WHERE user_id=?').run(user.id);
+            audit(db, session.id, user.id, body.active === undefined ? 'rename' : body.active ? 'enable' : 'disable');
+          })();
+          return json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(user.id)) });
+        }
+        if (method === 'POST' && match[2]) {
+          const password = match[2] === 'reset-password' ? randomBytes(18).toString('base64url') : null;
+          const hash = password ? await hashPassword(password) : null;
+          db.transaction(() => { authorized();
+            if (hash) db.prepare('UPDATE users SET password_hash=?,must_change_password=1 WHERE id=?').run(hash, user.id);
+            db.prepare('DELETE FROM sessions WHERE user_id=?').run(user.id); audit(db, session.id, user.id, match[2]);
+          })();
+          return json(password ? { temporaryPassword: password } : { ok: true });
+        }
+        throw notFound();
+      }
+      const userId = session.id;
+      const revision = () => db.prepare('SELECT revision FROM users WHERE id=?').get(userId).revision;
+      const workspaceResponse = () => { res.setHeader('ETag', `"${revision()}"`); return json({ workspace: readWorkspace(db, userId) }); };
+      if (path === '/workspace' && method === 'GET') return db.transaction(workspaceResponse)();
+      if (path === '/backup' && method === 'GET') {
+        res.setHeader('Content-Disposition', 'attachment; filename="VocalSheet-backup.json"'); return db.transaction(() => json(exportBackup(db, userId)))();
+      }
+      const cover = /^\/covers\/([a-zA-Z0-9_-]+)$/.exec(path);
+      if (cover && method === 'GET') {
+        const image = db.prepare('SELECT bytes,mime FROM covers WHERE user_id=? AND id=?').get(userId, cover[1]);
+        if (!image) throw notFound(); res.writeHead(200, { 'Content-Type': image.mime }); return res.end(image.bytes);
+      }
+      if (!writing) throw notFound();
+      const body = method === 'DELETE' ? {} : await readJson(req, path === '/restore' ? BACKUP_LIMIT : 2 * 1024 * 1024);
+      requireValid(!('user_id' in body) && !('userId' in body) && !('owner' in body));
+      const assertRevision = () => { if (req.headers['if-match'] !== `"${revision()}"`) throw fail(412, 'REVISION_CONFLICT', 'Lo studio è cambiato in un’altra scheda. Conserva la tua copia e ricarica prima di riprovare.'); };
+      assertRevision();
+      let image = null; let restored = null;
+      const sync = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/musixmatch$/.exec(path);
+      if (sync) {
+        if (method !== 'POST') throw notFound();
+        const current = readWorkspace(db, userId).songs.find(song => song.id === sync[1]);
+        if (!current) throw notFound();
+        try { musixmatchSongUpdate(current, body); }
+        catch (error) { throw fail(400, 'INVALID_DATA', error.message); }
+        if (body.track?.cover) image = await fetchCover(body.track.cover);
+      }
+      if (path === '/imports/musixmatch' && method === 'POST') {
+        requireValid(isSong(body.song) && body.song.source === 'musixmatch');
+        if (body.song.cover && body.song.cover !== '/covers/fallback.svg' && body.withoutCover !== true) image = await fetchCover(body.song.cover);
+      }
+      if (path === '/restore' && method === 'POST') restored = validateBackup(body);
+      const committed = db.transaction(() => {
+        authorized(); assertRevision();
+        const workspace = readWorkspace(db, userId);
+        const match = /^\/(songs|setlists)\/([a-zA-Z0-9_-]{1,128})(?:\/(items))?$/.exec(path);
+        if (sync) {
+          const current = workspace.songs.find(song => song.id === sync[1]); if (!current) throw notFound();
+          let song;
+          try { song = musixmatchSongUpdate(current, body); }
+          catch (error) { throw fail(400, 'INVALID_DATA', error.message); }
+          const coverId = image ? storeCover(db, userId, image) : current.cover?.startsWith('/api/covers/') ? current.cover.slice(12) : null;
+          song.cover = coverId ? `/api/covers/${coverId}` : current.cover;
+          if (JSON.stringify(song) === JSON.stringify(current)) return { workspace, revision: revision(), changed: false };
+          saveSong(db, userId, cleanSong(song), coverId);
+        } else if (restored) restoreBackup(db, userId, restored);
+        else if ((path === '/songs' || path === '/imports/musixmatch') && method === 'POST') {
+          const song = cleanSong(path === '/songs' ? body : body.song);
+          requireValid(isSong(song));
+          if (workspace.songs.some(current => current.id === song.id)) throw fail(409, 'SONG_EXISTS', 'Il brano è già nella libreria. Ricarica prima di riprovare.');
+          if (path === '/songs') requireValid(!song.cover || song.cover === '/covers/fallback.svg');
+          const coverId = image ? storeCover(db, userId, image) : null;
+          saveSong(db, userId, song, coverId);
+          if (body.setlistId) {
+            const setlist = workspace.setlists.find(set => set.id === body.setlistId); if (!setlist) throw notFound();
+            saveSetlist(db, userId, { ...setlist, songIds: [...setlist.songIds, song.id] });
+          }
+        } else if (path === '/setlists' && method === 'POST') {
+          const setlist = { id: body.id, name: body.name, description: body.description || '', songIds: body.songIds || [] };
+          if (workspace.setlists.some(set => set.id === setlist.id)) throw fail(409, 'SETLIST_EXISTS', 'La scaletta esiste già.');
+          if (Array.isArray(setlist.songIds) && setlist.songIds.some(id => !workspace.songs.some(song => song.id === id))) throw notFound();
+          requireValid(isWorkspace({ ...workspace, setlists: [...workspace.setlists, setlist] })); saveSetlist(db, userId, setlist);
+        } else if (match) {
+          const [, type, id, items] = match;
+          const current = workspace[type].find(item => item.id === id); if (!current) throw notFound();
+          if (method === 'DELETE' && !items) db.prepare(`DELETE FROM ${type} WHERE user_id=? AND id=?`).run(userId, id);
+          else if (type === 'songs' && method === 'PATCH' && !items) {
+            requireValid(body.id === undefined || body.id === id);
+            const song = cleanSong({ ...current, ...body, id }); requireValid(isSong(song));
+            requireValid(!song.cover || song.cover === '/covers/fallback.svg' || /^\/api\/covers\/[a-zA-Z0-9_-]{1,128}$/.test(song.cover));
+            if (song.cover?.startsWith('/api/covers/') && !db.prepare('SELECT 1 FROM covers WHERE user_id=? AND id=?').get(userId, song.cover.slice(12))) throw notFound();
+            saveSong(db, userId, song, song.cover?.startsWith('/api/covers/') ? song.cover.slice(12) : null);
+          } else if (type === 'setlists' && ((method === 'PATCH' && !items) || (method === 'PUT' && items))) {
+            const setlist = method === 'PUT' ? { ...current, songIds: body.songIds } : { ...current, name: body.name ?? current.name, description: body.description ?? current.description };
+            if (Array.isArray(setlist.songIds) && setlist.songIds.some(id => !workspace.songs.some(song => song.id === id))) throw notFound();
+            requireValid(isWorkspace({ ...workspace, setlists: workspace.setlists.map(set => set.id === id ? setlist : set) })); saveSetlist(db, userId, setlist);
+          } else throw notFound();
+        } else if (path === '/settings' && method === 'PATCH') {
+          requireValid(Object.keys(body).every(key => ['settings','activeSetId','selectedSongId'].includes(key)));
+          requireValid(['activeSetId','selectedSongId'].every(key => body[key] === undefined || body[key] === null || typeof body[key] === 'string'));
+          if (body.settings) requireValid(isWorkspace({ ...workspace, settings: body.settings }));
+          if (body.activeSetId && !workspace.setlists.some(set => set.id === body.activeSetId)) throw notFound();
+          if (body.selectedSongId && !workspace.songs.some(song => song.id === body.selectedSongId)) throw notFound();
+          saveSettings(db, userId, { ...workspace, ...body, settings: { ...workspace.settings, ...body.settings } });
+        } else throw notFound();
+        const updated = readWorkspace(db, userId);
+        requireValid(isWorkspace(updated));
+        saveSettings(db, userId, updated); cleanupCovers(db, userId); checkBackupBudget(db, userId, updated);
+        db.prepare('UPDATE users SET revision=revision+1 WHERE id=?').run(userId);
+        return { workspace: updated, revision: revision(), changed: true };
+      })();
+      res.setHeader('ETag', `"${committed.revision}"`);
+      return json({ workspace: committed.workspace, ...(sync ? { changed: committed.changed } : {}) });
+    } catch (error) {
+      if (res.headersSent) { res.end(); return; }
+      if (!error.status) console.error('Errore API VocalSheet:', error.code || error.name);
+      json({ error: { code: error.code && error.status ? error.code : 'SERVER_ERROR', message: error.status ? error.message : 'Salvataggio non riuscito. I dati confermati restano nel database.' } }, error.status || 500);
+    }
+  };
+  handler.close = () => db.close(); handler.db = db;
+  return handler;
+}

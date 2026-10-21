@@ -1,0 +1,82 @@
+# Local development
+
+VocalSheet is a local-only project. Work in this checkout using npm and the local Node/Vite servers.
+
+- Do not register, synchronize, upload, publish or deploy this project to ChatGPT Sites or any other hosting service unless the user explicitly requests it.
+- Keep development, preview and production servers bound to `127.0.0.1` by default.
+- Preserve local browser data and keep API credentials in the untracked `.env` file.
+
+## Orientamento
+
+VocalSheet è uno studio locale per libreria brani, scalette e fogli A4 per cantanti. L'interfaccia e i messaggi per l'utente sono in italiano.
+
+Prima di intervenire, leggi i file pertinenti:
+
+- [README.md](README.md): avvio, funzionalità e installazione dell'estensione.
+- [docs/architecture.md](docs/architecture.md): moduli, flussi e dati persistenti.
+- [docs/decisions.md](docs/decisions.md): decisioni da preservare e motivazioni ricavabili dall'implementazione.
+- [extension/musixmatch/AGENTS.md](extension/musixmatch/AGENTS.md): istruzioni aggiuntive per l'estensione.
+
+Il codice e `package.json` descrivono il comportamento effettivo. Se trovi discrepanze nella documentazione, verifica l'implementazione e aggiorna i documenti coinvolti nella stessa modifica. Le decisioni documentate non sono una roadmap di funzionalità da implementare.
+
+## Metodo di lavoro
+
+- Parti da `git status --short` e leggi il diff dei file che devi modificare. Il checkout può contenere lavoro dell'utente: non annullarlo, non ripulirlo e non includerlo in commit senza una richiesta pertinente.
+- Per interventi articolati, esplicita brevemente obiettivo, parti coinvolte, vincoli sui dati e verifica prevista. Mantieni il piano vicino al lavoro; non creare file di stato o backlog per ogni intervento.
+- Scegli la modifica più circoscritta che risolve il problema. Evita riformattazioni globali, migrazioni di stack e nuove dipendenze se non servono al compito.
+- Riutilizza gli script npm esistenti. Aggiorna `package-lock.json` con npm se cambi le dipendenze; non modificarlo a mano.
+- Non leggere o stampare `.env` per orientarti: usa `.env.example`. Non sovrascrivere una configurazione esistente e non aggiungere credenziali, cookie, backup personali o profili browser al repository.
+- Per verifiche che scrivono dati, usa fixture e profili browser temporanei. Non svuotare LocalStorage e non importare backup di prova nel profilo personale.
+- Se una porta è occupata, verifica quale processo la usa; non fermare processi sconosciuti e non cambiare automaticamente porta o hostname. L'origine determina i cookie di sessione; il workspace dipende da `VOCALSHEET_DB`.
+- A fine lavoro riporta risultato, verifiche eseguite e limiti rimasti. Distingui le prove simulate da una verifica sul sito Musixmatch reale.
+
+## Convenzioni e vincoli
+
+- JavaScript ESM senza TypeScript o framework UI; CSS personalizzato. Segui lo stile del file: due spazi, apici singoli e punto e virgola nel JavaScript.
+- Tieni validazione, riordino e parsing intervalli in `src/model.js`; paginazione in `src/pagination.js`; stato iniziale vuoto in `src/data.js`.
+- `src/main.js` coordina stato, rendering, eventi, backup e PDF. Usa le convenzioni `data-action`, la mappa `actions`, `persist()` e `refreshIcons()` dove pertinenti.
+- Il rendering usa stringhe HTML: applica `escape()` ai dati di utenti e provider e mantieni la validazione degli URL delle copertine. Non inserire HTML proveniente dai testi.
+- Conserva etichette accessibili, gestione del focus nelle modali, scorciatoie e alternative al drag & drop. Le modifiche responsive non devono compromettere stampa e modalità palco.
+- Il workspace è in SQLite, con migrazioni SQL numerate. Non leggere, scrivere o cancellare il vecchio LocalStorage; non importare i vecchi backup. Il formato portabile è `vocalsheet-database-backup` versione 1: evolvilo soltanto con compatibilità definita e verificata. Usa database temporanei per i test, mai account di prova nel DB personale.
+- Le API derivano il proprietario dalla sessione. Preserva chiavi composte per utente, CSRF/origine, hash dei token e revisione `ETag`/`If-Match` in transazione. Non sostituire le operazioni specifiche con riscritture dell’intero JSON. Non mostrare “Salvato” prima del commit e conserva l’input nei conflitti.
+- Le cover salvate sono BLOB privati. Mantieni allowlist CDN esatta, DNS pubblico vincolato alla connessione, limiti, MIME/firme, assenza di redirect e backup con hash. Non usare URL remoti per i brani confermati.
+- La nuova libreria e le nuove scalette partono vuote. I brani sono condivisi per ID fra scalette: una modifica in libreria si riflette in tutte le scalette che li referenziano.
+- Ricerca e importazione dell'interfaccia passano da `src/musixmatch-client.js` all'estensione. Il proxy Node resta diagnostico: non usarlo come fallback implicito e non reintrodurre chiavi API o copia di cookie.
+- Anteprima, stampa e PDF condividono la paginazione. Mantieni la coerenza tra `PAPER`, CSS A4, `paperHTML()` e `drawPage()`; il PDF jsPDF attuale è raster.
+
+## Comandi
+
+Richiede Node.js 22.9 o superiore. Esegui dalla radice del checkout, in PowerShell.
+
+| Comando | Uso |
+| --- | --- |
+| `npm ci` | Installazione riproducibile dal lockfile; sostituisce `node_modules`, da usare solo quando serve installare le dipendenze. |
+| `npm run dev` | Vite su `http://127.0.0.1:5173`, porta fissa. |
+| `npm test` | Suite Node: DB/API/auth, backup, modello, paginazione, proxy, parser/policy estensione e UI jsdom. |
+| `npm run build` | Build locale in `dist/`, senza pubblicazione. |
+| `npm run preview` | Anteprima Vite su `http://127.0.0.1:4173`. |
+| `npm start` | Serve `dist/` e `/api` su `127.0.0.1:3000`; legge `.env` se presente. |
+| `npx playwright install chromium` | Installa il browser di test, solo se manca. |
+| `npm run test:extension` | Test browser di accesso, UI, A4/PDF ed estensione reale con sito simulato e DB temporanei. |
+| `npm run admin:init` | Primo admin con password interattiva nascosta; solo se non esiste un admin. |
+| `npm run admin:recover` | Ripristina accesso a un admin esistente e revoca le sue sessioni. |
+| `npm run db:backup -- PERCORSO` | Snapshot SQLite fuori dal repository, senza sovrascrittura. |
+| `npm run db:restore -- PERCORSO` | Ripristina snapshot nella destinazione DB vuota, a server fermi. |
+| `npm audit` | Controllo dipendenze quando pertinente; non eseguire correzioni automatiche indiscriminate. |
+
+## Verifiche proporzionate alla modifica
+
+Non sono configurati lint o typecheck. Non inventare comandi e non aggiungere test che rispecchiano soltanto l'implementazione.
+
+| Area modificata | Verifica |
+| --- | --- |
+| Solo documentazione | Controlla percorsi, link relativi e corrispondenza di comandi e affermazioni con il codice. |
+| Modello, migrazioni, paginazione | `npm test` e `npm run build`; aggiungi casi di regressione per perdita dati, riferimenti, Unicode o overflow pertinenti. |
+| UI o CSS | `npm test`, `npm run build` e verifica in browser dei flussi coinvolti, incluse tastiera e dimensioni ristrette. |
+| A4, stampa o PDF | Controlli UI più anteprima, stampa ed esportazione con testi lunghi, una/due colonne e selezione pagine. jsdom non verifica il layout effettivo. |
+| Estensione o client Musixmatch | `npm test`, `npm run build` e `npm run test:extension`; segui anche l'AGENTS dell'estensione. |
+| Server o configurazione Vite | `npm test`, `npm run build` e controllo del server locale coinvolto, inclusi binding e rotte. |
+
+Playwright avvia Vite oppure riusa il server già attivo sulla porta 5173 (`reuseExistingServer: true`): verifica che sia questo checkout. I test usano contesti temporanei e non richiedono il login personale. Le richieste API dei browser di test sono inoltrate a server HTTP/SQLite temporanei: non creare account nel DB del server Vite riusato. Non considerare i test simulati una prova della disponibilità del sito reale.
+
+Quando cambiano un contratto, un comando o una decisione strutturale, aggiorna la documentazione pertinente. Aggiungi un `AGENTS.md` di sottocartella solo quando servono istruzioni specifiche che non appartengono alla radice.

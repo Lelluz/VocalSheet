@@ -1,11 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState } from '../src/data.js';
-import { isWorkspace, normalizeWorkspace, moveSong, parsePageRange, formatDuration } from '../src/model.js';
+import { isWorkspace, isSong, normalizeWorkspace, moveSong, parsePageRange, formatDuration, musixmatchSongUpdate, musixmatchSongLocation } from '../src/model.js';
 import { wrapText, paginateSong, PAPER } from '../src/pagination.js';
+
+test('Musixmatch updates preserve local performance data and reject empty lyrics or another recording', () => {
+  const current = { id: 'mxm-42', source: 'musixmatch', trackId: 42, title: 'Titolo personale', artist: 'Artista', lyrics: 'Testo personale', key: 'Re', bpm: '92', notes: 'Intro', cover: '/api/covers/cover-1', shareUrl: 'https://www.musixmatch.com/lyrics/Artista/Brano' };
+  const result = { lyrics: 'È nuovo\n\n🌟', copyright: '© Autore', partial: true, track: { trackId: 42, title: 'Titolo aggiornato', album: 'Album', duration: 180, notes: 'Non importare', key: 'Do', id: 'wrong', source: 'custom' } };
+  const updated = musixmatchSongUpdate(current, result);
+  assert.equal(updated.id, current.id);
+  assert.equal(updated.title, 'Titolo aggiornato');
+  assert.equal(updated.lyrics, result.lyrics);
+  for (const field of ['source', 'key', 'bpm', 'notes', 'cover']) assert.equal(updated[field], current[field]);
+  assert.equal(musixmatchSongLocation(current), '/lyrics/Artista/Brano');
+  assert.equal(musixmatchSongLocation({ ...current, source: 'custom' }), '');
+  assert.equal(musixmatchSongLocation({ ...current, shareUrl: 'https://evil.example/lyrics/A/B' }), '');
+  assert.throws(() => musixmatchSongUpdate(current, { ...result, lyrics: '  ' }));
+  assert.throws(() => musixmatchSongUpdate(current, { ...result, track: { ...result.track, trackId: 43 } }));
+  assert.equal(current.lyrics, 'Testo personale');
+});
+
+test('song validation preserves Unicode and encoded Musixmatch paths without allowing other origins', () => {
+  const song = { id: 'mxm-1', title: 'Brano', artist: 'Björk', lyrics: 'è 🌟', lyricsPath: '/lyrics/Bj%C3%B6rk/It-s-Oh-So-Quiet', shareUrl: 'https://www.musixmatch.com/lyrics/Bj%C3%B6rk/It-s-Oh-So-Quiet' };
+  assert.equal(isSong(song), true);
+  assert.equal(isSong({ ...song, lyricsPath: '/lyrics/Björk/Un-brano' }), true);
+  for (const shareUrl of ['https://evil.example/lyrics/a/b', 'https://www.musixmatch.com/lyrics/a/%2fprivate', 'https://u:p@www.musixmatch.com/lyrics/a/b']) assert.equal(isSong({ ...song, shareUrl }), false);
+});
 
 test('backup validation rejects dangling references and duplicate IDs', () => {
   const state = createInitialState();
+  state.songs.push({ id: 'personal', title: 'Il mio brano', artist: 'Io', lyrics: 'Il mio testo' });
+  state.setlists.push({ id: 'personal-set', name: 'La mia scaletta', songIds: ['personal'] });
   assert.equal(isWorkspace(state), true);
   state.setlists[0].songIds.push('missing');
   assert.equal(isWorkspace(state), false);
@@ -16,11 +41,27 @@ test('backup validation rejects dangling references and duplicate IDs', () => {
 
 test('normalization restores safe settings and an existing active setlist', () => {
   const state = createInitialState();
+  state.setlists.push({ id: 'personal-set', name: 'La mia scaletta', songIds: [] });
   state.activeSetId = 'missing';
   state.settings = { fontSize: 999, columns: 7, font: '<script>' };
   const result = normalizeWorkspace(state);
   assert.equal(result.activeSetId, state.setlists[0].id);
   assert.deepEqual(result.settings, { fontSize: 24, columns: 1, font: 'sans', showNotes: true });
+});
+
+test('normalization removes event details from saved workspaces and imported backups', () => {
+  const state = createInitialState();
+  state.songs.push({ id: 'personal', title: 'Mio', artist: 'Io', lyrics: 'Testo' });
+  state.setlists.push({ id: 'personal-set', name: 'Scaletta', description: 'Descrizione', songIds: ['personal'], date: '2026-10-24', venue: 'Locale' });
+  state.activeSetId = 'personal-set';
+  state.selectedSongId = 'personal';
+  const result = normalizeWorkspace(state);
+  assert.deepEqual(result.setlists, [{ id: 'personal-set', name: 'Scaletta', description: 'Descrizione', songIds: ['personal'] }]);
+  assert.deepEqual(result.songs, state.songs);
+  assert.equal(result.activeSetId, state.activeSetId);
+  assert.equal(result.selectedSongId, state.selectedSongId);
+  assert.deepEqual(result.settings, state.settings);
+  assert.equal(state.setlists[0].venue, 'Locale');
 });
 
 test('page ranges accept combinations, remove duplicates and reject invalid pages', () => {

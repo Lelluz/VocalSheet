@@ -2,49 +2,110 @@
 
 Uno studio essenziale per creare scalette, organizzare i brani e preparare fogli A4 per cantanti. Interfaccia in italiano, responsive e utilizzabile con tastiera.
 
+Il progetto viene sviluppato ed eseguito esclusivamente in locale. Non richiede un account ChatGPT, servizi di hosting o procedure di pubblicazione. I comandi npm non caricano il progetto su servizi esterni.
+
 ## Avvio
 
-Richiede Node.js 22.9 o superiore.
+Il server richiede Node.js 22.9 o superiore; per l’intera suite di sviluppo le dipendenze jsdom richiedono Node 22.22.2+, 24.15+ oppure 26+. Verificato qui con Node 24.16 su Windows.
 
 ```powershell
-npm install
-Copy-Item .env.example .env
+npm ci
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+npm run admin:init
 npm run dev
 ```
 
-Apri l’indirizzo locale indicato da Vite, normalmente `http://localhost:5173`.
+La configurazione esistente non va sovrascritta. `admin:init` chiede email, nome e password nel terminale (password nascosta), ed è disponibile solo se non esiste ancora un amministratore. Nessuna credenziale predefinita. Apri l’app e accedi con questo account; non serve configurare chiavi Musixmatch.
 
-Per servire la build di produzione con il proxy Musixmatch:
+Apri `http://127.0.0.1:5173`. Il server di sviluppo accetta connessioni soltanto dal tuo computer. La porta è fissa: se è occupata, Vite lo segnala invece di cambiarla automaticamente.
+
+Per servire la build locale con le stesse API e lo stesso database:
 
 ```powershell
 npm run build
 npm start
 ```
 
-Il server serve l’app e `/api` sulla stessa origine, normalmente `http://localhost:3000`. La porta è configurabile con `PORT`.
+Il server serve l’app e `/api` sulla stessa origine, normalmente `http://127.0.0.1:3000`, ed è accessibile soltanto dal tuo computer. La porta è configurabile con `PORT`.
+
+Per controllare la build tramite Vite puoi anche usare `npm run preview`, su `http://127.0.0.1:4173`. Premi `Ctrl+C` nel terminale per fermare un server.
+
+I tre server e i comandi amministrativi usano `VOCALSHEET_DB` (predefinito `data/vocalsheet.sqlite`), fuori da `dist/` ed escluso da Git. Il percorso relativo è risolto dalla radice del checkout. Vite legge la configurazione `.env` e le varianti del proprio modo; i comandi Node leggono `.env`. Per condividere l’istanza mantieni lo stesso percorso. Le sessioni sono cookie: cambiare hostname richiede un nuovo accesso. Tutti i server restano su `127.0.0.1`.
+
+## Account e dati
+
+Ogni account ha libreria, testi, cover, scalette e impostazioni privati in SQLite. Il nuovo account parte vuoto. I valori LocalStorage esistenti sono ignorati senza leggerli, modificarli o cancellarli; i vecchi backup browser non vengono importati. Questo passaggio parte intenzionalmente da zero.
+
+**Gestione utenti**, visibile agli admin, permette ricerca, creazione di utenti ordinari, modifica nome, disabilitazione/riattivazione, reset password e revoca delle sessioni. Le password temporanee generate sono mostrate una sola volta e vanno cambiate al primo accesso. La consegna avviene fuori dall’app. Non ci sono registrazione pubblica, recupero via email o accesso Google. L’admin gestisce gli account e vede soltanto i propri contenuti; chi possiede la macchina e il file DB ha comunque accesso tecnico ai dati.
+
+Se perdi la password amministrativa, ferma eventuali operazioni in corso ed esegui `npm run admin:recover`: inserisci email dell’admin e una nuova password nel terminale. Il comando riattiva l’account e revoca le sue sessioni. Non passare password negli argomenti della shell. Non è possibile disabilitare l’ultimo admin attivo dal pannello.
+
+Le sessioni scadono dopo 24 ore di inattività o 7 giorni assoluti. I cookie sono `HttpOnly`, `SameSite=Lax`, senza `Domain`; `VOCALSHEET_SECURE_COOKIE=0` serve per HTTP locale. Un eventuale uso di rete richiede un progetto separato con HTTPS e cookie `Secure`, non è abilitato da questa configurazione.
+
+L’indicatore mostra **Salvataggio in corso**, poi **Salvato** dopo il commit. Le scritture sono serializzate e inviano la revisione: una scheda obsoleta riceve un conflitto e mantiene l’input. Scarica la **Copia di emergenza** prima di ricaricare. Se manca il server, le modifiche restano in memoria; **Riprova** controlla prima che il database non sia cambiato. Non vengono ripetute automaticamente le creazioni. Dopo una risposta persa con esito incerto occorre conservare la copia e ricaricare, evitando duplicati. La copia di emergenza include le cover già caricate in memoria e segnala quelle non disponibili.
+
+## Backup
+
+Nelle impostazioni, **Esporta backup** scarica i dati confermati del solo account, con immagini base64 e hash SHA-256, nel formato `vocalsheet-database-backup`, versione 1. **Importa backup** valida il file e richiede conferma prima di sostituire il workspace; credenziali e altri account restano invariati. Limite: **100 MiB** di JSON UTF-8, cover **5 MiB** ciascuna. Ogni commit rispetta anche il limite del backup esportabile. Non sono accettati URL remoti degli allegati né i vecchi JSON LocalStorage.
+
+Il backup dell’installazione include tutti gli utenti, hash password, sessioni e BLOB. Conservalo in una cartella privata **fuori dal repository**, con autorizzazioni del solo proprietario (ACL su Windows). Il comando usa l’API snapshot SQLite anche con WAL attivo e rifiuta destinazioni già esistenti:
+
+```powershell
+npm run db:backup -- C:\VocalSheet-backups\istanza-2026-10-21.sqlite
+```
+
+Per ripristinare l’installazione:
+
+1. Ferma **tutti** i server Vite/Node e i comandi che usano il DB.
+2. Conserva in una cartella privata il database corrente e gli eventuali file `-wal` e `-shm`, senza separarli mentre un server è attivo. Il comando di ripristino rifiuta una destinazione esistente; non sovrascrive i dati.
+3. Esegui `npm run db:restore -- C:\VocalSheet-backups\istanza-2026-10-21.sqlite` usando `VOCALSHEET_DB` come destinazione configurata. Il comando verifica l’integrità, crea una copia tramite l’API SQLite e la rinomina nella destinazione vuota.
+4. Riavvia il server e accedi. Un ripristino dell’intera installazione riporta anche password e sessioni al momento dello snapshot; usa `admin:recover` se serve revocare quelle dell’admin.
+
+Non copiare soltanto il file principale di un database aperto in WAL. Il ripristino completo e il confronto dei BLOB sono coperti dai test con database temporanei.
 
 ## Musixmatch
 
-Imposta la tua chiave in `.env` e riavvia il server:
+La ricerca e il recupero dei testi usano una piccola estensione locale per Brave, Chrome o Edge. L’estensione apre una scheda Musixmatch nel browser che usi già: accedi normalmente sul sito e torna a VocalSheet. Non servono una chiave API, cookie copiati nel `.env` o credenziali Google nell’app.
 
-```dotenv
-MUSIXMATCH_API_KEY=la_tua_chiave
-PORT=3000
-```
+### Installazione dell’estensione
 
-La chiave viene letta esclusivamente dal server. Non usare il prefisso `VITE_` e non includere `.env` nel controllo versione. Il proxy usa gli endpoint ufficiali `track.search` e `track.lyrics.get` di Musixmatch v1.1, con ricerca distinta per titolo e artista, timeout, gestione di chiavi non valide, quote esaurite e testi non disponibili.
+1. Apri `brave://extensions`, `chrome://extensions` oppure `edge://extensions` nello stesso browser in cui usi VocalSheet e Musixmatch.
+2. Attiva **Modalità sviluppatore** e scegli **Carica estensione non pacchettizzata** (il nome può variare leggermente tra browser).
+3. Seleziona la cartella `extension/musixmatch` dentro questo progetto. Non selezionare la cartella principale VocalSheet.
+4. Ricarica VocalSheet e apri **Impostazioni → Musixmatch**, oppure la scheda Musixmatch nella finestra **Aggiungi brano**.
+5. Premi **Collega Musixmatch**. Completa eventuali richieste di login nella scheda aperta, poi torna a VocalSheet e cerca il brano.
 
-La disponibilità e l’estensione dei testi dipendono dal piano e dalla licenza Musixmatch: l’app conserva il testo effettivamente restituito e l’attribuzione, indica le risposte parziali riconoscibili e non cerca di completarle automaticamente. Puoi modificare il testo usando contenuti che hai il diritto di utilizzare. Per informazioni, consulta la [documentazione ufficiale Musixmatch](https://github.com/musixmatch/musixmatch-sdk/blob/master/swagger/swagger.json).
+L’installazione avviene sul tuo computer senza pubblicare l’estensione o il progetto. Puoi anche consultare **Come installare l’estensione** direttamente nell’app.
 
-Il catalogo iniziale contiene sei brani dimostrativi originali, con testi e copertine originali in SVG. Non contiene testi di canzoni commerciali.
+Il collegamento usa una scheda Musixmatch dedicata per ciascuna scheda VocalSheet. Durante ricerca e importazione questa scheda naviga sulle pagine richieste: lasciala aperta. Puoi continuare a usare altre schede Musixmatch. Dopo un ricaricamento di VocalSheet il collegamento alla scheda viene ritrovato; dopo il riavvio del browser o dell’estensione può essere necessario premere nuovamente **Collega Musixmatch**. La sessione del sito continua a essere gestita dal browser. Quando Musixmatch richiede un nuovo accesso, lo completi nella scheda e riprovi l’operazione, senza modificare file.
 
-### Hosting statico
+**Scollega** rimuove il collegamento della scheda VocalSheet, mantenendo aperta la scheda Musixmatch e la sua sessione. Non equivale al logout sul sito. Dopo ogni aggiornamento dei file dell’estensione premi **Ricarica** nella gestione estensioni e ricarica anche VocalSheet.
 
-La build `dist/` è una SPA distribuibile su hosting statico, incluso Sites. In questa modalità la libreria locale, l’editor, l’anteprima e il PDF sono utilizzabili; un hosting statico non esegue il proxy Node. Per abilitare la ricerca Musixmatch su un hosting statico, ospita il proxy su un server e imposta `VITE_API_BASE` prima della build, oppure inoltra `/api` al server tramite reverse proxy. Preferisci un reverse proxy sulla stessa origine; per un dominio separato devi configurare CORS e il controllo degli accessi sul tuo proxy. Non esporre la chiave nel client.
+### Come funziona
+
+L’app comunica con il content script locale dell’estensione; il service worker naviga la scheda del sito su `/search?query=...` e `/lyrics/{artist_id}/{commontrack_id}`. La ricerca unisce titolo e artista e include il risultato migliore più i brani, eliminando i duplicati. Il parser legge il JSON `__NEXT_DATA__` e importa `trackInfo.data.lyrics.body`, mantenendo interruzioni di riga e attribuzione. Accetta anche il reindirizzamento alla pagina canonica `/lyrics/Artista/Brano`, solo se i dati confermano lo stesso ID Musixmatch (o la stessa coppia artista/commontrack). Una pagina di un altro brano viene rifiutata.
+
+Solo i metadati normalizzati dei brani e il testo richiesto tornano a VocalSheet. L’estensione non richiede il permesso `cookies`, non legge le pagine Google o la pagina di autenticazione e non passa cookie, token, password o l’intera risposta Musixmatch a Node o alla pagina locale. In memoria di sessione conserva soltanto gli identificativi delle schede collegate. I permessi coprono le pagine `https://www.musixmatch.com/*` e un content script sulle pagine HTTP di `127.0.0.1` e `localhost`; il ponte si attiva soltanto sulle pagine con il marcatore VocalSheet, nel frame principale. Non usare l’app locale su indirizzi di rete diversi.
+
+La ricerca dell’interfaccia non passa più dal proxy Node `/api/search` o `/api/lyrics`. Gli endpoint del proxy diagnostico sono disabilitati per impostazione predefinita. Se imposti `VOCALSHEET_DIAGNOSTICS=1`, richiedono un admin autenticato; non condividono la sessione Musixmatch del browser. Un’eventuale vecchia `MUSIXMATCH_API_KEY` in `.env` viene ignorata, e `VITE_API_BASE` non viene più usata dall’interfaccia.
+
+Se manca l’estensione, il collegamento è interrotto, il sito richiede il login o la pagina cambia formato, l’app mostra un messaggio. Se fallisce il recupero del testo dopo aver trovato un risultato, il brano non viene salvato automaticamente vuoto: il messaggio rimane accanto al risultato, con **Riprova** e la scelta esplicita **Aggiungi senza testo**. Puoi quindi inserirlo manualmente o recuperarlo con la sincronizzazione. La disponibilità dipende da ciò che Musixmatch mostra nella scheda: l’estensione non aggira verifiche o restrizioni del sito e non garantisce che ogni risposta `403` scompaia. Puoi modificare il testo usando contenuti che hai il diritto di utilizzare.
+
+### Origine e sincronizzazione manuale
+
+I brani importati conservano fonte, ID Musixmatch, percorso e collegamento originale nel database e nel backup, anche dopo modifiche manuali. Nell’editor trovi l’origine e il link al sito. **Sincronizza con Musixmatch** è disponibile nella scheda del brano in libreria e nel menu del brano nella scaletta, quando esiste un collegamento originale valido.
+
+Non viene effettuato alcun controllo automatico. La finestra chiede conferma prima di interrogare il brano originale: **Controlla e aggiorna** sostituisce testo e attribuzione e aggiorna titolo, artista, album, durata e cover quando presenti nella risposta. Anche un testo modificato a mano viene sostituito; tonalità, BPM, note personali, ID locale e riferimenti nelle scalette restano conservati. I campi non forniti e la cover assente nella risposta mantengono il valore precedente. L’aggiornamento vale per tutte le scalette che usano il brano.
+
+Se il testo non è disponibile, l’identità non corrisponde o il download della nuova cover fallisce, nessuna modifica viene applicata. Il server verifica sessione e revisione e salva brano e BLOB insieme; se non cambia nulla, segnala **Il brano è già aggiornato** senza incrementare la revisione. Con una vecchia estensione che restituisce solo testo vengono aggiornati solo testo e attribuzione: ricarica l’estensione e VocalSheet per ottenere anche i metadati.
+
+Dopo l’importazione il server salva anche la cover pubblica come BLOB; anteprima, stampa e PDF usano `/api/covers/:id`, autenticato. È consentito soltanto il CDN HTTPS `s.mxmcdn.net`, senza redirect, credenziali o porte arbitrarie, con DNS pubblico vincolato alla connessione e verifica di firma/MIME JPEG, PNG o WebP. Se la cover non è disponibile l’importazione non scrive dati: puoi riprovare o scegliere esplicitamente **Salva senza cover**. I risultati non ancora salvati possono mostrare immagini remote.
+
+La ricerca Musixmatch richiede Internet anche quando l’app viene eseguita in locale. Libreria, scalette, modifica dei testi ed esportazione PDF non richiedono Musixmatch.
 
 ## Funzionalità
 
-- Creazione, modifica, duplicazione ed eliminazione delle scalette; data, luogo e descrizione del live.
+- Creazione, modifica, duplicazione ed eliminazione delle scalette, con nome e descrizione facoltativa.
 - Libreria locale con ricerca per titolo, artista e album; creazione e modifica dei brani.
 - Drag & drop dei brani, con alternative accessibili “Sposta verso l’alto” e “Sposta verso il basso”.
 - Editor di testo con sezioni `[STROFA]`, `[RITORNELLO]`, `[BRIDGE]`, tonalità, BPM, durata e note.
@@ -53,10 +114,10 @@ La build `dist/` è una SPA distribuibile su hosting statico, incluso Sites. In 
 - PDF lato client dell’intera scaletta, della pagina visibile o di intervalli come `1-3, 5`.
 - Stampa A4 con la stessa selezione di pagine e regole `@media print`.
 - Modalità palco con navigazione tramite frecce, Page Up/Down e barra spaziatrice; Esc per uscire.
-- LocalStorage con backup JSON, validazione e importazione con conferma della sostituzione.
-- Gestione di liste vuote, errori API, memoria piena e copertine mancanti.
+- SQLite con workspace privati, account amministrati, backup JSON con immagini e ripristino transazionale.
+- Gestione di liste vuote, errori del server, conflitti tra schede e copertine mancanti.
 
-Le modifiche ai brani della libreria si riflettono in tutte le scalette che li contengono. I dati restano nel browser e non vengono sincronizzati tra dispositivi: usa il backup per trasferirli o conservarli. La prima visita carica i caratteri da Google Fonts; senza rete vengono utilizzati i caratteri di sistema. Per l’uso locale senza Internet mantieni il server avviato. Non è una PWA con service worker.
+Le modifiche ai brani della libreria si riflettono in tutte le scalette che li contengono. I dati restano sul disco della macchina che esegue il server, separati per account: usa il backup per trasferirli o conservarli. La prima visita carica i caratteri da Google Fonts; senza rete vengono utilizzati i caratteri di sistema. Per l’uso locale senza Internet mantieni il server avviato. Non è una PWA con service worker.
 
 ## PDF e impaginazione
 
@@ -67,10 +128,12 @@ Il motore usa misure del testo effettive via Canvas. Suddivide le righe rispetta
 ```powershell
 npm test
 npm run build
+npx playwright install chromium
+npm run test:extension
 npm audit
 ```
 
-I test comprendono intervalli PDF, paginazione lunga e Unicode, riordino, validazione dei backup, contratti del proxy Musixmatch con risposte simulate e interazioni DOM per creazione scalette, aggiunta/modifica brani, lettura, ricerca, impostazioni e salvataggio. I test DOM non sostituiscono una verifica visiva in un browser reale. La ricerca live richiede una chiave Musixmatch valida.
+I test comprendono intervalli PDF, paginazione lunga e Unicode, riordino, isolamento DB/API, sessioni, CSRF, revisioni, backup con BLOB, rollback simulato, contratti del proxy Musixmatch con risposte simulate e interazioni DOM per creazione scalette, aggiunta/modifica brani, lettura, ricerca, impostazioni e salvataggio. I test DOM non sostituiscono una verifica visiva in un browser reale. I test browser verificano anche accesso, gestione utenti, conflitti, mobile/tastiera, cover offline, stampa e download PDF. Le API sono inoltrate a server HTTP/SQLite temporanei, senza account di prova nel database Vite riusato. Caricano realmente l’estensione in un profilo Chromium temporaneo e simulano il sito per verificare login richiesto, scadenza, importazione e riconnessione. Non usano né modificano il tuo profilo personale. La verifica sul sito reale richiede l’installazione dell’estensione e l’accesso a Musixmatch nel tuo browser; i test simulati non la sostituiscono.
 
 ## Struttura
 
@@ -79,11 +142,24 @@ src/main.js         Interfaccia, flussi, lettore, PDF e backup
 src/style.css       Design responsive e stampa A4
 src/model.js        Validazione, riordino e intervalli di pagine
 src/pagination.js   Suddivisione testi in pagine e colonne
-src/data.js         Catalogo originale e scalette iniziali
-server/api.mjs      Proxy server-side Musixmatch
+src/data.js         Stato iniziale vuoto
+src/api-client.js   HTTP, CSRF, revisione e coda di operazioni specifiche
+src/musixmatch-client.js  Collegamento dell’app all’estensione
+extension/musixmatch/     Estensione locale caricabile nel browser
+server/db.mjs       SQLite e migrazioni numerate in server/migrations/
+server/auth.mjs     Password scrypt, sessioni, CSRF e utenti
+server/app-api.mjs  API del workspace e gestione utenti
+server/covers.mjs   Download CDN limitato e BLOB
+server/backups.mjs  Backup portabili con hash e ripristino
+server/cli.mjs      Setup/recupero admin e snapshot installazione
+server/api.mjs      Proxy diagnostico Musixmatch, disabilitato di default
 server/index.mjs    Server di produzione e asset statici
 public/covers/      Copertine originali SVG
 tests/             Test di logica, API e interazione DOM
 ```
 
-Stack: JavaScript vanilla, Vite, CSS personalizzato, Lucide, jsPDF. Il CSS personalizzato permette un design coerente e una stampa precisa senza una dipendenza aggiuntiva da Tailwind.
+Stack: JavaScript vanilla, Vite, CSS personalizzato, Lucide, jsPDF, SQLite tramite `better-sqlite3` (versione esatta nel lockfile). Verificato su Windows con Node 24.16; il driver dichiara Node >=22, il progetto richiede >=22.9. Il CSS personalizzato permette un design coerente e una stampa precisa senza una dipendenza aggiuntiva da Tailwind.
+
+## Sviluppo con agenti
+
+[AGENTS.md](AGENTS.md) contiene le istruzioni operative, i vincoli e le verifiche da scegliere in base alla modifica. La [mappa dell'architettura](docs/architecture.md) descrive moduli e flussi; il [registro delle decisioni](docs/decisions.md) raccoglie le scelte attuali da preservare. Per interventi sull'estensione si applicano anche le [istruzioni dedicate](extension/musixmatch/AGENTS.md).

@@ -1,18 +1,97 @@
-export const STORAGE_KEY = 'vocalsheet.workspace.v1';
+export const BACKUP_LIMIT = 100 * 1024 * 1024;
+export const COVER_LIMIT = 5 * 1024 * 1024;
+const identifier = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
+const optionalText = (value, max) => value === undefined || typeof value === 'string' && value.length <= max;
+
+function isLyricsLocation(value, absolute = false) {
+  if (typeof value !== 'string' || value.length > 1000 || /[%](?:2f|5c|2e)|[\\\u0000-\u0020]/i.test(value)) return false;
+  if (absolute ? !value.startsWith('https://www.musixmatch.com/lyrics/') : !value.startsWith('/lyrics/')) return false;
+  try {
+    const url = new URL(value, 'https://www.musixmatch.com');
+    return url.origin === 'https://www.musixmatch.com' && !url.username && !url.password && !url.search && !url.hash
+      && /^\/lyrics\/[^/]+\/[^/]+\/?$/.test(url.pathname) && !/(?:^|\/)\.{1,2}(?:\/|$)/.test(value);
+  } catch { return false; }
+}
+
+export function isSettings(value) {
+  return Boolean(value && typeof value === 'object' && !Array.isArray(value)
+    && Object.keys(value).every(key => ['fontSize', 'columns', 'font', 'showNotes'].includes(key))
+    && (value.fontSize === undefined || Number.isFinite(value.fontSize) && value.fontSize >= 12 && value.fontSize <= 24)
+    && (value.columns === undefined || [1, 2].includes(value.columns))
+    && (value.font === undefined || ['sans', 'serif'].includes(value.font))
+    && (value.showNotes === undefined || typeof value.showNotes === 'boolean'));
+}
+
+export function isSong(song) {
+  return Boolean(song && identifier(song.id) && typeof song.title === 'string' && song.title.trim() && song.title.length <= 300
+    && typeof song.artist === 'string' && song.artist.trim() && song.artist.length <= 300
+    && typeof song.lyrics === 'string' && song.lyrics.length < 500000
+    && (song.duration === undefined || Number.isFinite(song.duration) && song.duration >= 0 && song.duration <= 86400)
+    && optionalText(song.album, 2000) && optionalText(song.copyright, 4000)
+    && optionalText(song.notes, 4000) && optionalText(song.key, 40)
+    && (song.bpm === undefined || song.bpm === '' || Number.isFinite(Number(song.bpm)) && Number(song.bpm) >= 20 && Number(song.bpm) <= 400)
+    && (song.source === undefined || ['custom', 'musixmatch'].includes(song.source))
+    && (song.trackId === undefined || Number.isSafeInteger(song.trackId) && song.trackId > 0)
+    && (song.partial === undefined || typeof song.partial === 'boolean')
+    && optionalText(song.cover, 2048)
+    && (song.lyricsPath === undefined || isLyricsLocation(song.lyricsPath))
+    && (song.shareUrl === undefined || isLyricsLocation(song.shareUrl, true)));
+}
+
+export function musixmatchSongUpdate(current, result) {
+  if (current?.source !== 'musixmatch' || typeof result?.lyrics !== 'string' || !result.lyrics.trim()) {
+    throw new Error('Il testo Musixmatch non è disponibile. Il brano attuale viene conservato.');
+  }
+  const track = result.track;
+  if (track && (!Number.isSafeInteger(track.trackId) || track.trackId <= 0 || current.trackId && current.trackId !== track.trackId)) {
+    throw new Error('Musixmatch ha restituito un brano diverso. Nessuna modifica applicata.');
+  }
+  const updated = { ...current, lyrics: result.lyrics, copyright: result.copyright || '', partial: result.partial === true };
+  if (track) for (const key of ['title', 'artist', 'album', 'duration', 'lyricsPath', 'shareUrl']) {
+    if (track[key] !== undefined) updated[key] = track[key];
+  }
+  if (track?.trackId) updated.trackId = track.trackId;
+  // A missing provider image must not remove an existing private cover.
+  if (track?.cover) updated.cover = track.cover;
+  if (!isSong(updated)) throw new Error('I dati Musixmatch non sono validi. Nessuna modifica applicata.');
+  return updated;
+}
+
+export function musixmatchSongLocation(song) {
+  if (song?.source !== 'musixmatch') return '';
+  if (isLyricsLocation(song.lyricsPath)) return song.lyricsPath;
+  if (isLyricsLocation(song.shareUrl, true)) return new URL(song.shareUrl).pathname.replace(/\/$/, '');
+  return '';
+}
+
+export function isDatabaseBackup(value) {
+  return Boolean(value && value.format === 'vocalsheet-database-backup' && value.version === 1
+    && isWorkspace(value.workspace) && Array.isArray(value.attachments) && value.attachments.length <= 5000
+    && new Set(value.attachments.map(a => a?.id)).size === value.attachments.length
+    && value.attachments.every(a => a && identifier(a.id) && ['image/jpeg', 'image/png', 'image/webp'].includes(a.mime)
+      && /^[a-f0-9]{64}$/.test(a.hash) && typeof a.base64 === 'string' && a.base64.length <= Math.ceil(COVER_LIMIT / 3) * 4
+      && a.base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(a.base64))
+    && value.workspace.songs.every(song => !song.cover || song.cover === '/covers/fallback.svg'
+      || value.attachments.some(a => song.cover === `/api/covers/${a.id}`)));
+}
 
 export function isWorkspace(value) {
   return value && value.version === 1 && Array.isArray(value.songs) && Array.isArray(value.setlists)
     && value.songs.length <= 5000 && value.setlists.length <= 500
-    && value.songs.every(s => s && typeof s.id === 'string' && typeof s.title === 'string' && typeof s.artist === 'string' && typeof s.lyrics === 'string' && s.lyrics.length < 500000 && (!s.duration || Number.isFinite(s.duration)))
+    && value.songs.every(isSong)
     && new Set(value.songs.map(s => s.id)).size === value.songs.length
     && new Set(value.setlists.map(s => s.id)).size === value.setlists.length
-    && value.setlists.every(s => s && typeof s.id === 'string' && typeof s.name === 'string' && Array.isArray(s.songIds) && new Set(s.songIds).size === s.songIds.length && s.songIds.every(id => value.songs.some(song => song.id === id)));
+    && value.setlists.every(s => s && identifier(s.id) && typeof s.name === 'string' && s.name.trim() && s.name.length <= 180
+      && optionalText(s.description, 2000) && Array.isArray(s.songIds) && new Set(s.songIds).size === s.songIds.length && s.songIds.every(id => value.songs.some(song => song.id === id)))
+    && (value.settings === undefined || isSettings(value.settings));
 }
 
 export function normalizeWorkspace(value) {
   return {
     ...value,
+    setlists: value.setlists.map(({ date, venue, ...setlist }) => setlist),
     activeSetId: value.setlists.some(s => s.id === value.activeSetId) ? value.activeSetId : value.setlists[0]?.id || null,
+    selectedSongId: value.songs.some(s => s.id === value.selectedSongId) ? value.selectedSongId : null,
     settings: {
       fontSize: Math.min(24, Math.max(12, Number(value.settings?.fontSize) || 17)),
       columns: value.settings?.columns === 2 ? 2 : 1,
