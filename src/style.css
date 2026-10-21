@@ -39,3 +39,28 @@
 .admin-user .settings-buttons { margin-top: 12px; flex-wrap: wrap; }
 @media (max-width: 520px) { .access-card { padding: 22px; } .save-banner { padding: 12px; } }
 @media print { .access-page, .save-banner { display: none !important; } }
+
+/* Let the preview start beside the setlist controls on wider screens. */
+.heading-actions { align-self: flex-start; padding-top: 0; }
+.studio-layout { grid-template-rows: auto auto 1fr; row-gap: 25px; }
+.studio-layout > .setlist-meta,
+.studio-layout > .workspace-tabs { grid-column: 1; margin-top: 0; }
+.studio-layout > .songs-panel { grid-column: 1; }
+.studio-layout > .preview-panel { grid-column: 2; grid-row: 1 / span 3; }
+.studio-layout.reader-layout { grid-template-columns: 1fr; }
+.reader-layout > .preview-panel { grid-column: 1; grid-row: auto; }
+.stage-mode .studio-layout { display: block; }
+
+@media (min-width: 651px) {
+  .studio-layout:not(.reader-layout) > .preview-panel { margin-top: -40px; }
+}
+
+@media (min-width: 651px) and (max-width: 1599px) {
+  .studio-layout > .workspace-tabs .subtle-button { font-size: 0; }
+  .studio-layout > .workspace-tabs .subtle-button .icon { width: 15px; height: 15px; }
+}
+
+@media (max-width: 650px) {
+  .studio-layout { grid-template-rows: auto; }
+  .studio-layout > .preview-panel { grid-column: 1; grid-row: auto; }
+}
