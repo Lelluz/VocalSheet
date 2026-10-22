@@ -42,6 +42,7 @@ class WindowsJob:
         self.kernel.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
         self.kernel.CreateJobObjectW.restype = wintypes.HANDLE
         self.kernel.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        self.kernel.QueryInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD, ctypes.c_void_p]
         self.kernel.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
         self.kernel.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
         self.kernel.CloseHandle.argtypes = [wintypes.HANDLE]
@@ -63,9 +64,28 @@ class WindowsJob:
 
     def close(self):
         if self.handle:
-            self.kernel.TerminateJobObject(self.handle, 1)
-            self.kernel.CloseHandle(self.handle)
-            self.handle = None
+            class ACCOUNTING(ctypes.Structure):
+                _fields_ = [(name, ctypes.c_longlong) for name in ('userTime', 'kernelTime', 'periodUserTime', 'periodKernelTime')] + [
+                    (name, wintypes.DWORD) for name in ('pageFaults', 'totalProcesses', 'activeProcesses', 'terminatedProcesses')]
+
+            try:
+                if not self.kernel.TerminateJobObject(self.handle, 1):
+                    raise ctypes.WinError(ctypes.get_last_error())
+                # TerminateJobObject è asincrono: attendere soltanto il worker
+                # lascia i figli con handle aperti sui temporanei (WinError 32).
+                deadline = time.monotonic() + 15
+                while True:
+                    accounting = ACCOUNTING()
+                    if not self.kernel.QueryInformationJobObject(self.handle, 1, ctypes.byref(accounting), ctypes.sizeof(accounting), None):
+                        raise ctypes.WinError(ctypes.get_last_error())
+                    if accounting.activeProcesses == 0:
+                        break
+                    if time.monotonic() >= deadline:
+                        raise AudioError('ISOLATION', 'Impossibile confermare l’arresto dei processi del motore.')
+                    time.sleep(0.01)
+            finally:
+                self.kernel.CloseHandle(self.handle)
+                self.handle = None
 
 
 def child_environment(work):
@@ -132,6 +152,11 @@ class Runner:
             status = {}
             job = WindowsJob()
             process = None
+            def measurement():
+                return {'wallSeconds': time.monotonic() - started, 'peakTreeRSSBytes': peak_memory,
+                        'peakTemporaryBytes': peak_disk, 'samplingIntervalSeconds': 0.1,
+                        'device': 'CPU', 'memoryLimitBytes': MEMORY_LIMIT}
+
             # Il worker attende il file go: il Job Object viene applicato prima di FFmpeg/torch.
             try:
                 with (work / 'engine.log').open('wb') as log:
@@ -186,10 +211,13 @@ class Runner:
                         if created:
                             destination.unlink(missing_ok=True)
                         raise
-                    status['measurement'] = {'wallSeconds': time.monotonic() - started, 'peakTreeRSSBytes': peak_memory,
-                                             'peakTemporaryBytes': peak_disk, 'samplingIntervalSeconds': 0.1,
-                                             'device': 'CPU', 'memoryLimitBytes': MEMORY_LIMIT}
+                    status['measurement'] = measurement()
                     return status
+            except BaseException as error:
+                # Anche timeout e annullamento sono evidenze sui limiti del motore.
+                # Non includere messaggi/log: possono contenere percorsi personali.
+                error.measurement = measurement()
+                raise
             finally:
                 job.close()
                 if process:

@@ -6,9 +6,10 @@ stereo/allineamento e regressioni, non rappresentano la qualità sul canto reale
 
 import argparse
 import json
+import math
+import os
 from pathlib import Path
 import platform
-import subprocess
 import sys
 import time
 
@@ -17,9 +18,10 @@ sys.path.insert(0, str(root))
 import numpy as np
 import psutil
 import soundfile as sf
-from vocalsheet_audio.catalog import install_model, private_directory
+from vocalsheet_audio import VERSION
+from vocalsheet_audio.catalog import AudioError, install_model, private_directory
 from vocalsheet_audio.process import Runner
-from vocalsheet_audio.worker import convert, ffmpeg_path
+from vocalsheet_audio.worker import MAX_INPUT, MAX_SECONDS, TIMEOUT, convert, ffmpeg_path
 
 
 def synthetic_cases(directory, seconds=8):
@@ -84,56 +86,140 @@ def compare(result, reference):
     return {'alignmentSamples': lag, 'instrumentalSISDRDb': float(score), 'stereoChannels': int(result.shape[1])}
 
 
-def benchmark(args):
-    directory = args.output.resolve()
-    if directory.exists() or directory.is_relative_to(root.parent.parent):
+def save_report(directory, report):
+    temporary = directory / 'benchmark.tmp'
+    temporary.write_text(json.dumps(report, indent=2, allow_nan=False), encoding='utf-8')
+    os.replace(temporary, directory / 'benchmark.json')
+
+
+def prepare(args):
+    directory = args.output.absolute()
+    if directory.exists() or directory.resolve().is_relative_to(root.parent.parent):
         raise ValueError('Scegli una nuova cartella di benchmark fuori dal repository.')
-    directory.mkdir(parents=True)
-    runtime = directory / 'runtime' if args.runtime is None else args.runtime
-    cases = synthetic_cases(directory)
-    if args.input:
-        target = directory / 'authorized.wav'
-        convert(ffmpeg_path(), ['-protocol_whitelist', 'file,pipe', '-ss', str(args.start), '-i', str(args.input.resolve()),
-                                '-t', str(args.seconds), '-ac', '2', '-ar', '44100', '-c:a', 'pcm_s16le', '-n', str(target)])
-        cases['authorized'] = (target, None, None)
-    report = {'componentVersion': '0.1.0', 'engineVersion': '0.47.1', 'platform': platform.platform(),
+    runtime = directory / 'runtime' if args.runtime is None else args.runtime.absolute()
+    if runtime.resolve().is_relative_to(root.parent.parent):
+        raise ValueError('La cache deve risiedere fuori dal repository.')
+    if not 1 <= args.repeat <= 5 or not 0 < args.seconds <= 60 or not math.isfinite(args.start) or args.start < 0:
+        raise ValueError('Usa 1–5 ripetizioni, un estratto fino a 60 secondi e inizio non negativo.')
+    if args.full and (args.start != 30 or args.seconds != 20):
+        raise ValueError('--full non accetta --start o --seconds diversi dai valori predefiniti.')
+    if (args.full or args.skip_synthetic) and not args.input:
+        raise ValueError('--full e --skip-synthetic richiedono almeno un --input autorizzato.')
+    if len(args.input) > 20:
+        raise ValueError('Usa al massimo 20 input per benchmark.')
+    sources = [path.resolve() for path in args.input]
+    for source in sources:
+        if source.is_relative_to(root.parent.parent) or source.suffix.lower() not in ('.mp3', '.wav') or not source.is_file():
+            raise ValueError('Gli input autorizzati devono essere MP3/WAV esterni al repository.')
+        if not 0 < source.stat().st_size <= MAX_INPUT:
+            raise ValueError('Ogni input deve essere entro 100 MiB e non vuoto.')
+    private_directory(directory)
+    return directory, runtime, sources
+
+
+def benchmark(args):
+    directory, runtime, sources = prepare(args)
+    report = {'reportVersion': 2, 'componentVersion': VERSION, 'engineVersion': '0.47.1', 'platform': platform.platform(),
               'processor': platform.processor(), 'logicalCPUs': psutil.cpu_count(), 'ramBytes': psutil.virtual_memory().total,
-              'syntheticSeed': 20261022, 'syntheticSeconds': 8, 'musicalListeningReviewed': False,
-              'cleanWindowsTested': False, 'results': []}
-    for model in args.models:
-        install_model(runtime, model, consent=args.consent)
-        for name, (source, reference, vocals) in cases.items():
-            output = directory / f'{model}-{name}.mp3'
-            print(f'{model}: {name}', flush=True)
-            started = time.monotonic()
-            try:
-                result = Runner(runtime).run(source, output, model,
-                                              progress=lambda event: print(event['phase'], flush=True))
-                if reference is not None:
-                    decoded = directory / 'comparison.wav'
-                    convert(ffmpeg_path(), ['-protocol_whitelist', 'file,pipe', '-f', 'mp3', '-i', str(output), '-ac', '2',
-                                            '-ar', '44100', '-c:a', 'pcm_s16le', '-n', str(decoded)])
-                    audio, rate = sf.read(decoded, always_2d=True)
-                    decoded.unlink()
-                    result['syntheticComparison'] = compare(audio, reference)
-                report['results'].append({'case': name, 'model': model, **result})
-            except Exception as error:
-                report['results'].append({'case': name, 'model': model, 'error': getattr(error, 'code', 'ENGINE'),
-                                          'wallSeconds': time.monotonic() - started})
-            (directory / 'benchmark.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+              'syntheticSeed': None if args.skip_synthetic else 20261022,
+              'syntheticSeconds': None if args.skip_synthetic else 8, 'musicalListeningReviewed': False,
+              'cleanWindowsTested': False, 'coldSystemCacheTested': False, 'execution': 'serial',
+              'repetitions': args.repeat, 'authorizedInputMode': 'full' if args.full else 'excerpt',
+              'limits': {'inputBytes': MAX_INPUT, 'inputSeconds': MAX_SECONDS, 'timeoutSeconds': TIMEOUT},
+              'state': 'preparing', 'results': []}
+    save_report(directory, report)
+    try:
+        cases = {} if args.skip_synthetic else synthetic_cases(directory)
+        for index, source in enumerate(sources, 1):
+            name = 'authorized' if len(sources) == 1 else f'authorized-{index:03d}'
+            if not args.full:
+                target = directory / f'{name}.wav'
+                convert(ffmpeg_path(), ['-protocol_whitelist', 'file,pipe', '-ss', str(args.start), '-i', str(source),
+                                        '-t', str(args.seconds), '-ac', '2', '-ar', '44100', '-c:a', 'pcm_s16le', '-n', str(target)])
+                source = target
+            cases[name] = (source, None, None)
+        report['plannedRuns'] = len(cases) * len(args.models) * args.repeat
+        report['state'] = 'running'
+        save_report(directory, report)
+        runner = Runner(runtime)
+        for model in args.models:
+            report['current'] = {'model': model, 'phase': 'install'}
+            save_report(directory, report)
+            install_model(runtime, model, consent=args.consent)
+            for name, (source, reference, vocals) in cases.items():
+                for repetition in range(1, args.repeat + 1):
+                    suffix = '' if args.repeat == 1 else f'-{repetition:02d}'
+                    output = directory / f'{model}-{name}{suffix}.mp3'
+                    record = {'case': name, 'model': model, 'repetition': repetition}
+                    report['current'] = {**record, 'phase': 'worker'}
+                    save_report(directory, report)
+                    print(f'{model}: {name}, prova {repetition}/{args.repeat}', flush=True)
+                    started = time.monotonic()
+                    try:
+                        # Su Ctrl+C il finally del supervisore termina il Job Object
+                        # prima di registrare il report interrotto.
+                        result = runner.run(source, output, model,
+                                            progress=lambda event: print(event['phase'], flush=True))
+                        record.update(result)
+                        if reference is not None:
+                            decoded = directory / 'comparison.wav'
+                            try:
+                                convert(ffmpeg_path(), ['-protocol_whitelist', 'file,pipe', '-f', 'mp3', '-i', str(output), '-ac', '2',
+                                                        '-ar', '44100', '-c:a', 'pcm_s16le', '-n', str(decoded)])
+                                audio, rate = sf.read(decoded, always_2d=True)
+                                record['syntheticComparison'] = compare(audio, reference)
+                            finally:
+                                decoded.unlink(missing_ok=True)
+                    except (Exception, KeyboardInterrupt) as error:
+                        record['error'] = 'INTERRUPTED' if isinstance(error, KeyboardInterrupt) else getattr(error, 'code', 'ENGINE')
+                        record['wallSeconds'] = time.monotonic() - started
+                        if hasattr(error, 'measurement'):
+                            record['measurement'] = error.measurement
+                        if isinstance(error, KeyboardInterrupt):
+                            raise
+                    finally:
+                        report['results'].append(record)
+                        save_report(directory, report)
+        report['state'] = 'complete' if all('error' not in result for result in report['results']) else 'failed'
+    except KeyboardInterrupt:
+        report['state'] = 'interrupted'
+    except Exception as error:
+        report['state'] = 'failed'
+        report['error'] = getattr(error, 'code', 'ENGINE')
+        if 'current' in report:
+            report['failure'] = report['current']
+    report.pop('current', None)
+    save_report(directory, report)
     return report
 
 
-if __name__ == '__main__':
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--runtime', type=Path, help='Cache verificata già installata, fuori dal repository')
-    parser.add_argument('--input', type=Path, help='File reale con autorizzazione d’uso, non incluso nel report')
+    parser.add_argument('--input', type=Path, action='append', default=[], help='MP3/WAV autorizzato, ripetibile; nomi e percorsi esclusi dal report')
     parser.add_argument('--start', type=float, default=30)
     parser.add_argument('--seconds', type=float, default=20)
+    parser.add_argument('--full', action='store_true', help='Elabora gli input interi senza estrazione, entro i limiti del worker')
+    parser.add_argument('--skip-synthetic', action='store_true', help='Misura soltanto gli input autorizzati')
+    parser.add_argument('--repeat', type=int, default=1, help='1–5 processi nuovi per ciascuna coppia modello/caso')
     parser.add_argument('--models', nargs='+', choices=('mdx-karaoke', 'bs-roformer'), default=['mdx-karaoke', 'bs-roformer'])
     parser.add_argument('--consent', action='store_true')
-    args = parser.parse_args()
-    if not 0 < args.seconds <= 60 or args.start < 0:
-        parser.error('Usa un estratto fino a 60 secondi e inizio non negativo.')
-    benchmark(args)
+    args = parser.parse_args(argv)
+    if len(args.models) != len(set(args.models)):
+        parser.error('Non ripetere lo stesso modello: usa --repeat.')
+    try:
+        report = benchmark(args)
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+    except (OSError, AudioError):
+        # Non stampare str(error): gli errori OS possono contenere il nome del file.
+        print('Configurazione non valida: verifica cartelle esterne nuove, input MP3/WAV e limiti degli argomenti.', file=sys.stderr)
+        return 2
+    print(f'Benchmark: {report["state"]}. Report: benchmark.json', flush=True)
+    return 0 if report['state'] == 'complete' else 130 if report['state'] == 'interrupted' else 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

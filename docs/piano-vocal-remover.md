@@ -157,6 +157,8 @@ Usare audio sintetico e un piccolo corpus con diritto d'uso, comprendendo voce r
 
 Produrre un pacchetto locale provabile su un Windows pulito senza Python. Questa fase deve dimostrare qualità utile e installazione funzionante prima di investire nel pannello completo. Nessuna soglia prestazionale promessa senza misure.
 
+**Proseguimento implementato:** il benchmark del laboratorio ora accetta più input autorizzati completi, ripetizioni seriali e report atomici anche sui fallimenti/interruzioni, con misure dei timeout del worker. Il supervisore attende l'arresto dell'intero albero Windows prima di pulire i file. Questi strumenti preparano il collaudo rappresentativo, ma non chiudono le condizioni su corpus musicale, licenze e Windows pulito. Comandi e significato dei report nel [README del laboratorio](../companion/audio/README.md#misure-corpus-e-confezionamento).
+
 ### 2. Prova del collegamento browser
 
 Realizzare abbinamento, stato versione, scambio di un piccolo file e revoca. Verificare Chrome/Edge con configurazioni predefinite, origini locali e harness HTTPS, inclusi CORS, permessi negati, porta occupata e sito ostile. Definire il trasporto dei byte con memoria limitata in entrambe le direzioni. Annotare separatamente ciò che richiederà una verifica sul dominio cloud reale.

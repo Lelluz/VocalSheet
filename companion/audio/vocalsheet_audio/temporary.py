@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import time
 
 MARKER = {'kind': 'vocalsheet-audio-probe-run', 'version': 1}
 
@@ -63,4 +64,15 @@ class RunDirectory:
         if self.lock:
             self.lock.close()
         if self.temporary:
-            self.temporary.cleanup()
+            # Windows può ritardare il rilascio degli handle anche dopo l'uscita
+            # dell'albero. Ritenta solo le violazioni di condivisione/lock, senza
+            # nascondere errori di permessi o allargare la directory da pulire.
+            deadline = time.monotonic() + 3
+            while True:
+                try:
+                    self.temporary.cleanup()
+                    break
+                except PermissionError as error:
+                    if getattr(error, 'winerror', None) not in (32, 33) or time.monotonic() >= deadline:
+                        raise
+                    time.sleep(0.01)

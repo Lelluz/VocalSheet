@@ -156,6 +156,9 @@ class ProcessTests(unittest.TestCase):
                 with self.command(mode), self.assertRaises(AudioError) as error:
                     self.runner.run(self.source, self.output, 'mdx-karaoke', cancel=cancel, progress=progress, timeout=1.5)
                 self.assertEqual(error.exception.code, 'CANCELLED' if mode == 'cancel' else 'TIMEOUT')
+                self.assertGreater(error.exception.measurement['peakTreeRSSBytes'], 0)
+                self.assertGreater(error.exception.measurement['peakTemporaryBytes'], 0)
+                self.assertGreater(error.exception.measurement['wallSeconds'], 0)
                 self.assertTrue(children)
                 for pid in children:
                     self.assertFalse(psutil.pid_exists(pid))
@@ -170,6 +173,21 @@ class ProcessTests(unittest.TestCase):
             self.assertEqual(self.source.read_bytes(), b'fixture-input')
             self.assertFalse(self.output.exists())
             self.assertFalse(list((self.runner.root / 'runs').iterdir()))
+
+    def test_keyboard_interrupt_waits_for_descendants_before_removing_their_files(self):
+        children = []
+        def progress(event):
+            if event.get('child'):
+                children.append(event['child'])
+                raise KeyboardInterrupt()
+        with self.command('cancel'), self.assertRaises(KeyboardInterrupt) as error:
+            self.runner.run(self.source, self.output, 'mdx-karaoke', progress=progress)
+        self.assertTrue(children)
+        self.assertTrue(all(not psutil.pid_exists(pid) for pid in children))
+        self.assertGreater(error.exception.measurement['peakTreeRSSBytes'], 0)
+        self.assertEqual(self.source.read_bytes(), b'fixture-input')
+        self.assertFalse(self.output.exists())
+        self.assertFalse(list((self.runner.root / 'runs').iterdir()))
 
     def test_concurrent_start_is_rejected_without_starting_another_worker(self):
         errors = []
@@ -217,6 +235,29 @@ class ProcessTests(unittest.TestCase):
             self.assertEqual((foreign / 'keep').read_bytes(), b'personal')
         self.assertFalse(Path(active).exists())
         self.assertTrue(foreign.exists())
+
+    def test_run_cleanup_retries_a_real_windows_sharing_violation(self):
+        runs = self.root / 'runs'
+        runs.mkdir()
+        foreign = runs / 'personal'
+        foreign.mkdir()
+        (foreign / 'keep').write_bytes(b'personal')
+        held = None
+        release = None
+        try:
+            with RunDirectory(runs) as active:
+                held = (Path(active) / 'engine.log').open('wb')
+                held.write(b'fixture-log')
+                held.flush()
+                release = threading.Timer(0.1, held.close)
+                release.start()
+        finally:
+            if release:
+                release.join()
+            if held:
+                held.close()
+        self.assertFalse(Path(active).exists())
+        self.assertEqual((foreign / 'keep').read_bytes(), b'personal')
 
 
 if __name__ == '__main__':

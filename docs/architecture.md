@@ -109,6 +109,8 @@ La [prima fase](../companion/audio/README.md) del piano è un programma Python a
 
 La finestra Tk e la CLI di sviluppo lavorano solo su file scelti e directory dedicate, senza avviare servizi HTTP. Il bundle PyInstaller include runtime e codec, non i pesi o input dell'utente. Il laboratorio non ha ancora il collegamento con il frontend, le API di salvataggio o la persistenza della derivazione: l'implementazione delle fasi successive dipende dalla valutazione della qualità, dalle licenze e dal collaudo del pacchetto previsti dal piano. Stato delle prove in [benchmark.md](../companion/audio/benchmark.md).
 
+Il benchmark può elaborare più tracce complete e ripetizioni seriali, senza cambiare i limiti del worker. Il report atomico distingue una sessione completa da fallimenti/interruzioni e conserva le misure disponibili anche sui timeout; non contiene nomi o percorsi degli input. La chiusura del Job Object attende l'uscita di tutti i processi prima di rimuovere i temporanei, evitando file ancora aperti dai figli. Queste verifiche tecniche non approvano automaticamente il modello o la distribuzione.
+
 ## Paginazione
 
 `recalculatePages()` passa la misura Canvas a `paginateSong()`. `PAPER` è 794 × 1123; `paperHTML()` serve anteprima/stampa e `drawPage()` il PDF raster jsPDF a doppia risoluzione. La stessa selezione pagine è usata da entrambi i percorsi. La stampa browser consente PDF con testo selezionabile. Questi contratti restano invariati.

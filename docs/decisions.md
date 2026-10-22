@@ -129,4 +129,6 @@ Python rimane in `companion/audio/`, con ambiente e bundle propri; Node non eseg
 
 Un processo isolato e un Job Object Windows consentono annullamento, timeout e limite memoria effettivi anche sui figli FFmpeg. Budget disco/log campionati, ambiente dei figli ristretto, CPU esplicita e FFmpeg privato rendono le prove riproducibili senza usare strumenti o credenziali del server. Nessun nuovo contratto di backup, migrazione SQL, API generata o modifica al pannello in questa fase. Qualità musicale, diritti dei pesi e collaudo su Windows pulito restano verifiche distinte; i test simulati non le sostituiscono.
 
+Il collaudo successivo può misurare input completi e ripetizioni seriali, con report atomici anonimi e misure anche per timeout/annullamento. Ogni ripetizione crea un worker nuovo, senza promettere una cache di sistema fredda. L'arresto aspetta tutti i processi del Job Object prima della pulizia dei file: il solo invio della terminazione non garantiva il rilascio immediato degli handle su Windows.
+
 **Riferimenti:** [laboratorio](../companion/audio/README.md), [benchmark](../companion/audio/benchmark.md), [licenze](../companion/audio/THIRD_PARTY.md).
