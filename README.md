@@ -121,6 +121,10 @@ Il download richiede la sessione del proprio account Deezer: aggiungi `VOCALSHEE
 
 **YouTube Music** usa yt-dlp versione **2026.10.21 o successiva** e FFmpeg, disponibili agli utenti autenticati senza cookie YouTube. Il server cerca prima gli strumenti locali in `%LOCALAPPDATA%/VocalSheet/tools/yt-dlp/yt-dlp.exe` e `tools/ffmpeg/ffmpeg.exe`, poi nel `PATH`; su altri sistemi usa `~/.local/share/vocalsheet/tools/`. Puoi indicare percorsi diversi con `VOCALSHEET_YTDLP_PATH` e `VOCALSHEET_FFMPEG_PATH` nel `.env`, senza argomenti aggiuntivi. yt-dlp e FFmpeg lavorano a flusso nello storage privato, senza file intermedi di download né modifiche al `PATH`. Le ricerche mostrano fino a sei candidati con dettagli, senza selezione automatica. È stato verificato anche un download reale di prova, separato dai test simulati: dettagli e limiti in [docs/audio.md](docs/audio.md#youtube-music).
 
+## Laboratorio per basi senza voce
+
+La prima fase del [piano vocal remover](docs/piano-vocal-remover.md) introduce un [laboratorio Windows separato](companion/audio/README.md): motore Python/CPU reale, candidati con download verificato, benchmark e bundle con runtime incluso. Non è ancora collegato al pannello Audio e non salva automaticamente nei brani. L'upload manuale della base resta il percorso dell'applicazione. Qualità, licenze dei pesi e installazione su Windows pulito devono superare le condizioni della fase 1 prima dell'integrazione completa; [misure e limiti](companion/audio/benchmark.md).
+
 ## Funzionalità
 
 - Tema chiaro o scuro, con pulsante rapido nella barra superiore e scelta **Sistema / Chiaro / Scuro** in **Impostazioni → Aspetto**. La preferenza è privata per account e salvata in SQLite; di default segue il dispositivo. All’accesso si usa il tema di sistema. I fogli A4 restano bianchi in anteprima, stampa e PDF.

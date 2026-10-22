@@ -1,6 +1,6 @@
 # Decisioni di progetto
 
-Questo registro raccoglie i vincoli espliciti di sviluppo locale e le scelte osservabili nel codice al 21 ottobre 2026. Le motivazioni tecniche sintetizzano l'implementazione e il README; non attestano approvazioni storiche ulteriori. Non contiene proposte da realizzare.
+Questo registro raccoglie i vincoli espliciti di sviluppo locale e le scelte osservabili nel codice al 22 ottobre 2026. Le motivazioni tecniche sintetizzano l'implementazione e il README; non attestano approvazioni storiche ulteriori. Non contiene proposte da realizzare.
 
 Quando una richiesta cambia una di queste scelte, aggiorna la voce interessata con comportamento, motivazione, conseguenze e verifiche della nuova implementazione. Non trasformare dettagli temporanei in vincoli permanenti.
 
@@ -120,3 +120,13 @@ YouTube Music usa yt-dlp ufficiale e FFmpeg come eseguibili locali configurabili
 I nuovi metadati richiedono aggiornamento dei validatori e conservazione nel backup, senza una migrazione SQL o un nuovo contenitore `.vsb`. Un’app precedente può rifiutare un backup con il nuovo provider; resta l’importazione dei backup precedenti. Le prove simulate verificano integrità e isolamento; una prova reale separata ha verificato ricerca e acquisizione dell’audio pubblico Blender `YE7VzlLtp-4`, senza credenziali o dati personali. Non si deduce da questa prova la disponibilità di tutto il catalogo.
 
 **Riferimenti:** [youtube-music.mjs](../server/youtube-music.mjs), [audio.md](audio.md#youtube-music), [youtube-music.test.mjs](../tests/youtube-music.test.mjs).
+
+## D12 — Laboratorio separato prima dell'integrazione vocal remover
+
+**Stato:** implementato il laboratorio della fase 1 il 22 ottobre 2026; le condizioni di avanzamento del [piano](piano-vocal-remover.md) rimangono aperte.
+
+Python rimane in `companion/audio/`, con ambiente e bundle propri; Node non esegue inferenza e non riceve dipendenze Python. La finestra di prova lavora su file espliciti e crea nuovi MP3, senza leggere DB/media o avviare un servizio locale. Il catalogo di prototipo incluso è firmato Ed25519; download con consenso, dimensione/hash, attivazione completa e blocco della rete del worker impediscono configurazioni e scaricamenti impliciti della libreria. I due candidati servono al confronto, non costituiscono un selettore dell'applicazione o un modello già approvato.
+
+Un processo isolato e un Job Object Windows consentono annullamento, timeout e limite memoria effettivi anche sui figli FFmpeg. Budget disco/log campionati, ambiente dei figli ristretto, CPU esplicita e FFmpeg privato rendono le prove riproducibili senza usare strumenti o credenziali del server. Nessun nuovo contratto di backup, migrazione SQL, API generata o modifica al pannello in questa fase. Qualità musicale, diritti dei pesi e collaudo su Windows pulito restano verifiche distinte; i test simulati non le sostituiscono.
+
+**Riferimenti:** [laboratorio](../companion/audio/README.md), [benchmark](../companion/audio/benchmark.md), [licenze](../companion/audio/THIRD_PARTY.md).

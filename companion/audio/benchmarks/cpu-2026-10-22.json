@@ -1,0 +1,358 @@
+{
+  "componentVersion": "0.1.0",
+  "engineVersion": "0.47.1",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logicalCPUs": 12,
+  "ramBytes": 34025402368,
+  "syntheticSeed": 20261022,
+  "syntheticSeconds": 8,
+  "musicalListeningReviewed": false,
+  "cleanWindowsTested": false,
+  "results": [
+    {
+      "case": "reverb",
+      "model": "mdx-karaoke",
+      "phase": "ready",
+      "result": {
+        "size": 257506,
+        "hash": "00a201fa2144ddd81e5832e8c3a46a0625393245e67d3136ce71ee8e1354c3b5",
+        "mime": "audio/mpeg",
+        "duration": 8.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 1411244,
+        "hash": "0a472471f74730caa5f2ea4c1b887c9fdd77f164a5ed7bc62c4746921afd1e88",
+        "duration": 8.0
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 2.206899499999963,
+        "inferenceSeconds": 9.648546000000351,
+        "workerSeconds": 15.809718399999838
+      },
+      "measurement": {
+        "wallSeconds": 17.203341399999772,
+        "peakTreeRSSBytes": 2224070656,
+        "peakTemporaryBytes": 4492740,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      },
+      "syntheticComparison": {
+        "alignmentSamples": 1104,
+        "instrumentalSISDRDb": -4.6770943778965055,
+        "stereoChannels": 2
+      }
+    },
+    {
+      "case": "choir",
+      "model": "mdx-karaoke",
+      "phase": "ready",
+      "result": {
+        "size": 257506,
+        "hash": "3327da59deaf2adbb75e48b555b799c8f9b68ae2305393dd17e08470ae4c36d8",
+        "mime": "audio/mpeg",
+        "duration": 8.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 1411244,
+        "hash": "5026371f77e8ae9aa19f5be68d5f378a70c98da76288ce12475ad94cdc82be92",
+        "duration": 8.0
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 2.3476559000000634,
+        "inferenceSeconds": 10.239175700000487,
+        "workerSeconds": 16.5864603
+      },
+      "measurement": {
+        "wallSeconds": 17.72737760000018,
+        "peakTreeRSSBytes": 2223685632,
+        "peakTemporaryBytes": 4492734,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      },
+      "syntheticComparison": {
+        "alignmentSamples": 1104,
+        "instrumentalSISDRDb": 10.40587752719308,
+        "stereoChannels": 2
+      }
+    },
+    {
+      "case": "dense",
+      "model": "mdx-karaoke",
+      "phase": "ready",
+      "result": {
+        "size": 257506,
+        "hash": "5bfd4f8011900da3df88bd1b7347c17d816a66dc5de222dcb7b25a6d326cee9e",
+        "mime": "audio/mpeg",
+        "duration": 8.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 1411244,
+        "hash": "27e3ac89bbd8f1c7937f5ffedad7eb3404d5c5995bf73e6e5e252c141705fb87",
+        "duration": 8.0
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 2.18715389999943,
+        "inferenceSeconds": 9.258258900000328,
+        "workerSeconds": 15.223645799999758
+      },
+      "measurement": {
+        "wallSeconds": 16.31154400000014,
+        "peakTreeRSSBytes": 2224787456,
+        "peakTemporaryBytes": 4492739,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      },
+      "syntheticComparison": {
+        "alignmentSamples": 1104,
+        "instrumentalSISDRDb": 12.178725164007968,
+        "stereoChannels": 2
+      }
+    },
+    {
+      "case": "instrumental",
+      "model": "mdx-karaoke",
+      "phase": "ready",
+      "result": {
+        "size": 257506,
+        "hash": "0a974943654c91a9950cec4d5cd06b72cd55842864f7dab6262c9fa3773e0775",
+        "mime": "audio/mpeg",
+        "duration": 8.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 1411244,
+        "hash": "51c66578629226e22bfbef3c432fe7564944e3be378dc89f8424908692ea382c",
+        "duration": 8.0
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 1.9749692999994295,
+        "inferenceSeconds": 10.241216700000223,
+        "workerSeconds": 15.992580399999497
+      },
+      "measurement": {
+        "wallSeconds": 17.306625000000167,
+        "peakTreeRSSBytes": 2223570944,
+        "peakTemporaryBytes": 4492742,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      },
+      "syntheticComparison": {
+        "alignmentSamples": 1104,
+        "instrumentalSISDRDb": 12.308790358973166,
+        "stereoChannels": 2
+      }
+    },
+    {
+      "case": "reverb",
+      "model": "bs-roformer",
+      "phase": "ready",
+      "result": {
+        "size": 257506,
+        "hash": "e949f8f0a81a341d8eec799f39d2dd86d5040b0881c1ce46e71e09fbd95a75f4",
+        "mime": "audio/mpeg",
+        "duration": 8.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 1411244,
+        "hash": "0a472471f74730caa5f2ea4c1b887c9fdd77f164a5ed7bc62c4746921afd1e88",
+        "duration": 8.0
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "bs-roformer",
+        "modelHash": "5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 2.2549696000005497,
+        "inferenceSeconds": 129.1459577000005,
+        "workerSeconds": 137.3347817999993
+      },
+      "measurement": {
+        "wallSeconds": 138.11205829999926,
+        "peakTreeRSSBytes": 1629286400,
+        "peakTemporaryBytes": 4492654,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      },
+      "syntheticComparison": {
+        "alignmentSamples": 1104,
+        "instrumentalSISDRDb": 11.488857703128284,
+        "stereoChannels": 2
+      }
+    },
+    {
+      "case": "choir",
+      "model": "bs-roformer",
+      "phase": "ready",
+      "result": {
+        "size": 257506,
+        "hash": "c576835bf87e30f32bfcd4245c08f58a7359854110a195bd9c5edcf4b12a75de",
+        "mime": "audio/mpeg",
+        "duration": 8.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 1411244,
+        "hash": "5026371f77e8ae9aa19f5be68d5f378a70c98da76288ce12475ad94cdc82be92",
+        "duration": 8.0
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "bs-roformer",
+        "modelHash": "5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 1.3401843999999983,
+        "inferenceSeconds": 137.89226849999977,
+        "workerSeconds": 143.26374730000043
+      },
+      "measurement": {
+        "wallSeconds": 144.39938230000007,
+        "peakTreeRSSBytes": 1626132480,
+        "peakTemporaryBytes": 4492656,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      },
+      "syntheticComparison": {
+        "alignmentSamples": 1104,
+        "instrumentalSISDRDb": 11.498095486090206,
+        "stereoChannels": 2
+      }
+    },
+    {
+      "case": "dense",
+      "model": "bs-roformer",
+      "phase": "ready",
+      "result": {
+        "size": 257506,
+        "hash": "7b3ae8faaa6927019b78b2b3c1cc613d271b41c2a08346ba7c1070d1e9ec63c6",
+        "mime": "audio/mpeg",
+        "duration": 8.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 1411244,
+        "hash": "27e3ac89bbd8f1c7937f5ffedad7eb3404d5c5995bf73e6e5e252c141705fb87",
+        "duration": 8.0
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "bs-roformer",
+        "modelHash": "5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 3.34716810000009,
+        "inferenceSeconds": 220.93256230000043,
+        "workerSeconds": 233.12156190000042
+      },
+      "measurement": {
+        "wallSeconds": 234.77703399999973,
+        "peakTreeRSSBytes": 1630072832,
+        "peakTemporaryBytes": 4492654,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      },
+      "syntheticComparison": {
+        "alignmentSamples": 1104,
+        "instrumentalSISDRDb": 11.633814679945287,
+        "stereoChannels": 2
+      }
+    },
+    {
+      "case": "instrumental",
+      "model": "bs-roformer",
+      "phase": "ready",
+      "result": {
+        "size": 257506,
+        "hash": "bffb9f45ff1ebf0767b98a8e7739f3f86e8b34957b0684d22a4c39b754c5e5c2",
+        "mime": "audio/mpeg",
+        "duration": 8.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 1411244,
+        "hash": "51c66578629226e22bfbef3c432fe7564944e3be378dc89f8424908692ea382c",
+        "duration": 8.0
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "bs-roformer",
+        "modelHash": "5b84f37e8d444c8cb30c79d77f613a41c05868ff9c9ac6c7049c00aefae115aa",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 3.505340600000636,
+        "inferenceSeconds": 213.71828970000024,
+        "workerSeconds": 225.0678952999997
+      },
+      "measurement": {
+        "wallSeconds": 226.3252695000001,
+        "peakTreeRSSBytes": 1625845760,
+        "peakTemporaryBytes": 4492654,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      },
+      "syntheticComparison": {
+        "alignmentSamples": 1104,
+        "instrumentalSISDRDb": 11.645035556364743,
+        "stereoChannels": 2
+      }
+    }
+  ]
+}

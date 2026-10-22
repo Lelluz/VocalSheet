@@ -15,3 +15,9 @@ media/
 *.sqlite-wal
 *.sqlite-shm
 *.sqlite.restore
+# Componente Python: ambienti, bytecode e artefatti locali.
+__pycache__/
+*.pyc
+companion/audio/.venv/
+companion/audio/build/
+companion/audio/dist/

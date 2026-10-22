@@ -1,6 +1,6 @@
 # Piano per generare basi con un componente Python locale
 
-**Data:** 22 ottobre 2026. **Stato:** proposta da implementare; nessun motore, installer o collegamento al componente è attualmente disponibile.
+**Data:** 22 ottobre 2026. **Stato:** avviata la fase 1 con il [laboratorio locale](../companion/audio/README.md), motore reale CPU e bundle Windows verificato con PATH ripulito. L'utente ha valutato utile l'estratto RoFormer; le [evidenze](../companion/audio/benchmark.md) distinguono prove riuscite e condizioni ancora aperte. Le fasi 2–6 non sono implementate: nessun collegamento browser, salvataggio generato o pannello completo è disponibile. La condizione di avanzamento della fase 1 resta aperta per corpus rappresentativo, licenze e collaudo del pacchetto su Windows pulito.
 
 ## Obiettivo e perimetro
 

@@ -1,0 +1,60 @@
+# VocalSheet Audio — laboratorio della fase 1
+
+Prototipo **Windows x64 / CPU**, separato dall'applicazione Node. Genera un MP3 locale con runtime Python e FFmpeg privati. Non legge SQLite, `.env`, directory media o profili browser, non espone porte e non cambia i brani. Il modello non è ancora selezionato per la versione da distribuire.
+
+Questa è la prima fase del [piano](../../docs/piano-vocal-remover.md): le misure del motore e il pacchetto precedono servizio di abbinamento, API di salvataggio e pannello. Non considerare questo laboratorio il completamento del piano o un componente già collegabile da VocalSheet.
+
+## Prova senza Python installato
+
+La build produce una cartella `VocalSheetAudioProbe` con interprete, librerie e convertitore inclusi. Apri `VocalSheet Audio.exe`: scegli un originale, un candidato e **Installa candidato…**. La finestra mostra dimensione e stato delle licenze prima del consenso. **Genera una base di prova** avvia un processo separato; **Annulla elaborazione** lo termina con i figli. **Salva copia della base…** crea un nuovo file, senza sovrascrivere l'originale. Aprilo nel lettore preferito per la valutazione d'ascolto.
+
+Programma e modelli sono distinti. La cache verificata risiede in `%LOCALAPPDATA%/VocalSheet/Audio/probe-v1/models`, i temporanei in `runs`, i risultati desktop in `results`. La GUI conserva questi risultati per la valutazione; non è ancora implementato il ciclo di vita a lease del futuro servizio. I temporanei vengono rimossi a fine lavoro; dopo un crash, il successivo avvio di un lavoro pulisce soltanto le directory riconosciute dal proprio marcatore e con lock libero, senza seguire collegamenti. Dopo l'installazione del candidato il worker non può aprire connessioni e la separazione è offline. Nessun avvio automatico o privilegio amministrativo. Il pacchetto cartella è un artefatto di sviluppo; l'installer finale e la firma Windows non sono ancora collaudati.
+
+I limiti **sperimentali** sono 100 MiB, 10 minuti, 30 minuti complessivi, 8 GiB di memoria aggregata del worker e figli, 512 MiB di temporanei, 32 MiB di risultato e 1 MiB di log. Servono almeno 768 MiB liberi per iniziare. Il supervisore campiona uso disco/RSS ogni 100 ms: il limite disco è controllato periodicamente, non è una quota di filesystem. Il limite memoria è un Job Object Windows. Questi valori non costituiscono requisiti prestazionali approvati.
+
+## Sviluppo riproducibile
+
+Python **3.13 x64** per lo sviluppo, mai per il backend Node. Dalla radice del checkout, in PowerShell, usare una nuova directory esterna:
+
+```powershell
+$audioDev = Join-Path $env:TEMP 'vocalsheet-audio-dev'
+python -m venv "$audioDev/venv"
+& "$audioDev/venv/Scripts/python.exe" -m pip install -r companion/audio/requirements-win-cpu.lock
+& "$audioDev/venv/Scripts/python.exe" -m pip check
+& "$audioDev/venv/Scripts/python.exe" companion/audio/entry.py info
+```
+
+Il lock fissa anche le dipendenze transitive; è specifico per Windows x64/Python 3.13. `audioread` è esplicita perché il motore la importa direttamente ma Librosa 1 non la installa più. Non usare un ambiente Python globale o ereditare configurazioni FFmpeg dal server. L'installazione delle dipendenze richiede rete; il worker no.
+
+Da `companion/audio`, con lo stesso interprete:
+
+```powershell
+& "$audioDev/venv/Scripts/python.exe" -m unittest discover -s tests -v
+```
+
+I test veloci usano directory temporanee e processi di fixture. La prova reale è separata:
+
+```powershell
+& "$audioDev/venv/Scripts/python.exe" companion/audio/entry.py --root "$audioDev/runtime" install-model --model mdx-karaoke --consent
+& "$audioDev/venv/Scripts/python.exe" companion/audio/entry.py --root "$audioDev/runtime" separate 'C:/audio/autorizzato.wav' "$audioDev/base.mp3" --model mdx-karaoke --report "$audioDev/report.json"
+```
+
+Il candidato alternativo è `bs-roformer`. Il selettore del laboratorio serve al confronto; non è il selettore di modelli dell'applicazione previsto fuori dal MVP. Gli URL e le configurazioni sono esclusivamente quelli del catalogo incluso, firmato Ed25519 con chiave pubblica fissata nel codice. Dimensione e SHA-256 sono ricontrollati prima dell'uso, con attivazione della cache solo dopo il download completo. Una cache corrotta richiede consenso a riscaricare. Nessun manifest remoto o modello fornito da una pagina web. Il catalogo è di prototipo e non equivale alla firma di un installer.
+
+`tools/prepare-catalog.py` firma un catalogo con una chiave privata esterna. Non genera né distribuisce chiavi private. Per un cambio di chiave pubblica serve revisione del programma; non è accettata una chiave dentro il manifest.
+
+## Misure, corpus e confezionamento
+
+`tools/benchmark.py` prepara un corpus sintetico deterministico e accetta, separatamente, un file reale autorizzato. I report non contengono il suo percorso o nome. Non aggiungere i file personali al repository o ai pacchetti. I risultati non attestano la qualità su altri brani. Le misure e i limiti delle prove sono in [benchmark.md](benchmark.md).
+
+```powershell
+& "$audioDev/venv/Scripts/python.exe" companion/audio/tools/benchmark.py "$audioDev/misure" --runtime "$audioDev/runtime" --consent
+& "$audioDev/venv/Scripts/python.exe" companion/audio/tools/build.py "$audioDev/pacchetto"
+& "$audioDev/venv/Scripts/python.exe" companion/audio/tools/check-bundle.py "$audioDev/pacchetto/dist/VocalSheetAudioProbe" --runtime "$audioDev/runtime" --report "$audioDev/bundle-check.json"
+```
+
+Il benchmark richiede entrambi i candidati se non si limita `--models`; `--consent` autorizza soltanto i download mancanti. Per aggiungere una prova reale si passa `--input 'C:/audio/autorizzato.mp3'`: viene usato un estratto di 20 secondi dal secondo 30, configurabile entro 60 secondi. Il test del bundle usa un tono sintetico, una cache MDX già verificata e un ambiente figlio senza Python o FFmpeg nel `PATH`. Non sostituisce una VM priva degli strumenti di sviluppo né la prova musicale.
+
+`tools/build.py` crea il bundle PyInstaller cartella in una directory esterna, con inventario delle dipendenze/licenze e hash dei file del pacchetto. La configurazione `packaging/installer.iss` descrive un installer Inno Setup per utente, senza avvio automatico e senza modificare la cache dei modelli. Richiede un compilatore Inno Setup installato esplicitamente per produrre l'installer; non lo installa né lo esegue da sé. La firma e il collaudo su Windows pulito rimangono condizioni di rilascio.
+
+Consulta [THIRD_PARTY.md](THIRD_PARTY.md) prima di distribuire alcun artefatto: le licenze dei pesi non sono deducibili dalla sola licenza MIT del wrapper. Il progetto non scarica automaticamente modelli all'avvio.
