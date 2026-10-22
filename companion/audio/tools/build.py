@@ -14,7 +14,50 @@ import sys
 root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root))
 from vocalsheet_audio.catalog import load_catalog
-from vocalsheet_audio.worker import ffmpeg_path
+from vocalsheet_audio.worker import FFMPEG_HASH, FFMPEG_NAME, ffmpeg_path
+
+
+def collect_licenses(bundle):
+    licenses = bundle / 'licenses'
+    licenses.mkdir()
+    inventory = []
+    for number, distribution in enumerate(sorted(metadata.distributions(), key=lambda d: d.metadata['Name'].lower())):
+        record = {'name': distribution.metadata['Name'], 'version': distribution.version,
+                  'licenseExpression': distribution.metadata.get('License-Expression'),
+                  'license': distribution.metadata.get('License'), 'licenseFiles': []}
+        for filename in distribution.files or []:
+            if any(label in Path(str(filename)).name.lower() for label in ('license', 'licence', 'copying', 'notice')) and distribution.locate_file(filename).is_file():
+                target = licenses / str(number) / str(filename).replace('..', '_').replace(':', '_')
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(distribution.locate_file(filename), target)
+                record['licenseFiles'].append(target.relative_to(bundle).as_posix())
+        inventory.append(record)
+    (bundle / 'dependency-inventory.json').write_text(json.dumps(inventory, indent=2), encoding='utf-8')
+
+
+def collect_runtime_notices(bundle):
+    # Il runtime non è una distribuzione pip: il suo avviso era escluso dall'inventario.
+    licenses = bundle / 'licenses' / 'runtime'
+    licenses.mkdir(parents=True)
+    shutil.copyfile(Path(sys.base_prefix) / 'LICENSE.txt', licenses / 'Python-LICENSE.txt')
+    codec = bundle / '_internal' / 'imageio_ffmpeg' / 'binaries' / FFMPEG_NAME
+    with codec.open('rb') as source:
+        codec_hash = hashlib.file_digest(source, 'sha256').hexdigest()
+    if codec_hash != FFMPEG_HASH:
+        raise RuntimeError('Il convertitore confezionato non corrisponde a quello verificato.')
+    evidence = {'python': {'version': platform.python_version(), 'licenseFile': 'licenses/runtime/Python-LICENSE.txt'},
+                'ffmpeg': {'path': codec.relative_to(bundle).as_posix(), 'sha256': codec_hash,
+                           'size': codec.stat().st_size, 'evidenceFiles': []},
+                'releaseReady': False,
+                'reviewRequired': ['model-weight-licenses', 'ffmpeg-corresponding-source-and-linked-libraries',
+                                   'binary-dependency-notices']}
+    for option, name in (('-version', 'FFmpeg-version.txt'), ('-L', 'FFmpeg-license-declaration.txt')):
+        result = subprocess.run([str(codec), '-nostdin', option], stdin=subprocess.DEVNULL,
+                                capture_output=True, check=True, timeout=30)
+        # -L è una dichiarazione del binario, non il testo integrale GPL o i sorgenti.
+        (licenses / name).write_bytes(result.stdout + result.stderr)
+        evidence['ffmpeg']['evidenceFiles'].append('licenses/runtime/' + name)
+    (bundle / 'binary-inventory.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
 
 
 def build(destination):
@@ -26,6 +69,8 @@ def build(destination):
         raise RuntimeError('Scegli una nuova directory esterna al repository. Nessun artefatto viene sovrascritto.')
     load_catalog()
     ffmpeg_path()
+    if not (Path(sys.base_prefix) / 'LICENSE.txt').is_file():
+        raise RuntimeError('Manca LICENSE.txt del runtime Python da includere nel pacchetto.')
     subprocess.run([sys.executable, '-m', 'pip', 'check'], check=True)
     locked = dict(line.split('==', 1) for line in (root / 'requirements-win-cpu.lock').read_text(encoding='utf-8-sig').splitlines() if line and not line.startswith('#'))
     for name, version in locked.items():
@@ -35,21 +80,8 @@ def build(destination):
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--distpath', str(destination / 'dist'),
                     '--workpath', str(destination / 'build'), str(root / 'packaging' / 'probe.spec')], cwd=root, check=True)
     bundle = destination / 'dist' / 'VocalSheetAudioProbe'
-    licenses = bundle / 'licenses'
-    licenses.mkdir()
-    inventory = []
-    for number, distribution in enumerate(sorted(metadata.distributions(), key=lambda d: d.metadata['Name'].lower())):
-        record = {'name': distribution.metadata['Name'], 'version': distribution.version,
-                  'licenseExpression': distribution.metadata.get('License-Expression'),
-                  'license': distribution.metadata.get('License'), 'licenseFiles': []}
-        for filename in distribution.files or []:
-            parts = str(filename).lower()
-            if any(label in Path(parts).name for label in ('license', 'copying', 'notice')) and distribution.locate_file(filename).is_file():
-                target = licenses / str(number) / str(filename).replace('..', '_').replace(':', '_')
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(distribution.locate_file(filename), target)
-                record['licenseFiles'].append(str(target.relative_to(bundle)).replace('\\', '/'))
-        inventory.append(record)
+    collect_licenses(bundle)
+    collect_runtime_notices(bundle)
     for filename in ('THIRD_PARTY.md', 'benchmark.md'):
         shutil.copyfile(root / filename, bundle / filename)
     (bundle / 'LEGGIMI.txt').write_text(
@@ -61,9 +93,8 @@ def build(destination):
         'La cache e i risultati sono in %LOCALAPPDATA%/VocalSheet/Audio/probe-v1.\n'
         'I pesi non sono inclusi; dopo il download verificato il calcolo e offline.\n'
         'Questo pacchetto non e una versione distribuibile approvata.\n'
-        'Leggi THIRD_PARTY.md, benchmark.md e dependency-inventory.json.\n'
+        'Leggi THIRD_PARTY.md, benchmark.md e gli inventari dependency/binary-inventory.json.\n'
         'Il binario Probe con console e destinato ai soli test di sviluppo.\n', encoding='utf-8')
-    (bundle / 'dependency-inventory.json').write_text(json.dumps(inventory, indent=2), encoding='utf-8')
     manifest = {'component': 'vocalsheet-audio-probe', 'version': '0.1.0', 'releaseReady': False,
                 'python': platform.python_version(), 'files': []}
     for path in sorted(bundle.rglob('*')):

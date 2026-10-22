@@ -56,4 +56,58 @@ Dopo le correzioni di arresto/pulizia è stato ricostruito un bundle di **933.12
 
 Nel proseguimento passano **24 test Python**, **59 test Node** e `npm run build`. I **14 test browser** con `npm run test:extension` erano stati eseguiti nella prima implementazione; non sono stati ripetuti per questo intervento limitato al laboratorio Python. I test automatici distinguono fixture dei processi da inferenza reale: catalogo manomesso, destinazioni ostili, cache corrotta, download incompleto/annullato, blocco rete, annullamento/timeout con figli, memoria limitata, log eccessivi, concorrenza, conservazione dei file e pulizia dei propri temporanei. I test Tk usano una finestra nascosta e un worker simulato, senza attestare l'accessibilità visiva o il layout su schermi diversi. I test browser usano server/SQLite/media e profili temporanei; Musixmatch è simulato, non una prova della disponibilità del sito reale.
 
-La condizione di avanzamento della fase 1 **non è ancora superata**: mancano licenze certe dei pesi, collaudo su Windows pulito, prova d'installazione e tempi su tracce complete con qualità rappresentativa. Vedi [THIRD_PARTY.md](THIRD_PARTY.md). Non è promettibile che dieci minuti di audio RoFormer completino entro il timeout sperimentale di trenta minuti su questa CPU. Non sono stati implementati servizio di abbinamento, collegamento browser, salvataggio generato, provenienza nel DB o pannello completo. Nessun servizio reale Musixmatch/Deezer/YouTube è stato usato come prova della separazione.
+In quello stato la condizione di avanzamento della fase 1 **non era superata**: mancavano licenze certe dei pesi, collaudo su Windows pulito, prova d'installazione e tempi su tracce complete con qualità rappresentativa. Il proseguimento sotto aggiunge misure musicali complete MDX e giudizi d'ascolto, senza chiudere automaticamente le altre condizioni. Vedi [THIRD_PARTY.md](THIRD_PARTY.md). Non è promettibile che dieci minuti di audio RoFormer completino entro il timeout sperimentale di trenta minuti su questa CPU. Non sono stati implementati servizio di abbinamento, collegamento browser, salvataggio generato, provenienza nel DB o pannello completo. Nessun servizio reale Musixmatch/Deezer/YouTube è stato usato come prova della separazione.
+
+## Revisione del confezionamento e verifiche ripetute
+
+Il checkout era pulito alla ripresa. L'ambiente Python e il bundle della sessione precedente esistevano ancora. Sono stati rieseguiti con successo i 24 test Python precedenti, poi la suite estesa a **27 test**, i **59 test Node** e `npm run build`. I tre nuovi casi verificano la conservazione degli avvisi `LICENSE`/`LICENCE`/`NOTICE`, la copia byte per byte dell'avviso Python e il rifiuto di un codec confezionato alterato prima dell'esecuzione. Usano fixture, non dimostrano la qualità della separazione. I test browser non sono stati ripetuti: nessuna modifica a UI, estensione o server.
+
+La revisione del bundle ha individuato omissioni reali: tqdm fornisce `LICENCE`, escluso dal filtro precedente, mentre il `LICENSE.txt` di CPython non appartiene a una distribuzione pip. La build ora conserva entrambi e registra in `binary-inventory.json` versione Python, hash/dimensione del codec e output `-version`/`-L` del FFmpeg confezionato. L'avviso Python copiato coincide con quello dell'interprete (SHA-256 `62bec384df47b0328307db41455ff6ea2559e5546b394ac69148561b21703120`). Restano tre distribuzioni senza file di avviso nell'ambiente e i materiali dei binari da revisionare, dettagli in [THIRD_PARTY.md](THIRD_PARTY.md#verifica-upstream-del-22-ottobre-2026).
+
+È stato prodotto un nuovo bundle esterno al repository, con **933.164.799 byte di file inventariati**, esclusi pesi e manifest stesso. Il [nuovo controllo integrale](benchmarks/bundle-notices-2026-10-22.json) ha verificato gli hash del manifest, il confronto dei sorgenti incorporati e una separazione **MDX reale** su tono stereo di un secondo con PATH ripulito: risultato stereo 44,1 kHz, 33.480 byte, SHA-256 `59913b94726fa6156046667b7de01a3e626373336ea74721941eb6b3f71b820a`. Non è una nuova misura musicale, una prova RoFormer o un collaudo su Windows pulito. Nessun motore o peso aggiuntivo è stato scaricato.
+
+L'utente ha rinviato il collaudo su macchina pulita: rimane **non eseguito**, non viene trasformato in una condizione superata. Anche compilazione/installazione dell'installer e interazione visiva del pacchetto restano non verificate; il compilatore Inno Setup e Windows Sandbox non risultano disponibili in questo ambiente. Il bundle cartella non viene presentato come installer collaudato o pacchetto approvato alla distribuzione.
+
+## Primo corpus musicale completo autorizzato
+
+L'utente ha autorizzato esplicitamente gli MP3 della propria cartella Music. Sono stati elaborati **quattro file interi distinti** con MDX, senza estratti o versioni trasposte duplicate, in una directory temporanea esterna al repository. La corrispondenza fra casi e file resta in `input-mapping.private.json` soltanto in quella directory; il [report integrale anonimo](benchmarks/music-full-mdx-2026-10-22.json) contiene hash e misure. Nessun audio musicale è versionato o incluso nel bundle. Gli hash degli originali dopo la prova coincidono con quelli verificati dal worker; anche hash e dimensioni dei risultati sono stati ricontrollati.
+
+Stessa macchina e profilo CPU descritti sopra, un processo nuovo per caso, una sola ripetizione. Durante questa sessione non sono state eseguite altre build o inferenze dall'agente; non si controlla il carico di tutti gli altri programmi. Non è una prova a cache di sistema fredda né una misura della variabilità fra ripetizioni. Le durate sono quelle del PCM decodificato effettivamente elaborato; le stime contenitore MP3 possono differire.
+
+| Caso | Durata completa | Tempo totale | Caricamento / inferenza | RSS di picco | Temporanei di picco |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 001 | 251,6 s | 156,7 s | 1,9 / 147,3 s | 2,57 GiB | 98,09 MiB |
+| 002 | 227,8 s | 160,0 s | 1,9 / 150,3 s | 2,63 GiB | 88,84 MiB |
+| 003 | 290,1 s | 189,7 s | 2,1 / 178,1 s | 2,61 GiB | 117,53 MiB |
+| 004 | 241,7 s | 152,5 s | 2,0 / 142,6 s | 2,53 GiB | 98,14 MiB |
+
+Tutti e quattro i risultati hanno superato i controlli tecnici e sono MP3 stereo 44,1 kHz/256 kbit/s, con durata PCM uguale alla sorgente decodificata. Il rapporto tempo/durata è 0,62–0,70 su questi file, non una promessa per ogni brano o per il limite sperimentale di dieci minuti. Due canali in uscita non provano da soli che l'immagine stereo o tutti gli strumenti siano conservati.
+
+**Ascolto dell'utente:**
+
+| Caso | Giudizio ricevuto |
+| --- | --- |
+| 001 | Accettabile per l'uso attuale; possibile attenuazione delle trombe. |
+| 002 | Non accettabile: fruscii fastidiosi nei passaggi in cui era presente la voce. |
+| 003 | Abbastanza buono; lieve fruscio in corrispondenza delle parti vocali. |
+| 004 | Stesso fruscio, leggermente più evidente; parti strumentali accettabili. |
+
+I quattro casi sono stati ascoltati: tre confermano utilità pratica con compromessi udibili, uno è rifiutato. Prima della successiva decisione dell'utente, questi esiti erano stati considerati insufficienti per avanzare. Il limite osservato è il fruscio nei passaggi vocali, tollerato nei casi 003/004 ma fastidioso nel 002. Non è stata applicata una riduzione del rumore aggiuntiva né attribuita automaticamente la causa al codec o a un parametro specifico.
+
+Il campo `musicalListeningReviewed: false` del report automatico è conservato come generato prima degli ascolti: lo strumento non registra giudizi umani; la valutazione successiva è nella tabella sopra. La copertura sistematica di cori/riverbero, mix denso, passaggi strumentali, residui vocali, allineamento e stereo non è attestata dai soli controlli tecnici. La successiva scelta MDX per il primo rilascio locale accetta questi limiti e non approva la distribuzione.
+
+## RoFormer sulla prima traccia musicale completa
+
+Dopo il completamento delle quattro prove MDX, senza build o inferenze sovrapposte, RoFormer ha ricevuto **lo stesso file completo del caso 001** (251,6 secondi decodificati, hash nell'altro report). Non è stato estratto o troncato l'input. La prova è terminata con **`TIMEOUT` reale dopo 1800,5 secondi**, codice d'uscita 1 e report `failed`; non ha prodotto un MP3. Il [report integrale](benchmarks/music-full-roformer-2026-10-22.json) conserva picchi campionati di **2,59 GiB RSS** e **48,08 MiB di temporanei** anche sul fallimento. Non contiene un tempo d'inferenza completata o un risultato ascoltabile.
+
+Sono stati identificati durante il lavoro quattro processi del worker/figli e ricontrollati dopo il timeout usando PID e istante di creazione: nessuno era ancora attivo. La directory del lavoro era rimossa, non risultavano MP3 parziali nella cartella di output e l'hash dell'originale era invariato. È una verifica di arresto/pulizia con motore **reale**, distinta dai test con processi di fixture e da un collaudo Windows pulito.
+
+Questa traccia di circa quattro minuti **non completa con il profilo CPU RoFormer attuale entro il limite di trenta minuti**. La qualità dell'estratto precedente non permette di promettere il completamento su una canzone intera; non si aumenta automaticamente il timeout e non si avvia un ripiego. MDX è tecnicamente più rapido su questi file; il rifiuto d'ascolto del caso 002 resta un limite qualitativo anche dopo la scelta per il primo rilascio.
+
+**Condizioni dopo le prove, prima della scelta MDX:** eseguite misure reali e ascolti sul primo corpus completo, chiuse le omissioni Python/`LICENCE` nel confezionamento e verificato l'arresto reale su timeout. La qualità era stata considerata insufficiente per avanzare; i diritti specifici dei pesi e i materiali di distribuzione restavano aperti, Windows pulito rinviato e non attestato. Nessun modello ulteriore è stato scaricato e nessuna integrazione frontend delle fasi 2–6 è stata avviata.
+
+## Decisione successiva dell'utente — primo rilascio locale MDX
+
+L'utente sceglie MDX con le opzioni già provate e accetta la qualità variabile come limite del primo rilascio; i risultati negativi e i report sopra restano invariati. Il [piano aggiornato](../../docs/piano-vocal-remover.md#decisione-per-il-primo-rilascio-locale) consente di procedere alle fasi 2–5 senza nuovi confronti o cicli di approvazione d'ascolto. Rifiniture, altri strumenti ed eventuale rework vengono dopo il primo rilascio. Non è addestramento e gli ascolti non modificano i pesi.
+
+Licenze e condizioni del pacchetto restano da completare prima della distribuzione; Windows pulito è rinviato, non superato. Il limite applicativo iniziale pianificato è cinque minuti, mentre il laboratorio attuale conserva i dieci minuti sperimentali. Questo aggiornamento riguarda il piano e le istruzioni: servizio, frontend, persistenza e limiti del worker non sono stati modificati. Eventuali nuovi pesi richiederanno comunque catalogo autenticato, hash e consenso esplicito.

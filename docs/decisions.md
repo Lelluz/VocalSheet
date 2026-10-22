@@ -121,11 +121,13 @@ I nuovi metadati richiedono aggiornamento dei validatori e conservazione nel bac
 
 **Riferimenti:** [youtube-music.mjs](../server/youtube-music.mjs), [audio.md](audio.md#youtube-music), [youtube-music.test.mjs](../tests/youtube-music.test.mjs).
 
-## D12 — Laboratorio separato prima dell'integrazione vocal remover
+## D12 — Laboratorio separato e scelta MDX per il primo rilascio locale
 
-**Stato:** implementato il laboratorio della fase 1 il 22 ottobre 2026; le condizioni di avanzamento del [piano](piano-vocal-remover.md) rimangono aperte.
+**Stato:** implementato il laboratorio della fase 1 il 22 ottobre 2026; MDX scelto esplicitamente dall'utente per il primo rilascio locale. Il passaggio alle fasi 2–5 del [piano](piano-vocal-remover.md) è autorizzato; l'integrazione non è ancora implementata.
 
-Python rimane in `companion/audio/`, con ambiente e bundle propri; Node non esegue inferenza e non riceve dipendenze Python. La finestra di prova lavora su file espliciti e crea nuovi MP3, senza leggere DB/media o avviare un servizio locale. Il catalogo di prototipo incluso è firmato Ed25519; download con consenso, dimensione/hash, attivazione completa e blocco della rete del worker impediscono configurazioni e scaricamenti impliciti della libreria. I due candidati servono al confronto, non costituiscono un selettore dell'applicazione o un modello già approvato.
+Python rimane in `companion/audio/`, con ambiente e bundle propri; Node non esegue inferenza e non riceve dipendenze Python. La finestra di prova lavora su file espliciti e crea nuovi MP3, senza leggere DB/media o avviare un servizio locale. Il catalogo di prototipo incluso è firmato Ed25519; download con consenso, dimensione/hash, attivazione completa e blocco della rete del worker impediscono configurazioni e scaricamenti impliciti della libreria. Il laboratorio conserva due candidati per il confronto; l'utente ha scelto il solo `mdx-karaoke` su CPU, con il profilo già provato, per il primo rilascio locale. Questa scelta non costituisce approvazione alla distribuzione.
+
+La qualità variabile, inclusi fruscii vocali e strumenti attenuati, è accettata come limite iniziale: tre ascolti erano utili con compromessi e uno non accettabile. Il flusso previsto rende disponibile l'anteprima e salva soltanto su azione esplicita; altri confronti, rifiniture e rework non sono prerequisiti dell'integrazione locale. Non occorrono addestramento o nuove approvazioni d'ascolto a ogni generazione. Il piano fissa un limite applicativo iniziale di cinque minuti, ancora da implementare; il laboratorio conserva il limite attuale di dieci minuti. Licenze e materiali del pacchetto restano da verificare prima della distribuzione, mentre Windows pulito è rinviato, non attestato.
 
 Un processo isolato e un Job Object Windows consentono annullamento, timeout e limite memoria effettivi anche sui figli FFmpeg. Budget disco/log campionati, ambiente dei figli ristretto, CPU esplicita e FFmpeg privato rendono le prove riproducibili senza usare strumenti o credenziali del server. Nessun nuovo contratto di backup, migrazione SQL, API generata o modifica al pannello in questa fase. Qualità musicale, diritti dei pesi e collaudo su Windows pulito restano verifiche distinte; i test simulati non le sostituiscono.
 

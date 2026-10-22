@@ -1,6 +1,14 @@
 # Piano per generare basi con un componente Python locale
 
-**Data:** 22 ottobre 2026. **Stato:** avviata la fase 1 con il [laboratorio locale](../companion/audio/README.md), motore reale CPU e bundle Windows verificato con PATH ripulito. L'utente ha valutato utile l'estratto RoFormer; le [evidenze](../companion/audio/benchmark.md) distinguono prove riuscite e condizioni ancora aperte. Le fasi 2–6 non sono implementate: nessun collegamento browser, salvataggio generato o pannello completo è disponibile. La condizione di avanzamento della fase 1 resta aperta per corpus rappresentativo, licenze e collaudo del pacchetto su Windows pulito.
+**Data:** 22 ottobre 2026. **Stato:** MDX scelto dall'utente per il primo rilascio locale, accettando i limiti di qualità osservati. La fase 1 fornisce evidenza sufficiente per procedere all'integrazione locale dalla fase 2; non occorrono altri confronti fra modelli o approvazioni d'ascolto prima di iniziare. Le fasi 2–6 sono ancora da implementare. Licenze e condizioni di distribuzione restano aperte; il collaudo su Windows pulito è rinviato e non dichiarato superato. Questa decisione aggiorna la precedente condizione di avanzamento, senza modificare gli esiti delle [prove reali](../companion/audio/benchmark.md).
+
+## Decisione per il primo rilascio locale
+
+Integrare il modello preaddestrato **UVR MDX Karaoke 2** già provato. Non sono previsti addestramento, fine-tuning o una nuova selezione del motore per questa versione. La qualità può variare fra brani: fruscii nei passaggi vocali, residui della voce e attenuazione di strumenti sono limiti noti, da comunicare prima della generazione. Il caso 002 resta giudicato non accettabile; non viene riclassificato come riuscito all'ascolto. L'utente accetta comunque MDX come punto di partenza per la funzionalità.
+
+Il flusso deve rendere disponibile l'anteprima e richiedere un salvataggio esplicito, lasciando all'utente la scelta di conservare o scartare il risultato. Non richiedere valutazioni, questionari o conferme di qualità a ogni generazione. Rifiniture, confronti con altri strumenti ed eventuale rework sono successivi al primo rilascio, senza bloccarne l'implementazione locale.
+
+La verifica dei diritti di programma, runtime, codec e pesi precede l'eventuale distribuzione ad altri utenti, non lo sviluppo dell'integrazione nel checkout. La scelta MDX non dichiara risolte le licenze e non autorizza redistribuzione dei pesi, pubblicazione o hosting. Catalogo autenticato, hash e consenso al download restano obbligatori; i flag di distribuibilità del laboratorio non vanno dichiarati approvati sulla sola base di questa scelta.
 
 ## Obiettivo e perimetro
 
@@ -44,7 +52,19 @@ Nel futuro scenario cloud rimangono costi di distribuzione di programma/modello,
 
 ### Motore e distribuzione
 
-Usare Python sia per il supervisore sia per il worker nella prima versione. Valutare `audio-separator` come libreria iniziale e confrontare un piccolo numero di modelli adatti a voce/accompagnamento, inclusi candidati RoFormer. Scegliere un solo modello predefinito dopo le misure; fissare versione della libreria, pesi, configurazione e hash. Non costruire inizialmente un selettore di modelli o un motore Rust.
+Usare Python sia per il supervisore sia per il worker. Adottare `audio-separator` **0.47.1** e il solo modello applicativo `mdx-karaoke`, con configurazione e hash del catalogo firmato già verificato. Il laboratorio conserva i candidati per le prove storiche; RoFormer non è incluso nel flusso del primo rilascio e non viene avviato come ripiego. Non costruire un selettore di modelli o un motore Rust.
+
+| Scelta per il primo rilascio | Specifica da implementare |
+| --- | --- |
+| Pesi | `UVR_MDXNET_KARA_2.onnx`, 52.786.726 byte (circa 50,3 MiB), SHA-256 `bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4`. |
+| Configurazione MDX | Quella del catalogo corrente: `compensate: 1.065`, dimensioni frequenza/tempo 2048/8, FFT 5120, stem `Instrumental`, `is_karaoke: true`. Nessun denoise o altro post-processing aggiuntivo. |
+| Esecuzione | CPU, profilo `cpu-fp32-mp3-256k-v1`, un solo lavoro attivo, nessuna coda illimitata o accelerazione automatica. |
+| Risultato | MP3 stereo 44,1 kHz, 256 kbit/s, prodotto con FFmpeg privato; originale invariato. |
+| Limiti applicativi iniziali | Massimo **5 minuti** e **100 MiB** per originale; rifiutare gli input fuori limite senza troncarli. Timeout di elaborazione **30 minuti**. |
+| Budget del worker | Conservare limite memoria aggregata 8 GiB, intermedi 512 MiB, risultato 32 MiB, log 1 MiB e controllo dello spazio libero del laboratorio. |
+| Controlli utente | Genera, annulla, ascolta anteprima senza autoplay, salva nel brano, scarica o scarta. Nessuna regolazione avanzata del modello nel primo rilascio. |
+
+I cinque minuti sono un limite prudenziale del servizio/UI da implementare, vicino alle tracce complete già misurate (fino a 290,1 secondi); non una promessa di prestazioni. Il laboratorio attuale mantiene il proprio limite sperimentale di dieci minuti finché il codice non viene aggiornato. I limiti di upload manuale dell'applicazione restano invariati. Le dipendenze restano fissate nel lock Windows/CPU esistente.
 
 CPU come percorso di riferimento da verificare; eventuale accelerazione NVIDIA come pacchetto o capacità aggiuntiva soltanto dopo prova reale. Rilevare le capacità effettive e mostrarle all'utente; non considerare sufficiente la sola presenza di una GPU. Un errore di accelerazione non deve avviare una seconda elaborazione pesante senza spiegazione.
 
@@ -72,7 +92,7 @@ L'abbinamento usa tentativi limitati, scadenza breve e nessun token nei log. Le 
 
 Ogni rotta operativa verifica token, origine e `Host` atteso. CORS concede soltanto l'origine ammessa, mai `*`; rifiutare origini `null`, form semplici usati per mutazioni e richieste non autenticate. Le preflight non eseguono operazioni. Job ID e nomi dei file non costituiscono autorizzazione. La risposta pubblica di riconoscimento, se necessaria, espone solo protocollo/versione, senza lavori, hardware o percorsi personali.
 
-I permessi del browser per accesso locale e le regole HTTPS/HTTP vanno verificati separatamente da CORS. Provare realmente origine HTTPS pubblica verso loopback, concessione, rifiuto e revoca dei permessi. Per mantenere il progetto locale, usare inizialmente un harness di test temporaneo con classificazione dell'origine controllata e documentarne i limiti; il collaudo con un vero dominio cloud rimane un requisito del futuro deploy. Non chiedere di disabilitare protezioni del browser o installare certificati locali come soluzione ordinaria.
+I permessi del browser per accesso locale vanno verificati separatamente da CORS, provando concessione, rifiuto e revoca nelle origini locali del primo rilascio. Per un eventuale frontend HTTPS pubblico servirà una verifica aggiuntiva verso loopback, inizialmente con un harness temporaneo e poi sul dominio reale: riguarda il futuro uso cloud e non è prerequisito dell'integrazione locale. Non chiedere di disabilitare protezioni del browser o installare certificati locali come soluzione ordinaria.
 
 Se il collegamento diretto non risulta affidabile nei browser obiettivo, rivalutare un'estensione dedicata con Native Messaging prima della distribuzione. È un'alternativa da decidere sulla base delle prove, non un ampliamento implicito dell'estensione Musixmatch.
 
@@ -80,7 +100,7 @@ Se il collegamento diretto non risulta affidabile nei browser obiettivo, rivalut
 
 Nel pannello Audio, sotto **Base senza voce**, mantenere il controllo di upload e aggiungere **Genera dalla traccia con voce**. Richiedere un brano e un originale già salvati; se mancano, spiegare come aggiungerli. L'installazione del componente non blocca le altre funzioni.
 
-Prima di iniziare mostrare sorgente, dispositivo di elaborazione, limiti e spazio locale richiesto. Come ipotesi iniziale da validare: massimo 10 minuti per traccia, entro il limite byte del server e del componente, timeout complessivo 30 minuti. Non pubblicare questi valori come requisiti definitivi prima dei benchmark. Il formato di uscita proposto è MP3 con profilo fissato e provato, ad esempio 256 kbit/s; gli intermedi possono avere dimensioni superiori e devono avere un budget separato.
+Prima di iniziare mostrare sorgente, CPU, limiti e spazio locale richiesto, con un avviso breve: **La base può contenere residui vocali, fruscii o strumenti attenuati. Ascoltala prima di salvarla.** Applicare il profilo e i limiti iniziali fissati sopra: cinque minuti, 100 MiB e timeout di elaborazione trenta minuti; risultato MP3 stereo a 256 kbit/s. Gli intermedi hanno un budget separato. Non promettere un tempo di completamento sulla base della sola durata.
 
 Stati distinti: **Componente non collegato**, **Modello da installare**, **Trasferimento traccia**, **Preparazione**, **Separazione**, **Conversione**, **Base pronta**, **Salvataggio**, **Salvato**, **Annullato**, **Errore**. Mostrare percentuali soltanto se misurabili; non simulare una stima precisa del tempo residuo.
 
@@ -151,17 +171,23 @@ Non aggiungere dipendenze Python al backend Node. Eventuali script npm devono es
 
 ## Sequenza di implementazione e condizioni di avanzamento
 
-### 1. Prova del motore e del pacchetto
+### 1. Prova del motore e scelta iniziale — sufficiente per l'integrazione locale
 
-Usare audio sintetico e un piccolo corpus con diritto d'uso, comprendendo voce riverberata, cori, mix denso e passaggi strumentali. Confrontare resa della base, residui vocali, artefatti, allineamento e stereo. Misurare tempo, avvio a freddo, RAM/VRAM, disco temporaneo, dimensione download e installazione su hardware dichiarato. Fissare licenze, modello e dipendenze.
+Sono disponibili prove sintetiche, quattro tracce musicali complete autorizzate e ascoltate, inferenze reali e un bundle con runtime/FFmpeg privati verificato con PATH ripulito. L'utente sceglie MDX per il primo rilascio locale sulla base di queste evidenze e dei limiti noti. La condizione di avanzamento per le fasi 2–5 è soddisfatta per decisione esplicita di perimetro: non si richiede qualità perfetta su ogni brano, un altro modello o un nuovo ciclo di ascolti.
 
-Produrre un pacchetto locale provabile su un Windows pulito senza Python. Questa fase deve dimostrare qualità utile e installazione funzionante prima di investire nel pannello completo. Nessuna soglia prestazionale promessa senza misure.
+Misure a cache fredda, ampliamento del corpus, altri motori e acceleratori restano approfondimenti successivi, non prerequisiti dell'integrazione locale. Licenze e materiali di distribuzione passano alle condizioni della fase 6. Il collaudo su Windows pulito è rinviato dall'utente: non è stato eseguito e la prova con PATH ripulito non lo sostituisce. Nessuna soglia prestazionale viene promessa senza misure.
 
-**Proseguimento implementato:** il benchmark del laboratorio ora accetta più input autorizzati completi, ripetizioni seriali e report atomici anche sui fallimenti/interruzioni, con misure dei timeout del worker. Il supervisore attende l'arresto dell'intero albero Windows prima di pulire i file. Questi strumenti preparano il collaudo rappresentativo, ma non chiudono le condizioni su corpus musicale, licenze e Windows pulito. Comandi e significato dei report nel [README del laboratorio](../companion/audio/README.md#misure-corpus-e-confezionamento).
+**Laboratorio implementato:** il benchmark accetta più input autorizzati completi, ripetizioni seriali e report atomici anche sui fallimenti/interruzioni, con misure dei timeout del worker. Il supervisore attende l'arresto dell'intero albero Windows prima di pulire i file. Gli strumenti esistenti sono sufficienti per il proseguimento: non occorre aggiungere altri strumenti di benchmark. Comandi e significato dei report nel [README del laboratorio](../companion/audio/README.md#misure-corpus-e-confezionamento).
+
+**Condizioni di distribuzione ancora aperte:** la [revisione upstream del 22 ottobre](../companion/audio/THIRD_PARTY.md#verifica-upstream-del-22-ottobre-2026) distingue la dichiarazione MIT sui modelli UVR dalla conferma sul file MDX specifico e dalla licenza ancora assente dei pesi ViperX. Sono corrette le omissioni degli avvisi `LICENCE` e Python nel confezionamento; versione/configurazione e dichiarazione del FFmpeg confezionato sono registrate con hash, senza considerarle prova di conformità completa. Le conferme applicabili a MDX e i materiali sorgente/avvisi dei binari restano da completare prima della distribuzione. ViperX è escluso dal primo rilascio. Queste verifiche non sono dichiarate superate e non bloccano lo sviluppo locale.
+
+**Corpus disponibile e misurato:** quattro MP3 completi autorizzati, di 227,8–290,1 secondi, hanno completato MDX in 152,5–189,7 secondi ciascuno, in serie e senza altre build/inferenze dell'agente. Il [report anonimo](../companion/audio/benchmarks/music-full-mdx-2026-10-22.json) conserva hash e misure; originali e risultati restano fuori dal repository. Tre ascolti sono accettabili per l'utente con attenuazione di strumenti o fruscii vocali; il caso 002 è rifiutato per fruscii fastidiosi nelle parti vocali. Questi esiti restano invariati: la scelta MDX accetta un limite noto del primo rilascio, senza dichiarare tutti i risultati soddisfacenti o richiedere ulteriori approvazioni d'ascolto.
+
+**Limite RoFormer misurato:** sulla stessa traccia completa del caso 001, RoFormer raggiunge il timeout reale di trenta minuti senza produrre un risultato. Il [report di fallimento](../companion/audio/benchmarks/music-full-roformer-2026-10-22.json) conserva i picchi di risorse; dopo l'arresto sono verificati uscita dei processi identificati, pulizia e originale invariato. RoFormer resta una prova del laboratorio ed è escluso dal primo rilascio. L'eventuale confronto futuro sui fruscii del caso 002 non blocca le fasi successive; nuovi pesi richiederanno comunque catalogo autenticato e consenso.
 
 ### 2. Prova del collegamento browser
 
-Realizzare abbinamento, stato versione, scambio di un piccolo file e revoca. Verificare Chrome/Edge con configurazioni predefinite, origini locali e harness HTTPS, inclusi CORS, permessi negati, porta occupata e sito ostile. Definire il trasporto dei byte con memoria limitata in entrambe le direzioni. Annotare separatamente ciò che richiederà una verifica sul dominio cloud reale.
+**Prossimo intervento:** realizzare abbinamento, stato versione, scambio di un piccolo file e revoca. Verificare Chrome/Edge con configurazioni predefinite e origini locali, inclusi CORS, permessi negati, porta occupata e sito ostile. Definire il trasporto dei byte con memoria limitata in entrambe le direzioni e fissare porta, origini esatte, scadenze e lease nel protocollo. La verifica HTTPS tramite harness e sul dominio cloud reale riguarda un eventuale uso futuro e non blocca questo primo rilascio locale. Le fasi successive restano da implementare: questa revisione del piano non aggiunge servizio, API, migrazioni o UI.
 
 ### 3. Componente completo
 
@@ -177,7 +203,7 @@ Integrare onboarding, generazione, stato riapribile, anteprima, download locale,
 
 ### 6. Confezionamento per la distribuzione
 
-Preparare installer per utente, disinstallazione, firme e inventario licenze. Verificare upgrade/rollback, cache modello corrotta e convivenza fra versioni del protocollo. Nella prima versione gli aggiornamenti del programma possono essere manuali e verificati; non serve subito un updater automatico. Produrre e collaudare gli artefatti in locale; l'eventuale upload per distribuirli richiede una richiesta separata.
+Prima dell'eventuale distribuzione ad altri utenti, completare le verifiche di licenza del modello MDX, programma, runtime e codec, includendo sorgenti corrispondenti e avvisi necessari. Preparare installer per utente, disinstallazione, firme e inventario licenze. Verificare upgrade/rollback, cache modello corrotta e convivenza fra versioni del protocollo. Il collaudo su Windows pulito resta rinviato per il primo uso locale e andrà affrontato prima di dichiarare il supporto di un installer distribuito senza prerequisiti. Nella prima versione gli aggiornamenti del programma possono essere manuali e verificati; non serve subito un updater automatico. Produrre e collaudare gli artefatti in locale; l'eventuale upload per distribuirli richiede una richiesta separata.
 
 ## Verifiche e criteri di accettazione
 
@@ -185,9 +211,12 @@ Per l'implementazione applicativa eseguire `npm test`, `npm run build` e `npm ru
 
 Separare tre livelli di evidenza: worker simulato per errori e transazioni; motore reale per qualità e consumo risorse; installer reale su macchina pulita per usabilità e dipendenze. Un test simulato non dimostra qualità della separazione, accelerazione GPU o compatibilità con un futuro dominio cloud.
 
-La prima versione è accettabile quando:
+Per il primo rilascio locale verificare automaticamente e in browser i flussi coinvolti, poi una prova completa con il motore reale già scelto: generazione, anteprima, salvataggio e ripristino su dati temporanei. Gli ascolti già raccolti restano l'evidenza dei limiti qualitativi; non è richiesto un altro ciclo di approvazioni dell'utente, salvo una regressione specifica o un futuro cambio di modello/profilo. Non usare una valutazione artistica di ogni base come condizione per implementare o salvare.
 
-- Un utente Windows senza Python può installare, collegare, generare, ascoltare e salvare una base; dopo il download iniziale può separare offline.
+Il primo rilascio locale è accettabile quando:
+
+- Il componente con runtime e FFmpeg privati permette di collegare, generare con MDX, ascoltare e salvare una base; dopo il download iniziale verificato può separare offline. Non richiede Python/FFmpeg nel PATH; il collaudo di installazione su Windows pulito resta distinto nella fase 6.
+- L'interfaccia comunica la qualità variabile e i limiti iniziali di cinque minuti/100 MiB, offre anteprima, download e scarto, e salva soltanto su azione esplicita. Non espone scelta del modello o regolazioni avanzate.
 - L'assenza del componente, un permesso negato o un errore del modello lasciano funzionante l'upload manuale.
 - Una base esistente resta intatta fino al commit esplicitamente richiesto; originale, testo, cover e associazioni provider sono conservati.
 - Annullamento e timeout fermano il calcolo e liberano risorse. Logout, origine ostile e un altro collegamento non possono accedere a lavori o risultati precedenti.

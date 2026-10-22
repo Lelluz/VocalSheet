@@ -1,0 +1,63 @@
+{
+  "info": {
+    "component": "vocalsheet-audio-probe",
+    "version": "0.1.0",
+    "platform": "Windows",
+    "architecture": "AMD64",
+    "python": "3.13.1",
+    "frozen": true,
+    "device": "CPU",
+    "releaseReady": false,
+    "models": {
+      "mdx-karaoke": {
+        "label": "UVR MDX Karaoke 2 \u2014 candidato",
+        "downloadBytes": 52786726,
+        "licenseStatus": "Da verificare sui pesi originali prima della distribuzione"
+      },
+      "bs-roformer": {
+        "label": "BS RoFormer ViperX 317 \u2014 candidato",
+        "downloadBytes": 639333094,
+        "licenseStatus": "Licenza dei pesi non esplicitata: candidato di ricerca, distribuzione bloccata"
+      }
+    }
+  },
+  "manifestVerified": true,
+  "pathContainsPythonOrFFmpeg": false,
+  "cleanWindowsVM": false,
+  "result": {
+    "phase": "ready",
+    "result": {
+      "size": 33480,
+      "hash": "59913b94726fa6156046667b7de01a3e626373336ea74721941eb6b3f71b820a",
+      "mime": "audio/mpeg",
+      "duration": 1.0,
+      "channels": 2,
+      "sampleRate": 44100
+    },
+    "source": {
+      "size": 176444,
+      "hash": "fb212272860f4985c6e8fe246c6ca684cda7b252f0e16d7dbbae5ecfb65939b0",
+      "duration": 1.0
+    },
+    "derivation": {
+      "componentVersion": "0.1.0",
+      "engineVersion": "0.47.1",
+      "model": "mdx-karaoke",
+      "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+      "profile": "cpu-fp32-mp3-256k-v1"
+    },
+    "timing": {
+      "modelLoadSeconds": 1.6344591999986733,
+      "inferenceSeconds": 5.826953300000241,
+      "workerSeconds": 9.88204020000012
+    },
+    "measurement": {
+      "wallSeconds": 11.03442509999877,
+      "peakTreeRSSBytes": 2218774528,
+      "peakTemporaryBytes": 564276,
+      "samplingIntervalSeconds": 0.1,
+      "device": "CPU",
+      "memoryLimitBytes": 8589934592
+    }
+  }
+}

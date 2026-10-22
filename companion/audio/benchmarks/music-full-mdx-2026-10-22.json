@@ -1,0 +1,182 @@
+{
+  "reportVersion": 2,
+  "componentVersion": "0.1.0",
+  "engineVersion": "0.47.1",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "processor": "Intel64 Family 6 Model 186 Stepping 3, GenuineIntel",
+  "logicalCPUs": 12,
+  "ramBytes": 34025402368,
+  "syntheticSeed": null,
+  "syntheticSeconds": null,
+  "musicalListeningReviewed": false,
+  "cleanWindowsTested": false,
+  "coldSystemCacheTested": false,
+  "execution": "serial",
+  "repetitions": 1,
+  "authorizedInputMode": "full",
+  "limits": {
+    "inputBytes": 104857600,
+    "inputSeconds": 600,
+    "timeoutSeconds": 1800
+  },
+  "state": "complete",
+  "results": [
+    {
+      "case": "authorized-001",
+      "model": "mdx-karaoke",
+      "repetition": 1,
+      "phase": "ready",
+      "result": {
+        "size": 8051609,
+        "hash": "49a5572f7d05846bb276227cbc791503ed223399d3c6246eb9c3eed0368ef15c",
+        "mime": "audio/mpeg",
+        "duration": 251.58530612244897,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 6038185,
+        "hash": "3c71945c8ace6506c0ee50ebcf20085d781977ac5f6f9af0f07d24839bf516d3",
+        "duration": 251.58530612244897
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 1.9084653000008984,
+        "inferenceSeconds": 147.25907150000057,
+        "workerSeconds": 155.78844320000098
+      },
+      "measurement": {
+        "wallSeconds": 156.7450417,
+        "peakTreeRSSBytes": 2761150464,
+        "peakTemporaryBytes": 102855330,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      }
+    },
+    {
+      "case": "authorized-002",
+      "model": "mdx-karaoke",
+      "repetition": 1,
+      "phase": "ready",
+      "result": {
+        "size": 7290088,
+        "hash": "c82e19b9ed95c61f6f965fc893100bc49a8c7f3b1032b20a02048f3f394135b4",
+        "mime": "audio/mpeg",
+        "duration": 227.78775510204082,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 5496118,
+        "hash": "7b4923a0697eebf6a65525c6a9581280e0900ba0bc968be91a5dd344fd4ee490",
+        "duration": 227.78775510204082
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 1.9238551999987976,
+        "inferenceSeconds": 150.30551209999976,
+        "workerSeconds": 158.83163380000042
+      },
+      "measurement": {
+        "wallSeconds": 159.95972190000066,
+        "peakTreeRSSBytes": 2823692288,
+        "peakTemporaryBytes": 93155182,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      }
+    },
+    {
+      "case": "authorized-003",
+      "model": "mdx-karaoke",
+      "repetition": 1,
+      "phase": "ready",
+      "result": {
+        "size": 9284589,
+        "hash": "5f807948d1918018643ca1da6275d04f32292a1bd3ef5ac4e8c67b744ca79815",
+        "mime": "audio/mpeg",
+        "duration": 290.0985260770975,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 11606445,
+        "hash": "caf8e435231b56798b22c25322f22351e8004f2ae9dae0827bdeed832b5e2364",
+        "duration": 290.0985260770975
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 2.121613900000739,
+        "inferenceSeconds": 178.09642259999964,
+        "workerSeconds": 188.61271510000006
+      },
+      "measurement": {
+        "wallSeconds": 189.73139410000113,
+        "peakTreeRSSBytes": 2802397184,
+        "peakTemporaryBytes": 123243747,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      }
+    },
+    {
+      "case": "authorized-004",
+      "model": "mdx-karaoke",
+      "repetition": 1,
+      "phase": "ready",
+      "result": {
+        "size": 7735632,
+        "hash": "eabf3508a54ed600e601b34a3b774bfd7c0857e64d6e9ad973a6a9e44f2b3233",
+        "mime": "audio/mpeg",
+        "duration": 241.68848072562358,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 9898864,
+        "hash": "a4f77b1dc272f9738f00ceb2b4d547b81ae0b7d2e124e3ec30ec0968707bf8c3",
+        "duration": 241.68848072562358
+      },
+      "derivation": {
+        "componentVersion": "0.1.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 1.984029000001101,
+        "inferenceSeconds": 142.59919020000052,
+        "workerSeconds": 151.4759371
+      },
+      "measurement": {
+        "wallSeconds": 152.49366440000085,
+        "peakTreeRSSBytes": 2717614080,
+        "peakTemporaryBytes": 102907935,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      }
+    }
+  ],
+  "plannedRuns": 4
+}

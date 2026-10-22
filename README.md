@@ -123,7 +123,7 @@ Il download richiede la sessione del proprio account Deezer: aggiungi `VOCALSHEE
 
 ## Laboratorio per basi senza voce
 
-La prima fase del [piano vocal remover](docs/piano-vocal-remover.md) introduce un [laboratorio Windows separato](companion/audio/README.md): motore Python/CPU reale, candidati con download verificato, benchmark e bundle con runtime incluso. Non è ancora collegato al pannello Audio e non salva automaticamente nei brani. L'upload manuale della base resta il percorso dell'applicazione. Qualità, licenze dei pesi e installazione su Windows pulito devono superare le condizioni della fase 1 prima dell'integrazione completa; [misure e limiti](companion/audio/benchmark.md).
+La prima fase del [piano vocal remover](docs/piano-vocal-remover.md) introduce un [laboratorio Windows separato](companion/audio/README.md): motore Python/CPU reale, candidati con download verificato, benchmark e bundle con runtime incluso. Non è ancora collegato al pannello Audio e non salva automaticamente nei brani. L'upload manuale della base resta il percorso dell'applicazione. L'utente ha scelto MDX su CPU per il primo rilascio locale, accettando qualità variabile e anteprima prima del salvataggio: l'integrazione può procedere senza altri confronti fra modelli. Il piano prevede inizialmente tracce fino a cinque minuti; questo limite applicativo non è ancora implementato. Licenze e condizioni del pacchetto restano da verificare prima della distribuzione; Windows pulito è rinviato. [Misure e limiti noti](companion/audio/benchmark.md).
 
 ## Funzionalità
 
