@@ -83,7 +83,7 @@ class ServiceTests(unittest.TestCase):
     def test_identification_host_origin_cookie_and_preflight(self):
         for origin in ORIGINS:
             status, headers, info = self.request('/v1/info', origin=origin)
-            self.assertEqual((status, info['protocol'], info['capabilities']), (200, 1, ['file-echo']))
+            self.assertEqual((status, info['protocol'], info['capabilities']), (200, 1, ['file-echo', 'mdx-jobs']))
             self.assertEqual(headers['Access-Control-Allow-Origin'], origin)
             self.assertNotIn('Access-Control-Allow-Credentials', headers)
         for origin in (None, 'null', 'https://evil.test', 'http://localhost:5173', ORIGIN + '/', ORIGIN + '.evil.test'):

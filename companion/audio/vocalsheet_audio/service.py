@@ -1,4 +1,4 @@
-"""Protocollo loopback fase 2. Nessun worker, credenziale applicativa o DB."""
+"""Protocollo loopback: collegamenti e lavori effimeri, nessuna credenziale applicativa o DB."""
 
 from collections import deque
 import hashlib
@@ -12,6 +12,7 @@ import threading
 import time
 
 from . import VERSION
+from .catalog import AudioError
 
 PORT = 47831
 HOST = f'127.0.0.1:{PORT}'
@@ -41,13 +42,15 @@ def fingerprint(token):
 
 
 class ServiceState:
-    def __init__(self, clock=time.monotonic):
+    def __init__(self, clock=time.monotonic, root=None, runner=None):
+        from .jobs import Jobs
         self.clock = clock
         self.lock = threading.RLock()
         self.pairings = {}
         self.links = {}
         self.rates = {}
         self.ready = False
+        self.jobs = Jobs(self, root=root, runner=runner)
 
     def sweep(self):
         now = self.clock()
@@ -59,6 +62,7 @@ class ServiceState:
                 self.revoke(key)
             elif link['transfer'] and now >= link['transfer']['deadline']:
                 self.discard(link)
+        self.jobs.sweep()
 
     def rate(self, key, maximum, seconds=60):
         # Tutte le chiavi dipendono solo dalle tre origini fissate, mai dall'input libero.
@@ -134,6 +138,7 @@ class ServiceState:
             link = self.links.pop(key, None)
             if link:
                 self.discard(link)
+                self.jobs.revoke(key)
 
     def close(self):
         with self.lock:
@@ -141,6 +146,8 @@ class ServiceState:
             self.pairings.clear()
             for key in list(self.links):
                 self.revoke(key)
+            threads = [job['thread'] for job in self.jobs.items.values() if job['thread']]
+        self.jobs.wait_closed(threads)
 
     def snapshot(self):
         with self.lock:
@@ -189,6 +196,12 @@ class LocalServer(ThreadingHTTPServer):
 class LocalHandler(BaseHTTPRequestHandler):
     server_version = 'VocalSheetAudio'
     sys_version = ''
+
+    def handle(self):
+        try:
+            super().handle()
+        except (TimeoutError, ConnectionError, OSError):
+            self.close_connection = True
 
     def setup(self):
         super().setup()
@@ -297,7 +310,7 @@ class LocalHandler(BaseHTTPRequestHandler):
                 if self.command == 'PUT':
                     data = self.body(CHUNK, 'application/octet-stream')
                 else:
-                    fields = ['size'] if self.path == '/v1/transfers' else []
+                    fields = ['size'] if self.path == '/v1/transfers' else ['size', 'format', 'sha256'] if self.path == '/v1/jobs' else []
                     data = self.json_body(fields)
             with state.lock:
                 state.sweep()
@@ -305,14 +318,17 @@ class LocalHandler(BaseHTTPRequestHandler):
             self.reply(status, result, headers)
         except ProtocolError as error:
             self.reply(error.status, {'error': {'code': error.code, 'message': error.message}})
+        except AudioError as error:
+            self.reply(500, {'error': {'code': error.code, 'message': 'Risorse locali non disponibili. Controlla il componente.'}})
         except (TimeoutError, ConnectionError, OSError):
             self.close_connection = True
 
     def dispatch(self, state, data):
         method, path, origin = self.command, self.path, self.origin
         if method == 'GET' and path == '/v1/info':
-            return 200, {'component': 'vocalsheet-audio', 'version': VERSION, 'protocol': 1, 'capabilities': ['file-echo'],
-                         'maxFileBytes': MAX_FILE, 'chunkBytes': CHUNK, 'windowReady': state.ready}, None
+            return 200, {'component': 'vocalsheet-audio', 'version': VERSION, 'protocol': 1, 'capabilities': ['file-echo', 'mdx-jobs'],
+                         'maxFileBytes': MAX_FILE, 'chunkBytes': CHUNK, 'windowReady': state.ready,
+                         'maxSourceBytes': 100 * 1024 ** 2, 'maxAudioSeconds': 300, 'maxResultBytes': 32 * 1024 ** 2}, None
         if method == 'POST' and path == '/v1/pairings':
             return 201, state.pair(origin), None
         match = re.fullmatch(f'/v1/pairings/({OPAQUE})(/claim)?', path)
@@ -330,6 +346,23 @@ class LocalHandler(BaseHTTPRequestHandler):
         if path == '/v1/link/heartbeat' and method == 'POST':
             link['lease'] = min(state.clock() + LEASE_SECONDS, link['deadline'])
             return 200, {'status': 'linked'}, None
+        if path == '/v1/jobs' and method == 'POST':
+            return 201, state.jobs.create(key, data), None
+        job_match = re.fullmatch(f'/v1/jobs/({OPAQUE})(?:/(start|result|chunks/([0-9]{{1,4}})))?', path)
+        if job_match:
+            job = state.jobs.get(key, job_match[1])
+            if method == 'GET' and not job_match[2]:
+                return 200, state.jobs.status(job), None
+            if method == 'DELETE' and not job_match[2]:
+                state.jobs.cancel(job)
+                return 200, {'phase': job['phase']}, None
+            if method == 'PUT' and job_match[3] is not None:
+                return 200, state.jobs.chunk(job, int(job_match[3]), data), None
+            if method == 'POST' and job_match[2] == 'start':
+                return 202, state.jobs.start(job), None
+            if method == 'GET' and job_match[2] == 'result':
+                return state.jobs.read(job, self.headers.get('Range', ''))
+            reject(404, 'ROUTE', 'Operazione non disponibile.')
         if path == '/v1/transfers' and method == 'POST':
             if type(data['size']) is not int or not 0 < data['size'] <= MAX_FILE:
                 reject(413, 'SIZE', 'Scegli un file di prova fra 1 byte e 1 MiB.')

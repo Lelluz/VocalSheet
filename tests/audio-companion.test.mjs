@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { AudioCompanionClient, COMPANION_CHUNK_BYTES, AUDIO_COMPANION_URL } from '../src/audio-companion-client.js';
 
 const pairId = 'p'.repeat(32), transferId = 'f'.repeat(32), secret = 's'.repeat(43), token = 't'.repeat(43);
@@ -25,7 +26,8 @@ function fixture(t, handler = () => undefined) {
     const custom = await handler(url, options);
     if (custom) return custom;
     if (url.endsWith('/info')) return json({ component: 'vocalsheet-audio', version: '0.2.0', protocol: 1,
-      maxFileBytes: 1048576, chunkBytes: 65536, windowReady: true, capabilities: ['file-echo'] });
+      maxFileBytes: 1048576, chunkBytes: 65536, windowReady: true, capabilities: ['file-echo', 'mdx-jobs'],
+      maxSourceBytes: 104857600, maxAudioSeconds: 300, maxResultBytes: 33554432 });
     if (url.endsWith('/pairings')) return json({ id: pairId, secret, code: '123456' });
     if (url.endsWith('/claim')) return json({ status: 'linked', token });
     return json({ status: 'revoked' });
@@ -98,4 +100,116 @@ test('protocol mismatch and transport failures remain distinct from a linked com
   await client.connect(); assert.match(client.state.message, /incompatibile/);
   globalThis.fetch = async () => { throw new TypeError('Network access denied'); };
   await client.connect(); assert.match(client.state.message, /accesso locale negato/);
+});
+
+const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+const jobId = 'j'.repeat(32);
+function jobFixture(t, handler = () => undefined) {
+  const content = Buffer.alloc(65539, 33), output = Buffer.alloc(65540, 71);
+  const ranges = [], uploads = [];
+  const { client, requests } = fixture(t, async (url, options) => {
+    const custom = await handler(url, options);
+    if (custom) return custom;
+    if (url.endsWith('/jobs')) {
+      assert.deepEqual(JSON.parse(options.body), { size: content.length, format: 'wav', sha256: sha(content) });
+      return json({ id: jobId, chunkBytes: 65536 });
+    }
+    if (/\/chunks\//.test(url)) {
+      uploads.push(options.body.length);
+      return json({ received: Number(url.split('/').at(-1)) * 65536 + options.body.length, sha256: sha(options.body) });
+    }
+    if (url.endsWith('/start')) return json({ phase: 'prepare' });
+    if (url.endsWith(`/jobs/${jobId}`) && options.method === 'GET') return json({ id: jobId, phase: 'ready',
+      result: { size: output.length, sha256: sha(output), mime: 'audio/mpeg' } });
+    if (url.endsWith('/result')) {
+      const [, start, end] = options.headers.Range.match(/bytes=(\d+)-(\d+)/).map(Number);
+      ranges.push([start, end]); const bytes = output.subarray(start, end + 1);
+      return new Response(bytes, { status: 206, headers: { 'Content-Length': String(bytes.length), 'Content-Range': `bytes ${start}-${end}/${output.length}` } });
+    }
+  });
+  const file = { name: 'synthetic.wav', size: content.length, arrayBuffer: () => assert.fail('Intero input in memoria'),
+    slice: (start, end) => new Blob([content.subarray(start, end)]) };
+  return { client, requests, file, content, output, ranges, uploads };
+}
+
+test('MDX source integrity and result download stream in bounded blocks to a writable sink', async t => {
+  const { client, file, output, uploads, ranges } = jobFixture(t);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  const blocks = []; let closed = false;
+  await client.downloadResult({ write: async bytes => { blocks.push(bytes); }, close: async () => { closed = true; }, abort: async () => assert.fail('Abort inatteso') });
+  assert.equal(closed, true); assert.deepEqual(Buffer.concat(blocks), output);
+  assert.deepEqual(uploads, [65536, 3]); assert.deepEqual(ranges, [[0, 65535], [65536, 65539]]);
+  await client.cancelJob(); assert.equal(client.state.job, null);
+});
+
+test('late MDX input read after cancellation cannot use the next link', async t => {
+  const { client, file, requests } = jobFixture(t);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const pending = client.generate({ ...file, slice: () => ({ arrayBuffer: () => held }) });
+  await client.cancelJob();
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  release(new Uint8Array(3).buffer); await pending;
+  assert.equal(requests.some(request => request.url.endsWith('/jobs')), false);
+  assert.equal(client.state.status, 'linked');
+});
+
+test('late job creation after logout is ignored and cannot start a worker', async t => {
+  let release;
+  const held = new Promise(resolve => { release = resolve; });
+  const { client, file, requests } = jobFixture(t, url => url.endsWith('/jobs') ? held : undefined);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  const pending = client.generate(file);
+  await waitFor(() => requests.some(request => request.url.endsWith('/jobs')));
+  await client.disconnect(); release(json({ id: jobId, chunkBytes: 65536 })); await pending;
+  assert.equal(client.state.status, 'disconnected');
+  assert.equal(requests.some(request => request.options.method === 'PUT'), false);
+});
+
+test('corrupt result hash aborts the destination before confirming the file', async t => {
+  const { client, file } = jobFixture(t, (url, options) => url.endsWith('/result') && options.headers.Range === 'bytes=0-65535'
+    ? new Response(Buffer.alloc(65536), { status: 206, headers: { 'Content-Length': '65536', 'Content-Range': 'bytes 0-65535/65540' } }) : undefined);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  let aborted = false;
+  await assert.rejects(client.downloadResult({ write: async () => {}, close: async () => assert.fail('Non confermare byte corrotti'), abort: async () => { aborted = true; } }), /Hash/);
+  assert.equal(aborted, true);
+});
+
+test('cancellation while the writable sink is pending aborts it and ignores the late write', async t => {
+  const { client, file } = jobFixture(t);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  let release, started = false, aborted = false;
+  const held = new Promise(resolve => { release = resolve; });
+  const pending = assert.rejects(client.downloadResult({ write: async () => { started = true; await held; },
+    close: async () => assert.fail('Non confermare un download annullato'), abort: async () => { aborted = true; } }), /cambiato/);
+  await waitFor(() => started); await client.cancelJob();
+  release(); await pending;
+  assert.equal(aborted, true); assert.equal(client.state.status, 'linked');
+});
+
+test('a stale save picker cannot write or change the message of a newer job', async t => {
+  const { client, file } = jobFixture(t);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  const message = client.state.message; let aborted = false;
+  await assert.rejects(client.downloadResult({ write: async () => assert.fail('Selettore superato'),
+    close: async () => assert.fail('Selettore superato'), abort: async () => { aborted = true; } }, 'x'.repeat(32)), /non più disponibile/);
+  assert.equal(aborted, true); assert.equal(client.state.message, message);
+});
+
+test('a late cancellation failure cannot revoke a newer job on the same link', async t => {
+  let release;
+  const held = new Promise((resolve, reject) => { release = () => reject(new TypeError('late failure')); });
+  const { client, file } = jobFixture(t, (url, options) => url.endsWith(`/jobs/${jobId}`) && options.method === 'DELETE' ? held : undefined);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  const pending = client.cancelJob();
+  await client.generate(file);
+  release(); await pending;
+  await waitFor(() => client.state.job?.phase === 'ready');
+  assert.equal(client.state.status, 'job');
 });

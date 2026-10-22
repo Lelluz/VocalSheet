@@ -2,28 +2,36 @@
 
 Prototipo **Windows x64 / CPU**, separato dall'applicazione Node. Genera un MP3 locale con runtime Python e FFmpeg privati. Non legge SQLite, `.env`, directory media o profili browser, non cambia i brani. Il comando esplicito `serve` apre anche il servizio loopback della fase 2; il laboratorio senza argomenti non apre porte. L'utente ha scelto MDX per il primo rilascio locale pianificato; licenze e condizioni di distribuzione restano aperte.
 
-Il [piano](../../docs/piano-vocal-remover.md) comprende ora il laboratorio della fase 1 e un incremento funzionante della fase 2: abbinamento, versione, scambio di un piccolo file e revoca dalle impostazioni VocalSheet. Worker collegato al servizio, API di salvataggio e pannello di generazione restano da implementare. Il sorgente è 0.2.0; i bundle 0.1.0 misurati in precedenza non vengono aggiornati automaticamente.
+Il [piano](../../docs/piano-vocal-remover.md) comprende il laboratorio, il collegamento della fase 2 e un incremento della fase 3: trasferimento audio, worker MDX, stato, risultato scaricabile, annullamento e pulizia dalle impostazioni. API di salvataggio e pannello Audio completo restano da implementare. Il sorgente è 0.3.0/protocollo 1; i bundle 0.1.0 precedenti non contengono questo servizio aggiornato.
 
-Il primo corpus musicale completo ha dato quattro successi tecnici MDX, ma un ascolto su quattro è non accettabile per fruscii nei passaggi vocali. RoFormer sulla prima traccia completa ha raggiunto il timeout di trenta minuti senza risultato. Le [evidenze e i giudizi](benchmark.md#primo-corpus-musicale-completo-autorizzato) restano invariati; l'utente accetta i limiti di MDX per iniziare l'integrazione locale senza altri confronti o approvazioni d'ascolto. Il piano prevede CPU, profilo MP3 stereo 44,1 kHz/256 kbit/s già provato, anteprima e salvataggio esplicito, con limite applicativo iniziale di cinque minuti ancora da implementare. Il laboratorio conserva per ora i dieci minuti sperimentali. Il collaudo su Windows pulito è rinviato, non superato; la distribuibilità non è approvata.
+Il primo corpus musicale completo ha dato quattro successi tecnici MDX, ma un ascolto su quattro è non accettabile per fruscii nei passaggi vocali. RoFormer sulla prima traccia completa ha raggiunto il timeout di trenta minuti senza risultato. Le [evidenze e i giudizi](benchmark.md#primo-corpus-musicale-completo-autorizzato) restano invariati; l'utente accetta i limiti di MDX senza altri confronti o approvazioni d'ascolto. Il servizio usa solo MDX/CPU, MP3 stereo 44,1 kHz/256 kbit/s e limite applicativo cinque minuti. Il laboratorio conserva dieci minuti sperimentali. Anteprima e salvataggio nel brano sono incrementi successivi. Windows pulito è rinviato, non superato; la distribuibilità non è approvata.
 
 ## Collegamento browser — fase 2
 
 Con l'ambiente già installato, dalla radice del checkout:
 
 ```powershell
-& "$audioDev/venv/Scripts/python.exe" companion/audio/entry.py serve
+& "$audioDev/venv/Scripts/python.exe" companion/audio/entry.py --root "$audioDev/runtime" serve
 ```
 
-`$audioDev` indica la directory esterna del proprio ambiente; quello precedente di sviluppo è `%TEMP%/vocalsheet-audio-development`. Il comando non usa `--root`, cache, SQLite, media o `.env` e non avvia download o inferenza. Apre **VocalSheet Audio — collegamenti locali** e HTTP su **127.0.0.1:47831**. Una porta occupata causa un errore visibile; nessun processo altrui viene fermato. La chiusura della finestra revoca tutto e arresta il servizio.
+`$audioDev` indica la directory esterna del proprio ambiente; quello precedente è `%TEMP%/vocalsheet-audio-development`. `--root` sceglie cache e temporanei del componente, mai DB/media dell'app. Senza `--root` usa la directory privata del laboratorio. L'avvio non scarica modelli né avvia inferenze: apre **VocalSheet Audio — collegamenti locali** e HTTP su **127.0.0.1:47831**. Una porta occupata causa errore visibile senza fermare processi altrui. Chiudere la finestra revoca tutto, attende l'arresto del motore e pulisce.
 
 1. Apri VocalSheet su `http://127.0.0.1:5173`, `:4173` o `:3000`, accedi e apri **Impostazioni → VocalSheet Audio**.
 2. Premi **Collega VocalSheet Audio**. Nella finestra nativa confronta origine esatta e codice di sei cifre e premi **Approva**; **Rifiuta** scarta la richiesta. Scade dopo 60 secondi.
 3. Scegli un file di prova da 1 byte a 1 MiB. Il browser lo scambia in blocchi da 64 KiB, verifica tutti i byte restituiti e scarta il temporaneo. Non viene generata o salvata una base.
 4. **Revoca collegamento audio** revoca la scheda corrente; **Revoca** nella finestra locale revoca il collegamento selezionato. La UI riceve la revoca al prossimo heartbeat (10 secondi) o richiesta. File e token non sono recuperabili da un altro collegamento.
 
-Il controller vive fuori dalla modale. Token solo in memoria, lease 45 secondi, massimo un'ora assoluta e temporanei conservati al massimo cinque minuti. Logout e reload dimenticano i segreti e tentano la revoca; se la richiesta non arriva, interviene il lease. Non è promesso recupero del lavoro. Host/Origin/CORS, tentativi ripetuti, risorse e tutte le rotte sono fissati in [protocol.md](protocol.md). Sono ammessi soltanto i tre URL esatti sopra: niente `localhost`, altre porte o dominio cloud.
+### Prova MDX — incremento fase 3
 
-Le prove E2E sono nella suite npm esistente. Richiedono Python con Tk, senza installare dipendenze del motore; puoi indicare l'interprete già preparato. Eseguire con DB/media temporanei anche per il server Vite, e controllare eventuali porte occupate prima dell'avvio:
+Dopo l'abbinamento, **Prova separazione MDX** trasferisce un MP3/WAV scelto dal computer, entro **100 MiB e cinque minuti**. Il controllo della durata avviene sulla decodifica reale, prima di caricare il modello; file malformati/troncati falliscono. Occorre la cache MDX verificata: se manca, il lavoro fallisce con `CONSENT`, senza rete. Per installarla usare il comando `install-model --model mdx-karaoke --consent` del laboratorio soltanto dopo consenso esplicito.
+
+Un solo lavoro attivo nell'istanza, senza coda. Trasferimento massimo cinque minuti, elaborazione massimo trenta minuti, risultato conservato cinque minuti **dal completamento**, sempre entro lease e autorizzazione assoluta. Le fasi compaiono nelle impostazioni e rimangono riapribili nella stessa scheda. **Scarica base temporanea** usa un writable del selettore file Chrome/Edge, verifica hash e intervalli prima di confermare la copia, senza raccogliere l'audio in un Blob. Nei browser senza questo selettore la prova comunica il limite. **Annulla e scarta lavoro** elimina sorgente e risultato dopo l'arresto reale del worker/figli; il posto resta occupato durante l'arresto. Scadenza, revoca, logout e chiusura hanno la stessa pulizia. Nessun recupero dopo reload.
+
+Le sorgenti e i risultati sono in `browser-runs`, con marcatore e lock per la pulizia degli interrotti al successivo lavoro. I temporanei del motore restano in `runs`, con i budget esistenti di 8 GiB RAM aggregata, 512 MiB intermedi, 32 MiB risultato e 1 MiB log. L'avvio del trasferimento richiede 868 MiB liberi, il Runner ricontrolla il proprio minimo di 768 MiB. Non vengono letti DB/media o accettati percorsi/URL dal browser. Lettura degli originali salvati, anteprima, persistenza/provenienza e backup restano alle fasi 4–5; questa prova non è il pannello Audio completo.
+
+Il controller vive fuori dalla modale. Token solo in memoria, lease 45 secondi, massimo un'ora assoluta; le scadenze di upload, elaborazione e risultato sono distinte come sopra. Logout e reload dimenticano i segreti e tentano la revoca; se non arriva, interviene il lease. Non è promesso recupero del lavoro. Host/Origin/CORS, tentativi, risorse e rotte in [protocol.md](protocol.md). Solo i tre URL esatti sopra: niente `localhost`, altre porte o cloud.
+
+Le prove E2E sono nella suite npm esistente. Richiedono l'ambiente Python già preparato con Tk e le dipendenze fissate; non installano nulla. Eseguire con DB/media temporanei anche per Vite e controllare le porte occupate prima dell'avvio:
 
 ```powershell
 $browserTest = Join-Path $env:TEMP ('vocalsheet-audio-browser-' + [guid]::NewGuid().ToString('N'))
@@ -32,13 +40,17 @@ $env:VOCALSHEET_DB = Join-Path $browserTest 'test.sqlite'
 $env:VOCALSHEET_MEDIA_DIR = Join-Path $browserTest 'media'
 $env:VOCALSHEET_AUDIO_PYTHON = "$audioDev/venv/Scripts/python.exe"
 npm run test:extension -- companion.spec.mjs
+# Prova aggiuntiva esplicita del vero MDX, con copia temporanea di cache già verificata:
+$env:VOCALSHEET_AUDIO_TEST_RUNTIME = "$audioDev/runtime"
+npm run test:extension -- companion.spec.mjs --grep 'MDX reale'
+Remove-Item Env:VOCALSHEET_AUDIO_TEST_RUNTIME
 # Per i browser installati, opzionale e senza download:
 $env:VOCALSHEET_TEST_BROWSER = 'chrome' # oppure 'msedge'
 npm run test:extension -- companion.spec.mjs
 Remove-Item Env:VOCALSHEET_TEST_BROWSER
 ```
 
-Le variabili valgono per quella sessione PowerShell; usare una sessione di test separata. I test impiegano profili temporanei, un backend HTTP/SQLite temporaneo e la vera finestra Tk nascosta, azionata dal solo harness tramite stdin. Errori di permesso/trasporto e versione incompatibile sono simulati; non dimostrano una revoca reale del permesso browser. Non sono inferenze, prove HTTPS/cloud o di Windows pulito. Nessun nuovo bundle/installer è attestato dalla sola suite di collegamento. Esiti nel [benchmark](benchmark.md#collegamento-browser--incremento-fase-2).
+Le variabili valgono per quella sessione PowerShell; usare una sessione di test separata. Profili e backend HTTP/SQLite sono temporanei; la vera finestra Tk nascosta viene azionata dall'harness via stdin. La suite ordinaria usa worker di fixture; il test `MDX reale` opt-in copia e verifica una cache esistente e compie vera inferenza sintetica, senza download. Permesso/trasporto e versione incompatibile sono simulati. Non sono prove HTTPS/cloud, installer, Windows pulito o di qualità musicale. [Esiti fase 2](benchmark.md#collegamento-browser--incremento-fase-2) e [fase 3](benchmark.md#lavori-mdx-dal-browser--incremento-fase-3).
 
 ## Prova senza Python installato
 

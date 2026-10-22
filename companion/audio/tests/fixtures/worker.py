@@ -37,4 +37,5 @@ elif mode == 'memory':
 else:
     value = b'fixture-result'
     (work / 'result.mp3').write_bytes(value)
-    status({'phase': 'ready', 'result': {'hash': hashlib.sha256(value).hexdigest()}})
+    status({'phase': 'ready', 'result': {'hash': hashlib.sha256(value).hexdigest(), 'size': len(value),
+            'duration': 1, 'channels': 2, 'sampleRate': 44100}})

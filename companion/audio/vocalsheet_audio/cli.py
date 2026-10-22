@@ -16,7 +16,7 @@ def main():
     parser.add_argument('--root', type=Path, help='Directory dedicata di prova; mai DB o media di VocalSheet')
     sub = parser.add_subparsers(dest='command')
     sub.add_parser('info')
-    sub.add_parser('serve', help='Collegamento browser con approvazione nella finestra locale (fase 2)')
+    sub.add_parser('serve', help='Collegamento browser e lavori MDX con approvazione locale')
     install = sub.add_parser('install-model')
     install.add_argument('--model', required=True, choices=('mdx-karaoke', 'bs-roformer'))
     install.add_argument('--consent', action='store_true', help='Consenso esplicito al download del candidato')
@@ -29,7 +29,7 @@ def main():
     try:
         if args.command == 'serve':
             from .service_window import open_service_window
-            return open_service_window()
+            return open_service_window(args.root)
         if not args.command:
             from .desktop import open_window
             return open_window(args.root or private_root())

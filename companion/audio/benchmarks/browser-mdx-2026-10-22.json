@@ -1,0 +1,110 @@
+{
+  "reportVersion": 1,
+  "date": "2026-10-22",
+  "kind": "browser-service-mdx-synthetic",
+  "model": "mdx-karaoke",
+  "modelSha256": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+  "engineVersion": "0.47.1",
+  "profile": "cpu-fp32-mp3-256k-v1",
+  "pythonVersion": "3.13.1",
+  "notes": [
+    "Input, modello copiato, backend SQLite/media e profili browser in directory temporanee.",
+    "Nessun download, reinstallazione o bundle aggiornato.",
+    "Finestra Tk reale nascosta, pulsanti azionati dal solo harness via stdin.",
+    "Selettore di salvataggio e writable sostituiti da sink di test; hash e byte sono reali.",
+    "Tempi end-to-end con polling: non sono benchmark prestazionali o misure a cache fredda.",
+    "Nessuna inferenza musicale, verifica licenze, installer o Windows pulito."
+  ],
+  "runs": [
+    {
+      "channel": "chromium",
+      "componentVersion": "0.3.0",
+      "protocol": 1,
+      "browser": "156.0.8078.4",
+      "fixture": "PCM mono 8 kHz, tono 440 Hz, tre secondi",
+      "inputBytes": 48044,
+      "inputSha256": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc",
+      "wallSeconds": 17.87,
+      "result": {
+        "size": 97010,
+        "sha256": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "mime": "audio/mpeg",
+        "duration": 3,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "decodedByBrowserSeconds": 3.030188,
+      "rejected": [
+        "FORMAT",
+        "FORMAT",
+        "DURATION"
+      ],
+      "cleanupVerified": true,
+      "syntheticRealInference": true,
+      "realRevocationDuringInference": true,
+      "workerProcessesAfterRevocation": 0,
+      "packagedRuntimeTest": false,
+      "cleanWindowsTest": false
+    },
+    {
+      "channel": "chrome",
+      "componentVersion": "0.3.0",
+      "protocol": 1,
+      "browser": "156.0.8078.47",
+      "fixture": "PCM mono 8 kHz, tono 440 Hz, tre secondi",
+      "inputBytes": 48044,
+      "inputSha256": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc",
+      "wallSeconds": 13.778,
+      "result": {
+        "size": 97010,
+        "sha256": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "mime": "audio/mpeg",
+        "duration": 3,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "decodedByBrowserSeconds": 3.030188,
+      "rejected": [
+        "FORMAT",
+        "FORMAT",
+        "DURATION"
+      ],
+      "cleanupVerified": true,
+      "syntheticRealInference": true,
+      "realRevocationDuringInference": true,
+      "workerProcessesAfterRevocation": 0,
+      "packagedRuntimeTest": false,
+      "cleanWindowsTest": false
+    },
+    {
+      "channel": "msedge",
+      "componentVersion": "0.3.0",
+      "protocol": 1,
+      "browser": "155.0.4283.62",
+      "fixture": "PCM mono 8 kHz, tono 440 Hz, tre secondi",
+      "inputBytes": 48044,
+      "inputSha256": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc",
+      "wallSeconds": 12.706,
+      "result": {
+        "size": 97010,
+        "sha256": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "mime": "audio/mpeg",
+        "duration": 3,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "decodedByBrowserSeconds": 3.030188,
+      "rejected": [
+        "FORMAT",
+        "FORMAT",
+        "DURATION"
+      ],
+      "cleanupVerified": true,
+      "syntheticRealInference": true,
+      "realRevocationDuringInference": true,
+      "workerProcessesAfterRevocation": 0,
+      "packagedRuntimeTest": false,
+      "cleanWindowsTest": false
+    }
+  ]
+}

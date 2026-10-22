@@ -1,5 +1,7 @@
 @import './theme.css';
 
+[data-companion-settings] label:not([hidden]){display:block;margin-top:16px}[data-companion-settings] .settings-buttons{flex-wrap:wrap;gap:12px;margin-top:14px}
+
 .musixmatch-alert{margin-bottom:20px;border:1px solid var(--line);border-radius:9px;background:var(--accent-soft);color:var(--accent)}.musixmatch-alert>button{display:flex;align-items:center;gap:10px;width:100%;padding:13px 15px;text-align:left;font-size:12px;line-height:1.6}.musixmatch-alert span{flex:1;min-width:0}.musixmatch-alert strong{font-weight:600;text-decoration:underline}#add-song-connection>h3{font-size:15px;margin-bottom:16px}#connection-install-guide{margin-bottom:20px}
 
 .musixmatch-connection{padding:15px;margin:0 0 20px;background:#f5efe7;border:1px solid #e9e1da;border-radius:9px}.musixmatch-connection .settings-buttons{flex-wrap:wrap;margin:12px 0;gap:12px}.musixmatch-connection p,.extension-install p{font-size:11px;line-height:1.7;color:#877768}.extension-install ol{padding-left:21px;font-size:12px;line-height:1.8;color:#65584d}.extension-install li{margin-bottom:13px}.extension-install code{overflow-wrap:anywhere}.extension-install p+p{margin-top:12px}

@@ -110,15 +110,19 @@ class Runner:
         self.root = Path(root)
         self.lock = threading.Lock()
 
-    def run(self, source, destination, model_id, *, cancel=None, progress=lambda event: None, timeout=TIMEOUT):
+    def run(self, source, destination, model_id, *, cancel=None, progress=lambda event: None, timeout=TIMEOUT,
+            max_seconds=600, source_hash=None):
         if not self.lock.acquire(blocking=False):
             raise AudioError('BUSY', 'Un’elaborazione è già in corso.')
         try:
-            return self._run(source, destination, model_id, cancel=cancel, progress=progress, timeout=min(timeout, TIMEOUT))
+            return self._run(source, destination, model_id, cancel=cancel, progress=progress, timeout=min(timeout, TIMEOUT),
+                             max_seconds=max_seconds, source_hash=source_hash)
         finally:
             self.lock.release()
 
-    def _run(self, source, destination, model_id, *, cancel, progress, timeout):
+    def _run(self, source, destination, model_id, *, cancel, progress, timeout, max_seconds, source_hash):
+        if type(max_seconds) is not int or not 0 < max_seconds <= 600:
+            raise AudioError('DURATION', 'Limite di durata non valido.')
         source, destination = Path(source), Path(destination)
         if source.suffix.lower() not in ('.mp3', '.wav') or not source.is_file() or not 0 < source.stat().st_size <= MAX_INPUT:
             raise AudioError('INPUT', 'Scegli un MP3 o WAV entro 100 MiB.')
@@ -143,8 +147,10 @@ class Runner:
                         raise AudioError('INPUT', 'La sorgente supera 100 MiB.')
                     h.update(block)
                     copy.write(block)
+            if source_hash is not None and h.hexdigest() != source_hash:
+                raise AudioError('INPUT_HASH', 'La copia della sorgente non è completa.')
             spec = {'work': str(work), 'model': model_id, 'modelDirectory': str(model_directory),
-                    'sourceHash': h.hexdigest(), 'extension': source.suffix.lower()}
+                    'sourceHash': h.hexdigest(), 'extension': source.suffix.lower(), 'maxSeconds': max_seconds}
             spec_file = work / 'spec.json'
             spec_file.write_text(json.dumps(spec), encoding='utf-8')
             peak_memory, peak_disk = 0, 0

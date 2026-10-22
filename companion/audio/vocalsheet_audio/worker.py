@@ -10,6 +10,7 @@ import sys
 import time
 
 from .catalog import AudioError, digest, load_catalog, verified_model
+from . import VERSION
 
 MAX_INPUT = 100 * 1024 ** 2
 MAX_SECONDS = 600
@@ -65,13 +66,14 @@ def run(spec):
     # Blocca anche i download impliciti di libreria/configurazione durante l'inferenza.
     sys.addaudithook(deny_network)
     decoded = work / 'decoded.wav'
-    convert(executable, ['-protocol_whitelist', 'file,pipe', '-f', 'mp3' if spec['extension'] == '.mp3' else 'wav',
-                         '-i', str(source), '-map', '0:a:0', '-t', str(MAX_SECONDS + 1), '-ac', '2', '-ar', '44100',
+    max_seconds = min(spec.get('maxSeconds', MAX_SECONDS), MAX_SECONDS)
+    convert(executable, ['-xerror', '-err_detect', 'explode', '-protocol_whitelist', 'file,pipe', '-f', 'mp3' if spec['extension'] == '.mp3' else 'wav',
+                         '-i', str(source), '-map', '0:a:0', '-t', str(max_seconds + 1), '-ac', '2', '-ar', '44100',
                          '-c:a', 'pcm_s16le', '-f', 'wav', '-n', str(decoded)])
     import soundfile as sf
     info = sf.info(decoded)
-    if not 0 < info.duration <= MAX_SECONDS:
-        raise AudioError('DURATION', 'Il prototipo accetta tracce fino a 10 minuti.')
+    if not 0 < info.duration <= max_seconds:
+        raise AudioError('DURATION', f'La traccia supera il limite di {max_seconds // 60} minuti.')
     if info.channels != 2 or info.samplerate != 44100:
         raise AudioError('FORMAT', 'Preparazione audio non riuscita.')
     import torch
@@ -136,7 +138,7 @@ def run(spec):
     event(work, 'ready', result={'size': result.stat().st_size, 'hash': digest(result), 'mime': 'audio/mpeg',
           'duration': stem_info.duration, 'channels': stem_info.channels, 'sampleRate': stem_info.samplerate},
           source={'size': source.stat().st_size, 'hash': spec['sourceHash'], 'duration': info.duration},
-          derivation={'componentVersion': '0.1.0', 'engineVersion': '0.47.1', 'model': model_id,
+          derivation={'componentVersion': VERSION, 'engineVersion': '0.47.1', 'model': model_id,
                       'modelHash': model['files'][0]['sha256'], 'profile': 'cpu-fp32-mp3-256k-v1'},
           timing={'modelLoadSeconds': load_seconds, 'inferenceSeconds': inference_seconds,
                   'workerSeconds': time.monotonic() - started})

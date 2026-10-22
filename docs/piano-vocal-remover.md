@@ -1,6 +1,6 @@
 # Piano per generare basi con un componente Python locale
 
-**Data:** 22 ottobre 2026. **Stato:** MDX scelto dall'utente per il primo rilascio locale, accettando i limiti di qualità osservati. La fase 1 fornisce evidenza sufficiente per procedere all'integrazione locale dalla fase 2; non occorrono altri confronti fra modelli o approvazioni d'ascolto prima di iniziare. È implementato anche un incremento locale della fase 2 (versione, abbinamento nativo, scambio di un piccolo file e revoca); le fasi 3–6 restano da implementare nell’app. Licenze e condizioni di distribuzione restano aperte; il collaudo su Windows pulito è rinviato e non dichiarato superato. Questa decisione aggiorna la precedente condizione di avanzamento, senza modificare gli esiti delle [prove reali](../companion/audio/benchmark.md).
+**Data:** 22 ottobre 2026. **Stato:** MDX scelto dall'utente per il primo rilascio locale, accettando i limiti qualitativi osservati. Implementati laboratorio, collegamento nativo della fase 2 e incremento della fase 3: servizio 0.3.0/protocollo 1, trasferimento limitato, vero worker MDX, stato, risultato temporaneo scaricabile, annullamento e pulizia. Prova nelle impostazioni con file locale; lettura dell'originale salvato, persistenza, provenienza e pannello Audio completo restano da implementare nelle fasi successive. Non occorrono nuovi confronti o approvazioni d'ascolto. Licenze e distribuzione restano aperte; Windows pulito è rinviato e non attestato. Gli esiti delle [prove reali](../companion/audio/benchmark.md) restano invariati.
 
 ## Decisione per il primo rilascio locale
 
@@ -114,19 +114,19 @@ Interfaccia e messaggi sono in italiano. Gestire focus, tastiera, stato `aria-li
 
 ## Protocollo locale e gestione delle risorse
 
-Il [protocollo locale fase 2](../companion/audio/protocol.md) implementa identificazione, abbinamento e scambio di prova su HTTP `127.0.0.1:47831`, senza inferenza. Fissa origini esatte, autorizzazioni effimere, scadenze e blocchi da 64 KiB. Le seguenti rotte di lavoro restano proposte per la fase 3, non endpoint esistenti:
+Il [protocollo locale](../companion/audio/protocol.md) implementa identificazione, abbinamento, echo e lavori MDX su HTTP `127.0.0.1:47831`. Fissa origini esatte, autorizzazioni effimere e blocchi da 64 KiB. Contratto effettivo dell'incremento fase 3:
 
-| Operazione | Contratto proposto |
+| Operazione | Contratto implementato |
 | --- | --- |
 | Identificazione e abbinamento | Versione minima del protocollo, apertura controllata dell'abbinamento e rilascio/revoca token. |
 | `POST /v1/jobs` | Crea un lavoro con identificatore opaco, dimensione, hash e formato della sorgente; nessun percorso o URL da aprire. |
-| `PUT /v1/jobs/:id/input/:index` | Trasferisce blocchi binari limitati con indice/offset verificati; niente base64. |
+| `PUT /v1/jobs/:id/chunks/:index` | Blocchi binari limitati con indice/ordine e hash della ricevuta; niente base64. |
 | `POST /v1/jobs/:id/start` | Verifica ricezione completa e hash, poi avvia il worker. |
 | `GET /v1/jobs/:id` | Stato, fase, progresso disponibile e metadati del risultato, senza percorsi locali. |
-| `GET/HEAD /v1/jobs/:id/result` | Risultato privato con MIME, lunghezza, hash e Range singolo per anteprima/trasferimento. |
-| `DELETE /v1/jobs/:id` | Annulla, termina i figli e scarta gli allegati temporanei; operazione ripetibile. |
+| `GET /v1/jobs/:id/result` | Range privato singolo fino a 64 KiB; MIME, dimensione e hash nello stato. HEAD non implementato. |
+| `DELETE /v1/jobs/:id` | Richiede annullamento/scarto; posto occupato fino all'arresto del Runner/figli e pulizia. ID scartato: 404. |
 
-Il browser trasferisce l'originale tramite letture Range autenticate dalle API applicative e blocchi limitati verso il componente. Blocchi ripetuti identici sono accettabili, offset incoerenti e contenuti diversi vengono rifiutati. Non usare `arrayBuffer()` o base64 per l'intero audio. Verificare sul browser obiettivo il percorso di upload del risultato con memoria limitata; se lo streaming Fetch non è sufficiente, prevedere staging a blocchi anche sul backend, mantenendo un unico commit finale.
+La prova attuale legge un `File` locale a blocchi, calcola SHA-256 incrementale e trasferisce verso il componente. Blocchi ripetuti identici sono accettabili, salti e contenuti diversi vengono rifiutati. Il risultato viene scaricato a blocchi in un writable con hash integrale, senza Blob dell'intero audio. La futura integrazione dovrà leggere l'originale tramite Range autenticati delle API applicative e trasferire il risultato al backend con memoria limitata e unico commit finale: questi percorsi non sono ancora implementati.
 
 Il componente ricalcola l'hash della sorgente e valida struttura/durata prima dell'inferenza. Un unico lavoro attivo per istanza nella prima versione, senza coda illimitata. Imporre limiti di input, durata, output, intermedi, log e conservazione; liberare il worker e i temporanei dopo completamento, annullamento o timeout. Misurare il picco RAM/VRAM e applicare i limiti effettivamente supportati dalla piattaforma.
 
@@ -193,11 +193,15 @@ Il [contratto implementato](../companion/audio/protocol.md) fissa porta 47831 e 
 
 Test HTTP/Python e browser con dati/profili temporanei coprono questi flussi; esiti e browser effettivamente provati nel [benchmark](../companion/audio/benchmark.md#collegamento-browser--incremento-fase-2). I pulsanti Tk sono azionati dal solo harness di test in finestra nascosta; permesso/rete negati e protocollo incompatibile sono simulati, non attestazioni della policy su HTTPS. Fetch non distingue in modo affidabile servizio assente e permesso negato, perciò il messaggio espone entrambe le possibilità.
 
-**Prossimo intervento:** fase 3, collegare il solo worker MDX al servizio con limite applicativo cinque minuti/100 MiB e timeout trenta minuti, un lavoro attivo e arresto/pulizia entro il lease. L'echo da 1 MiB non sostituisce letture Range autenticate dell'originale o staging/salvataggio del risultato; questi percorsi applicativi restano da realizzare nelle fasi 3–4. La verifica HTTPS tramite harness e sul dominio cloud reale riguarda un eventuale uso futuro e non blocca il rilascio locale.
+**Incremento successivo realizzato:** il worker è ora collegato come descritto sotto. L'echo resta una prova separata. HTTPS/cloud resta un eventuale uso futuro fuori dal rilascio locale.
 
 ### 3. Componente completo
 
-Integrare il worker, download verificato del modello, avanzamento, limiti, terminazione dell'albero processi e pulizia. Provare file malformati, input troncato, disco pieno, errore GPU, timeout e riavvio. Definire durata delle autorizzazioni e conservazione dei temporanei sulla base dei risultati.
+**Incremento funzionante implementato:** servizio 0.3.0/protocollo 1, solo MDX/CPU tramite Runner e Job Object esistenti. Un upload/elaborazione attivo, 100 MiB e cinque minuti decodificati, timeout trenta minuti. Upload cinque minuti, risultato cinque minuti dal completamento, distinti e subordinati a lease/autorizzazione. Stato riapribile nelle impostazioni, download a flusso verificato e scarto. Revoca/lease/logout/chiusura fermano il calcolo e i figli prima della pulizia. Il laboratorio conserva dieci minuti. Nessun download implicito: il catalogo e l'installazione esplicita su consenso rimangono quelli del laboratorio.
+
+Test di fixture coprono concorrenza, hash, risposte tardive, spazio insufficiente/scrittura fallita, arresto dei figli, timeout e pulizia degli interrotti. La prova browser opt-in usa il vero MDX con input sintetico e cache copiata in directory temporanea, inclusi rifiuti di WAV malformato/troncato e 301 secondi. [Evidenze](../companion/audio/benchmark.md#lavori-mdx-dal-browser--incremento-fase-3). Nessun collaudo GPU è richiesto o attestato per questo percorso CPU.
+
+**Prossimo passo:** fase 4, lettura Range autenticata dell'originale salvato e persistenza specifica del generato con provenienza/backup; poi pannello Audio completo. Il componente continua a non aprire DB/media. Restano distinti il confezionamento aggiornato e i controlli prima della distribuzione.
 
 ### 4. Persistenza applicativa
 

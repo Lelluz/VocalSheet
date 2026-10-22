@@ -7,12 +7,12 @@ from tkinter import messagebox, ttk
 from .service import HOST, LocalServer, ServiceState
 
 
-def open_service_window():
+def open_service_window(root=None):
     window = tk.Tk()
     window.title('VocalSheet Audio — collegamenti locali')
     window.geometry('660x560')
     window.minsize(460, 400)
-    state = ServiceState()
+    state = ServiceState(root=root)
     server = None
     task = None
     try:
@@ -27,14 +27,14 @@ def open_service_window():
         ttk.Label(frame, text='Collega VocalSheet', font=('Segoe UI', 16, 'bold')).pack(anchor='w')
         ttk.Label(frame, wraplength=420, text=f'Servizio locale: http://{HOST} · protocollo 1\n'
                   'Apri Impostazioni → VocalSheet Audio nel browser. Approva solo se origine e codice coincidono. '
-                  'Questa prova scambia un piccolo file e non genera basi.').pack(anchor='w', pady=12)
+                  'Le prove MDX elaborano un file alla volta, su CPU, fino a cinque minuti.').pack(anchor='w', pady=12)
         ttk.Label(frame, text='Richieste di abbinamento (scadenza: 60 secondi)').pack(anchor='w')
         pending = ttk.Frame(frame)
         pending.pack(fill='x', pady=(8, 16))
         ttk.Label(frame, text='Collegamenti attivi').pack(anchor='w')
         links = ttk.Frame(frame)
         links.pack(fill='x', pady=8)
-        ttk.Label(frame, wraplength=420, text='Revocare elimina i file di prova del collegamento. Chiudere questa finestra '
+        ttk.Label(frame, wraplength=420, text='Revocare arresta il worker e poi elimina sorgente e risultato. Chiudere questa finestra '
                   'revoca tutto e arresta il servizio. I token non sono salvati su disco.').pack(anchor='w', pady=12)
         last_snapshot = None
 

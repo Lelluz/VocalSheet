@@ -1,6 +1,6 @@
-# Protocollo locale — incremento fase 2
+# Protocollo locale — collegamento e lavori MDX
 
-Implementato nel sorgente **0.2.0**, protocollo **1**. Serve soltanto a identificare il componente, abbinarlo e provare uno scambio di byte. Non avvia il worker, non installa modelli, non genera basi e non accede alle API applicative, a SQLite o ai media del server. Il laboratorio del motore mantiene i propri comandi e limiti sperimentali.
+Implementato nel sorgente **0.3.0**, protocollo **1**. Identificazione, abbinamento, scambio echo e lavori MDX temporanei. Non installa modelli, non accede alle API applicative, a SQLite o ai media del server. Il laboratorio mantiene i propri comandi e il limite sperimentale di dieci minuti; i lavori browser impongono cinque minuti. Il client negozia la capacità aggiuntiva `mdx-jobs` e i suoi limiti: con un servizio precedente resta disponibile soltanto l'echo.
 
 ## Trasporto e confine di fiducia
 
@@ -29,6 +29,9 @@ Solo il possessore del segreto, dalla stessa origine, può reclamare una richies
 | Heartbeat browser | Ogni 10 secondi; un errore dimentica il token e richiede nuovo abbinamento |
 | Scadenza assoluta del collegamento | Un'ora dal claim, anche con heartbeat |
 | Conservazione del trasferimento | 5 minuti assoluti dalla creazione, anche con heartbeat |
+| Sorgente di un lavoro MDX | 100 MiB, MP3/WAV, trasferimento entro 5 minuti dalla creazione |
+| Elaborazione MDX | 5 minuti di audio decodificato, timeout 30 minuti dallo start |
+| Risultato MDX / errore terminale | 5 minuti dal completamento, sempre entro lease e scadenza del collegamento |
 | Richiesta HTTP | 5 secondi complessivi, anche contro header/corpi lenti; client 8 secondi |
 | Concorrenza HTTP | Massimo 8 richieste attive e backlog socket 8; oltre la capacità la connessione è chiusa |
 
@@ -42,7 +45,7 @@ Nessuna query string. I corpi JSON richiedono `Content-Type: application/json`, 
 
 | Rotta | Autorizzazione e risultato |
 | --- | --- |
-| `GET /v1/info` | Origin/Host; componente `vocalsheet-audio`, versione, protocollo 1, capacità `file-echo`, limiti e finestra pronta. Non dichiara disponibilità del modello. |
+| `GET /v1/info` | Origin/Host; componente `vocalsheet-audio`, versione, protocollo 1, capacità `file-echo`, `mdx-jobs`, limiti e finestra pronta. Non dichiara disponibilità del modello. |
 | `POST /v1/pairings` | `{}`; restituisce `id`, `secret`, `code`, `expiresIn`. |
 | `POST /v1/pairings/:id/claim` | `Pair <secret>`, `{}`; `pending` oppure `linked` con token, ID collegamento e scadenze. |
 | `DELETE /v1/pairings/:id` | `Pair <secret>`, `{}`; annulla solo quella richiesta. |
@@ -64,7 +67,32 @@ Un blocco è lungo esattamente 64 KiB, tranne l'ultimo. Offset derivato dall'ind
 
 Il browser legge `File.slice()` per blocchi e li invia in sequenza, poi richiede il file in Range da massimo 64 KiB. Confronta SHA-256 di ciascun blocco restituito con quello dello stesso intervallo del File originale, verifica status/lunghezza/Content-Range e scarta il file remoto. Il digest integrale restituito dal servizio è un controllo del file ricevuto; il client verifica l'uguaglianza tramite i confronti per blocco, senza calcolare un digest integrale o raccogliere il risultato in un Blob. Risposte JSON limitate a 4 KiB e risposte binarie a 64 KiB, con interruzione del lettore se superano la lunghezza dichiarata. Nessun `arrayBuffer()` sull'intero file, né download implicito sul disco del browser.
 
-Questo scambio verifica il trasporto, **non** il trasferimento applicativo di audio fino a 100 MiB. Letture Range dalle API dell'originale, staging del risultato sul backend, metadati di provenienza, validazione audio/durata e commit finale appartengono agli incrementi successivi. Il limite applicativo di cinque minuti non è ancora implementato; il worker del laboratorio resta a dieci minuti. Non si inviano credenziali applicative al componente per realizzare i passaggi futuri.
+L'echo rimane distinto dal trasporto audio seguente. Letture Range dalle API dell'originale, staging del risultato sul backend, provenienza e commit finale appartengono agli incrementi successivi. Non si inviano credenziali applicative al componente per realizzarli.
+
+## Lavori MDX — incremento fase 3
+
+Tutte le rotte seguenti richiedono Bearer e la stessa origine del collegamento. Nessun parametro è un nome di file, percorso, URL, modello o comando. ID casuali da 192 bit, appartenenti al collegamento; ID altrui ricevono 404, token revocati 401. JSON massimo 1024 byte, campi esatti.
+
+| Rotta | Contratto implementato |
+| --- | --- |
+| `POST /v1/jobs` | `{size, format, sha256}`: intero 1–104857600, `mp3` o `wav`, digest esadecimale minuscolo di 64 caratteri. 201 con `id`, `chunkBytes: 65536`. |
+| `PUT /v1/jobs/:id/chunks/:index` | Binario, esattamente 64 KiB salvo l'ultimo, indice decimale da zero. 200 con `received` e SHA-256 del blocco. Ordinamento/duplicati identici come nell'echo; alterazioni o salti: 409. |
+| `POST /v1/jobs/:id/start` | `{}`; solo con tutti i byte e hash integrale corrispondente. 202, stato iniziale. Ripeterlo non avvia un secondo worker e riceve 409. |
+| `GET /v1/jobs/:id` | `id`, `phase`, `received`, `size`; solo su `ready` anche `result` con size, sha256, mime, duration, channels, sampleRate. Su errore, `error:{code,message}` in italiano senza log/percorsi. |
+| `GET /v1/jobs/:id/result` | Solo `ready`; Range esplicito singolo fino a 64 KiB, 206 octet-stream con Content-Length/Content-Range; MIME MP3 dichiarato nei metadati. Niente HEAD o download intero. |
+| `DELETE /v1/jobs/:id` | `{}`; imposta annullamento/scarto. 200 con `phase: cancelling` finché il Runner lavora, altrimenti `cancelled`. Lo scarto completato rende l'ID inesistente (404 anche su DELETE ripetuto). |
+
+`GET /v1/info` dichiara `maxSourceBytes: 104857600`, `maxAudioSeconds: 300`, `maxResultBytes: 33554432`. Nessuna rotta HTTP installa pesi: il comando esplicito del laboratorio conserva catalogo Ed25519, consenso e verifica hash. Il servizio usa esclusivamente `mdx-karaoke`, CPU e profilo `cpu-fp32-mp3-256k-v1` tramite `Runner`; cache assente/corrotta fallisce con `CONSENT`, senza download. Il worker riconferma cache e copia della sorgente, blocca la rete e decodifica rigorosamente prima dell'inferenza; oltre 300 secondi fallisce con `DURATION`, senza troncare per produrre una base parziale.
+
+Il browser calcola SHA-256 incrementale leggendo `File.slice()` da 64 KiB prima di creare il lavoro. Il servizio aggiorna l'hash sui soli blocchi nuovi e lo confronta allo start; il browser confronta anche il digest di ciascuna ricevuta. Il Runner ricopia e riconfronta l'hash atteso, così una sorgente alterata prima del worker fallisce. Per scaricare, il controller verifica status, lunghezza e Content-Range di ogni blocco, aggiorna SHA-256 incrementale e scrive in un writable; chiude il writable solo dopo il digest integrale corretto, altrimenti lo abortisce. La UI usa il selettore File System Access su Chrome/Edge. Il test sostituisce soltanto il selettore/writable con un sink di fixture: non attesta una scelta manuale del file nella finestra di sistema.
+
+Il ciclo è `upload → prepare/copy → separate → convert → ready`, oppure `error`; annullamento passa per `cancelling` prima dello scarto. Gli avanzamenti sono fasi reali del Runner, senza percentuali d'inferenza inventate. Polling stato ogni secondo e heartbeat ogni dieci; solo il secondo rinnova il lease. Le scadenze di upload, elaborazione e risultato sono indipendenti e monotone. Il timeout di elaborazione segnala `TIMEOUT`. `DELETE`, revoca nativa/browser, lease e autorizzazione scaduti, chiusura nativa segnalano l'evento di annullamento al Runner. Il Runner termina e attende tutti i processi del Job Object **prima** della pulizia; il posto resta occupato fino al suo ritorno. La chiusura attende i thread fuori dal lock dello stato.
+
+Un solo posto globale per upload/elaborazione/arresto, nessuna coda (`BUSY`, 409). Dopo `ready` il posto è libero, ma ciascun collegamento conserva al massimo un lavoro fino a scarto/scadenza (`JOB_EXISTS`, 409): massimo quattro risultati da 32 MiB. Errori e timeout eliminano i file, conservando solo stato per cinque minuti. Una revoca elimina anche lo stato; nessun risultato è recuperabile da un nuovo collegamento.
+
+Sorgente e risultato sono in `browser-runs` sotto la root privata, in `RunDirectory` con marcatore e lock. I temporanei interni rimangono in `runs`. Al successivo lavoro si puliscono soltanto directory riconosciute e non attive, senza seguire link/junction; l'app non recupera lavori interrotti. Sorgente rimossa al completamento, risultato e directory allo scarto. Budget del Runner invariati: 8 GiB memoria aggregata, intermedi 512 MiB, risultato 32 MiB, log 1 MiB, monitor 100 ms; spazio libero minimo iniziale del trasferimento 868 MiB e ricontrollo Runner 768 MiB. I budget disco sono campionati, non quote filesystem. Nessun segreto del collegamento viene passato al Runner/worker o salvato su disco.
+
+Il controller distingue generazione di collegamento e di lavoro, abortisce richieste e ignora risposte/file letti tardivamente dopo scarto, revoca, logout o nuovo abbinamento. Un esito incerto durante creazione/upload revoca il collegamento per cancellare anche lavori il cui ID non è arrivato al browser. La chiusura delle impostazioni non interrompe il controller. Questa UI di prova non legge originali dal DB e non persiste audio o provenienza.
 
 ## Evidenza e limiti delle prove
 
@@ -72,4 +100,4 @@ I test Python usano HTTP loopback reale, file sintetici, clock controllato per l
 
 Gli E2E aprono l'app con DB/media e profili temporanei e usano lo stesso server Python e la stessa finestra Tk nascosta: il solo harness di test invoca i pulsanti via stdin, senza endpoint HTTP privilegiati o approvazione automatica nel programma. Provano versione, approvazione/rifiuto, tre blocchi di un file sintetico da 131.079 byte, byte identici, revoca da entrambe le parti, isolamento tra schede, reload/logout e tastiera a 390 px. Un sito ostile servito dal routing di test è bloccato; errore di trasporto/permesso e versione incompatibile sono risposte simulate. Fetch non permette di distinguere in modo affidabile servizio spento da permesso locale negato: il messaggio espone entrambe le possibilità senza diagnosticare un rifiuto certo.
 
-Non sono prove di inferenza, qualità musicale, HTTPS/cloud, installer o Windows pulito. I browser e le suite effettivamente eseguiti sono registrati nel [benchmark](benchmark.md#collegamento-browser--incremento-fase-2).
+Le prove della fase 2 restano distinte dalla nuova [inferenza sintetica MDX dal browser](benchmark.md#lavori-mdx-dal-browser--incremento-fase-3). Worker di fixture coprono arresto, figli, timeout e pulizia; il test opt-in usa il vero modello già verificato, senza download, e rifiuta WAV malformato/troncato e traccia di 301 secondi. Non sono prove di qualità musicale, HTTPS/cloud, installer o Windows pulito.
