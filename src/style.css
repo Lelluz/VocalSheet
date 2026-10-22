@@ -59,14 +59,65 @@
 .has-audio-player.stage-mode .page-content { padding-bottom: calc(var(--audio-player-space) + 90px); }
 .has-audio-player.stage-mode #toast { bottom: calc(var(--audio-player-space) + 90px); }
 html[data-theme="dark"] .audio-player { --audio-surface: #29231f; --audio-text: #eee4db; }
-.audio-editor { padding: 0; }
-.audio-editor p { font-size: 12px; line-height: 1.7; margin: 8px 0; overflow-wrap: anywhere; }
-.audio-editor fieldset { border: 1px solid #cbbdaf; border-radius: 8px; padding: 12px; margin: 16px 0; min-width: 0; }
-.audio-editor legend { padding: 0 6px; font-weight: 600; }
-.audio-editor input[type="file"] { width: 100%; }
-.deezer-result { padding: 14px 0; border-bottom: 1px solid #cbbdaf; }
-.deezer-result .button { margin: 8px; }
-.deezer-result a { text-decoration: underline; font-size: 12px; }
+.audio-editor { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 28px; padding: 0; }
+.audio-editor p { font-size: 13px; line-height: 1.6; margin: 8px 0; overflow-wrap: anywhere; }
+.audio-editor h3 { font-size: 19px; letter-spacing: -.5px; margin-top: 7px; }
+.audio-section-heading { margin-bottom: 22px; }
+.audio-section-heading p { color: var(--muted); }
+.audio-catalog, .audio-files { min-width: 0; }
+.audio-files { border-left: 1px solid var(--theme-line, #e7dfd8); padding-left: 24px; }
+.audio-files h3 { font-size: 17px; }
+.audio-editor fieldset { border: 1px solid var(--theme-line, #e7dfd8); border-radius: 12px; background: var(--theme-raised, #fff); padding: 16px; margin: 0 0 22px; min-width: 0; }
+.audio-editor legend { padding: 0 6px; font-size: 13px; font-weight: 650; }
+.audio-file-name { display: block; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.audio-editor .audio-file-meta, .audio-editor .audio-file-empty { color: var(--muted); font-size: 12px; }
+.audio-listen { width: 100%; margin: 8px 0 2px; }
+.audio-panel .audio-file-label { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; margin: 12px 0 4px; padding: 10px; border: 1px dashed var(--theme-line, #cbbdaf); border-radius: 8px; color: var(--accent); font-weight: 600; text-align: center; cursor: pointer; }
+.audio-file-label input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.audio-file-label:focus-within { outline: 3px solid #b86736; outline-offset: 3px; }
+.audio-file-label:has(input:disabled) { opacity: .5; cursor: default; }
+.audio-remove { margin-top: 10px; color: var(--muted); }
+.audio-search-controls { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px; }
+.audio-panel .audio-provider-label { gap: 8px; margin: 0; }
+.audio-panel select { min-width: 0; width: 100%; min-height: 46px; padding: 12px; border: 1px solid var(--theme-line, #d9cec4); border-radius: 9px; background: var(--theme-raised, #fff); color: inherit; font-size: 13px; }
+.audio-search-row { display: flex; align-items: flex-end; gap: 10px; }
+.audio-panel .audio-search-row label { flex: 1; min-width: 0; margin: 0; }
+.audio-search-row .button { min-height: 46px; padding-inline: 22px; }
+.audio-panel .audio-search-row input { min-height: 46px; font-size: 14px; padding: 12px; }
+.audio-search-tools { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin: 12px 0 18px; }
+.audio-search-tools > span { font-size: 12px; color: var(--muted); }
+.audio-editor [data-deezer-capability] { padding: 12px 14px; margin-bottom: 18px; border-radius: 8px; background: var(--accent-soft); color: var(--theme-text, #65584d); font-size: 12px; }
+.audio-editor .audio-download-unavailable { border-left: 3px solid var(--accent); }
+.audio-editor [data-deezer-status]:not(:empty) { padding: 12px 0; font-weight: 600; }
+.audio-editor [data-audio-status]:empty, .audio-editor [data-deezer-status]:empty { display: none; }
+.audio-editor [data-audio-cancel] { margin: 0 0 16px; }
+.audio-search-empty { display: grid; justify-items: center; text-align: center; padding: 36px 12px 42px; color: var(--muted); }
+.audio-search-empty > span { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--accent-soft); color: var(--accent); font-size: 28px; margin-bottom: 16px; }
+.audio-search-empty > strong { color: var(--theme-text, #65584d); font-size: 14px; }
+.deezer-result { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--theme-line, #e7dfd8); }
+.deezer-result:first-child { padding-top: 2px; }
+.audio-result-cover { position: relative; width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 28px; }
+.audio-result-cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.audio-result-info { min-width: 0; }
+.audio-result-info > strong { display: block; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.audio-editor .audio-result-info p { margin: 3px 0; font-size: 13px; }
+.audio-editor .audio-result-info .audio-result-album { color: var(--muted); font-size: 12px; }
+.audio-version { display: inline-block; font-size: 10px; color: var(--muted); margin-top: 6px; border: 1px solid var(--theme-line, #e7dfd8); padding: 2px 6px; border-radius: 4px; }
+.audio-result-duration { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); padding-top: 4px; }
+.audio-result-actions { grid-column: 2 / -1; display: flex; align-items: flex-start; flex-wrap: wrap; gap: 10px 16px; }
+.audio-result-actions .button { min-height: 40px; }
+.audio-editor summary { cursor: pointer; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.audio-editor summary:focus-visible { outline: 3px solid #b86736; outline-offset: 3px; border-radius: 3px; }
+.audio-result-options { flex: 1; min-width: 120px; }
+.audio-result-options summary { padding: 10px 0; }
+.audio-result-options > div { display: grid; justify-items: start; gap: 16px; padding: 8px 0 10px; }
+.audio-result-options a { font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
+.audio-association { margin-top: 22px; padding: 16px; border-radius: 10px; border: 1px solid var(--theme-line, #e7dfd8); }
+.audio-association summary { color: inherit; font-weight: 600; }
+.audio-association summary span { display: inline-block; margin-left: 6px; font-size: 10px; color: var(--muted); font-weight: 400; }
+.audio-association .text-button { margin-top: 14px; }
+.audio-storage { padding: 0 2px; }
+.audio-editor .audio-storage p { font-size: 11px; color: var(--muted); }
 @media (max-width: 600px) {
   .has-audio-player { --audio-player-space: max(var(--audio-player-height, 0px), 156px); }
   .audio-player { min-height: 156px; padding: 8px 12px; gap: 6px 12px; flex-wrap: wrap; }
@@ -75,17 +126,22 @@ html[data-theme="dark"] .audio-player { --audio-surface: #29231f; --audio-text: 
   .audio-player [role="alert"] { max-width: none; }
 }
 /* Audio management is separate from the song form and leaves the fixed player usable. */
-.audio-panel { position: fixed; z-index: 40; top: 78px; bottom: calc(var(--audio-player-space, 0px) + 12px); right: 18px; width: min(440px, calc(100vw - 36px)); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--theme-line, #d9cec4); border-radius: 14px; background: var(--theme-surface, #fffcf8); color: var(--theme-text, #3f2e25); box-shadow: 0 12px 48px #281b1430; }
-.audio-panel-header { display: flex; align-items: flex-start; gap: 12px; padding: 22px 20px 16px; border-bottom: 1px solid var(--theme-line, #e7dfd8); }
+.audio-panel { position: fixed; z-index: 40; top: 86px; bottom: calc(var(--audio-player-space, 0px) + 12px); right: 18px; width: min(1040px, calc(100vw - 36px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; border: 1px solid var(--theme-line, #d9cec4); border-radius: 16px; background: var(--theme-surface, #fffcf8); color: var(--theme-text, #3f2e25); box-shadow: 0 16px 80px #281b1440; }
+.audio-panel-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-start; gap: 12px; padding: 20px 28px 16px; border-bottom: 1px solid var(--theme-line, #e7dfd8); background: var(--theme-surface, #fffcf8); }
 .audio-panel-header > div { min-width: 0; flex: 1; }
-.audio-panel-header h2 { font-size: 20px; margin: 6px 0; overflow-wrap: anywhere; }
-.audio-panel-header p { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-.audio-panel-content { padding: 20px; }
-.audio-panel label { display: grid; gap: 8px; margin: 14px 0; font-size: 12px; }
+.audio-panel-header h2 { font-size: 24px; margin: 6px 0; overflow-wrap: anywhere; }
+.audio-panel-header p { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.audio-panel-header .icon-button { width: 40px; height: 40px; }
+.audio-panel-content { padding: 28px; }
+.audio-panel label { display: grid; gap: 8px; margin: 14px 0; font-size: 13px; }
 .audio-panel input { min-width: 0; width: 100%; font-size: 12px; }
 .audio-panel input:not([type="file"]) { padding: 10px; border: 1px solid var(--theme-line, #d9cec4); border-radius: 7px; background: var(--theme-raised, #fff); color: inherit; }
 .audio-panel .settings-buttons { flex-wrap: wrap; }
-.audio-panel fieldset, .audio-panel .deezer-result { border-color: var(--theme-line, #cbbdaf); }
+@media (max-width: 850px) {
+  .audio-editor { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .audio-files { border-left: 0; padding: 24px 0 0; border-top: 1px solid var(--theme-line, #e7dfd8); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+  .audio-files .audio-section-heading, .audio-storage { grid-column: 1 / -1; }
+}
 .audio-player .audio-player-close { flex-shrink: 0; font-size: 25px; }
 .song-card-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .song-card-actions .icon-button { width: 28px; height: 32px; }
@@ -93,6 +149,20 @@ html[data-theme="dark"] .audio-player { --audio-surface: #29231f; --audio-text: 
 .card-play:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
 @media (max-width: 600px) {
   .audio-panel { top: 12px; right: 12px; width: calc(100vw - 24px); }
+  .audio-panel-header { padding: 18px; }
+  .audio-panel-header h2 { font-size: 21px; }
+  .audio-panel-content { padding: 22px 18px; }
+  .audio-files { grid-template-columns: minmax(0, 1fr); }
+  .audio-editor .audio-section-heading { margin-bottom: 18px; }
+  .audio-panel .audio-provider-label { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .audio-search-controls { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .audio-search-row { flex-wrap: wrap; }
+  .audio-search-row label { flex-basis: 100%; }
+  .audio-search-row .button { width: 100%; }
+  .deezer-result { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 10px; }
+  .audio-result-cover { width: 56px; height: 56px; }
+  .audio-result-actions { grid-column: 1 / -1; }
+  .audio-result-actions .button { flex: 1; }
   .audio-player audio { order: 3; }
   .audio-player [role="alert"] { order: 4; }
 }

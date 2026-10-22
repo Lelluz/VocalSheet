@@ -1,4 +1,5 @@
 import { isDeezerTrack } from '../src/model.js';
+import { safeAudioArtwork } from '../src/audio-artwork.js';
 import { fail } from './auth.mjs';
 
 export function safeDeezerPreview(value) {
@@ -22,6 +23,7 @@ export async function searchDeezer(query, { signal, fetchImpl = fetch } = {}) {
     if (!Array.isArray(data.data) || data.error) throw new Error('Invalid catalog');
     return data.data.slice(0, 12).map(track => ({ id: track.id, title: track.title, artist: track.artist?.name,
       album: track.album?.title, duration: track.duration, version: track.title_version || '', preview: safeDeezerPreview(track.preview),
+      artworkUrl: [track.album?.cover_medium, track.album?.cover_big, track.album?.cover].map(value => safeAudioArtwork(value, 'deezer')).find(Boolean) || '',
     })).filter(isDeezerTrack);
   } catch (error) {
     if (signal?.aborted) throw error;

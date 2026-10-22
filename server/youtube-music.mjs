@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { PassThrough, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { isYouTubeMusicTrack } from '../src/model.js';
+import { safeAudioArtwork } from '../src/audio-artwork.js';
 import { fail } from './auth.mjs';
 
 const unavailable = () => fail(502, 'YOUTUBE_UNAVAILABLE', 'YouTube Music non ha fornito un audio completo accessibile senza login. Riprova più tardi o scegli un altro risultato o servizio.');
@@ -118,8 +119,10 @@ export function createYouTubeMusic({ run = runMediaTool, paths = mediaToolPaths 
             const raw = await run(paths().ytDlp, [...commonArgs(), '--no-playlist', '--dump-single-json', '--', `https://music.youtube.com/watch?v=${item.id}`], { signal: combined, timeout: 20000 });
             const info = JSON.parse(raw), track = youtubeTrack(info);
             if (!track || track.id !== item.id || info.is_live || ['is_live', 'is_upcoming'].includes(info.live_status)) continue;
-            enriched[index] = track;
-            details.set(track.id, { track, until: Date.now() + 300000 });
+            const artworkUrl = [info.thumbnail, ...(Array.isArray(info.thumbnails) ? info.thumbnails.map(image => image?.url).reverse() : [])]
+              .map(value => safeAudioArtwork(value, 'youtube-music')).find(Boolean) || '';
+            enriched[index] = { ...track, artworkUrl };
+            details.set(track.id, { track: enriched[index], until: Date.now() + 300000 });
             if (details.size > 120) details.delete(details.keys().next().value);
           } catch (error) { if (combined.aborted) throw error; }
         }

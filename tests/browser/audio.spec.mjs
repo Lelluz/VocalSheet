@@ -1,32 +1,97 @@
 import { test, expect } from '@playwright/test';
 import { attachBackend, login } from './backend.mjs';
-import { apiSession } from '../helpers/database.mjs';
+import { apiSession, png } from '../helpers/database.mjs';
 import { wav, mp3 } from '../helpers/audio.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 import { acquireDeezer } from '../../server/deezer-download.mjs';
 import { deezerFixture, deezerTrack } from '../helpers/deezer.mjs';
-import { youtubeFixture, youtubeTrack } from '../helpers/youtube.mjs';
+import { youtubeFixture, youtubeTrack, youtubeArtwork } from '../helpers/youtube.mjs';
+
+test('audio search is immediately usable, shows provider artwork with safe fallbacks and adapts to narrow screens', async ({ page, context }) => {
+  const deezerArtwork = 'https://e-cdns-images.dzcdn.net/images/cover/fixture/250x250.jpg';
+  const tracks = [
+    { ...deezerTrack, title: 'Una canzone per te', artist: 'Artista', album: 'Le canzoni di una vita', duration: 230, artworkUrl: deezerArtwork },
+    { ...deezerTrack, id: 43, title: 'Una canzone per te (Live)', duration: 245, version: 'Live', artworkUrl: deezerArtwork + '?broken' },
+    { ...deezerTrack, id: 44, title: '<Titolo> & versione con un nome molto lungo da visualizzare su schermi piccoli', artworkUrl: 'https://evil.example/cover.jpg' },
+  ];
+  await context.route('https://e-cdns-images.dzcdn.net/**', route => route.request().url().includes('broken')
+    ? route.abort() : route.fulfill({ contentType: 'image/png', body: png }));
+  let query, searchedAt;
+  const backend = await attachBackend(context, { hasDeezer: () => true, findDeezer: async value => {
+    query = value; searchedAt = Date.now(); return value === 'inesistente' ? [] : tracks;
+  } });
+  try {
+    const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
+    await client.request('/songs', { method: 'POST', body: { id: 'artwork', title: 'Una canzone per te', artist: 'Artista', lyrics: '', deezer: deezerTrack } });
+    await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
+    await page.locator('[data-action="song-audio"]').click();
+    await expect(page.getByLabel('Servizio audio')).toHaveValue('youtube-music');
+    await expect(page.getByLabel('Titolo o artista', { exact: true })).toBeVisible();
+    await expect(page.locator('.audio-panel')).toHaveJSProperty('scrollLeft', 0);
+    expect((await page.locator('.audio-panel').boundingBox()).width).toBeGreaterThan(900);
+    await page.screenshot({ path: 'test-results/audio-search-iniziale.png', animations: 'disabled' });
+    await page.getByLabel('Servizio audio').selectOption('deezer');
+    await page.getByLabel('Titolo o artista', { exact: true }).focus(); await page.keyboard.press('Enter');
+    await expect(page.locator('.deezer-result')).toHaveCount(3);
+    expect(query).toBe('Una canzone per te Artista');
+    await expect(page.locator('.audio-result-cover img')).toHaveCount(1);
+    await expect(page.locator('.audio-result-cover img')).toHaveAttribute('src', deezerArtwork);
+    await expect.poll(() => page.locator('.audio-result-cover img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator('.deezer-result').last()).toContainText('<Titolo> & versione');
+    await expect(page.locator('.deezer-result script, .deezer-result titolo')).toHaveCount(0);
+    await page.screenshot({ path: 'test-results/audio-search-desktop.png', animations: 'disabled' });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.screenshot({ path: 'test-results/audio-search-scuro.png', animations: 'disabled' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('.audio-panel').evaluate(panel => { panel.scrollTop = 0; });
+    expect(await page.locator('.audio-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true);
+    await page.screenshot({ path: 'test-results/audio-search-mobile.png', animations: 'disabled' });
+    await page.locator('.audio-result-options summary').first().focus(); await page.keyboard.press('Enter');
+    await expect(page.locator('[data-deezer-choose="0"]')).toBeVisible();
+    await page.getByLabel('Titolo o artista', { exact: true }).fill(''); await page.keyboard.press('Enter');
+    await expect(page.locator('[data-deezer-status]')).toHaveText('Inserisci un titolo o un artista.');
+    await expect(page.getByLabel('Titolo o artista', { exact: true })).toBeFocused();
+    await page.getByLabel('Titolo o artista', { exact: true }).fill('inesistente');
+    // Respect the real API's per-user catalog throttle.
+    await expect.poll(() => Date.now() - searchedAt).toBeGreaterThan(1000);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-deezer-status]')).toContainText('Nessun risultato.');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-action="song-audio"]')).toBeFocused();
+  } finally { await backend.close(); }
+});
 
 test('audio provider selection keeps independent associations, downloads YouTube Music for ordinary users and works on mobile', async ({ page, context }) => {
+  await context.route('https://i.ytimg.com/**', route => route.fulfill({ contentType: 'image/png', body: png }));
   const backend = await attachBackend(context, { youtube: youtubeFixture(), hasDeezer: () => false, findDeezer: async () => [deezerTrack] });
   try {
     const client = apiSession(backend.origin); await client.login('user@example.test'); await client.request('/workspace');
     await client.request('/songs', { method: 'POST', body: { id: 'providers', title: 'Titolo mio', artist: 'Artista mio', lyrics: 'Testo conservato', deezer: deezerTrack } });
     await page.goto('/'); await login(page, 'user@example.test'); await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-action="song-audio"][data-id="providers"]').click();
+    await expect(page.getByLabel('Servizio audio')).toHaveValue('youtube-music');
+    await expect(page.getByLabel('Titolo o artista', { exact: true })).toHaveValue('Titolo mio Artista mio');
     await page.getByLabel('Servizio audio').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Servizio audio')).toHaveValue('deezer');
+    await page.keyboard.press('ArrowUp'); await page.keyboard.press('Enter');
     await expect(page.getByLabel('Servizio audio')).toHaveValue('youtube-music');
     await page.getByRole('button', { name: 'Cerca su YouTube Music', exact: true }).click();
     await expect(page.locator('.deezer-result').first()).toContainText('Artista È');
+    await expect(page.locator('.audio-result-cover img')).toHaveAttribute('src', youtubeArtwork);
+    await expect.poll(() => page.locator('.audio-result-cover img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
     await expect(page.locator('[data-deezer-download="0"]')).toBeEnabled();
+    await page.locator('.audio-result-options summary').click();
     await page.locator('[data-deezer-choose="0"]').click();
     await expect(page.locator('[data-deezer-status]')).toHaveText('Associazione salvata.');
     expect(readWorkspace(backend.db, backend.ordinary.id).songs[0].audio).toBeUndefined();
+    expect(readWorkspace(backend.db, backend.ordinary.id).songs[0].youtubeMusic.artworkUrl).toBeUndefined();
     await page.getByLabel('Servizio audio').selectOption('deezer');
+    await page.locator('[data-deezer-search]').click();
     await expect(page.locator('[data-deezer-selected]')).toContainText(deezerTrack.title);
     await expect(page.locator('[data-deezer-download="0"]')).toBeDisabled();
     await page.getByLabel('Servizio audio').selectOption('youtube-music');
     await expect(page.locator('[data-deezer-selected]')).toContainText(youtubeTrack.artist);
+    await page.locator('[data-deezer-association] summary').click();
     await page.locator('[data-deezer-current]').focus(); await page.keyboard.press('Enter');
     await expect(page.locator('[data-deezer-status]')).toHaveText('Audio YouTube Music salvato nella traccia con voce.');
     const saved = readWorkspace(backend.db, backend.ordinary.id).songs[0];
@@ -42,6 +107,7 @@ test('audio provider selection keeps independent associations, downloads YouTube
     await page.locator('[data-action="song-audio"][data-id="providers"]').click();
     await expect(page.getByLabel('Servizio audio')).toHaveValue('youtube-music');
     await page.getByRole('button', { name: 'Cerca su YouTube Music', exact: true }).click();
+    await page.locator('[data-deezer-association] summary').click();
     await page.locator('[data-deezer-remove]').click(); await expect(page.locator('[data-deezer-status]')).toHaveText('Associazione rimossa.');
     const removed = readWorkspace(backend.db, backend.ordinary.id).songs[0];
     expect(removed.youtubeMusic).toBeNull(); expect(removed.audio.original.id).toBe(saved.audio.original.id); expect(removed.deezer.id).toBe(42);
@@ -61,7 +127,8 @@ test('Deezer downloads a complete simulated track by keyboard, preserves the pre
     await client.request('/songs', { method: 'POST', body: { id: 'deezer', title: 'Titolo personale', artist: 'Artista personale', lyrics: 'Testo conservato' } });
     await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-action="song-audio"][data-id="deezer"]').click();
-    await page.locator('[data-deezer-open]').click();
+    await page.getByLabel('Servizio audio').selectOption('deezer');
+    await page.locator('[data-deezer-search]').click();
     await expect(page.locator('[data-deezer-download="0"]')).toBeEnabled();
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio).toBeUndefined();
     await page.locator('[data-deezer-download="0"]').focus(); await page.keyboard.press('Enter');
@@ -71,6 +138,7 @@ test('Deezer downloads a complete simulated track by keyboard, preserves the pre
     expect(saved.audio.original.source).toBe('deezer'); expect(saved.deezer.id).toBe(42);
     await expect(page.locator('[data-audio-role="original"] [data-audio-details]')).toContainText('Artista - Versione scelta.mp3');
     failProvider = true;
+    await page.locator('[data-deezer-association] summary').click();
     await page.locator('[data-deezer-current]').click();
     await expect(page.locator('[data-deezer-status]')).toContainText('precedente è conservato');
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.original.id).toBe(saved.audio.original.id);
@@ -91,7 +159,8 @@ test('Deezer downloads a complete simulated track by keyboard, preserves the pre
     const other = apiSession(backend.origin); await other.login('user@example.test'); await other.request('/workspace');
     await other.request('/songs', { method: 'POST', body: { id: 'ordinary', title: 'Brano', artist: 'Artista', lyrics: '' } });
     await page.reload(); await page.locator('[data-action="view-library"]').click();
-    await page.locator('[data-action="song-audio"][data-id="ordinary"]').click(); await page.locator('[data-deezer-open]').click();
+    await page.locator('[data-action="song-audio"][data-id="ordinary"]').click();
+    await page.getByLabel('Servizio audio').selectOption('deezer'); await page.locator('[data-deezer-search]').click();
     await expect(page.locator('[data-deezer-capability]')).toHaveText('Download riservato agli amministratori locali.');
     await expect(page.locator('[data-deezer-download="0"]')).toBeDisabled();
     await expect(page.locator('[data-deezer-choose="0"]')).toBeEnabled();
@@ -141,9 +210,11 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     // Explicitly discard the failed temporary selection, retaining the stored original.
     await page.locator('[data-audio-role="original"] [data-file-discard]').click();
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.original.id).toBe(firstAsset);
-    await page.locator('[data-deezer-open]').click();
+    await page.getByLabel('Servizio audio').selectOption('deezer');
+    await page.locator('[data-deezer-search]').click();
     await expect(page.locator('.deezer-result').first()).toContainText('Versione originale');
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].deezer).toBeUndefined();
+    await page.locator('.audio-result-options summary').first().click();
     await page.locator('[data-deezer-choose="0"]').click();
     await expect(page.locator('[data-deezer-status]')).toHaveText('Associazione salvata.');
     await expect(page.locator('[data-deezer-selected]')).toContainText('Associato: Canzone');

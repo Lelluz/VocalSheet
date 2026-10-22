@@ -17,7 +17,9 @@ if (mode === 'tree') {
     { id: 'invalid-id', title: 'Da escludere' },
   ] }));
   else console.log(JSON.stringify({ id: mode === 'wrong-id' ? 'YtFixture02' : 'YtFixture01', title: 'Versione scelta', artist: 'Artista È', album: 'Album',
-    duration: mode === 'truncated' ? 180 : 100 * 1152 / 44100, is_live: mode === 'live' }));
+    duration: mode === 'truncated' ? 180 : 100 * 1152 / 44100, is_live: mode === 'live',
+    thumbnail: mode === 'unsafe-artwork' ? 'https://i.ytimg.com.evil.example/cover.jpg' : 'https://i.ytimg.com/vi/YtFixture01/hqdefault.jpg',
+    thumbnails: [{ url: 'https://lh3.googleusercontent.com/fixture-album' }] }));
 } else if (mode === 'failure') {
   process.stderr.write('secret-provider-token https://private.example/media'); process.exitCode = 1;
 } else if (mode === 'slow') {

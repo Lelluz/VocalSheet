@@ -167,9 +167,14 @@ test('installation snapshot copies audio and refuses partial or corrupt media on
 });
 
 test('Deezer catalog uses bounded public requests, validates results and leaves song metadata independent', async t => {
-  const fixture = { data: [{ id: 42, title: 'Brano (Live)', artist: { name: 'Artista' }, album: { title: 'Live' }, duration: 180, title_version: 'Live' }] };
+  const artworkUrl = 'https://e-cdns-images.dzcdn.net/images/cover/abc/250x250-000000-80-0-0.jpg';
+  const fixture = { data: [{ id: 42, title: 'Brano (Live)', artist: { name: 'Artista' }, album: { title: 'Live', cover_medium: artworkUrl }, duration: 180, title_version: 'Live' }] };
   const tracks = await searchDeezer('Brano', { fetchImpl: async url => { assert.equal(url.hostname, 'api.deezer.com'); assert.equal(url.searchParams.get('limit'), '12'); return new Response(JSON.stringify(fixture)); } });
   assert.equal(tracks[0].version, 'Live');
+  assert.equal(tracks[0].artworkUrl, artworkUrl);
+  fixture.data[0].album.cover_medium = 'https://e-cdns-images.dzcdn.net.evil.example/cover.jpg';
+  const unsafe = await searchDeezer('Brano', { fetchImpl: async () => new Response(JSON.stringify(fixture)) });
+  assert.equal(unsafe[0].artworkUrl, '');
   assert.equal(safeDeezerPreview('https://evil.example/test.mp3'), '');
   assert.equal(safeDeezerPreview('https://cdnt-preview.dzcdn.net.evil.example/api/1/1/a.mp3'), '');
   assert.equal(safeDeezerPreview('https://cdnt-preview.dzcdn.net/api/1/1/a/b/ab.mp3?q=1'), 'https://cdnt-preview.dzcdn.net/api/1/1/a/b/ab.mp3?q=1');

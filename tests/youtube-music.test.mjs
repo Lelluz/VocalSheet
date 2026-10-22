@@ -8,7 +8,7 @@ import { createAudioStorage } from '../server/audio-storage.mjs';
 import { readWorkspace } from '../server/db.mjs';
 import { isSong, musixmatchSongUpdate } from '../src/model.js';
 import { testBackend, apiSession } from './helpers/database.mjs';
-import { youtubeFixture, youtubeTrack, mediaFixturePath } from './helpers/youtube.mjs';
+import { youtubeFixture, youtubeTrack, youtubeSearchTrack, mediaFixturePath } from './helpers/youtube.mjs';
 import { mp3, wav } from './helpers/audio.mjs';
 
 function storageFixture(t, limits) {
@@ -21,7 +21,8 @@ test('YouTube Music searches the songs category, enriches and deduplicates resul
   const calls = [], youtube = youtubeFixture('normal', calls);
   assert.equal((await youtube.status()).acquisitionAvailable, true);
   const query = '--exec "echo secret" & È così';
-  const result = await youtube.search(query); assert.deepEqual(result, [youtubeTrack]);
+  const result = await youtube.search(query); assert.deepEqual(result, [youtubeSearchTrack]);
+  assert.equal((await youtubeFixture('unsafe-artwork').search('Brano'))[0].artworkUrl, 'https://lh3.googleusercontent.com/fixture-album');
   const search = calls.find(call => call.args.includes('--flat-playlist'));
   assert.equal(new URL(search.args.at(-1)).hostname, 'music.youtube.com');
   assert.equal(new URL(search.args.at(-1)).searchParams.get('q'), query); assert.equal(new URL(search.args.at(-1)).hash, '#songs');
@@ -74,7 +75,7 @@ test('ordinary users choose YouTube Music, keep both provider associations and r
   await client.request('/songs', { method: 'POST', body: song });
   assert.equal((await client.request('/youtube-music/status')).data.acquisitionAvailable, true);
   assert.equal((await client.request('/deezer/status')).data.acquisitionAvailable, false);
-  const search = await client.request('/youtube-music/search?q=Brano'); assert.deepEqual(search.data.tracks, [youtubeTrack]);
+  const search = await client.request('/youtube-music/search?q=Brano'); assert.deepEqual(search.data.tracks, [youtubeSearchTrack]);
   assert.equal((await client.request('/youtube-music/search?q=Brano')).status, 429);
   const result = await client.request('/songs/yt-song/audio/youtube-music', { method: 'POST', body: { trackId: youtubeTrack.id } });
   const events = result.data.toString().trim().split('\n').map(line => JSON.parse(line)); const savedResult = events.at(-1);
