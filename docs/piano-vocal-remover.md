@@ -1,0 +1,204 @@
+# Piano per generare basi con un componente Python locale
+
+**Data:** 22 ottobre 2026. **Stato:** proposta da implementare; nessun motore, installer o collegamento al componente è attualmente disponibile.
+
+## Obiettivo e perimetro
+
+Consentire di generare una base senza voce dalla traccia con voce già salvata nel brano. La separazione viene eseguita sul computer dell'utente da un'applicazione Python distribuita con il proprio runtime. L'utente non deve installare Python, usare pip o aprire un terminale.
+
+La generazione è facoltativa e affianca il caricamento di una base già pronta. L'originale resta invariato; l'ascolto del risultato non modifica il brano. Solo **Salva base nel brano** associa il risultato al ruolo `instrumental`, con conferma se sostituisce una base esistente.
+
+Il progetto continua a funzionare in locale con Node/Vite. Il collegamento viene progettato anche per un eventuale frontend HTTPS nel cloud, ma questo piano non comprende né autorizza pubblicazione, hosting o modifica dei binding attuali. Il backend applicativo non esegue inferenza e non richiede Python.
+
+Prima versione destinata a Windows x64 e browser Chrome/Edge desktop. Altri browser, sistemi operativi e acceleratori saranno dichiarati supportati solo dopo verifica. Sul telefono rimangono disponibili upload e ascolto; il componente sul PC non viene esposto in LAN.
+
+## Vincoli e punti di integrazione
+
+Il contratto attuale è descritto in [audio.md](audio.md), [architecture.md](architecture.md) e [decisions.md](decisions.md). In particolare:
+
+- Un brano ha un solo asset attivo per ciascun ruolo `original` e `instrumental`; gli stessi riferimenti sono usati da tutte le scalette.
+- MP3 e WAV PCM 8/16 bit sono i formati accettati. Limiti iniziali attuali: 100 MiB per file, due ore e 10 GiB per account, configurabili. La generazione può avere limiti più restrittivi senza ridurre quelli dell'upload manuale.
+- Il backend deriva il proprietario dalla sessione, valida i byte e salva tramite staging, file immutabili, quota e transazione con revisione.
+- Il backup portabile è `.vsb` versione 2; i JSON versione 1 restano importabili senza audio.
+- Nessuna lettura o scrittura del vecchio LocalStorage, nessuna modifica a credenziali o `.env`, nessun accesso al DB personale nelle prove.
+- Associazioni Deezer/YouTube Music, provenienza del testo e origine dell'audio restano indipendenti. La generazione non contatta i provider e non amplia i permessi dell'estensione Musixmatch.
+
+## Architettura proposta
+
+```text
+Backend Node / futuro backend cloud
+          | API autenticate: lettura originale e salvataggio base
+          v
+Frontend VocalSheet nel browser
+          | API locale con abbinamento e token dedicato
+          v
+VocalSheet Audio: supervisore Python su 127.0.0.1
+          | processo separato per singolo lavoro
+          v
+Separatore + modello locale + conversione audio
+```
+
+Il browser è il ponte fra i due servizi. Il componente non riceve cookie, CSRF, password, ARL o altre credenziali dell'applicazione; non apre SQLite e non legge la directory media del server. Riceve soltanto i byte della traccia selezionata e restituisce audio e metadati del lavoro.
+
+Nel futuro scenario cloud rimangono costi di distribuzione di programma/modello, storage, backup e traffico audio. L'inferenza rimane locale; non viene promesso un costo totale nullo. Il componente non richiede un servizio cloud di coordinamento sempre attivo.
+
+### Motore e distribuzione
+
+Usare Python sia per il supervisore sia per il worker nella prima versione. Valutare `audio-separator` come libreria iniziale e confrontare un piccolo numero di modelli adatti a voce/accompagnamento, inclusi candidati RoFormer. Scegliere un solo modello predefinito dopo le misure; fissare versione della libreria, pesi, configurazione e hash. Non costruire inizialmente un selettore di modelli o un motore Rust.
+
+CPU come percorso di riferimento da verificare; eventuale accelerazione NVIDIA come pacchetto o capacità aggiuntiva soltanto dopo prova reale. Rilevare le capacità effettive e mostrarle all'utente; non considerare sufficiente la sola presenza di una GPU. Un errore di accelerazione non deve avviare una seconda elaborazione pesante senza spiegazione.
+
+Preparare un installer per utente con runtime incluso, valutando PyInstaller in modalità cartella. Il pacchetto deve essere provato su Windows senza Python e FFmpeg nel PATH. Se il motore richiede FFmpeg, includerlo o installarlo come dipendenza privata verificata del componente, con argomenti controllati e licenza documentata; non dipendere dagli strumenti del server VocalSheet.
+
+I pesi vengono scaricati al primo utilizzo con consenso e indicazione di dimensione e spazio necessario. Il manifest delle versioni deve essere autenticato da una firma verificabile rispetto a una chiave inclusa nell'applicazione; gli hash dei file non devono provenire da un manifest non autenticato. Download a flusso, limiti, file temporaneo e attivazione atomica dopo verifica. Nessun codice o modello arbitrario indicato dalla pagina web. Verificare separatamente licenze del programma, runtime, codec e pesi prima della distribuzione.
+
+Programma, modelli e temporanei risiedono in directory dedicate sotto il profilo dell'utente, per esempio `%LOCALAPPDATA%/VocalSheet/Audio/`, distinte da `VOCALSHEET_MEDIA_DIR`, `public/`, `dist/` e repository. Il download iniziale può essere piccolo, ma runtime e pesi hanno un peso distinto da misurare e dichiarare. Dopo l'installazione completa la separazione deve funzionare offline.
+
+## Collegamento e sicurezza del servizio locale
+
+Prevedere un endpoint fisso su `127.0.0.1`, con porta da scegliere e documentare durante il prototipo. Se occupata, verificare l'identità/versione del componente; se risponde un altro processo, mostrare un errore. Non fermarlo, cambiare porta automaticamente o cercare servizi su intervalli di porte.
+
+Il programma presenta una piccola finestra locale per stato, abbinamento, annullamento, scollegamento e uscita. Il browser non può eseguire automaticamente un file appena scaricato. L'avvio è manuale nella prima versione, senza privilegi amministrativi o avvio automatico obbligatorio.
+
+Abbinamento proposto:
+
+1. L'utente apre il componente e abilita una breve finestra di collegamento, ottenendo un codice monouso casuale.
+2. Nel frontend sceglie **Collega componente locale** e inserisce il codice; non viene trasmesso nei parametri URL.
+3. Il componente verifica codice e origine e mostra nella propria finestra l'origine richiedente per l'approvazione locale.
+4. Dopo l'approvazione emette un token crittograficamente casuale, limitato a origine e collegamento, che il frontend conserva solo in memoria. Il codice non consente di leggere dati o creare lavori prima dell'approvazione.
+5. Token e lavori vengono revocati su scollegamento, scadenza e riavvio del componente. Il logout revoca il collegamento corrente e annulla le richieste della sessione.
+
+L'abbinamento usa tentativi limitati, scadenza breve e nessun token nei log. Le origini di sviluppo/preview/produzione locale sono voci esatte e distinte; l'eventuale dominio cloud viene aggiunto esplicitamente. Non accettare automaticamente qualunque sito che dichiari di essere VocalSheet.
+
+Ogni rotta operativa verifica token, origine e `Host` atteso. CORS concede soltanto l'origine ammessa, mai `*`; rifiutare origini `null`, form semplici usati per mutazioni e richieste non autenticate. Le preflight non eseguono operazioni. Job ID e nomi dei file non costituiscono autorizzazione. La risposta pubblica di riconoscimento, se necessaria, espone solo protocollo/versione, senza lavori, hardware o percorsi personali.
+
+I permessi del browser per accesso locale e le regole HTTPS/HTTP vanno verificati separatamente da CORS. Provare realmente origine HTTPS pubblica verso loopback, concessione, rifiuto e revoca dei permessi. Per mantenere il progetto locale, usare inizialmente un harness di test temporaneo con classificazione dell'origine controllata e documentarne i limiti; il collaudo con un vero dominio cloud rimane un requisito del futuro deploy. Non chiedere di disabilitare protezioni del browser o installare certificati locali come soluzione ordinaria.
+
+Se il collegamento diretto non risulta affidabile nei browser obiettivo, rivalutare un'estensione dedicata con Native Messaging prima della distribuzione. È un'alternativa da decidere sulla base delle prove, non un ampliamento implicito dell'estensione Musixmatch.
+
+## Flusso utente e ciclo di vita
+
+Nel pannello Audio, sotto **Base senza voce**, mantenere il controllo di upload e aggiungere **Genera dalla traccia con voce**. Richiedere un brano e un originale già salvati; se mancano, spiegare come aggiungerli. L'installazione del componente non blocca le altre funzioni.
+
+Prima di iniziare mostrare sorgente, dispositivo di elaborazione, limiti e spazio locale richiesto. Come ipotesi iniziale da validare: massimo 10 minuti per traccia, entro il limite byte del server e del componente, timeout complessivo 30 minuti. Non pubblicare questi valori come requisiti definitivi prima dei benchmark. Il formato di uscita proposto è MP3 con profilo fissato e provato, ad esempio 256 kbit/s; gli intermedi possono avere dimensioni superiori e devono avere un budget separato.
+
+Stati distinti: **Componente non collegato**, **Modello da installare**, **Trasferimento traccia**, **Preparazione**, **Separazione**, **Conversione**, **Base pronta**, **Salvataggio**, **Salvato**, **Annullato**, **Errore**. Mostrare percentuali soltanto se misurabili; non simulare una stima precisa del tempo residuo.
+
+Il controller del lavoro vive fuori dal rendering del pannello. Chiudere il pannello o cambiare vista non annulla l'elaborazione: riaprendolo si ritrova lo stato per il brano corretto. Nella prima versione ricaricamento o chiusura della scheda fanno scadere il collegamento dopo un breve lease; non viene promesso il recupero del lavoro dopo un riavvio. Il componente applica un limite assoluto anche se il browser continua a inviare heartbeat.
+
+Alla fine offrire **Ascolta base generata**, **Salva base nel brano**, **Scarica base sul computer** e **Scarta**. L'anteprima riusa il player persistente tramite sorgente temporanea, senza autoplay. Se esiste una base salvata, la conferma di sostituzione avviene prima del salvataggio, non solo prima del calcolo.
+
+Conservare il risultato in caso di conflitto, errore di upload o sessione scaduta, entro il limite di conservazione locale; consentire di scaricarlo. Dopo logout nessuna risposta può collegarlo automaticamente a un nuovo account: serve una nuova operazione esplicita dopo il login. Nel MVP i risultati non vengono elencati o recuperati da collegamenti successivi; la pulizia elimina quelli del collegamento revocato.
+
+Interfaccia e messaggi sono in italiano. Gestire focus, tastiera, stato `aria-live`, annullamento e layout ristretto; non modificare A4, stampa e PDF. Prevedere messaggi distinti per componente assente, permesso browser negato, protocollo incompatibile, modello incompleto, memoria/spazio insufficienti e processo interrotto.
+
+## Protocollo locale e gestione delle risorse
+
+Definire un protocollo versionato separato dalle API applicative. I nomi seguenti sono proposti, non rotte già esistenti:
+
+| Operazione | Contratto proposto |
+| --- | --- |
+| Identificazione e abbinamento | Versione minima del protocollo, apertura controllata dell'abbinamento e rilascio/revoca token. |
+| `POST /v1/jobs` | Crea un lavoro con identificatore opaco, dimensione, hash e formato della sorgente; nessun percorso o URL da aprire. |
+| `PUT /v1/jobs/:id/input/:index` | Trasferisce blocchi binari limitati con indice/offset verificati; niente base64. |
+| `POST /v1/jobs/:id/start` | Verifica ricezione completa e hash, poi avvia il worker. |
+| `GET /v1/jobs/:id` | Stato, fase, progresso disponibile e metadati del risultato, senza percorsi locali. |
+| `GET/HEAD /v1/jobs/:id/result` | Risultato privato con MIME, lunghezza, hash e Range singolo per anteprima/trasferimento. |
+| `DELETE /v1/jobs/:id` | Annulla, termina i figli e scarta gli allegati temporanei; operazione ripetibile. |
+
+Il browser trasferisce l'originale tramite letture Range autenticate dalle API applicative e blocchi limitati verso il componente. Blocchi ripetuti identici sono accettabili, offset incoerenti e contenuti diversi vengono rifiutati. Non usare `arrayBuffer()` o base64 per l'intero audio. Verificare sul browser obiettivo il percorso di upload del risultato con memoria limitata; se lo streaming Fetch non è sufficiente, prevedere staging a blocchi anche sul backend, mantenendo un unico commit finale.
+
+Il componente ricalcola l'hash della sorgente e valida struttura/durata prima dell'inferenza. Un unico lavoro attivo per istanza nella prima versione, senza coda illimitata. Imporre limiti di input, durata, output, intermedi, log e conservazione; liberare il worker e i temporanei dopo completamento, annullamento o timeout. Misurare il picco RAM/VRAM e applicare i limiti effettivamente supportati dalla piattaforma.
+
+Usare un processo worker isolato per terminare davvero il calcolo, inclusi eventuali figli FFmpeg. Nessuna shell, comando, argomento libero o configurazione personale proveniente dal browser. Ripulire l'ambiente dei figli. Al riavvio marcare i lavori incompleti come interrotti e rimuovere solo i propri temporanei identificati, senza seguire link a directory esterne.
+
+## Salvataggio, provenienza e backup
+
+La generazione non incrementa la revisione del workspace e non mantiene aperta una transazione SQLite. Il browser fotografa ID/hash dell'originale e identità del collegamento/sessione. Se l'originale viene sostituito o il brano eliminato durante il trasferimento, la lettura deve fallire senza produrre un input misto; il componente rifiuta un hash diverso. Nella prima versione non occorre mantenere un pin per tutta l'inferenza: al suo avvio la copia locale è completa.
+
+Per il salvataggio prevedere un'operazione applicativa specifica, ad esempio `POST /api/songs/:id/audio/generated`, che riusi il percorso storage/quota/commit dell'upload, senza simulare un download da provider. Definire un envelope di metadati piccolo e validato più corpo binario, oppure uno staging a blocchi se necessario per il browser. Il formato finale va fissato nella fase di protocollo, prima dell'implementazione UI.
+
+Al commit il backend deve:
+
+- Verificare sessione, Origin, CSRF, proprietario e `If-Match` nella stessa transazione del collegamento finale.
+- Controllare che l'asset originale attuale abbia ancora ID e hash attesi. Una sorgente cambiata richiede una nuova decisione; nessuna associazione automatica del risultato superato.
+- Validare autonomamente byte, MIME/firme, durata, dimensione, hash e quota del risultato; applicare una tolleranza documentata sulla durata rispetto alla sorgente.
+- Stabilizzare il file e registrare nuovo asset, ruolo `instrumental` e provenienza in modo atomico, conservando la base precedente in caso di errore.
+- Controllare il budget backup e restituire workspace/ETag soltanto dopo il commit. Mantenere input e risultato sui conflitti; nessuna ripetizione automatica di un salvataggio con esito di rete incerto.
+
+Il backend può verificare integrità e identità della sorgente, ma non dimostrare che la separazione sia stata eseguita dal modello dichiarato: i metadati del componente restano dichiarazioni validate, non un'attestazione affidabile del calcolo.
+
+Aggiungere una provenienza dedicata, ad esempio `source: local-separation`, con metadati limitati: versione componente/motore, identificatore/versione/hash del modello, profilo di elaborazione e hash della sorgente. L'ID della sorgente può essere conservato come riferimento storico facoltativo; eliminare l'originale non deve eliminare la base o rendere il backup non ripristinabile. Non salvare percorsi, token o fingerprint hardware.
+
+Prevedere una migrazione SQL numerata per i metadati di derivazione, mantenendo chiavi composte per proprietario; estendere lettura asset, validatori e backup. Nel `.vsb` versione 2 i metadati possono essere opzionali, se il contratto viene esteso coerentemente in manifest e workspace. Verificare esplicitamente tutti i confronti dei campi durante il restore: oggi `audio-backups.mjs` confronta una lista fissa di proprietà. Conservare l'importazione dei v2 precedenti e dei JSON v1 senza audio; documentare che versioni vecchie dell'app possono rifiutare la nuova provenienza.
+
+Backup e snapshot includono il file audio finale e la provenienza, non runtime, pesi o lavori temporanei. Ascoltare/ripristinare una base già generata non deve richiedere l'installazione del componente. La pulizia degli asset server conserva staging, pin delle copie e cancellazione differita attuali.
+
+## Parti del repository coinvolte
+
+| Area | Intervento previsto |
+| --- | --- |
+| Nuova directory `companion/audio/` | Supervisore/worker Python, dipendenze fissate, protocollo, test, configurazione del packaging e istruzioni specifiche del componente. |
+| Nuovo `src/audio-companion-client.js` | Abbinamento, token in memoria, protocollo, trasferimenti, avanzamento e annullamento. |
+| `src/audio-editor.js`, `src/main.js`, `src/audio-player.js` | Azioni di generazione, controller indipendente dal pannello, anteprima e gestione sessione/focus. |
+| `src/api-client.js`, `server/app-api.mjs` | Salvataggio generato specifico con coda di mutazioni, revisione e gestione degli esiti incerti. |
+| `src/model.js`, `server/audio-storage.mjs`, `server/migrations/` | Provenienza, validazione e persistenza della derivazione. |
+| `server/audio-backups.mjs` e test backup | Manifest, confronto dei metadati e compatibilità del ripristino. |
+| Test Node/browser e test Python | Protocollo ostile, risorse, sessioni, transazioni, UI e motore reale separati. |
+| README, `docs/audio.md`, architettura e decisioni | Documentare il comportamento effettivamente implementato, installazione, limiti e prove reali. |
+
+Non aggiungere dipendenze Python al backend Node. Eventuali script npm devono essere introdotti soltanto insieme all'implementazione relativa e documentati; i comandi attuali non avviano o installano il componente.
+
+## Sequenza di implementazione e condizioni di avanzamento
+
+### 1. Prova del motore e del pacchetto
+
+Usare audio sintetico e un piccolo corpus con diritto d'uso, comprendendo voce riverberata, cori, mix denso e passaggi strumentali. Confrontare resa della base, residui vocali, artefatti, allineamento e stereo. Misurare tempo, avvio a freddo, RAM/VRAM, disco temporaneo, dimensione download e installazione su hardware dichiarato. Fissare licenze, modello e dipendenze.
+
+Produrre un pacchetto locale provabile su un Windows pulito senza Python. Questa fase deve dimostrare qualità utile e installazione funzionante prima di investire nel pannello completo. Nessuna soglia prestazionale promessa senza misure.
+
+### 2. Prova del collegamento browser
+
+Realizzare abbinamento, stato versione, scambio di un piccolo file e revoca. Verificare Chrome/Edge con configurazioni predefinite, origini locali e harness HTTPS, inclusi CORS, permessi negati, porta occupata e sito ostile. Definire il trasporto dei byte con memoria limitata in entrambe le direzioni. Annotare separatamente ciò che richiederà una verifica sul dominio cloud reale.
+
+### 3. Componente completo
+
+Integrare il worker, download verificato del modello, avanzamento, limiti, terminazione dell'albero processi e pulizia. Provare file malformati, input troncato, disco pieno, errore GPU, timeout e riavvio. Definire durata delle autorizzazioni e conservazione dei temporanei sulla base dei risultati.
+
+### 4. Persistenza applicativa
+
+Implementare migrazione/provenienza, endpoint specifico, vincolo sulla sorgente e backup. Usare solo DB/media temporanei. Verificare conflitti, isolamento fra utenti, rollback, esito incerto e ripristino della base senza originale o componente.
+
+### 5. Interfaccia completa
+
+Integrare onboarding, generazione, stato riapribile, anteprima, download locale, conferma sostituzione e gestione errori. Preservare upload, player, cataloghi e flussi di testo. Verificare tastiera, tema e layout ristretto, oltre ai cambi di brano/account e alla chiusura della scheda.
+
+### 6. Confezionamento per la distribuzione
+
+Preparare installer per utente, disinstallazione, firme e inventario licenze. Verificare upgrade/rollback, cache modello corrotta e convivenza fra versioni del protocollo. Nella prima versione gli aggiornamenti del programma possono essere manuali e verificati; non serve subito un updater automatico. Produrre e collaudare gli artefatti in locale; l'eventuale upload per distribuirli richiede una richiesta separata.
+
+## Verifiche e criteri di accettazione
+
+Per l'implementazione applicativa eseguire `npm test`, `npm run build` e `npm run test:extension`, che comprende i flussi browser esistenti. Controllare prima l'eventuale server sulla porta 5173 e usare DB/media e profili temporanei. Aggiungere i test Python appropriati con comando riproducibile scelto insieme al package del componente.
+
+Separare tre livelli di evidenza: worker simulato per errori e transazioni; motore reale per qualità e consumo risorse; installer reale su macchina pulita per usabilità e dipendenze. Un test simulato non dimostra qualità della separazione, accelerazione GPU o compatibilità con un futuro dominio cloud.
+
+La prima versione è accettabile quando:
+
+- Un utente Windows senza Python può installare, collegare, generare, ascoltare e salvare una base; dopo il download iniziale può separare offline.
+- L'assenza del componente, un permesso negato o un errore del modello lasciano funzionante l'upload manuale.
+- Una base esistente resta intatta fino al commit esplicitamente richiesto; originale, testo, cover e associazioni provider sono conservati.
+- Annullamento e timeout fermano il calcolo e liberano risorse. Logout, origine ostile e un altro collegamento non possono accedere a lavori o risultati precedenti.
+- I conflitti non sovrascrivono aggiornamenti altrui e il risultato resta scaricabile nel collegamento corrente; dopo esiti incerti non viene ripetuto il salvataggio automaticamente.
+- Backup/ripristino conservano byte e provenienza della base senza dipendere dal modello installato; i backup precedenti restano importabili.
+- Dimensioni, requisiti hardware, tempi misurati e browser effettivamente verificati sono documentati, insieme alle limitazioni della qualità audio.
+
+## Riferimenti tecnici da verificare durante l'implementazione
+
+Le dipendenze e le policy browser possono cambiare; questi link orientano le prove e non fissano da soli una versione utilizzabile.
+
+- [Audio Separator](https://github.com/nomadkaraoke/python-audio-separator): interfaccia Python/CLI per più famiglie di separatori; candidato per il motore locale.
+- [PyInstaller: funzionamento e distribuzione](https://pyinstaller.org/en/stable/operating-mode.html): bundle con interprete incluso e build specifiche per piattaforma.
+- [Chrome: Local Network Access](https://developer.chrome.com/blog/local-network-access): autorizzazioni per collegamenti dal sito alla rete locale/loopback.
+- [Chrome: Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging): alternativa con estensione e host nativo registrato.
+- [ONNX Runtime: execution provider](https://onnxruntime.ai/docs/execution-providers/): dipendenze dell'accelerazione dall'hardware e dal runtime; non costituisce una promessa di supporto del modello scelto.
