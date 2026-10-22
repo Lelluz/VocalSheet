@@ -5,7 +5,7 @@ import { mediaPath } from './server/audio-storage.mjs';
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  for (const key of ['VOCALSHEET_DB', 'VOCALSHEET_SECURE_COOKIE', 'VOCALSHEET_DIAGNOSTICS', 'VOCALSHEET_MEDIA_DIR', 'VOCALSHEET_AUDIO_MAX_BYTES', 'VOCALSHEET_AUDIO_MAX_SECONDS', 'VOCALSHEET_AUDIO_QUOTA_BYTES', 'VOCALSHEET_AUDIO_UPLOADS']) {
+  for (const key of ['VOCALSHEET_DB', 'VOCALSHEET_SECURE_COOKIE', 'VOCALSHEET_DIAGNOSTICS', 'VOCALSHEET_MEDIA_DIR', 'VOCALSHEET_AUDIO_MAX_BYTES', 'VOCALSHEET_AUDIO_MAX_SECONDS', 'VOCALSHEET_AUDIO_QUOTA_BYTES', 'VOCALSHEET_AUDIO_UPLOADS', 'VOCALSHEET_DEEZER_ARL', 'VOCALSHEET_YTDLP_PATH', 'VOCALSHEET_FFMPEG_PATH']) {
     if (process.env[key] === undefined && env[key] !== undefined) process.env[key] = env[key];
   }
   const install = server => {

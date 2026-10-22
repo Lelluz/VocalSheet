@@ -1,6 +1,48 @@
 export class ApiClient {
   constructor() { this.csrf = ''; this.etag = ''; this.generation = 0; this.controller = new AbortController(); }
   reset() { this.controller.abort(); this.controller = new AbortController(); this.generation++; this.csrf = ''; this.etag = ''; }
+  async downloadDeezer(songId, trackId, { signal, onProgress = () => {} } = {}) {
+    return this.downloadAudio('deezer', songId, trackId, { signal, onProgress });
+  }
+  async downloadAudio(provider, songId, trackId, { signal, onProgress = () => {} } = {}) {
+    if (!['deezer', 'youtube-music'].includes(provider)) throw new Error('Servizio audio non valido.');
+    const generation = this.generation;
+    const combined = signal ? AbortSignal.any([this.controller.signal, signal]) : this.controller.signal;
+    let reader;
+    const responseError = (data, status) => {
+      if (status === 401) this.onUnauthorized?.();
+      return Object.assign(new Error(data.error?.message || 'Download non riuscito.'), { status, code: data.error?.code, rejected: data.rejected === true });
+    };
+    try {
+      const response = await fetch(`/api/songs/${encodeURIComponent(songId)}/audio/${provider}`, { method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: combined,
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrf, 'If-Match': this.etag }, body: JSON.stringify({ trackId }) });
+      if (generation !== this.generation) throw new Error('Sessione cambiata.');
+      if (!response.ok) throw responseError(await response.json(), response.status);
+      if (!response.headers.get('content-type')?.startsWith('application/x-ndjson') || !response.body) throw new Error('Risposta non valida.');
+      reader = response.body.getReader(); const decoder = new TextDecoder(); let pending = '';
+      while (true) {
+        const { value, done } = await reader.read();
+        if (generation !== this.generation) throw new Error('Sessione cambiata.');
+        pending += decoder.decode(value, { stream: !done });
+        let newline;
+        while ((newline = pending.indexOf('\n')) >= 0) {
+          const line = pending.slice(0, newline); pending = pending.slice(newline + 1);
+          if (!line) continue;
+          const event = JSON.parse(line);
+          if (event.type === 'error') throw responseError(event, event.status);
+          if (event.type === 'progress') onProgress(event);
+          else if (event.type === 'result' && event.workspace && /^"\d+"$/.test(event.etag)) {
+            this.etag = event.etag; return { workspace: event.workspace };
+          }
+        }
+        if (done) throw new Error('Risposta incompleta.');
+      }
+    } catch (error) {
+      if (generation !== this.generation || combined.aborted) throw Object.assign(new Error('Download annullato. Ricarica lo studio prima di riprovare: il salvataggio potrebbe essere già completato.'), { code: 'ABORTED' });
+      if (error.status) throw error;
+      throw Object.assign(new Error('Connessione interrotta durante il download. Ricarica lo studio prima di riprovare: l’esito è incerto.'), { code: 'NETWORK' });
+    } finally { await reader?.cancel().catch(() => {}); reader?.releaseLock(); }
+  }
   async request(path, { method = 'GET', body, revision = false, signal } = {}) {
     const generation = this.generation;
     let response;

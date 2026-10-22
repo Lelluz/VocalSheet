@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { once } from 'node:events';
 import { openDatabase, readWorkspace, saveSong, saveSetlist, saveSettings, cleanupCovers } from './db.mjs';
 import { isWorkspace, isSong, musixmatchSongUpdate, BACKUP_LIMIT } from '../src/model.js';
 import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, sessionFor, checkOrigin, publicUser, fail, audit, loginLimiter } from './auth.mjs';
@@ -8,9 +9,11 @@ import { apiHandler } from './api.mjs';
 import { createAudioStorage, storeAudio, streamAudio } from './audio-storage.mjs';
 import { exportArchive, receiveArchive, restoreArchive } from './audio-backups.mjs';
 import { searchDeezer } from './deezer.mjs';
+import { acquireDeezer, deezerConfigured } from './deezer-download.mjs';
+import { youtubeMusic } from './youtube-music.mjs';
 
-const songFields = ['id','title','artist','lyrics','album','duration','key','bpm','notes','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer'];
-const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, key === 'deezer' && song[key]
+const songFields = ['id','title','artist','lyrics','album','duration','key','bpm','notes','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
+const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, ['deezer', 'youtubeMusic'].includes(key) && song[key]
   ? Object.fromEntries(['id', 'title', 'artist', 'album', 'duration', 'version'].filter(field => song[key][field] !== undefined).map(field => [field, song[key][field]])) : song[key]]));
 const notFound = () => fail(404, 'NOT_FOUND', 'Elemento non trovato.');
 const requireValid = condition => { if (!condition) throw fail(400, 'INVALID_DATA', 'Dati non validi.'); };
@@ -28,7 +31,8 @@ async function readJson(req, limit) {
   catch (error) { if (error.status) throw error; throw fail(400, 'JSON_INVALID', 'JSON non valido.'); }
 }
 
-export function appApi({ db = openDatabase(), fetchCover = downloadCover, storage = createAudioStorage(), findDeezer = searchDeezer, diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
+export function appApi({ db = openDatabase(), fetchCover = downloadCover, storage = createAudioStorage(), findDeezer = searchDeezer,
+  downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
   const limitLogin = loginLimiter(); const diagnosticApi = apiHandler();
   const searches = new Map();
   storage.reconcile(db);
@@ -36,6 +40,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     const json = (value, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); };
+    let audioOperation = false, audioCommitted = false;
     try {
       const path = new URL(req.url, 'http://127.0.0.1').pathname.replace(/^\/api(?=\/)/, '');
       const method = req.method;
@@ -133,6 +138,23 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
       const workspaceResponse = () => { res.setHeader('ETag', `"${revision()}"`); return json({ workspace: readWorkspace(db, userId) }); };
       if (path === '/workspace' && method === 'GET') return db.transaction(workspaceResponse)();
       if (path === '/audio/usage' && method === 'GET') return json({ used: storage.usage(db, userId), limits: storage.limits });
+      const deezerStatus = () => ({ acquisitionAvailable: session.role === 'admin' && hasDeezer(),
+        message: session.role !== 'admin' ? 'Download riservato agli amministratori locali.' : hasDeezer()
+          ? 'Scarica la versione scelta nella traccia con voce. Un audio presente verrà sostituito soltanto a download completato.'
+          : 'Download non configurato. Aggiungi la tua sessione Deezer in VOCALSHEET_DEEZER_ARL nel file .env e riavvia il server.' });
+      if (path === '/deezer/status' && method === 'GET') return json(deezerStatus());
+      if (path === '/youtube-music/status' && method === 'GET') { const status = await youtube.status(); authorized(); return json(status); }
+      if (path === '/youtube-music/search' && method === 'GET') {
+        const key = `youtube:${userId}`, now = Date.now();
+        for (const [id, time] of searches) if (time < now - 60000) searches.delete(id);
+        if (now - (searches.get(key) || 0) < 1000) throw fail(429, 'YOUTUBE_RATE', 'Attendi un secondo prima di una nuova ricerca.');
+        searches.set(key, now);
+        const controller = new AbortController(), cancel = () => controller.abort(); res.once('close', cancel);
+        try {
+          const tracks = await youtube.search(new URL(req.url, 'http://127.0.0.1').searchParams.get('q'), { signal: controller.signal });
+          const status = await youtube.status(); authorized(); return json({ tracks, ...status });
+        } finally { res.off('close', cancel); }
+      }
       if (path === '/deezer/search' && method === 'GET') {
         const now = Date.now(); for (const [id, time] of searches) if (time < now - 60000) searches.delete(id);
         if (now - (searches.get(userId) || 0) < 1000) throw fail(429, 'DEEZER_RATE', 'Attendi un secondo prima di una nuova ricerca.');
@@ -140,7 +162,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         const controller = new AbortController(); const cancel = () => controller.abort(); res.once('close', cancel);
         try {
           const tracks = await findDeezer(new URL(req.url, 'http://127.0.0.1').searchParams.get('q'), { signal: controller.signal });
-          authorized(); return json({ tracks, acquisitionAvailable: false });
+          authorized(); return json({ tracks, ...deezerStatus() });
         } finally { res.off('close', cancel); }
       }
       if (path === '/backup/archive' && method === 'GET') return await exportArchive(db, userId, storage, res);
@@ -162,6 +184,53 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         if (!image) throw notFound(); res.writeHead(200, { 'Content-Type': image.mime }); return res.end(image.bytes);
       }
       if (!writing) throw notFound();
+      const downloadSong = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/audio\/(deezer|youtube-music)$/.exec(path);
+      if (downloadSong && method === 'POST') {
+        audioOperation = true;
+        const isDeezer = downloadSong[2] === 'deezer';
+        const association = isDeezer ? 'deezer' : 'youtubeMusic';
+        if (isDeezer && session.role !== 'admin') throw fail(403, 'DEEZER_ACCESS', 'Download riservato agli amministratori locali.');
+        assertRevision();
+        if (!db.prepare('SELECT 1 FROM songs WHERE user_id=? AND id=?').get(userId, downloadSong[1])) throw notFound();
+        const body = await readJson(req, 1024);
+        requireValid(Object.keys(body).length === 1 && (isDeezer ? Number.isSafeInteger(body.trackId) && body.trackId > 0 : typeof body.trackId === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(body.trackId)));
+        if (isDeezer && !hasDeezer()) throw fail(503, 'DEEZER_CONFIG', deezerStatus().message);
+        const release = storage.reserve(userId), controller = new AbortController();
+        const cancel = () => controller.abort(); res.once('close', cancel);
+        let acquired, lastProgress = 0, lastPhase;
+        const event = async value => {
+          controller.signal.throwIfAborted();
+          if (!res.headersSent) res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
+          if (!res.write(JSON.stringify(value) + '\n')) await once(res, 'drain', { signal: controller.signal });
+        };
+        try {
+          acquired = await (isDeezer ? downloadDeezer : youtube.acquire)(body.trackId, { storage, signal: controller.signal, onProgress: async progress => {
+            controller.signal.throwIfAborted(); authorized(); assertRevision();
+            if (progress.phase === lastPhase && Date.now() - lastProgress < 250) return;
+            lastPhase = progress.phase; lastProgress = Date.now();
+            await event({ type: 'progress', phase: progress.phase,
+              ...(Number.isSafeInteger(progress.received) ? { received: progress.received } : {}),
+              ...(Number.isSafeInteger(progress.total) ? { total: progress.total } : {}) });
+          } });
+          controller.signal.throwIfAborted();
+          db.transaction(() => {
+            const current = authorized(); assertRevision();
+            if (isDeezer && current.role !== 'admin') throw fail(403, 'DEEZER_ACCESS', 'Download riservato agli amministratori locali.');
+            const song = readWorkspace(db, userId).songs.find(item => item.id === downloadSong[1]); if (!song) throw notFound();
+            const previous = song.audio?.original;
+            const replacedSize = previous && db.prepare('SELECT count(*) AS n FROM song_audio WHERE user_id=? AND asset_id=?').get(userId, previous.id).n === 1 ? previous.size : 0;
+            if (storage.usage(db, userId) - replacedSize + acquired.asset.size > storage.limits.quota) throw fail(413, 'AUDIO_QUOTA', 'Quota audio esaurita. Rimuovi un allegato prima di scaricare altri file.');
+            const id = storeAudio(db, storage, userId, acquired.asset);
+            db.prepare('INSERT INTO song_audio VALUES (?,?,?,?) ON CONFLICT(user_id,song_id,role) DO UPDATE SET asset_id=excluded.asset_id').run(userId, song.id, 'original', id);
+            saveSong(db, userId, cleanSong({ ...song, [association]: acquired.track }), song.cover?.startsWith('/api/covers/') ? song.cover.slice(12) : null);
+            checkBackupBudget(db, userId, readWorkspace(db, userId));
+            db.prepare('UPDATE users SET revision=revision+1 WHERE id=?').run(userId);
+          })();
+          audioCommitted = true;
+          await event({ type: 'result', workspace: readWorkspace(db, userId), etag: `"${revision()}"` });
+          res.end(); return;
+        } finally { res.off('close', cancel); acquired?.asset.discard(); release(); }
+      }
       const audioRole = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/audio\/(original|instrumental)$/.exec(path);
       if (audioRole && ['PUT', 'DELETE'].includes(method)) {
         assertRevision();
@@ -284,9 +353,15 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
     } catch (error) {
       if (!req.readableEnded) req.resume();
       if (error.code === 'ENOSPC') error = fail(507, 'AUDIO_DISK', 'Spazio sul disco esaurito. I dati e gli audio precedenti sono conservati.');
-      if (res.headersSent) { res.end(); return; }
+      if (res.headersSent) {
+        if (audioOperation && !res.destroyed) res.end(JSON.stringify({ type: 'error', status: error.status || 500,
+          rejected: !audioCommitted, error: { code: audioCommitted ? 'AUDIO_UNCERTAIN' : error.status ? error.code : 'SERVER_ERROR',
+            message: audioCommitted ? 'Il salvataggio potrebbe essere completato. Ricarica lo studio prima di riprovare.' : error.status ? error.message : 'Download non riuscito. L’audio precedente è conservato.' } }) + '\n');
+        else res.end();
+        return;
+      }
       if (!error.status) console.error('Errore API VocalSheet:', error.code || error.name);
-      json({ error: { code: error.code && error.status ? error.code : 'SERVER_ERROR', message: error.status ? error.message : 'Salvataggio non riuscito. I dati confermati restano nel database.' } }, error.status || 500);
+      json({ ...(audioOperation ? { rejected: !audioCommitted } : {}), error: { code: error.code && error.status ? error.code : 'SERVER_ERROR', message: error.status ? error.message : 'Salvataggio non riuscito. I dati confermati restano nel database.' } }, error.status || 500);
     }
   };
   handler.close = () => db.close(); handler.db = db;

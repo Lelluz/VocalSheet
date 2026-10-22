@@ -105,7 +105,7 @@ Dopo l’importazione il server salva anche la cover pubblica come BLOB; antepri
 
 La ricerca Musixmatch richiede Internet anche quando l’app viene eseguita in locale. Libreria, scalette, modifica dei testi ed esportazione PDF non richiedono Musixmatch.
 
-## Audio e Deezer
+## Audio, Deezer e YouTube Music
 
 Dalle card della libreria e della scaletta, **Audio** apre un pannello laterale dedicato, separato dall’editor del testo, con una **Traccia con voce** e una **Base senza voce**. Per un nuovo brano salva prima il testo, poi apri Audio dalla card. La selezione del file avvia il caricamento; puoi ascoltarlo, sostituirlo e rimuoverlo. Gli originali sul PC restano invariati e tutte le scalette usano gli stessi allegati del brano.
 
@@ -113,7 +113,11 @@ Sono supportati **MP3** e **WAV PCM mono/stereo a 8/16 bit**. Valori iniziali: *
 
 **Play** direttamente sulla card avvia la traccia nella barra fissa in basso, senza dialog. Se manca un audio, Play è disabilitato. La barra offre versione, play/pausa, posizione, volume e chiusura, anche sul palco mobile. Cercare in libreria, cambiare vista o pagina dello stesso brano conserva l’ascolto; selezionare un altro testo o cambiare versione lo ferma senza autoplay. Anche l’ascolto dal pannello Audio usa la barra fissa e continua quando chiudi il pannello. I controlli mantengono le proprie scorciatoie quando hanno focus. Player e pannello sono esclusi da A4, stampa e PDF. L’ascolto locale funziona senza Internet con il server acceso.
 
-**Cerca su Deezer** propone titolo e artista, query modificabile e candidati ordinati per corrispondenza, album e durata. Mostra versioni differenti, anteprima se disponibile e collegamento originale; il pulsante **Associa questa versione** salva l’associazione dal pannello Audio e non sovrascrive i dati del testo. Il **download completo da Deezer è rinviato** e non è disponibile: associazione e anteprima non lo sostituiscono. Dettagli, formati e contratto dei backup in [docs/audio.md](docs/audio.md).
+Nel pannello Audio, **Servizio audio → Deezer / YouTube Music** sceglie il catalogo in cui cercare e il servizio da cui scaricare. La ricerca propone titolo e artista, una query modificabile e candidati ordinati per corrispondenza, album e durata. **Associa questa versione** salva soltanto il collegamento al catalogo; **Scarica e associa** oppure **Scarica versione associata** acquisiscono il MP3 nella traccia con voce. Il salvataggio è atomico con l’associazione del servizio scelto e conserva i dati editoriali del testo, l’eventuale base e l’associazione all’altro provider. Cambiare servizio o rimuovere un’associazione non sostituisce l’audio. Il pannello indica l’origine del file salvato; un fallimento conserva quello precedente.
+
+Il download richiede la sessione del proprio account Deezer: aggiungi `VOCALSHEET_DEEZER_ARL=valore_del_cookie_arl` al `.env` esistente e riavvia il server. Non servono Python o FFmpeg. La sessione è unica per l’installazione e utilizzabile soltanto dagli amministratori locali; ricerca e anteprime funzionano senza credenziali. Il connettore usa endpoint interni e decifratura a flusso come il percorso di OnTheSpot; l’effettiva disponibilità dipende da account, territorio, catalogo e provider. **Flusso verificato con Deezer simulato; download sul servizio reale ancora da verificare.** Configurazione, limiti e contratto dei backup in [docs/audio.md](docs/audio.md#download-completo-da-deezer).
+
+**YouTube Music** usa yt-dlp versione **2026.10.21 o successiva** e FFmpeg, disponibili agli utenti autenticati senza cookie YouTube. Il server cerca prima gli strumenti locali in `%LOCALAPPDATA%/VocalSheet/tools/yt-dlp/yt-dlp.exe` e `tools/ffmpeg/ffmpeg.exe`, poi nel `PATH`; su altri sistemi usa `~/.local/share/vocalsheet/tools/`. Puoi indicare percorsi diversi con `VOCALSHEET_YTDLP_PATH` e `VOCALSHEET_FFMPEG_PATH` nel `.env`, senza argomenti aggiuntivi. yt-dlp e FFmpeg lavorano a flusso nello storage privato, senza file intermedi di download né modifiche al `PATH`. Le ricerche mostrano fino a sei candidati con dettagli, senza selezione automatica. È stato verificato anche un download reale di prova, separato dai test simulati: dettagli e limiti in [docs/audio.md](docs/audio.md#youtube-music).
 
 ## Funzionalità
 
@@ -177,4 +181,4 @@ Stack: JavaScript vanilla, Vite, CSS personalizzato, Lucide, jsPDF, SQLite trami
 
 [AGENTS.md](AGENTS.md) contiene le istruzioni operative, i vincoli e le verifiche da scegliere in base alla modifica. La [mappa dell'architettura](docs/architecture.md) descrive moduli e flussi; il [registro delle decisioni](docs/decisions.md) raccoglie le scelte attuali da preservare. Per interventi sull'estensione si applicano anche le [istruzioni dedicate](extension/musixmatch/AGENTS.md).
 
-Il [piano per tracce audio e integrazione Deezer](docs/piano-audio.md) è implementato per upload, player, storage privato, backup e catalogo; il download completo Deezer è rinviato. [docs/audio.md](docs/audio.md) documenta il comportamento effettivo e i limiti delle verifiche reali e simulate.
+Il [piano per tracce audio e integrazione Deezer](docs/piano-audio.md) è implementato per upload, player, storage privato, backup, catalogo e connettore di download con sessione personale. [docs/audio.md](docs/audio.md) documenta il comportamento effettivo e distingue le prove simulate dalla verifica del download Deezer reale, ancora da eseguire.

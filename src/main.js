@@ -396,7 +396,7 @@ function openAudioPanel(id, trigger) {
     preview: (item, role) => playSongAudio(item, role),
     previewFile: (file, item) => { audioPlayer.previewFile(file, item); return audioPlayer.play(); },
     previewDeezer: (track, item) => { audioPlayer.preview(track, item); return audioPlayer.play(); },
-    associate: track => mutateAudio(() => api.request(`/songs/${id}`, { method: 'PATCH', body: { deezer: track }, revision: true })) });
+    associate: (track, provider) => mutateAudio(() => api.request(`/songs/${id}`, { method: 'PATCH', body: { [provider === 'youtube-music' ? 'youtubeMusic' : 'deezer']: track }, revision: true })) });
   refreshIcons(); $('#audio-panel-title').focus();
 }
 
@@ -419,7 +419,7 @@ async function mutateAudio(operation) {
     if (generation === sessionGeneration) {
       saveError = error;
       if (error.status === 401) audioPlayer.reset();
-      if ([400, 413, 415, 429, 507].includes(error.status)) { saver.error = null; saveError = null; }
+      if ([400, 413, 415, 429, 507].includes(error.status) || error.rejected && ![401, 412].includes(error.status)) { saver.error = null; saveError = null; }
     }
     throw error;
   } finally { if (generation === sessionGeneration) { pendingSaves--; paintSaveStatus(); } }

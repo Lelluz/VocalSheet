@@ -7,13 +7,17 @@ export function isAudioAsset(value) {
   return Boolean(value && identifier(value.id) && typeof value.name === 'string' && value.name.length <= 255
     && ['audio/mpeg', 'audio/wav'].includes(value.mime) && Number.isSafeInteger(value.size) && value.size > 0
     && /^[a-f0-9]{64}$/.test(value.hash) && Number.isFinite(value.duration) && value.duration > 0
-    && ['upload', 'deezer'].includes(value.source) && typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt)));
+    && ['upload', 'deezer', 'youtube-music'].includes(value.source) && typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt)));
 }
 
 export function isDeezerTrack(value) {
   return Boolean(value && Number.isSafeInteger(value.id) && value.id > 0 && typeof value.title === 'string' && value.title.length <= 300
     && typeof value.artist === 'string' && value.artist.length <= 300 && typeof value.album === 'string' && value.album.length <= 2000
     && Number.isFinite(value.duration) && value.duration >= 0 && value.duration <= 86400 && optionalText(value.version, 300));
+}
+
+export function isYouTubeMusicTrack(value) {
+  return Boolean(value && typeof value.id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(value.id) && isDeezerTrack({ ...value, id: 1 }));
 }
 
 function isLyricsLocation(value, absolute = false) {
@@ -51,6 +55,7 @@ export function isSong(song) {
     && (song.lyricsPath === undefined || isLyricsLocation(song.lyricsPath))
     && (song.shareUrl === undefined || isLyricsLocation(song.shareUrl, true))
     && (song.deezer === undefined || song.deezer === null || isDeezerTrack(song.deezer))
+    && (song.youtubeMusic === undefined || song.youtubeMusic === null || isYouTubeMusicTrack(song.youtubeMusic))
     && (song.audio === undefined || song.audio && !Array.isArray(song.audio) && Object.keys(song.audio).every(role => ['original', 'instrumental'].includes(role) && isAudioAsset(song.audio[role]))));
 }
 
