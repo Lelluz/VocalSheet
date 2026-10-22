@@ -1,16 +1,50 @@
-# VocalSheet Audio — laboratorio della fase 1
+# VocalSheet Audio — laboratorio e collegamento locale
 
-Prototipo **Windows x64 / CPU**, separato dall'applicazione Node. Genera un MP3 locale con runtime Python e FFmpeg privati. Non legge SQLite, `.env`, directory media o profili browser, non espone porte e non cambia i brani. L'utente ha scelto MDX per il primo rilascio locale pianificato; licenze e condizioni di distribuzione restano aperte.
+Prototipo **Windows x64 / CPU**, separato dall'applicazione Node. Genera un MP3 locale con runtime Python e FFmpeg privati. Non legge SQLite, `.env`, directory media o profili browser, non cambia i brani. Il comando esplicito `serve` apre anche il servizio loopback della fase 2; il laboratorio senza argomenti non apre porte. L'utente ha scelto MDX per il primo rilascio locale pianificato; licenze e condizioni di distribuzione restano aperte.
 
-Questa è la prima fase del [piano](../../docs/piano-vocal-remover.md): le misure del motore e il pacchetto precedono servizio di abbinamento, API di salvataggio e pannello. Non considerare questo laboratorio il completamento del piano o un componente già collegabile da VocalSheet.
+Il [piano](../../docs/piano-vocal-remover.md) comprende ora il laboratorio della fase 1 e un incremento funzionante della fase 2: abbinamento, versione, scambio di un piccolo file e revoca dalle impostazioni VocalSheet. Worker collegato al servizio, API di salvataggio e pannello di generazione restano da implementare. Il sorgente è 0.2.0; i bundle 0.1.0 misurati in precedenza non vengono aggiornati automaticamente.
 
 Il primo corpus musicale completo ha dato quattro successi tecnici MDX, ma un ascolto su quattro è non accettabile per fruscii nei passaggi vocali. RoFormer sulla prima traccia completa ha raggiunto il timeout di trenta minuti senza risultato. Le [evidenze e i giudizi](benchmark.md#primo-corpus-musicale-completo-autorizzato) restano invariati; l'utente accetta i limiti di MDX per iniziare l'integrazione locale senza altri confronti o approvazioni d'ascolto. Il piano prevede CPU, profilo MP3 stereo 44,1 kHz/256 kbit/s già provato, anteprima e salvataggio esplicito, con limite applicativo iniziale di cinque minuti ancora da implementare. Il laboratorio conserva per ora i dieci minuti sperimentali. Il collaudo su Windows pulito è rinviato, non superato; la distribuibilità non è approvata.
+
+## Collegamento browser — fase 2
+
+Con l'ambiente già installato, dalla radice del checkout:
+
+```powershell
+& "$audioDev/venv/Scripts/python.exe" companion/audio/entry.py serve
+```
+
+`$audioDev` indica la directory esterna del proprio ambiente; quello precedente di sviluppo è `%TEMP%/vocalsheet-audio-development`. Il comando non usa `--root`, cache, SQLite, media o `.env` e non avvia download o inferenza. Apre **VocalSheet Audio — collegamenti locali** e HTTP su **127.0.0.1:47831**. Una porta occupata causa un errore visibile; nessun processo altrui viene fermato. La chiusura della finestra revoca tutto e arresta il servizio.
+
+1. Apri VocalSheet su `http://127.0.0.1:5173`, `:4173` o `:3000`, accedi e apri **Impostazioni → VocalSheet Audio**.
+2. Premi **Collega VocalSheet Audio**. Nella finestra nativa confronta origine esatta e codice di sei cifre e premi **Approva**; **Rifiuta** scarta la richiesta. Scade dopo 60 secondi.
+3. Scegli un file di prova da 1 byte a 1 MiB. Il browser lo scambia in blocchi da 64 KiB, verifica tutti i byte restituiti e scarta il temporaneo. Non viene generata o salvata una base.
+4. **Revoca collegamento audio** revoca la scheda corrente; **Revoca** nella finestra locale revoca il collegamento selezionato. La UI riceve la revoca al prossimo heartbeat (10 secondi) o richiesta. File e token non sono recuperabili da un altro collegamento.
+
+Il controller vive fuori dalla modale. Token solo in memoria, lease 45 secondi, massimo un'ora assoluta e temporanei conservati al massimo cinque minuti. Logout e reload dimenticano i segreti e tentano la revoca; se la richiesta non arriva, interviene il lease. Non è promesso recupero del lavoro. Host/Origin/CORS, tentativi ripetuti, risorse e tutte le rotte sono fissati in [protocol.md](protocol.md). Sono ammessi soltanto i tre URL esatti sopra: niente `localhost`, altre porte o dominio cloud.
+
+Le prove E2E sono nella suite npm esistente. Richiedono Python con Tk, senza installare dipendenze del motore; puoi indicare l'interprete già preparato. Eseguire con DB/media temporanei anche per il server Vite, e controllare eventuali porte occupate prima dell'avvio:
+
+```powershell
+$browserTest = Join-Path $env:TEMP ('vocalsheet-audio-browser-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $browserTest | Out-Null
+$env:VOCALSHEET_DB = Join-Path $browserTest 'test.sqlite'
+$env:VOCALSHEET_MEDIA_DIR = Join-Path $browserTest 'media'
+$env:VOCALSHEET_AUDIO_PYTHON = "$audioDev/venv/Scripts/python.exe"
+npm run test:extension -- companion.spec.mjs
+# Per i browser installati, opzionale e senza download:
+$env:VOCALSHEET_TEST_BROWSER = 'chrome' # oppure 'msedge'
+npm run test:extension -- companion.spec.mjs
+Remove-Item Env:VOCALSHEET_TEST_BROWSER
+```
+
+Le variabili valgono per quella sessione PowerShell; usare una sessione di test separata. I test impiegano profili temporanei, un backend HTTP/SQLite temporaneo e la vera finestra Tk nascosta, azionata dal solo harness tramite stdin. Errori di permesso/trasporto e versione incompatibile sono simulati; non dimostrano una revoca reale del permesso browser. Non sono inferenze, prove HTTPS/cloud o di Windows pulito. Nessun nuovo bundle/installer è attestato dalla sola suite di collegamento. Esiti nel [benchmark](benchmark.md#collegamento-browser--incremento-fase-2).
 
 ## Prova senza Python installato
 
 La build produce una cartella `VocalSheetAudioProbe` con interprete, librerie e convertitore inclusi. Apri `VocalSheet Audio.exe`: scegli un originale, un candidato e **Installa candidato…**. La finestra mostra dimensione e stato delle licenze prima del consenso. **Genera una base di prova** avvia un processo separato; **Annulla elaborazione** lo termina con i figli. **Salva copia della base…** crea un nuovo file, senza sovrascrivere l'originale. Aprilo nel lettore preferito per la valutazione d'ascolto.
 
-Programma e modelli sono distinti. La cache verificata risiede in `%LOCALAPPDATA%/VocalSheet/Audio/probe-v1/models`, i temporanei in `runs`, i risultati desktop in `results`. La GUI conserva questi risultati per la valutazione; non è ancora implementato il ciclo di vita a lease del futuro servizio. I temporanei vengono rimossi a fine lavoro; dopo un crash, il successivo avvio di un lavoro pulisce soltanto le directory riconosciute dal proprio marcatore e con lock libero, senza seguire collegamenti. Dopo l'installazione del candidato il worker non può aprire connessioni e la separazione è offline. Nessun avvio automatico o privilegio amministrativo. Il pacchetto cartella è un artefatto di sviluppo; l'installer finale e la firma Windows non sono ancora collaudati.
+Programma e modelli sono distinti. La cache verificata risiede in `%LOCALAPPDATA%/VocalSheet/Audio/probe-v1/models`, i temporanei in `runs`, i risultati desktop in `results`. La GUI del laboratorio conserva questi risultati per la valutazione: il lease del collegamento browser non si applica a questi file. I temporanei vengono rimossi a fine lavoro; dopo un crash, il successivo avvio di un lavoro pulisce soltanto le directory riconosciute dal proprio marcatore e con lock libero, senza seguire collegamenti. Dopo l'installazione del candidato il worker non può aprire connessioni e la separazione è offline. Nessun avvio automatico o privilegio amministrativo. Il pacchetto cartella è un artefatto di sviluppo; l'installer finale e la firma Windows non sono ancora collaudati.
 
 I limiti **sperimentali** sono 100 MiB, 10 minuti, 30 minuti complessivi, 8 GiB di memoria aggregata del worker e figli, 512 MiB di temporanei, 32 MiB di risultato e 1 MiB di log. Servono almeno 768 MiB liberi per iniziare. Il supervisore campiona uso disco/RSS ogni 100 ms: il limite disco è controllato periodicamente, non è una quota di filesystem. Il limite memoria è un Job Object Windows. Questi valori non costituiscono requisiti prestazionali approvati.
 

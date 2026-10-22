@@ -1,5 +1,6 @@
 """Contratti della finestra Tk con root nascosta, senza separazione reale."""
 
+import gc
 import os
 from pathlib import Path
 import tempfile
@@ -20,6 +21,11 @@ def widgets(parent):
 
 @unittest.skipUnless(os.name == 'nt', 'GUI del prototipo Windows')
 class DesktopTests(unittest.TestCase):
+    def tearDown(self):
+        # Tcl deve liberare i cicli delle finestre distrutte sul thread principale,
+        # prima che un test successivo avvii thread HTTP che attivano il GC.
+        gc.collect()
+
     def test_opening_does_not_download_or_start_inference(self):
         window = tk.Tk()
         window.withdraw()

@@ -111,3 +111,28 @@ Questa traccia di circa quattro minuti **non completa con il profilo CPU RoForme
 L'utente sceglie MDX con le opzioni già provate e accetta la qualità variabile come limite del primo rilascio; i risultati negativi e i report sopra restano invariati. Il [piano aggiornato](../../docs/piano-vocal-remover.md#decisione-per-il-primo-rilascio-locale) consente di procedere alle fasi 2–5 senza nuovi confronti o cicli di approvazione d'ascolto. Rifiniture, altri strumenti ed eventuale rework vengono dopo il primo rilascio. Non è addestramento e gli ascolti non modificano i pesi.
 
 Licenze e condizioni del pacchetto restano da completare prima della distribuzione; Windows pulito è rinviato, non superato. Il limite applicativo iniziale pianificato è cinque minuti, mentre il laboratorio attuale conserva i dieci minuti sperimentali. Questo aggiornamento riguarda il piano e le istruzioni: servizio, frontend, persistenza e limiti del worker non sono stati modificati. Eventuali nuovi pesi richiederanno comunque catalogo autenticato, hash e consenso esplicito.
+
+## Collegamento browser — incremento fase 2
+
+Implementato nel checkout locale a partire da `c7b7ab5`, inizialmente pulito, il 22 ottobre 2026. Sorgente componente **0.2.0**, protocollo **1**: identificazione/versione, abbinamento con origine e codice nella finestra Tk, approvazione/rifiuto nativi, scambio bidirezionale di un piccolo file e revoca da finestra o browser. Il [contratto](protocol.md) fissa porta **47831**, origini esatte, token in memoria, scadenze, lease e limiti. I vecchi bundle 0.1.0 non vengono considerati aggiornati o verificati per questo servizio.
+
+Riutilizzato il venv Python **3.13.1** in `%TEMP%/vocalsheet-audio-development`; runtime/cache precedenti presenti, senza reinstallazioni o download di pesi. Nessuna inferenza in questa sessione. Il nuovo servizio non apre SQLite o media, non usa `.env` e non riceve credenziali applicative. Server Vite e backend dei test configurati con DB/media temporanei; profili browser temporanei. Le porte 5173 e 47831 erano libere prima dei rispettivi avvii; nessun processo estraneo è stato fermato. Nessun commit, pubblicazione o aggiornamento del bundle esterno.
+
+| Verifica eseguita | Esito |
+| --- | --- |
+| `python -m unittest discover -s tests -v` da `companion/audio`, interprete del venv precedente | **38/38**, inclusi HTTP loopback, catalogo/worker simulati, pulizia e veri pulsanti Tk in finestre nascoste |
+| `npm test` | **64/64**, inclusi cinque nuovi casi del controller: blocchi, credenziali omesse, risposte fuori limite e risposte tardive dopo revoca/nuovo abbinamento |
+| `npm run build` | Riuscita, build locale Vite |
+| `npm run test:extension` | **18/18**, inclusi quattro nuovi E2E, flussi audio, DB, A4/PDF, tema ed estensione con sito simulato |
+| E2E mirati `companion.spec.mjs`, `VOCALSHEET_TEST_BROWSER=chrome` | **4/4**, Chrome **156.0.8078.47**, headless con profilo temporaneo |
+| E2E mirati `companion.spec.mjs`, `VOCALSHEET_TEST_BROWSER=msedge` | **4/4**, Edge **155.0.4283.62**, headless con profilo temporaneo |
+
+La suite completa usa Chromium Playwright **156.0.8078.4**; Chrome ed Edge installati sono avviati senza estensioni, profili personali o flag che disabilitano CORS/sicurezza. I flussi E2E partono dall'origine `http://127.0.0.1:5173`; le altre due origini consentite (`:4173`, `:3000`) sono coperte dai test HTTP del protocollo, non da una seconda esecuzione dell'intera UI su quelle porte.
+
+Lo scambio browser usa un file sintetico da **131.079 byte** in blocchi da **65.536, 65.536 e 7 byte**. Ogni intervallo restituito coincide con il corrispondente originale e il temporaneo è scartato. Verificata l'assenza di cookie, CSRF e referrer nelle richieste del browser al componente. Le schede hanno autorizzazioni autonome; revoca locale riconosciuta dall'heartbeat, revoca browser, rifiuto/annullamento, riapertura delle impostazioni, reload e logout sono verificati. A **390 px**, controllo tastiera con Invio e screenshot del pannello impostazioni senza overflow orizzontale.
+
+L'harness E2E apre la **vera finestra del servizio Tk nascosta** e invoca i suoi pulsanti tramite stdin; non chiama un endpoint HTTP di approvazione e il programma non contiene auto-approvazione. I test Python azionano anch'essi pulsanti reali e verificano l'errore visibile di porta occupata. Le scadenze lunghe usano un clock controllato nei test Python; il riconoscimento della revoca al heartbeat è reale nel browser. La suite combinata ha richiesto di raccogliere sul thread principale i cicli Tk delle finestre distrutte nei test, prima di avviare thread HTTP successivi.
+
+Un sito ostile è fornito dal routing di test e non crea richieste di abbinamento; il servizio rifiuta autonomamente Origin/Host estranei nei test HTTP. Permesso/rete negati e versione incompatibile sono **simulati**. Non è una verifica di un rifiuto reale del permesso Local Network Access: Fetch può confonderlo con servizio non raggiungibile e la UI espone entrambe le possibilità. Queste prove non attestano disponibilità di Musixmatch/Deezer/YouTube reali, qualità musicale, HTTPS/cloud, installer, nuove licenze o Windows pulito.
+
+**Prossimo passo concreto:** fase 3, collegare il solo worker MDX/CPU al servizio con un lavoro attivo, limite applicativo cinque minuti/100 MiB e timeout trenta minuti, terminazione e pulizia alla revoca/scadenza. Il laboratorio mantiene ancora dieci minuti; salvataggio generato, provenienza e integrazione completa del pannello Audio restano da implementare nelle fasi successive. Le prove musicali e le condizioni di distribuzione precedenti rimangono invariate.

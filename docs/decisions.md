@@ -123,7 +123,7 @@ I nuovi metadati richiedono aggiornamento dei validatori e conservazione nel bac
 
 ## D12 — Laboratorio separato e scelta MDX per il primo rilascio locale
 
-**Stato:** implementato il laboratorio della fase 1 il 22 ottobre 2026; MDX scelto esplicitamente dall'utente per il primo rilascio locale. Il passaggio alle fasi 2–5 del [piano](piano-vocal-remover.md) è autorizzato; l'integrazione non è ancora implementata.
+**Stato:** implementato il laboratorio della fase 1 il 22 ottobre 2026; MDX scelto esplicitamente dall'utente per il primo rilascio locale. Il passaggio alle fasi 2–5 del [piano](piano-vocal-remover.md) è autorizzato; implementata anche la prova di collegamento locale della fase 2, senza inferenza o salvataggio generato.
 
 Python rimane in `companion/audio/`, con ambiente e bundle propri; Node non esegue inferenza e non riceve dipendenze Python. La finestra di prova lavora su file espliciti e crea nuovi MP3, senza leggere DB/media o avviare un servizio locale. Il catalogo di prototipo incluso è firmato Ed25519; download con consenso, dimensione/hash, attivazione completa e blocco della rete del worker impediscono configurazioni e scaricamenti impliciti della libreria. Il laboratorio conserva due candidati per il confronto; l'utente ha scelto il solo `mdx-karaoke` su CPU, con il profilo già provato, per il primo rilascio locale. Questa scelta non costituisce approvazione alla distribuzione.
 
@@ -134,3 +134,17 @@ Un processo isolato e un Job Object Windows consentono annullamento, timeout e l
 Il collaudo successivo può misurare input completi e ripetizioni seriali, con report atomici anonimi e misure anche per timeout/annullamento. Ogni ripetizione crea un worker nuovo, senza promettere una cache di sistema fredda. L'arresto aspetta tutti i processi del Job Object prima della pulizia dei file: il solo invio della terminazione non garantiva il rilascio immediato degli handle su Windows.
 
 **Riferimenti:** [laboratorio](../companion/audio/README.md), [benchmark](../companion/audio/benchmark.md), [licenze](../companion/audio/THIRD_PARTY.md).
+
+## D13 — Collegamento browser con approvazione locale e autorizzazioni effimere
+
+**Stato:** implementato l'incremento locale della fase 2 il 22 ottobre 2026, versione componente 0.2.0 / protocollo 1.
+
+`entry.py serve` apre esplicitamente la finestra nativa e il servizio `127.0.0.1:47831`. Host e origini esatti (HTTP `127.0.0.1:5173`, `:4173`, `:3000`), CORS senza credenziali e client separato da ApiClient impediscono di inoltrare la sessione applicativa. Non c'è fallback di porta, proxy Node, estensione ampliata o servizio cloud. Il componente non accede a DB/media e non riceve percorsi, URL da aprire, cookie o CSRF.
+
+L'approvazione è solo nativa, dopo confronto di codice e origine. Il claim è monouso e legato a un segreto da 256 bit, poi sostituito da un token distinto; hash nel servizio e segreti solo in memoria del controller browser, senza recupero dopo reload. Scadenza abbinamento 60 secondi, lease 45 secondi, heartbeat ogni 10 e scadenza assoluta un'ora. Quattro richieste/collegamenti complessivi e limiti per origine/globali evitano code e tentativi ripetuti illimitati. Revoca nativa o browser chiude i temporanei; logout/401/pagehide dimenticano i token e tentano la revoca remota, altrimenti interviene il lease. Ogni scheda deve abbinarsi autonomamente e non può leggere i file altrui.
+
+Nelle impostazioni si prova un file fino a 1 MiB, in blocchi sequenziali da 64 KiB e download Range dello stesso limite, verificato per blocchi senza raccogliere il file in memoria. Un temporaneo delete-on-close per collegamento, scadenza cinque minuti, timeout richiesta cinque secondi e concorrenza HTTP limitata. È uno scambio di byte, senza inferenza, metadati musicali o salvataggio nel brano. Il limite applicativo di cinque minuti rimane da applicare quando verrà collegato il worker. Fetch può riportare lo stesso errore per servizio assente e permesso locale negato: il messaggio comunica entrambe le possibilità; non viene inventata una diagnosi certa.
+
+Verifiche: HTTP e Tk reali con file sintetici e clock controllato nei test Python; race del controller nei test Node; browser con backend/profili temporanei e veri pulsanti della finestra Tk nascosta tramite harness stdin. Permesso negato e versione incompatibile sono simulati. Nessun nuovo collaudo di inferenza o bundle, né attestazione di HTTPS/cloud o Windows pulito.
+
+**Riferimenti:** [protocollo](../companion/audio/protocol.md), [servizio](../companion/audio/vocalsheet_audio/service.py), [client](../src/audio-companion-client.js), [prove](../companion/audio/benchmark.md#collegamento-browser--incremento-fase-2).

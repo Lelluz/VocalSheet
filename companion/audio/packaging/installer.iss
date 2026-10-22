@@ -10,14 +10,14 @@
 [Setup]
 AppId={{CB05172A-AB8F-49DB-8346-35649576CAAB}
 AppName=VocalSheet Audio laboratorio
-AppVersion=0.1.0
+AppVersion=0.2.0
 DefaultDirName={localappdata}\Programs\VocalSheet Audio Probe
 DefaultGroupName=VocalSheet Audio laboratorio
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=VocalSheetAudioProbe-0.1.0-windows-x64
+OutputBaseFilename=VocalSheetAudioProbe-0.2.0-windows-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern

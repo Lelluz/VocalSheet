@@ -1,3 +1,3 @@
-"""Prototipo locale della fase 1: nessun accesso ai dati VocalSheet."""
+"""Laboratorio e collegamento locale: nessun accesso ai dati del server VocalSheet."""
 
-VERSION = '0.1.0'
+VERSION = '0.2.0'

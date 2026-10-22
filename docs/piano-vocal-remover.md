@@ -1,6 +1,6 @@
 # Piano per generare basi con un componente Python locale
 
-**Data:** 22 ottobre 2026. **Stato:** MDX scelto dall'utente per il primo rilascio locale, accettando i limiti di qualità osservati. La fase 1 fornisce evidenza sufficiente per procedere all'integrazione locale dalla fase 2; non occorrono altri confronti fra modelli o approvazioni d'ascolto prima di iniziare. Le fasi 2–6 sono ancora da implementare. Licenze e condizioni di distribuzione restano aperte; il collaudo su Windows pulito è rinviato e non dichiarato superato. Questa decisione aggiorna la precedente condizione di avanzamento, senza modificare gli esiti delle [prove reali](../companion/audio/benchmark.md).
+**Data:** 22 ottobre 2026. **Stato:** MDX scelto dall'utente per il primo rilascio locale, accettando i limiti di qualità osservati. La fase 1 fornisce evidenza sufficiente per procedere all'integrazione locale dalla fase 2; non occorrono altri confronti fra modelli o approvazioni d'ascolto prima di iniziare. È implementato anche un incremento locale della fase 2 (versione, abbinamento nativo, scambio di un piccolo file e revoca); le fasi 3–6 restano da implementare nell’app. Licenze e condizioni di distribuzione restano aperte; il collaudo su Windows pulito è rinviato e non dichiarato superato. Questa decisione aggiorna la precedente condizione di avanzamento, senza modificare gli esiti delle [prove reali](../companion/audio/benchmark.md).
 
 ## Decisione per il primo rilascio locale
 
@@ -114,7 +114,7 @@ Interfaccia e messaggi sono in italiano. Gestire focus, tastiera, stato `aria-li
 
 ## Protocollo locale e gestione delle risorse
 
-Definire un protocollo versionato separato dalle API applicative. I nomi seguenti sono proposti, non rotte già esistenti:
+Il [protocollo locale fase 2](../companion/audio/protocol.md) implementa identificazione, abbinamento e scambio di prova su HTTP `127.0.0.1:47831`, senza inferenza. Fissa origini esatte, autorizzazioni effimere, scadenze e blocchi da 64 KiB. Le seguenti rotte di lavoro restano proposte per la fase 3, non endpoint esistenti:
 
 | Operazione | Contratto proposto |
 | --- | --- |
@@ -187,7 +187,13 @@ Misure a cache fredda, ampliamento del corpus, altri motori e acceleratori resta
 
 ### 2. Prova del collegamento browser
 
-**Prossimo intervento:** realizzare abbinamento, stato versione, scambio di un piccolo file e revoca. Verificare Chrome/Edge con configurazioni predefinite e origini locali, inclusi CORS, permessi negati, porta occupata e sito ostile. Definire il trasporto dei byte con memoria limitata in entrambe le direzioni e fissare porta, origini esatte, scadenze e lease nel protocollo. La verifica HTTPS tramite harness e sul dominio cloud reale riguarda un eventuale uso futuro e non blocca questo primo rilascio locale. Le fasi successive restano da implementare: questa revisione del piano non aggiunge servizio, API, migrazioni o UI.
+**Incremento locale implementato:** servizio 0.2.0/protocollo 1, identificazione e versione, richiesta con codice e approvazione soltanto dalla finestra Tk, claim monouso, file di prova da massimo 1 MiB trasferito e restituito a blocchi da 64 KiB, confronto byte e scarto, revoca da finestra locale e browser. Disponibile in **Impostazioni → VocalSheet Audio**, avvio esplicito `entry.py serve`. Non viene avviato il worker e non vengono modificati i brani.
+
+Il [contratto implementato](../companion/audio/protocol.md) fissa porta 47831 e origini esatte HTTP `127.0.0.1:5173`, `:4173`, `:3000`, token solo in memoria, Host/Origin/CORS senza credenziali, scadenza abbinamento 60 secondi, lease 45 secondi, heartbeat 10 secondi, limite assoluto un'ora, temporanei cinque minuti e tentativi/concorrenza limitati. Controller indipendente dalla modale, isolamento fra collegamenti e pulizia alla revoca/scadenza. Nessun dominio remoto, fallback di porta o download implicito.
+
+Test HTTP/Python e browser con dati/profili temporanei coprono questi flussi; esiti e browser effettivamente provati nel [benchmark](../companion/audio/benchmark.md#collegamento-browser--incremento-fase-2). I pulsanti Tk sono azionati dal solo harness di test in finestra nascosta; permesso/rete negati e protocollo incompatibile sono simulati, non attestazioni della policy su HTTPS. Fetch non distingue in modo affidabile servizio assente e permesso negato, perciò il messaggio espone entrambe le possibilità.
+
+**Prossimo intervento:** fase 3, collegare il solo worker MDX al servizio con limite applicativo cinque minuti/100 MiB e timeout trenta minuti, un lavoro attivo e arresto/pulizia entro il lease. L'echo da 1 MiB non sostituisce letture Range autenticate dell'originale o staging/salvataggio del risultato; questi percorsi applicativi restano da realizzare nelle fasi 3–4. La verifica HTTPS tramite harness e sul dominio cloud reale riguarda un eventuale uso futuro e non blocca il rilascio locale.
 
 ### 3. Componente completo
 

@@ -123,7 +123,18 @@ Il download richiede la sessione del proprio account Deezer: aggiungi `VOCALSHEE
 
 ## Laboratorio per basi senza voce
 
-La prima fase del [piano vocal remover](docs/piano-vocal-remover.md) introduce un [laboratorio Windows separato](companion/audio/README.md): motore Python/CPU reale, candidati con download verificato, benchmark e bundle con runtime incluso. Non è ancora collegato al pannello Audio e non salva automaticamente nei brani. L'upload manuale della base resta il percorso dell'applicazione. L'utente ha scelto MDX su CPU per il primo rilascio locale, accettando qualità variabile e anteprima prima del salvataggio: l'integrazione può procedere senza altri confronti fra modelli. Il piano prevede inizialmente tracce fino a cinque minuti; questo limite applicativo non è ancora implementato. Licenze e condizioni del pacchetto restano da verificare prima della distribuzione; Windows pulito è rinviato. [Misure e limiti noti](companion/audio/benchmark.md).
+La prima fase del [piano vocal remover](docs/piano-vocal-remover.md) introduce un [laboratorio Windows separato](companion/audio/README.md): motore Python/CPU reale, candidati con download verificato, benchmark e bundle con runtime incluso. Il sorgente include anche la prova di collegamento browser della fase 2, nelle impostazioni; non è ancora collegato alla generazione nel pannello Audio e non salva basi nei brani. L'upload manuale della base resta il percorso dell'applicazione. L'utente ha scelto MDX su CPU per il primo rilascio locale, accettando qualità variabile e anteprima prima del salvataggio: l'integrazione può procedere senza altri confronti fra modelli. Il piano prevede inizialmente tracce fino a cinque minuti; questo limite applicativo non è ancora implementato. Licenze e condizioni del pacchetto restano da verificare prima della distribuzione; Windows pulito è rinviato. [Misure e limiti noti](companion/audio/benchmark.md).
+
+Per provare il collegamento, usa l'ambiente Python già preparato (senza reinstallare dipendenze o scaricare pesi):
+
+```powershell
+$audioDev = Join-Path $env:TEMP 'vocalsheet-audio-development'
+& "$audioDev/venv/Scripts/python.exe" companion/audio/entry.py serve
+```
+
+Lascia aperta la finestra **VocalSheet Audio — collegamenti locali**. In **Impostazioni → VocalSheet Audio**, premi **Collega VocalSheet Audio**, confronta origine e codice nelle due finestre e premi **Approva** nella finestra locale. Puoi scegliere un file di prova fino a **1 MiB**: viene trasferito, restituito in blocchi verificati e scartato. **Revoca collegamento audio** oppure **Revoca** nella finestra locale rimuovono l'autorizzazione e i temporanei. Non è separazione musicale e non cambia alcun brano.
+
+Il servizio usa solo `127.0.0.1:47831` e ammette esattamente le origini HTTP `127.0.0.1:5173`, `:4173`, `:3000`. Se la porta è occupata, segnala l'errore senza sceglierne un'altra. Token soltanto in memoria, lease 45 secondi, abbinamento 60 secondi e scadenza assoluta un'ora. Reload/logout richiedono un nuovo abbinamento. La finestra di laboratorio senza argomenti rimane distinta; i vecchi bundle 0.1.0 non contengono il servizio. Comandi, limiti e verifiche nel [README del componente](companion/audio/README.md#collegamento-browser--fase-2) e nel [protocollo locale](companion/audio/protocol.md).
 
 ## Funzionalità
 

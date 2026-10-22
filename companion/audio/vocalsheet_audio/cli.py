@@ -1,4 +1,4 @@
-"""Strumenti di sviluppo e benchmark; senza argomenti apre il prototipo desktop."""
+"""Laboratorio e servizio con approvazione; senza argomenti apre il laboratorio."""
 
 import argparse
 import json
@@ -12,10 +12,11 @@ from .process import Runner
 
 
 def main():
-    parser = argparse.ArgumentParser(description='VocalSheet Audio — prova locale del motore (fase 1)')
+    parser = argparse.ArgumentParser(description='VocalSheet Audio — laboratorio e collegamento locale')
     parser.add_argument('--root', type=Path, help='Directory dedicata di prova; mai DB o media di VocalSheet')
     sub = parser.add_subparsers(dest='command')
     sub.add_parser('info')
+    sub.add_parser('serve', help='Collegamento browser con approvazione nella finestra locale (fase 2)')
     install = sub.add_parser('install-model')
     install.add_argument('--model', required=True, choices=('mdx-karaoke', 'bs-roformer'))
     install.add_argument('--consent', action='store_true', help='Consenso esplicito al download del candidato')
@@ -26,6 +27,9 @@ def main():
     separate.add_argument('--report', type=Path)
     args = parser.parse_args()
     try:
+        if args.command == 'serve':
+            from .service_window import open_service_window
+            return open_service_window()
         if not args.command:
             from .desktop import open_window
             return open_window(args.root or private_root())

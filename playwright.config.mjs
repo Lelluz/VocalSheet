@@ -6,7 +6,7 @@ export default defineConfig({
   workers: 1,
   timeout: 45000,
   reporter: 'list',
-  use: { baseURL: 'http://127.0.0.1:5173' },
+  use: { baseURL: 'http://127.0.0.1:5173', channel: process.env.VOCALSHEET_TEST_BROWSER || undefined },
   webServer: {
     command: 'npm run dev', url: 'http://127.0.0.1:5173',
     reuseExistingServer: true, timeout: 20000,

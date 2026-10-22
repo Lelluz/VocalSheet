@@ -7,6 +7,8 @@ import { extensionRequest } from './musixmatch-client.js';
 import { ApiClient, WorkspaceSaver } from './api-client.js';
 import { AudioPlayer } from './audio-player.js';
 import { audioEditorHTML, bindAudioEditor } from './audio-editor.js';
+import { AudioCompanionClient } from './audio-companion-client.js';
+import { audioCompanionSettingsHTML, bindAudioCompanionSettings } from './audio-companion-settings.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -15,7 +17,9 @@ const uid = prefix => `${prefix}-${crypto.randomUUID()}`;
 const safeCover = url => /^https:\/\//.test(url || '') || (/^\/covers\/[a-z]+\.svg$/.test(url || '') || /^\/api\/covers\/[a-zA-Z0-9_-]+$/.test(url || '')) ? url : '/covers/fallback.svg';
 const api = new ApiClient();
 const audioPlayer = new AudioPlayer(document);
-api.onUnauthorized = () => audioPlayer.reset();
+const audioCompanion = new AudioCompanionClient();
+api.onUnauthorized = () => { audioPlayer.reset(); void audioCompanion.disconnect(); };
+window.addEventListener('pagehide', () => { void audioCompanion.disconnect(); });
 let activeAudioEditor = null;
 let activeAudioSongId = null;
 let audioPanelTrigger = null;
@@ -764,6 +768,7 @@ async function loadWorkspace() {
 }
 
 function clearAccount() {
+  void audioCompanion.disconnect();
   closeAudioPanel(false);
   audioPlayer.reset();
   sessionGeneration++; api.reset(); user = null; saver = null;
@@ -888,7 +893,10 @@ function emergencyCopy() {
 }
 
 function settingsModal() {
-  openModal('Il tuo piccolo studio.', 'Musica e scalette restano sul tuo dispositivo.', `<div class="settings-section"><p>${escape(user.email)}</p><button class="button secondary" data-action="change-password">Cambia password</button></div><div class="settings-section"><h3>${icon('sun')} Aspetto</h3><label class="theme-setting" for="theme-select">Tema dell’interfaccia<select id="theme-select" name="theme">${[['system', 'Sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([value, label]) => `<option value="${value}" ${state.settings.theme === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><p>Con Sistema il tema segue le preferenze del dispositivo. I fogli A4 restano bianchi anche con il tema scuro.</p></div><div class="settings-section"><h3>${icon('monitor')} Dati e salvataggio</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Esporta un backup per trasferirle su un altro dispositivo.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div><div class="settings-section"><h3>${icon('audio-lines')} Musixmatch</h3>${musixmatchControls()}<p>La ricerca usa la tua scheda Musixmatch. Non serve una chiave API e non devi copiare cookie.</p><p class="muted">La disponibilità dei testi dipende dal sito. Se il testo non è disponibile, puoi inserirlo manualmente.</p></div><div class="settings-section"><h3>${icon('sliders-horizontal')} Leggibilità e impaginazione</h3><p>Scegli carattere, dimensione e numero di colonne per tutti i tuoi fogli.</p><button class="button secondary" data-action="layout">Personalizza i fogli A4 ${icon('arrow-up-right')}</button></div><input type="file" id="import-file" accept=".vsb,application/vnd.vocalsheet.backup,application/json,.json" hidden />`);
+  openModal('Il tuo piccolo studio.', 'Musica e scalette restano sul tuo dispositivo.', `<div class="settings-section"><p>${escape(user.email)}</p><button class="button secondary" data-action="change-password">Cambia password</button></div><div class="settings-section"><h3>${icon('sun')} Aspetto</h3><label class="theme-setting" for="theme-select">Tema dell’interfaccia<select id="theme-select" name="theme">${[['system', 'Sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([value, label]) => `<option value="${value}" ${state.settings.theme === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><p>Con Sistema il tema segue le preferenze del dispositivo. I fogli A4 restano bianchi anche con il tema scuro.</p></div><div class="settings-section"><h3>${icon('monitor')} Dati e salvataggio</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Esporta un backup per trasferirle su un altro dispositivo.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div><div class="settings-section"><h3>${icon('audio-lines')} Musixmatch</h3>${musixmatchControls()}<p>La ricerca usa la tua scheda Musixmatch. Non serve una chiave API e non devi copiare cookie.</p><p class="muted">La disponibilità dei testi dipende dal sito. Se il testo non è disponibile, puoi inserirlo manualmente.</p></div><div class="settings-section"><h3>${icon('sliders-horizontal')} Leggibilità e impaginazione</h3><p>Scegli carattere, dimensione e numero di colonne per tutti i tuoi fogli.</p><button class="button secondary" data-action="layout">Personalizza i fogli A4 ${icon('arrow-up-right')}</button></div>${audioCompanionSettingsHTML()}<input type="file" id="import-file" accept=".vsb,application/vnd.vocalsheet.backup,application/json,.json" hidden />`);
+  const unbindCompanion = bindAudioCompanionSettings($('[data-companion-settings]'), audioCompanion);
+  const cleanup = modalCleanup;
+  modalCleanup = () => { unbindCompanion(); cleanup?.(); };
   refreshMusixmatchStatus();
   $('#theme-select').addEventListener('change', event => setTheme(event.target.value));
   $('#import-file').addEventListener('change', async event => {

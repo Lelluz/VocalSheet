@@ -1,0 +1,86 @@
+"""Approvazione e revoca nel processo locale, senza endpoint di approvazione."""
+
+import threading
+import tkinter as tk
+from tkinter import messagebox, ttk
+
+from .service import HOST, LocalServer, ServiceState
+
+
+def open_service_window():
+    window = tk.Tk()
+    window.title('VocalSheet Audio — collegamenti locali')
+    window.geometry('660x560')
+    window.minsize(460, 400)
+    state = ServiceState()
+    server = None
+    task = None
+    try:
+        try:
+            server = LocalServer(state)
+        except OSError:
+            messagebox.showerror('Porta locale occupata', f'Impossibile aprire {HOST}. Controlla il componente già aperto '
+                                 'o il processo che occupa la porta. Nessuna porta alternativa verrà usata.', parent=window)
+            return 1
+        frame = ttk.Frame(window, padding=20)
+        frame.pack(fill='both', expand=True)
+        ttk.Label(frame, text='Collega VocalSheet', font=('Segoe UI', 16, 'bold')).pack(anchor='w')
+        ttk.Label(frame, wraplength=420, text=f'Servizio locale: http://{HOST} · protocollo 1\n'
+                  'Apri Impostazioni → VocalSheet Audio nel browser. Approva solo se origine e codice coincidono. '
+                  'Questa prova scambia un piccolo file e non genera basi.').pack(anchor='w', pady=12)
+        ttk.Label(frame, text='Richieste di abbinamento (scadenza: 60 secondi)').pack(anchor='w')
+        pending = ttk.Frame(frame)
+        pending.pack(fill='x', pady=(8, 16))
+        ttk.Label(frame, text='Collegamenti attivi').pack(anchor='w')
+        links = ttk.Frame(frame)
+        links.pack(fill='x', pady=8)
+        ttk.Label(frame, wraplength=420, text='Revocare elimina i file di prova del collegamento. Chiudere questa finestra '
+                  'revoca tutto e arresta il servizio. I token non sono salvati su disco.').pack(anchor='w', pady=12)
+        last_snapshot = None
+
+        def poll():
+            nonlocal last_snapshot
+            snapshot = state.snapshot()
+            if snapshot != last_snapshot:
+                last_snapshot = snapshot
+                for container in (pending, links):
+                    for widget in container.winfo_children():
+                        widget.destroy()
+                if not snapshot[0]:
+                    ttk.Label(pending, text='Nessuna richiesta.').pack(anchor='w')
+                for key, origin, code, approved in snapshot[0]:
+                    row = ttk.Frame(pending)
+                    row.pack(fill='x', pady=6)
+                    ttk.Label(row, wraplength=420, text=f'{origin}\nCodice: {code}' + (' · approvato, in attesa del browser' if approved else '')).pack(anchor='w')
+                    if not approved:
+                        ttk.Button(row, text=f'Approva {code}', command=lambda k=key: state.decide(k, True)).pack(side='left', pady=4)
+                    ttk.Button(row, text=f'Rifiuta {code}', command=lambda k=key: state.decide(k, False)).pack(side='left', padx=8)
+                if not snapshot[1]:
+                    ttk.Label(links, text='Nessun collegamento attivo.').pack(anchor='w')
+                for key, origin in snapshot[1]:
+                    row = ttk.Frame(links)
+                    row.pack(fill='x', pady=4)
+                    ttk.Label(row, text=f'{origin} · {key[:6]}').pack(anchor='w')
+                    ttk.Button(row, text=f'Revoca {key[:6]}', command=lambda k=key: state.revoke(k)).pack(anchor='w')
+                window.after_idle(lambda: window.minsize(460, max(400, frame.winfo_reqheight())))
+            window.after(200, poll)
+
+        state.ready = True
+        task = threading.Thread(target=server.serve_forever, name='audio-loopback')
+        task.start()
+        window.protocol('WM_DELETE_WINDOW', window.destroy)
+        window.after(50, poll)
+        window.mainloop()
+        return 0
+    finally:
+        state.close()
+        if task:
+            server.shutdown()
+        if server:
+            server.server_close()
+        if task:
+            task.join()
+        try:
+            window.destroy()
+        except tk.TclError:
+            pass

@@ -13,6 +13,7 @@ import sys
 
 root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root))
+from vocalsheet_audio import VERSION
 from vocalsheet_audio.catalog import load_catalog
 from vocalsheet_audio.worker import FFMPEG_HASH, FFMPEG_NAME, ffmpeg_path
 
@@ -82,10 +83,10 @@ def build(destination):
     bundle = destination / 'dist' / 'VocalSheetAudioProbe'
     collect_licenses(bundle)
     collect_runtime_notices(bundle)
-    for filename in ('THIRD_PARTY.md', 'benchmark.md'):
+    for filename in ('THIRD_PARTY.md', 'benchmark.md', 'protocol.md'):
         shutil.copyfile(root / filename, bundle / filename)
     (bundle / 'LEGGIMI.txt').write_text(
-        'VocalSheet Audio 0.1.0 - laboratorio locale, fase 1\n\n'
+        f'VocalSheet Audio {VERSION} - laboratorio e collegamento locale\n\n'
         'Apri VocalSheet Audio.exe. Python e FFmpeg sono inclusi.\n'
         'Installa un candidato con consenso al download, poi scegli un MP3/WAV.\n'
         'CPU: fino a 100 MiB e 10 minuti; timeout 30 minuti; memoria 8 GiB.\n'
@@ -95,7 +96,7 @@ def build(destination):
         'Questo pacchetto non e una versione distribuibile approvata.\n'
         'Leggi THIRD_PARTY.md, benchmark.md e gli inventari dependency/binary-inventory.json.\n'
         'Il binario Probe con console e destinato ai soli test di sviluppo.\n', encoding='utf-8')
-    manifest = {'component': 'vocalsheet-audio-probe', 'version': '0.1.0', 'releaseReady': False,
+    manifest = {'component': 'vocalsheet-audio-probe', 'version': VERSION, 'releaseReady': False,
                 'python': platform.python_version(), 'files': []}
     for path in sorted(bundle.rglob('*')):
         if path.is_file():
