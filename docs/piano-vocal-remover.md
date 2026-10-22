@@ -1,6 +1,6 @@
 # Piano per generare basi con un componente Python locale
 
-**Data:** 22 ottobre 2026. **Stato:** MDX scelto dall'utente per il primo rilascio locale, accettando i limiti qualitativi osservati. Implementati laboratorio, collegamento nativo della fase 2 e incremento della fase 3: servizio 0.3.0/protocollo 1, trasferimento limitato, vero worker MDX, stato, risultato temporaneo scaricabile, annullamento e pulizia. Prova nelle impostazioni con file locale; lettura dell'originale salvato, persistenza, provenienza e pannello Audio completo restano da implementare nelle fasi successive. Non occorrono nuovi confronti o approvazioni d'ascolto. Licenze e distribuzione restano aperte; Windows pulito è rinviato e non attestato. Gli esiti delle [prove reali](../companion/audio/benchmark.md) restano invariati.
+**Data:** 22 ottobre 2026. **Stato:** MDX scelto dall'utente per il primo rilascio locale, accettando i limiti qualitativi osservati. Implementati laboratorio, collegamento nativo della fase 2 e incremento della fase 3: servizio 0.3.0/protocollo 1, trasferimento limitato, vero worker MDX, stato, risultato temporaneo scaricabile, annullamento e pulizia. Implementato anche l'incremento fase 4: lettura Range dell'originale salvato, staging a blocchi, commit specifico, provenienza e backup. Interfaccia circoscritta alle impostazioni; anteprima temporanea e pannello completo restano fase 5. Non occorrono nuovi confronti o approvazioni d'ascolto. Licenze e distribuzione restano aperte; Windows pulito è rinviato e non attestato. Gli esiti delle [prove reali](../companion/audio/benchmark.md) restano invariati.
 
 ## Decisione per il primo rilascio locale
 
@@ -126,7 +126,7 @@ Il [protocollo locale](../companion/audio/protocol.md) implementa identificazion
 | `GET /v1/jobs/:id/result` | Range privato singolo fino a 64 KiB; MIME, dimensione e hash nello stato. HEAD non implementato. |
 | `DELETE /v1/jobs/:id` | Richiede annullamento/scarto; posto occupato fino all'arresto del Runner/figli e pulizia. ID scartato: 404. |
 
-La prova attuale legge un `File` locale a blocchi, calcola SHA-256 incrementale e trasferisce verso il componente. Blocchi ripetuti identici sono accettabili, salti e contenuti diversi vengono rifiutati. Il risultato viene scaricato a blocchi in un writable con hash integrale, senza Blob dell'intero audio. La futura integrazione dovrà leggere l'originale tramite Range autenticati delle API applicative e trasferire il risultato al backend con memoria limitata e unico commit finale: questi percorsi non sono ancora implementati.
+La prova attuale legge un `File` locale a blocchi, calcola SHA-256 incrementale e trasferisce verso il componente. Blocchi ripetuti identici sono accettabili, salti e contenuti diversi vengono rifiutati. Il risultato viene scaricato a blocchi in un writable con hash integrale, senza Blob dell'intero audio. La fase 4 legge anche l'originale tramite Range autenticati e trasferisce il risultato al backend a blocchi con unico commit finale, senza buffer dell'intero audio.
 
 Il componente ricalcola l'hash della sorgente e valida struttura/durata prima dell'inferenza. Un unico lavoro attivo per istanza nella prima versione, senza coda illimitata. Imporre limiti di input, durata, output, intermedi, log e conservazione; liberare il worker e i temporanei dopo completamento, annullamento o timeout. Misurare il picco RAM/VRAM e applicare i limiti effettivamente supportati dalla piattaforma.
 
@@ -136,9 +136,9 @@ Usare un processo worker isolato per terminare davvero il calcolo, inclusi event
 
 La generazione non incrementa la revisione del workspace e non mantiene aperta una transazione SQLite. Il browser fotografa ID/hash dell'originale e identità del collegamento/sessione. Se l'originale viene sostituito o il brano eliminato durante il trasferimento, la lettura deve fallire senza produrre un input misto; il componente rifiuta un hash diverso. Nella prima versione non occorre mantenere un pin per tutta l'inferenza: al suo avvio la copia locale è completa.
 
-Per il salvataggio prevedere un'operazione applicativa specifica, ad esempio `POST /api/songs/:id/audio/generated`, che riusi il percorso storage/quota/commit dell'upload, senza simulare un download da provider. Definire un envelope di metadati piccolo e validato più corpo binario, oppure uno staging a blocchi se necessario per il browser. Il formato finale va fissato nella fase di protocollo, prima dell'implementazione UI.
+Il salvataggio usa `POST /api/songs/:id/audio/generated` con metadati entro 2048 byte, seguito da staging a blocchi da 64 KiB e POST di commit, riutilizzando storage/quota/revisione dell'upload. Il browser non simula un download da provider e non invia un corpo audio intero in memoria. Il contratto finale è in [audio.md](audio.md#persistenza-mdx--incremento-fase-4).
 
-Al commit il backend deve:
+Al commit il backend applica questi controlli:
 
 - Verificare sessione, Origin, CSRF, proprietario e `If-Match` nella stessa transazione del collegamento finale.
 - Controllare che l'asset originale attuale abbia ancora ID e hash attesi. Una sorgente cambiata richiede una nuova decisione; nessuna associazione automatica del risultato superato.
@@ -148,9 +148,9 @@ Al commit il backend deve:
 
 Il backend può verificare integrità e identità della sorgente, ma non dimostrare che la separazione sia stata eseguita dal modello dichiarato: i metadati del componente restano dichiarazioni validate, non un'attestazione affidabile del calcolo.
 
-Aggiungere una provenienza dedicata, ad esempio `source: local-separation`, con metadati limitati: versione componente/motore, identificatore/versione/hash del modello, profilo di elaborazione e hash della sorgente. L'ID della sorgente può essere conservato come riferimento storico facoltativo; eliminare l'originale non deve eliminare la base o rendere il backup non ripristinabile. Non salvare percorsi, token o fingerprint hardware.
+Il contratto implementato usa `source: generated` con `provenance`: modello e hash fissati, profilo CPU fissato, versione componente, ID e SHA-256 della sorgente. I sei campi sono esatti e validati (vedi [audio.md](audio.md#contratto-del-backup-versione-2)), senza percorsi, token o fingerprint hardware. L'ID sorgente è storico e non una foreign key: eliminare l'originale conserva base e ripristinabilità del backup.
 
-Prevedere una migrazione SQL numerata per i metadati di derivazione, mantenendo chiavi composte per proprietario; estendere lettura asset, validatori e backup. Nel `.vsb` versione 2 i metadati possono essere opzionali, se il contratto viene esteso coerentemente in manifest e workspace. Verificare esplicitamente tutti i confronti dei campi durante il restore: oggi `audio-backups.mjs` confronta una lista fissa di proprietà. Conservare l'importazione dei v2 precedenti e dei JSON v1 senza audio; documentare che versioni vecchie dell'app possono rifiutare la nuova provenienza.
+La migrazione SQL 004 aggiunge la provenienza JSON nullable conservando le chiavi composte per proprietario. Lettura asset e validatori la richiedono soltanto per `source: generated`; il `.vsb` v2 la conserva in manifest e workspace e il restore confronta esplicitamente presenza e tutti i sei campi. Restano importabili i v2 precedenti e JSON v1 senza audio; vecchie app possono rifiutare la nuova provenienza.
 
 Backup e snapshot includono il file audio finale e la provenienza, non runtime, pesi o lavori temporanei. Ascoltare/ripristinare una base già generata non deve richiedere l'installazione del componente. La pulizia degli asset server conserva staging, pin delle copie e cancellazione differita attuali.
 
@@ -201,11 +201,11 @@ Test HTTP/Python e browser con dati/profili temporanei coprono questi flussi; es
 
 Test di fixture coprono concorrenza, hash, risposte tardive, spazio insufficiente/scrittura fallita, arresto dei figli, timeout e pulizia degli interrotti. La prova browser opt-in usa il vero MDX con input sintetico e cache copiata in directory temporanea, inclusi rifiuti di WAV malformato/troncato e 301 secondi. [Evidenze](../companion/audio/benchmark.md#lavori-mdx-dal-browser--incremento-fase-3). Nessun collaudo GPU è richiesto o attestato per questo percorso CPU.
 
-**Prossimo passo:** fase 4, lettura Range autenticata dell'originale salvato e persistenza specifica del generato con provenienza/backup; poi pannello Audio completo. Il componente continua a non aprire DB/media. Restano distinti il confezionamento aggiornato e i controlli prima della distribuzione.
+**Incremento successivo realizzato:** lettura Range e persistenza della fase 4 descritte sotto; prossimo passo anteprima e pannello Audio completo. Il componente continua a non aprire DB/media. Restano distinti il confezionamento aggiornato e i controlli prima della distribuzione.
 
 ### 4. Persistenza applicativa
 
-Implementare migrazione/provenienza, endpoint specifico, vincolo sulla sorgente e backup. Usare solo DB/media temporanei. Verificare conflitti, isolamento fra utenti, rollback, esito incerto e ripristino della base senza originale o componente.
+**Incremento funzionante implementato:** migrazione 004, `source: generated` con sei campi di provenienza validati, lettura Range autenticata dell’originale, staging a blocchi e commit dedicato. Sessione precisa, CSRF/Origin, If-Match iniziale, sorgente e hash dei file ricontrollati; MP3/profilo/durata, quota, budget backup e sostituzione atomica. Staging Node cinque minuti con slot/pin; risultato Python distinto e conservato sui rifiuti entro le proprie scadenze. Risposte tardive ignorate e salvataggi bloccati dopo commit incerto. Il v2 confronta tutti i metadati e ripristina la base senza originale/componente; v2 precedenti e JSON v1 restano importabili. UI essenziale nelle impostazioni, senza anteprima temporanea. Contratto definitivo in [audio.md](audio.md#persistenza-mdx--incremento-fase-4); prove con DB/media e profili temporanei nel [benchmark](../companion/audio/benchmark.md#persistenza-applicativa--incremento-fase-4).
 
 ### 5. Interfaccia completa
 

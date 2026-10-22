@@ -314,7 +314,11 @@ function openModal(title, subtitle, content, options = {}) {
   };
   document.addEventListener('keydown', keydown);
   modalCleanup = () => { document.removeEventListener('keydown', keydown); previousFocus?.isConnected && previousFocus.focus(); };
-  requestAnimationFrame(() => { const focusTarget = $('input, textarea, select', $('#modal-root')) || $('.close-modal'); focusTarget?.focus(); });
+  const modal = $('.modal', $('#modal-root'));
+  requestAnimationFrame(() => {
+    if (!modal.isConnected || modal.contains(document.activeElement)) return;
+    const focusTarget = $('input, textarea, select', modal) || $('.close-modal', modal); focusTarget?.focus();
+  });
 }
 
 function closeModal() {
@@ -894,7 +898,7 @@ function emergencyCopy() {
 
 function settingsModal() {
   openModal('Il tuo piccolo studio.', 'Musica e scalette restano sul tuo dispositivo.', `<div class="settings-section"><p>${escape(user.email)}</p><button class="button secondary" data-action="change-password">Cambia password</button></div><div class="settings-section"><h3>${icon('sun')} Aspetto</h3><label class="theme-setting" for="theme-select">Tema dell’interfaccia<select id="theme-select" name="theme">${[['system', 'Sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([value, label]) => `<option value="${value}" ${state.settings.theme === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><p>Con Sistema il tema segue le preferenze del dispositivo. I fogli A4 restano bianchi anche con il tema scuro.</p></div><div class="settings-section"><h3>${icon('monitor')} Dati e salvataggio</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Esporta un backup per trasferirle su un altro dispositivo.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div><div class="settings-section"><h3>${icon('audio-lines')} Musixmatch</h3>${musixmatchControls()}<p>La ricerca usa la tua scheda Musixmatch. Non serve una chiave API e non devi copiare cookie.</p><p class="muted">La disponibilità dei testi dipende dal sito. Se il testo non è disponibile, puoi inserirlo manualmente.</p></div><div class="settings-section"><h3>${icon('sliders-horizontal')} Leggibilità e impaginazione</h3><p>Scegli carattere, dimensione e numero di colonne per tutti i tuoi fogli.</p><button class="button secondary" data-action="layout">Personalizza i fogli A4 ${icon('arrow-up-right')}</button></div>${audioCompanionSettingsHTML()}<input type="file" id="import-file" accept=".vsb,application/vnd.vocalsheet.backup,application/json,.json" hidden />`);
-  const unbindCompanion = bindAudioCompanionSettings($('[data-companion-settings]'), audioCompanion);
+  const unbindCompanion = bindAudioCompanionSettings($('[data-companion-settings]'), audioCompanion, { api, songs: () => state.songs, mutate: mutateAudio });
   const cleanup = modalCleanup;
   modalCleanup = () => { unbindCompanion(); cleanup?.(); };
   refreshMusixmatchStatus();

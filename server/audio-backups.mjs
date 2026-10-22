@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { BACKUP_LIMIT, isWorkspace, isAudioAsset, isDatabaseBackup, normalizeWorkspace } from '../src/model.js';
 import { exportBackup, validateBackup, restoreBackup } from './backups.mjs';
-import { audioMetadata, storeAudio } from './audio-storage.mjs';
+import { audioMetadata, storeAudio, inspectAudio } from './audio-storage.mjs';
 import { fail } from './auth.mjs';
 
 // VSB2: 8-byte magic, uint32be JSON length, UTF-8 manifest, then each audio's exact bytes in manifest order.
@@ -58,6 +58,7 @@ export async function receiveArchive(source, storage) {
     for (const song of manifest.workspace.songs) for (const asset of Object.values(song.audio || {})) {
       const entry = manifest.audio.find(a => a.id === asset.id);
       if (!entry || ['id', 'name', 'mime', 'size', 'hash', 'duration', 'source', 'createdAt'].some(key => entry[key] !== asset[key])) throw invalid();
+      if (Boolean(entry.provenance) !== Boolean(asset.provenance) || entry.provenance && ['model', 'modelHash', 'profile', 'componentVersion', 'sourceAssetId', 'sourceHash'].some(key => entry.provenance[key] !== asset.provenance[key])) throw invalid();
       referenced.add(asset.id);
     }
     if (referenced.size !== manifest.audio.length) throw invalid();
@@ -68,6 +69,7 @@ export async function receiveArchive(source, storage) {
     for (const asset of manifest.audio) {
       const received = await storage.receive(Readable.from(read(asset.size)), { ...asset, expectedSize: asset.size, expectedHash: asset.hash });
       staged.push({ ...asset, ...received });
+      if (asset.source === 'generated') await inspectAudio(received.temporary, asset.mime, storage.limits, true);
       if (Math.abs(received.duration - asset.duration) > 0.01) throw invalid();
     }
     if (buffer.length || !(await iterator.next()).done) throw invalid();

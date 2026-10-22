@@ -3,11 +3,20 @@ export const COVER_LIMIT = 5 * 1024 * 1024;
 const identifier = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
 const optionalText = (value, max) => value === undefined || typeof value === 'string' && value.length <= max;
 
+export function isGeneratedProvenance(value) {
+  return Boolean(value && !Array.isArray(value) && Object.keys(value).length === 6
+    && value.model === 'mdx-karaoke' && value.modelHash === 'bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4'
+    && value.profile === 'cpu-fp32-mp3-256k-v1' && typeof value.componentVersion === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(value.componentVersion)
+    && identifier(value.sourceAssetId) && typeof value.sourceHash === 'string' && /^[a-f0-9]{64}$/.test(value.sourceHash));
+}
+
 export function isAudioAsset(value) {
   return Boolean(value && identifier(value.id) && typeof value.name === 'string' && value.name.length <= 255
     && ['audio/mpeg', 'audio/wav'].includes(value.mime) && Number.isSafeInteger(value.size) && value.size > 0
     && /^[a-f0-9]{64}$/.test(value.hash) && Number.isFinite(value.duration) && value.duration > 0
-    && ['upload', 'deezer', 'youtube-music'].includes(value.source) && typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt)));
+    && ['upload', 'deezer', 'youtube-music', 'generated'].includes(value.source)
+    && (value.source === 'generated' ? value.mime === 'audio/mpeg' && value.size <= 32 * 1024 * 1024 && value.duration <= 301 && isGeneratedProvenance(value.provenance) : value.provenance === undefined)
+    && typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt)));
 }
 
 export function isDeezerTrack(value) {

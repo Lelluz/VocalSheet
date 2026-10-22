@@ -225,7 +225,7 @@ test('database restart, repeated migrations and installation backup/restore pres
   const restore = run('db:restore', snapshot, restoredPath); assert.equal(restore.status, 0, restore.stderr);
   assert.notEqual(run('db:restore', snapshot, restoredPath).status, 0);
   restored = openDatabase(restoredPath);
-  assert.equal(restored.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 3);
+  assert.equal(restored.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 4);
   assert.deepEqual(exportBackup(restored, backend.admin.id), expected);
   const api = appApi({ db: restored, storage: backend.storage }); server = createServer(api); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const second = apiSession(`http://127.0.0.1:${server.address().port}`); await second.login();

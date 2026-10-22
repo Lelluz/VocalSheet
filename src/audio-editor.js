@@ -26,7 +26,7 @@ export const audioEditorHTML = () => `<section class="audio-editor" aria-label="
 export function bindAudioEditor(root, { api, song, escape, mutate, preview, previewFile, previewDeezer, associate }) {
   let pending = {}; let search; let upload; let disposed = false; let requestId = 0; let busy = false; let canDownload = false;
   const $ = selector => root.querySelector(selector);
-  const names = { deezer: 'Deezer', 'youtube-music': 'YouTube Music', upload: 'Caricamento locale' };
+  const names = { deezer: 'Deezer', 'youtube-music': 'YouTube Music', upload: 'Caricamento locale', generated: 'Generazione locale MDX' };
   let provider = 'youtube-music';
   let providerGeneration = 0;
   const associationField = () => provider === 'deezer' ? 'deezer' : 'youtubeMusic';

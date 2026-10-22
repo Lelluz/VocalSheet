@@ -67,7 +67,7 @@ Un blocco è lungo esattamente 64 KiB, tranne l'ultimo. Offset derivato dall'ind
 
 Il browser legge `File.slice()` per blocchi e li invia in sequenza, poi richiede il file in Range da massimo 64 KiB. Confronta SHA-256 di ciascun blocco restituito con quello dello stesso intervallo del File originale, verifica status/lunghezza/Content-Range e scarta il file remoto. Il digest integrale restituito dal servizio è un controllo del file ricevuto; il client verifica l'uguaglianza tramite i confronti per blocco, senza calcolare un digest integrale o raccogliere il risultato in un Blob. Risposte JSON limitate a 4 KiB e risposte binarie a 64 KiB, con interruzione del lettore se superano la lunghezza dichiarata. Nessun `arrayBuffer()` sull'intero file, né download implicito sul disco del browser.
 
-L'echo rimane distinto dal trasporto audio seguente. Letture Range dalle API dell'originale, staging del risultato sul backend, provenienza e commit finale appartengono agli incrementi successivi. Non si inviano credenziali applicative al componente per realizzarli.
+L'echo rimane distinto dal trasporto audio seguente. La fase 4 aggiunge Range dell'originale e staging/commit sul backend applicativo senza modificare questo protocollo o inviare credenziali applicative al componente. [Contratto applicativo](../../docs/audio.md#persistenza-mdx--incremento-fase-4).
 
 ## Lavori MDX — incremento fase 3
 
@@ -92,7 +92,7 @@ Un solo posto globale per upload/elaborazione/arresto, nessuna coda (`BUSY`, 409
 
 Sorgente e risultato sono in `browser-runs` sotto la root privata, in `RunDirectory` con marcatore e lock. I temporanei interni rimangono in `runs`. Al successivo lavoro si puliscono soltanto directory riconosciute e non attive, senza seguire link/junction; l'app non recupera lavori interrotti. Sorgente rimossa al completamento, risultato e directory allo scarto. Budget del Runner invariati: 8 GiB memoria aggregata, intermedi 512 MiB, risultato 32 MiB, log 1 MiB, monitor 100 ms; spazio libero minimo iniziale del trasferimento 868 MiB e ricontrollo Runner 768 MiB. I budget disco sono campionati, non quote filesystem. Nessun segreto del collegamento viene passato al Runner/worker o salvato su disco.
 
-Il controller distingue generazione di collegamento e di lavoro, abortisce richieste e ignora risposte/file letti tardivamente dopo scarto, revoca, logout o nuovo abbinamento. Un esito incerto durante creazione/upload revoca il collegamento per cancellare anche lavori il cui ID non è arrivato al browser. La chiusura delle impostazioni non interrompe il controller. Questa UI di prova non legge originali dal DB e non persiste audio o provenienza.
+Il controller distingue generazione di collegamento e di lavoro, abortisce richieste e ignora risposte/file letti tardivamente dopo scarto, revoca, logout o nuovo abbinamento. Un esito incerto durante creazione/upload revoca il collegamento per cancellare anche lavori il cui ID non è arrivato al browser. La chiusura delle impostazioni non interrompe il controller. La fase 4 aggiunge originali salvati tramite API applicative e persistenza esplicita del risultato/provenienza. Un rifiuto applicativo conserva il risultato Python; dopo commit incerto il browser blocca altri salvataggi e richiede ricaricamento. Il componente continua a non conoscere DB/media, utenti o credenziali applicative.
 
 ## Evidenza e limiti delle prove
 

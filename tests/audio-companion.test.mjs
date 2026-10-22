@@ -132,6 +132,80 @@ function jobFixture(t, handler = () => undefined) {
   return { client, requests, file, content, output, ranges, uploads };
 }
 
+test('stored source and generated result cross separate APIs in bounded blocks, commit only after result digest', async t => {
+  const { client, content, output } = jobFixture(t);
+  const sizes = [], calls = [];
+  const api = {
+    audioRange: async (asset, start, end) => { assert.equal(asset.hash, sha(content)); sizes.push(end - start); return content.subarray(start, end); },
+    request: async (path, options) => {
+      calls.push({ path, options });
+      if (path.endsWith('/generated')) return { id: 'a'.repeat(36), chunkBytes: 65536 };
+      if (options.body instanceof Uint8Array) assert.ok(options.body.length <= 65536);
+      if (path.endsWith('/commit')) return { workspace: { songs: [] } };
+      return {};
+    },
+  };
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generateStored(api, { id: 'song', audio: { original: { id: 'source', mime: 'audio/wav', size: content.length, duration: 1, hash: sha(content) } } });
+  await waitFor(() => client.state.job?.phase === 'ready');
+  assert.equal(calls.length, 0, 'No persistence before an explicit save');
+  assert.deepEqual(sizes, [65536, 3, 65536, 3]);
+  await client.saveGenerated(api);
+  assert.deepEqual(Buffer.concat(calls.filter(call => call.options.body instanceof Uint8Array).map(call => call.options.body)), output);
+  assert.ok(calls.at(-1).path.endsWith('/commit')); assert.equal(client.state.saved, true);
+});
+
+test('generated commit network uncertainty blocks repeat saves while a definitive conflict keeps the result', async t => {
+  const { client, file } = jobFixture(t);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  client.state.jobSource = { songId: 'song', assetId: 'source', hash: 'a'.repeat(64) };
+  let commits = 0, rejected = true;
+  const api = { request: async path => {
+    if (path.endsWith('/generated')) return { id: 'a'.repeat(36), chunkBytes: 65536 };
+    if (path.endsWith('/commit')) { commits++; throw Object.assign(new Error('fixture'), { rejected, status: rejected ? 412 : undefined }); }
+    return {};
+  } };
+  await assert.rejects(client.saveGenerated(api));
+  assert.equal(client.state.saveUncertain, false); assert.equal(client.state.job.phase, 'ready');
+  rejected = false;
+  await assert.rejects(client.saveGenerated(api)); assert.equal(client.state.saveUncertain, true);
+  await assert.rejects(client.saveGenerated(api)); assert.equal(commits, 2);
+});
+
+test('cancellation during a generated chunk wait ignores the late response and never sends commit', async t => {
+  const { client, file } = jobFixture(t);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  client.state.jobSource = { songId: 'song', assetId: 'source', hash: 'a'.repeat(64) };
+  let release, waiting = false, commits = 0;
+  const gate = new Promise(resolve => { release = resolve; });
+  const api = { request: async (path, options) => {
+    if (path.endsWith('/generated')) return { id: 'a'.repeat(36), chunkBytes: 65536 };
+    if (options.method === 'PUT') { waiting = true; await gate; }
+    if (path.endsWith('/commit')) commits++;
+    return {};
+  } };
+  const save = client.saveGenerated(api); const rejected = assert.rejects(save);
+  await waitFor(() => waiting); await client.cancelJob(); release(); await rejected;
+  assert.equal(commits, 0); assert.equal(client.state.status, 'linked');
+});
+
+test('stored source mismatch and revocation during Range wait cannot create a worker', async t => {
+  const { client, content, requests } = jobFixture(t);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generateStored({ audioRange: async () => content }, { id: 'song', audio: { original: { id: 'source', mime: 'audio/wav', size: content.length, duration: 1, hash: 'a'.repeat(64) } } });
+  assert.equal(requests.some(request => request.url.endsWith('/jobs')), false);
+  assert.equal(client.state.status, 'disconnected');
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  let release, waiting = false;
+  const gate = new Promise(resolve => { release = resolve; });
+  const run = client.generateStored({ audioRange: async () => { waiting = true; await gate; return content; } },
+    { id: 'song', audio: { original: { id: 'source', mime: 'audio/wav', size: content.length, duration: 1, hash: sha(content) } } });
+  await waitFor(() => waiting); await client.disconnect(); release(); await run;
+  assert.equal(requests.some(request => request.url.endsWith('/jobs')), false);
+});
+
 test('MDX source integrity and result download stream in bounded blocks to a writable sink', async t => {
   const { client, file, output, uploads, ranges } = jobFixture(t);
   await client.connect(); await waitFor(() => client.state.status === 'linked');

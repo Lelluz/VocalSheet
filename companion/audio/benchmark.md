@@ -164,3 +164,28 @@ Il percorso reale rifiuta un WAV malformato, un WAV troncato e un WAV di **301 s
 La finestra Tk è reale ma nascosta e azionata dal solo harness stdin. Il selettore File System Access e il writable sono sostituiti da un sink controllato: vengono verificati tutti i byte e il commit/abort logico della copia, **non** la scelta manuale nella finestra di salvataggio Windows. Le risposte di permesso negato/versione incompatibile e i provider esterni restano simulati. Nessuna nuova prova musicale o d'ascolto, HTTPS/cloud, licenza, pacchetto, installer o Windows pulito. I bundle 0.1.0 rimangono quelli precedenti.
 
 **Prossimo passo concreto:** fase 4, leggere l'originale salvato con Range autenticati e implementare il salvataggio generato specifico con controllo della sorgente, revisione, provenienza e backup; poi integrare anteprima e controlli nel pannello Audio. Il componente continua a non aprire DB/media dell'applicazione.
+
+## Persistenza applicativa — incremento fase 4
+
+Implementato nel checkout locale inizialmente pulito, HEAD `e9a78605641516cd1b8bb97a9018179826617cee`, il 22 ottobre 2026, senza commit. Sorgente Python ancora **0.3.0/protocollo 1**; nessuna modifica al motore o al catalogo firmato. Riutilizzati venv Python **3.13.1** e cache MDX verificata, senza installazioni o download. Backend, directory media, copie della cache e profili browser delle prove sono temporanei; nessun intervento su credenziali o dati personali, hosting o distribuzione.
+
+Le impostazioni permettono **Genera dalla traccia salvata → Salva base nel brano**, con conferma se sostituisce una base. Il browser legge l'originale mediante Range autenticati da 64 KiB e mantiene ID/hash, senza passare credenziali al componente. Il risultato raggiunge lo staging applicativo a blocchi, soltanto su azione esplicita. Il commit verifica sorgente e hash dei file, sessione/proprietario, CSRF/Origin, revisione, MP3/profilo/durata, quota e budget del manifest. Provenienza limitata nella migrazione 004 e backup v2, con confronto esplicito dei metadati; importabili i v2 precedenti e JSON v1 senza audio. Il restore della sola base non richiede originale o componente.
+
+Le regressioni Node includono isolamento tra utenti e sessioni dello stesso utente, CSRF/Origin, sorgente cambiata o corrotta, ordine/dimensione/hash dei blocchi, profilo MP3 errato, durata, quota, manifest oltre 100 MiB con BLOB sintetici, rollback SQL, revoca/revisione cambiate durante la validazione, slot/pin/scadenza e confronto della provenienza nel restore. Il controller verifica trasferimenti limitati, rifiuto definitivo distinto da commit incerto, divieto di ripetizione, annullamento durante attese e risposte Range/ETag tardive dopo cambio sessione. Il risultato Python resta distinto e disponibile sui rifiuti entro le proprie scadenze.
+
+Gli E2E nuovi coprono base precedente intatta fino al commit, conferma della sostituzione, tastiera e 390 px, provenienza, ripristino senza originale e ascolto nel normale player. Conflitto e risposta persa **dopo un vero commit applicativo** sono simulati separatamente: risultato temporaneo ancora scaricabile e nessun nuovo commit automatico, avviso/blocco conservati anche riaprendo le impostazioni. Durante le verifiche è stata corretta una corsa del focus iniziale delle modali: il callback non deve sottrarre il focus a un campo già in uso né agire su una modale successiva.
+
+L'inferenza reale usa soltanto il tono sintetico della fase 3, tre secondi PCM mono 8 kHz, SHA-256 `22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc`. Il risultato è MP3 di **97.010 byte**, SHA-256 `c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b`, trasferito al backend in **65.536 + 31.474 byte**. La durata applicativa dai frame è **3,030204 s**, con padding del codec rispetto ai tre secondi PCM. La prova aggiunge persistenza, backup, restore e ascolto al percorso reale; non è un nuovo benchmark musicale o una misura a cache fredda.
+
+Nessuna nuova prova d'ascolto musicale, approvazione delle licenze, bundle, installer o Windows pulito. Tk è reale ma nascosto e azionato dall'harness; il selettore del download locale resta sostituito da sink di fixture nei test che lo usano. Il servizio continua a non accedere al DB/media dell'applicazione. Il pannello Audio completo e l'anteprima temporanea restano il prossimo passo concreto, fase 5.
+
+| Verifica finale | Esito |
+| --- | --- |
+| `python -m unittest discover -s tests -v`, dal componente con il venv precedente | **47/47** |
+| `npm test` | **85/85** |
+| `npm run build` | Riuscita |
+| `npm run test:extension`, runtime MDX esplicito | **25/25**, Chromium **156.0.8078.4**, inclusi i due casi con vera inferenza sintetica |
+| Quattro E2E fase 4 mirati, `VOCALSHEET_TEST_BROWSER=chrome` | **4/4**, Chrome **156.0.8078.47** |
+| Stessi quattro E2E, `VOCALSHEET_TEST_BROWSER=msedge` | **4/4**, Edge **155.0.4283.62** |
+
+Il [report anonimo della persistenza](benchmarks/browser-persistence-2026-10-22.json) conserva versioni, hash, blocchi e provenienza dei tre percorsi reali. Le inferenze sono eseguite in serie, senza build o altre inferenze dell'agente sovrapposte. Le porte 5173/47831 sono controllate libere prima degli avvii e i binding restano `127.0.0.1`; nessun processo estraneo fermato. Le suite precedenti avevano segnalato la corsa del focus descritta sopra; la suite completa finale passa dopo la correzione. Le risposte dei provider e il sito Musixmatch nei test esistenti sono simulati, senza una nuova verifica della loro disponibilità reale.

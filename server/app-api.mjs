@@ -6,11 +6,13 @@ import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, se
 import { downloadCover, storeCover } from './covers.mjs';
 import { exportBackup, checkBackupBudget, validateBackup, restoreBackup } from './backups.mjs';
 import { apiHandler } from './api.mjs';
-import { createAudioStorage, storeAudio, streamAudio } from './audio-storage.mjs';
+import { createAudioStorage, storeAudio, streamAudio, inspectAudio } from './audio-storage.mjs';
 import { exportArchive, receiveArchive, restoreArchive } from './audio-backups.mjs';
 import { searchDeezer } from './deezer.mjs';
 import { acquireDeezer, deezerConfigured } from './deezer-download.mjs';
 import { youtubeMusic } from './youtube-music.mjs';
+import { createReadStream } from 'node:fs';
+import { generatedUploads } from './generated-audio.mjs';
 
 const songFields = ['id','title','artist','lyrics','album','duration','key','bpm','notes','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
 const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, ['deezer', 'youtubeMusic'].includes(key) && song[key]
@@ -36,6 +38,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
   const limitLogin = loginLimiter(); const diagnosticApi = apiHandler();
   const searches = new Map();
   storage.reconcile(db);
+  const generated = generatedUploads(db, storage);
   const handler = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -184,6 +187,56 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         if (!image) throw notFound(); res.writeHead(200, { 'Content-Type': image.mime }); return res.end(image.bytes);
       }
       if (!writing) throw notFound();
+      const generatedSong = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/audio\/generated$/.exec(path);
+      const generatedPart = /^\/audio\/generated\/([a-f0-9-]{36})(?:\/(commit|chunks\/(\d+)))?$/.exec(path);
+      if ((generatedSong && method === 'POST') || generatedPart) {
+        audioOperation = true;
+        assertRevision();
+        const original = songId => db.prepare("SELECT a.* FROM audio_assets a JOIN song_audio s ON a.user_id=s.user_id AND a.id=s.asset_id WHERE s.user_id=? AND s.song_id=? AND s.role='original'").get(userId, songId);
+        if (generatedSong) {
+          if (!db.prepare('SELECT 1 FROM songs WHERE user_id=? AND id=?').get(userId, generatedSong[1])) throw notFound();
+          const body = await readJson(req, 2048);
+          authorized(); assertRevision();
+          return json(generated.create(session, generatedSong[1], req.headers['if-match'], body, original(generatedSong[1])), 201);
+        }
+        const upload = generated.get(generatedPart[1], session);
+        const check = () => {
+          checkOrigin(req);
+          authorized(); assertRevision();
+          if (req.headers['if-match'] !== upload.revision) throw fail(412, 'REVISION_CONFLICT', 'La revisione del caricamento è cambiata.');
+          const source = original(upload.songId);
+          if (!source || source.id !== upload.provenance.sourceAssetId || source.hash !== upload.provenance.sourceHash) throw fail(409, 'GENERATED_SOURCE', 'La traccia con voce è cambiata. Genera una nuova base.');
+          if (upload.expires <= Date.now() || res.destroyed) throw fail(409, 'GENERATED_EXPIRED', 'Caricamento scaduto o annullato.');
+        };
+        if (method === 'DELETE' && !generatedPart[2]) { generated.dispose(upload); return json({ ok: true }); }
+        check();
+        if (method === 'PUT' && generatedPart[3] !== undefined) return json(await generated.chunk(upload, req, Number(generatedPart[3]), check));
+        if (method !== 'POST' || generatedPart[2] !== 'commit') throw notFound();
+        requireValid(upload.received === upload.size);
+        upload.busy = true; let asset;
+        try {
+          const timer = setTimeout(() => req.destroy(), Math.min(8000, Math.max(1, upload.expires - Date.now())));
+          let body;
+          try { body = await readJson(req, 128); } finally { clearTimeout(timer); }
+          requireValid(Object.keys(body).length === 0); check();
+          await generated.verifySource(upload); check();
+          asset = await storage.receive(createReadStream(upload.path), { mime: 'audio/mpeg', name: 'base-mdx.mp3', expectedHash: upload.hash, expectedSize: upload.size });
+          await inspectAudio(asset.temporary, 'audio/mpeg', { ...storage.limits, duration: 301 }, true);
+          requireValid(Math.abs(asset.duration - upload.source.duration) <= 3);
+          db.transaction(() => {
+            check();
+            const previous = db.prepare("SELECT a.* FROM audio_assets a JOIN song_audio s ON a.user_id=s.user_id AND a.id=s.asset_id WHERE s.user_id=? AND s.song_id=? AND s.role='instrumental'").get(userId, upload.songId);
+            const replacedSize = previous && db.prepare('SELECT count(*) AS n FROM song_audio WHERE user_id=? AND asset_id=?').get(userId, previous.id).n === 1 ? previous.size : 0;
+            if (storage.usage(db, userId) - replacedSize + asset.size > storage.limits.quota) throw fail(413, 'AUDIO_QUOTA', 'Quota audio esaurita. La base precedente è conservata.');
+            const id = storeAudio(db, storage, userId, { ...asset, source: 'generated', provenance: upload.provenance });
+            db.prepare("INSERT INTO song_audio VALUES (?,?,?,?) ON CONFLICT(user_id,song_id,role) DO UPDATE SET asset_id=excluded.asset_id").run(userId, upload.songId, 'instrumental', id);
+            checkBackupBudget(db, userId, readWorkspace(db, userId));
+            db.prepare('UPDATE users SET revision=revision+1 WHERE id=?').run(userId);
+          })();
+          audioCommitted = true;
+          return workspaceResponse();
+        } finally { asset?.discard(); upload.busy = false; generated.dispose(upload); }
+      }
       const downloadSong = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/audio\/(deezer|youtube-music)$/.exec(path);
       if (downloadSong && method === 'POST') {
         audioOperation = true;
@@ -364,6 +417,6 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
       json({ ...(audioOperation ? { rejected: !audioCommitted } : {}), error: { code: error.code && error.status ? error.code : 'SERVER_ERROR', message: error.status ? error.message : 'Salvataggio non riuscito. I dati confermati restano nel database.' } }, error.status || 500);
     }
   };
-  handler.close = () => db.close(); handler.db = db;
+  handler.close = () => { generated.close(); db.close(); }; handler.db = db;
   return handler;
 }

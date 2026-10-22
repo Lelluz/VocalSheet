@@ -24,7 +24,7 @@ export async function testBackend(options = {}) {
   const origin = `http://127.0.0.1:${server.address().port}`;
   return { db, admin, ordinary, origin, filename, directory, handler, storage,
     close: async () => {
-      await new Promise(resolve => server.close(resolve)); if (db.open) db.close();
+      await new Promise(resolve => server.close(resolve)); if (db.open) handler.close();
       if (!resolve(directory).startsWith(resolve(tmpdir()) + sep) || !basename(directory).startsWith('vocalsheet-test-')) throw new Error('Directory temporanea non valida.');
       rmSync(directory, { recursive: true, force: true });
     },

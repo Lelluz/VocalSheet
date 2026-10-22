@@ -43,23 +43,46 @@ export class ApiClient {
       throw Object.assign(new Error('Connessione interrotta durante il download. Ricarica lo studio prima di riprovare: l’esito è incerto.'), { code: 'NETWORK' });
     } finally { await reader?.cancel().catch(() => {}); reader?.releaseLock(); }
   }
+  async audioRange(asset, start, end, signal) {
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start || end - start > 65536 || end > asset.size) throw new Error('Intervallo della sorgente fuori limite.');
+    const generation = this.generation;
+    const response = await fetch(`/api/audio/${encodeURIComponent(asset.id)}`, { credentials: 'same-origin', cache: 'no-store',
+      signal: signal ? AbortSignal.any([this.controller.signal, signal]) : this.controller.signal,
+      headers: { Range: `bytes=${start}-${end - 1}` } });
+    if (generation !== this.generation || signal?.aborted) { await response.body?.cancel(); throw new DOMException('Sessione cambiata.', 'AbortError'); }
+    if (response.status === 401) this.onUnauthorized?.();
+    if (response.status !== 206 || response.headers.get('Content-Range') !== `bytes ${start}-${end - 1}/${asset.size}`
+      || Number(response.headers.get('Content-Length')) !== end - start) { await response.body?.cancel(); throw new Error('Intervallo della sorgente non valido o sessione scaduta.'); }
+    const reader = response.body.getReader(), bytes = new Uint8Array(end - start); let offset = 0;
+    try {
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        if (offset + value.length > bytes.length) throw new Error('Sorgente fuori limite.');
+        bytes.set(value, offset); offset += value.length;
+      }
+      if (generation !== this.generation || signal?.aborted) throw new DOMException('Sessione cambiata.', 'AbortError');
+      if (offset !== bytes.length) throw new Error('Sorgente incompleta.');
+      return bytes;
+    } finally { await reader.cancel().catch(() => {}); }
+  }
   async request(path, { method = 'GET', body, revision = false, signal } = {}) {
     const generation = this.generation;
     let response;
     try {
       response = await fetch(`/api${path}`, {
         method, credentials: 'same-origin', cache: 'no-store', signal: signal ? AbortSignal.any([this.controller.signal, signal]) : this.controller.signal,
-        headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        headers: { ...(body !== undefined ? { 'Content-Type': body instanceof Uint8Array ? 'application/octet-stream' : 'application/json' } : {}),
           ...(method !== 'GET' ? { 'X-CSRF-Token': this.csrf } : {}), ...(revision ? { 'If-Match': this.etag } : {}) },
-        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+        ...(body !== undefined ? { body: body instanceof Uint8Array ? body : JSON.stringify(body) } : {}),
       });
     } catch (error) {
       if (generation !== this.generation || error.name === 'AbortError') throw Object.assign(new Error('Richiesta annullata.'), { code: 'ABORTED' });
       throw Object.assign(new Error('Server non raggiungibile. Le modifiche restano in memoria: scarica una copia di emergenza o riprova.'), { code: 'NETWORK' });
     }
     const data = await response.json();
+    if (signal?.aborted) throw Object.assign(new Error('Richiesta annullata.'), { code: 'ABORTED' });
     if (generation !== this.generation) throw Object.assign(new Error('Sessione cambiata.'), { code: 'ABORTED' });
-    if (!response.ok) { if (response.status === 401) this.onUnauthorized?.(); throw Object.assign(new Error(data.error?.message || 'Operazione non riuscita.'), { status: response.status, code: data.error?.code }); }
+    if (!response.ok) { if (response.status === 401) this.onUnauthorized?.(); throw Object.assign(new Error(data.error?.message || 'Operazione non riuscita.'), { status: response.status, code: data.error?.code, rejected: data.rejected === true }); }
     if (data.csrf) this.csrf = data.csrf;
     if (response.headers.get('etag')) this.etag = response.headers.get('etag');
     return data;

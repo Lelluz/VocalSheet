@@ -20,7 +20,7 @@ const within = (root, path) => { const part = relative(root, path); return !part
 const invalid = () => fail(400, 'AUDIO_FORMAT', 'Audio non valido. Scegli MP3 oppure WAV PCM mono/stereo a 8 o 16 bit.');
 
 // Only fixed-size headers are read; audio payloads are never buffered in their entirety.
-export async function inspectAudio(filename, mime, limits = audioLimits()) {
+export async function inspectAudio(filename, mime, limits = audioLimits(), generated = false) {
   const file = await open(filename, 'r');
   try {
     const size = (await file.stat()).size;
@@ -73,6 +73,7 @@ export async function inspectAudio(filename, mime, limits = audioLimits()) {
         if (sampleRate && sampleRate !== rate) throw invalid();
         sampleRate = rate;
         const bitrate = (version === 3 ? [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320] : [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[index];
+        if (generated && (version !== 3 || rate !== 44100 || bitrate !== 256 || frame[3] >> 6 === 3)) throw invalid();
         offset += Math.floor((version === 3 ? 144000 : 72000) * bitrate / rate) + (frame[2] >> 1 & 1);
         duration += (version === 3 ? 1152 : 576) / rate; frames++;
         if (duration > limits.duration) throw fail(413, 'AUDIO_DURATION', 'La durata supera il limite audio configurato.');
@@ -156,12 +157,13 @@ export function createAudioStorage(directory = mediaPath(), limits = audioLimits
 }
 
 export function audioMetadata(row) {
-  return { id: row.id, name: row.name, mime: row.mime, size: row.size, hash: row.hash, duration: row.duration, source: row.source, createdAt: row.created_at };
+  return { id: row.id, name: row.name, mime: row.mime, size: row.size, hash: row.hash, duration: row.duration, source: row.source, createdAt: row.created_at,
+    ...(row.provenance ? { provenance: JSON.parse(row.provenance) } : {}) };
 }
 
 export function storeAudio(db, storage, userId, asset, id = randomUUID()) {
   const key = storage.stabilize(asset);
-  db.prepare('INSERT INTO audio_assets VALUES (?,?,?,?,?,?,?,?,?,?)').run(userId, id, key, asset.name, asset.mime, asset.size, asset.hash, asset.duration, asset.source || 'upload', asset.createdAt || new Date().toISOString());
+  db.prepare('INSERT INTO audio_assets (user_id,id,storage_key,name,mime,size,hash,duration,source,created_at,provenance) VALUES (?,?,?,?,?,?,?,?,?,?,?)').run(userId, id, key, asset.name, asset.mime, asset.size, asset.hash, asset.duration, asset.source || 'upload', asset.createdAt || new Date().toISOString(), asset.provenance ? JSON.stringify(asset.provenance) : null);
   return id;
 }
 

@@ -6,6 +6,8 @@ import { attachBackend, login } from './backend.mjs';
 import { wav } from '../helpers/audio.mjs';
 import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
+import { apiSession } from '../helpers/database.mjs';
+import { readWorkspace } from '../../server/db.mjs';
 
 async function startCompanion(mode = 'success') {
   // Nessun pip/download. Runtime già preparato; copie e lavori sempre temporanei.
@@ -168,6 +170,105 @@ async function installSaveSink(page) {
     }) });
   });
 }
+
+for (const mode of ['persist', 'real']) test(`base persistente (${mode}): originale salvato → MDX → commit → backup senza originale → ascolto`, async ({ page, context, browser }, testInfo) => {
+  test.skip(mode === 'real' && !process.env.VOCALSHEET_AUDIO_TEST_RUNTIME, 'Inferenza reale esplicita, cache verificata già presente.');
+  test.setTimeout(120000);
+  const companion = await startCompanion(mode), backend = await attachBackend(context);
+  try {
+    await context.route('https://**/*', route => route.abort());
+    const api = apiSession(backend.origin); await api.login(); await api.request('/workspace');
+    await api.request('/songs', { method: 'POST', body: { id: 'generated', title: 'Tono sintetico', artist: 'Fixture', lyrics: 'Parole conservate' } });
+    const raw = async (path, body, mime, client = api) => {
+      const response = await fetch(backend.origin + '/api' + path, { method: path.includes('restore') ? 'POST' : 'PUT', body,
+        headers: { Cookie: client.cookie, Origin: backend.origin, 'X-CSRF-Token': client.csrf, 'If-Match': client.etag, 'Content-Type': mime } });
+      if (response.headers.get('etag')) client.etag = response.headers.get('etag');
+      return response;
+    };
+    const input = wav(mode === 'real' ? 3 : 1);
+    expect((await raw('/songs/generated/audio/original', input, 'audio/wav')).status).toBe(200);
+    expect((await raw('/songs/generated/audio/instrumental', wav(0.5), 'audio/wav')).status).toBe(200);
+    const before = readWorkspace(backend.db, backend.admin.id).songs[0];
+    const rangeLengths = [], chunkLengths = [];
+    context.on('request', request => {
+      if (request.url().includes('/api/audio/') && request.headers().range) rangeLengths.push(request.headers().range);
+      if (/\/api\/audio\/generated\/.*\/chunks\//.test(request.url())) chunkLengths.push(request.postDataBuffer().length);
+    });
+    await page.goto('/'); await login(page); await openSettings(page); await requestPair(page, companion);
+    await expect(page.locator('[data-companion-generate]')).toBeEnabled();
+    await page.locator('[data-companion-generate]').focus(); await page.keyboard.press('Enter');
+    await expect(page.locator('[data-companion-persist]')).toBeVisible({ timeout: 60000 });
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0]).toEqual(before);
+    const result = (await companion.command('snapshot')).jobs[0].result;
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('[data-companion-persist]').click();
+    await expect(page.locator('[data-companion-download-status]')).toContainText('Base salvata nel brano');
+    await expect(page.locator('[data-companion-persist]')).toBeDisabled();
+    const saved = readWorkspace(backend.db, backend.admin.id).songs[0];
+    expect(saved.audio.original).toEqual(before.audio.original);
+    expect(saved.audio.instrumental).toMatchObject({ source: 'generated', hash: result.sha256, size: result.size,
+      provenance: { sourceAssetId: before.audio.original.id, sourceHash: before.audio.original.hash, componentVersion: '0.3.0' } });
+    expect(chunkLengths.length).toBeGreaterThan(0); expect(chunkLengths.every(length => length <= 65536)).toBe(true);
+    expect(rangeLengths.length).toBeGreaterThan(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: `test-results/companion-persistence-${mode}.png`, fullPage: true });
+    await page.locator('[data-companion-cancel]').click();
+    await expect.poll(async () => (await companion.command('snapshot')).temporaryFiles).toBe(0);
+    await api.request('/workspace'); await api.request('/songs/generated/audio/original', { method: 'DELETE' });
+    const archive = (await api.request('/backup/archive')).data;
+    const other = apiSession(backend.origin); await other.login('user@example.test'); await other.request('/workspace');
+    expect((await raw('/restore/archive', archive, 'application/vnd.vocalsheet.backup', other)).status).toBe(200);
+    const restored = readWorkspace(backend.db, backend.ordinary.id).songs[0];
+    expect(restored.audio.original).toBeUndefined(); expect(restored.audio.instrumental).toEqual(saved.audio.instrumental);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.keyboard.press('Escape'); await page.locator('[data-action="logout"]').click(); await login(page, 'user@example.test');
+    await page.locator('[data-action="view-library"]').click();
+    await page.locator('[data-action="play-song"][data-id="generated"]').click();
+    await expect.poll(() => page.locator('.audio-player audio').evaluate(audio => audio.duration)).toBeGreaterThan(0.9);
+    await expect.poll(() => page.locator('.audio-player audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
+    const report = { browser: browser.version(), mode, sourceHash: before.audio.original.hash,
+      result, generatedAsset: restored.audio.instrumental, restoredWithoutOriginal: true, chunkLengths, rangeLengths,
+      packagedRuntimeTest: false, cleanWindowsTest: false };
+    await writeFile(`test-results/companion-persistence-${mode}-${process.env.VOCALSHEET_TEST_BROWSER || 'chromium'}.json`, JSON.stringify(report, null, 2) + '\n');
+    await testInfo.attach('persistenza', { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
+  } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); await companion.close(); }
+});
+
+for (const failure of ['conflict', 'uncertain']) test(`base temporanea conservata dopo ${failure}, nessun salvataggio ripetuto automaticamente`, async ({ page, context }) => {
+  const companion = await startCompanion('persist'), backend = await attachBackend(context);
+  try {
+    const api = apiSession(backend.origin); await api.login(); await api.request('/workspace');
+    await api.request('/songs', { method: 'POST', body: { id: 'generated', title: 'Tono', artist: 'Fixture', lyrics: 'Parole' } });
+    const source = await fetch(backend.origin + '/api/songs/generated/audio/original', { method: 'PUT', body: wav(),
+      headers: { Cookie: api.cookie, Origin: backend.origin, 'X-CSRF-Token': api.csrf, 'If-Match': api.etag, 'Content-Type': 'audio/wav' } });
+    expect(source.status).toBe(200); api.etag = source.headers.get('etag'); await source.json();
+    await page.goto('/'); await login(page); await openSettings(page); await requestPair(page, companion);
+    await expect(page.locator('[data-companion-generate]')).toBeEnabled(); await page.locator('[data-companion-generate]').click();
+    await expect(page.locator('[data-companion-persist]')).toBeVisible();
+    let commits = 0;
+    if (failure === 'conflict') await api.request('/songs/generated', { method: 'PATCH', body: { title: 'Titolo nuovo' } });
+    else await context.route('**/api/audio/generated/*/commit', async route => {
+      commits++;
+      const request = route.request(), headers = { ...request.headers(), origin: backend.origin }; delete headers.host;
+      const response = await route.fetch({ url: backend.origin + new URL(request.url()).pathname, headers });
+      expect(response.status()).toBe(200); await route.abort('failed');
+    });
+    await page.locator('[data-companion-persist]').click();
+    await expect(page.locator('[data-companion-download-status]')).toContainText(failure === 'conflict' ? 'altra scheda' : 'Esito del salvataggio incerto');
+    expect((await companion.command('snapshot')).jobs[0].phase).toBe('ready');
+    if (failure === 'uncertain') {
+      await expect(page.locator('[data-companion-persist]')).toBeDisabled(); expect(commits).toBe(1);
+      await page.keyboard.press('Escape'); await openSettings(page);
+      await expect(page.locator('[data-companion-download-status]')).toContainText('Esito del salvataggio incerto');
+      await expect(page.locator('[data-companion-persist]')).toBeDisabled();
+    }
+    else expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.instrumental).toBeUndefined();
+    await installSaveSink(page); await page.locator('[data-companion-save]').click();
+    await expect(page.locator('[data-companion-download-status]')).toContainText('verificata e salvata');
+    expect(commits).toBe(failure === 'uncertain' ? 1 : 0);
+  } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); await companion.close(); }
+});
 
 test('lavoro MDX di fixture: stato riapribile, download a flusso verificato e scarto a 390 px', async ({ page, context }) => {
   const companion = await startCompanion(); const backend = await attachBackend(context);

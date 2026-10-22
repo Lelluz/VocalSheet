@@ -123,7 +123,7 @@ I nuovi metadati richiedono aggiornamento dei validatori e conservazione nel bac
 
 ## D12 — Laboratorio separato e scelta MDX per il primo rilascio locale
 
-**Stato:** laboratorio della fase 1 e scelta MDX del 22 ottobre 2026. Il passaggio alle fasi 2–5 del [piano](piano-vocal-remover.md) è autorizzato; implementati collegamento locale e incremento MDX effimero della fase 3 (D13–D14), senza salvataggio generato nei brani.
+**Stato:** laboratorio della fase 1 e scelta MDX del 22 ottobre 2026. Il passaggio alle fasi 2–5 del [piano](piano-vocal-remover.md) è autorizzato; implementati collegamento locale, lavori MDX effimeri e persistenza della base (D13–D15).
 
 Python rimane in `companion/audio/`, con ambiente e bundle propri; Node non esegue inferenza e non riceve dipendenze Python. La finestra di prova lavora su file espliciti e crea nuovi MP3, senza leggere DB/media o avviare un servizio locale. Il catalogo di prototipo incluso è firmato Ed25519; download con consenso, dimensione/hash, attivazione completa e blocco della rete del worker impediscono configurazioni e scaricamenti impliciti della libreria. Il laboratorio conserva due candidati per il confronto; l'utente ha scelto il solo `mdx-karaoke` su CPU, con il profilo già provato, per il primo rilascio locale. Questa scelta non costituisce approvazione alla distribuzione.
 
@@ -162,3 +162,15 @@ Il controller usa SHA-256 incrementale, blocchi e Range da 64 KiB; conferma la c
 Fixture verificano errori, concorrenza, scadenze, revoca durante il calcolo e pulizia dei figli; un E2E opt-in usa il vero MDX su tono sintetico con cache temporanea. Nessun nuovo ascolto musicale, confronto fra modelli, bundle aggiornato, installer o Windows pulito. Lettura dell'originale salvato, API generata, provenienza e backup sono i prossimi incrementi.
 
 **Riferimenti:** [lavori](../companion/audio/vocalsheet_audio/jobs.py), [protocollo](../companion/audio/protocol.md#lavori-mdx--incremento-fase-3), [prove](../companion/audio/benchmark.md#lavori-mdx-dal-browser--incremento-fase-3).
+
+## D15 — Persistenza generata mediata dal browser
+
+**Stato:** incremento fase 4 nel checkout locale il 22 ottobre 2026; sorgente Python ancora 0.3.0/protocollo 1. Il pannello Audio completo resta fase 5.
+
+Range autenticati e SHA-256 incrementale conservano identità/hash dell'originale senza buffer dell'intero file. Il salvataggio esplicito usa staging a blocchi applicativo, con sessione precisa, scadenza cinque minuti, slot/pin e commit dedicato. Riusa storage, quota, backup budget e transazione con revisione; verifica autonomamente MP3/profilo/durata e hash dei byte della sorgente. Nessun accesso del componente a DB/media o credenziali. La base precedente resta collegata fino al commit.
+
+La migrazione 004 aggiunge `provenance` e `source: generated`; campi esatti e modello/profilo fissati escludono percorsi e segreti. È una dichiarazione validata, non un'attestazione del calcolo. ID/hash sorgente sono storici: backup e ascolto della base non dipendono dalla presenza dell'originale. Il v2 confronta esplicitamente tutti i metadati; v2 precedenti e JSON v1 restano importabili. Provider e testo restano indipendenti.
+
+Il risultato Python non viene scartato sui rifiuti o conflitti applicativi. Dopo risposta persa al commit, altri salvataggi del risultato sono bloccati fino a ricaricamento. Generazioni di lavoro/sessione e abort proteggono dalle risposte tardive; una revoca nativa non ancora osservata dal browser non è attestabile dal backend. Interfaccia circoscritta alle impostazioni, nessuna nuova dipendenza, pacchetto o distribuzione.
+
+**Riferimenti:** [contratto](audio.md#persistenza-mdx--incremento-fase-4), [staging](../server/generated-audio.mjs), [regressioni](../tests/generated-audio.test.mjs).

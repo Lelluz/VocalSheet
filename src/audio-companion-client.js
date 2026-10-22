@@ -158,27 +158,45 @@ export class AudioCompanionClient {
   }
 
   async generate(file) {
+    return this.generateSource({ size: file?.size, format: /\.(mp3|wav)$/i.exec(file?.name || '')?.[1].toLowerCase(),
+      read: async (start, end) => new Uint8Array(await file.slice(start, end).arrayBuffer()) });
+  }
+
+  async generateStored(api, song) {
+    const asset = song?.audio?.original;
+    if (!asset || asset.duration > 300) { this.#paint({ message: 'Scegli una traccia con voce salvata entro cinque minuti.' }); return; }
+    const controller = new AbortController();
+    return this.generateSource({ size: asset.size, format: asset.mime === 'audio/mpeg' ? 'mp3' : 'wav', hash: asset.hash,
+      source: { songId: song.id, assetId: asset.id, hash: asset.hash }, controller,
+      read: (start, end) => api.audioRange(asset, start, end, controller.signal) });
+  }
+
+  async generateSource(file) {
     if (!this.#token || this.#busy || this.#job || !this.#jobsAvailable) return;
-    const format = /\.(mp3|wav)$/i.exec(file?.name || '')?.[1].toLowerCase();
+    const format = file.format;
     if (!format || !file.size || file.size > COMPANION_SOURCE_BYTES) {
       this.#paint({ message: 'Scegli un MP3 o WAV entro 100 MiB e cinque minuti.' }); return;
     }
     this.#clearJob(); const generation = this.#jobGeneration;
+    if (file.controller) this.#jobRequests.add(file.controller);
     this.#busy = true;
-    this.#paint({ status: 'job', job: null, message: 'Verifica della sorgente a blocchi…' });
+    this.#paint({ status: 'job', job: null, jobSource: file.source || null, saveUncertain: false, saving: false, saved: false, message: 'Verifica della sorgente a blocchi…' });
     const request = (path, options) => this.#jobRequest(generation, path, options);
     try {
       const hash = new Sha256();
       for (let start = 0; start < file.size; start += COMPANION_CHUNK_BYTES) {
-        const bytes = new Uint8Array(await file.slice(start, start + COMPANION_CHUNK_BYTES).arrayBuffer());
+        const bytes = await file.read(start, Math.min(start + COMPANION_CHUNK_BYTES, file.size));
         if (generation !== this.#jobGeneration) return;
         hash.update(bytes);
       }
-      const created = await request('/v1/jobs', { method: 'POST', body: { size: file.size, format, sha256: hash.hex() } });
+      const sourceHash = hash.hex();
+      if (file.hash && sourceHash !== file.hash) throw new Error('Hash della sorgente salvata non corrispondente.');
+      const created = await request('/v1/jobs', { method: 'POST', body: { size: file.size, format, sha256: sourceHash } });
       if (!/^[A-Za-z0-9_-]{32}$/.test(created.id) || created.chunkBytes !== COMPANION_CHUNK_BYTES) throw new Error('Lavoro non valido.');
       this.#job = created.id;
       for (let start = 0, index = 0; start < file.size; start += COMPANION_CHUNK_BYTES, index++) {
-        const bytes = new Uint8Array(await file.slice(start, start + COMPANION_CHUNK_BYTES).arrayBuffer());
+        const bytes = await file.read(start, Math.min(start + COMPANION_CHUNK_BYTES, file.size));
+        if (generation !== this.#jobGeneration) return;
         const result = await request(`/v1/jobs/${created.id}/chunks/${index}`, { method: 'PUT', body: bytes });
         if (result.received !== Math.min(start + bytes.length, file.size) || result.sha256 !== await digest(bytes)) throw new Error('Verifica del blocco audio non riuscita.');
         if (generation !== this.#jobGeneration) return;
@@ -205,7 +223,9 @@ export class AudioCompanionClient {
       try {
         const value = await this.#jobRequest(generation, `/v1/jobs/${this.#job}`);
         const messages = { prepare: 'Preparazione MDX…', copy: 'Preparazione della copia…', separate: 'Separazione MDX su CPU…',
-          convert: 'Conversione MP3…', ready: 'Base temporanea pronta. Scaricala o scartala entro cinque minuti. Nessun brano modificato.',
+          convert: 'Conversione MP3…', ready: this.state.saved ? 'Base salvata nel brano. Puoi scartare il risultato temporaneo.'
+            : this.state.jobSource ? 'Base temporanea pronta. Salvala nel brano, scaricala o scartala entro cinque minuti.'
+              : 'Base temporanea pronta. Scaricala o scartala entro cinque minuti. Nessun brano modificato.',
           error: `Elaborazione non riuscita (${value.error?.code || 'ENGINE'}). Scarta il lavoro per riprovare.`, cancelling: 'Arresto del motore…', cancelled: 'Lavoro annullato.' };
         if (!messages[value.phase] || value.id !== this.#job) throw new Error('Stato del lavoro non valido.');
         if (value.phase === 'ready' && (!Number.isInteger(value.result?.size) || value.result.size <= 0
@@ -247,6 +267,47 @@ export class AudioCompanionClient {
       await writable.abort().catch(() => {});
       if (generation !== null && generation === this.#jobGeneration) this.#paint({ message: error.message });
       throw error;
+    }
+  }
+
+  async saveGenerated(api) {
+    const generation = this.#jobGeneration, job = this.state.job, source = this.state.jobSource;
+    if (!source || job?.phase !== 'ready' || this.state.saveUncertain || this.state.saving || this.state.saved) throw new Error('Risultato non disponibile per il salvataggio.');
+    const controller = new AbortController(); this.#jobRequests.add(controller);
+    const check = () => {
+      if (generation !== this.#jobGeneration || controller.signal.aborted) throw new DOMException('Lavoro cambiato.', 'AbortError');
+    };
+    const request = async (path, options = {}) => {
+      check(); const value = await api.request(path, { ...options, revision: true, signal: controller.signal }); check(); return value;
+    };
+    let id, commitSent = false;
+    this.#paint({ saving: true });
+    try {
+      const created = await request(`/songs/${source.songId}/audio/generated`, { method: 'POST', body: {
+        size: job.result.size, hash: job.result.sha256, provenance: { model: 'mdx-karaoke',
+          modelHash: 'bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4', profile: 'cpu-fp32-mp3-256k-v1',
+          componentVersion: this.state.version, sourceAssetId: source.assetId, sourceHash: source.hash } } });
+      id = created.id;
+      if (!/^[a-f0-9-]{36}$/.test(id) || created.chunkBytes !== COMPANION_CHUNK_BYTES) throw new Error('Caricamento generato non valido.');
+      let index = 0;
+      await this.downloadResult({
+        write: async bytes => { await request(`/audio/generated/${id}/chunks/${index++}`, { method: 'PUT', body: bytes }); },
+        close: async () => {}, abort: async () => {},
+      }, job.id);
+      check(); commitSent = true;
+      const result = await request(`/audio/generated/${id}/commit`, { method: 'POST', body: {} });
+      this.#paint({ saved: true, message: 'Base salvata nel brano. Puoi scartare il risultato temporaneo.' });
+      return result;
+    } catch (error) {
+      if (!commitSent) error.rejected = true;
+      if (generation === this.#jobGeneration && commitSent && !error.rejected) this.#paint({ saveUncertain: true });
+      throw error;
+    } finally {
+      this.#jobRequests.delete(controller);
+      if (generation === this.#jobGeneration) this.#paint({ saving: false });
+      if (id && !commitSent && !controller.signal.aborted) {
+        try { await api.request(`/audio/generated/${id}`, { method: 'DELETE', revision: true }); } catch { /* Scadenza staging entro cinque minuti. */ }
+      }
     }
   }
 
