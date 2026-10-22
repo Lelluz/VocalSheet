@@ -132,6 +132,90 @@ function jobFixture(t, handler = () => undefined) {
   return { client, requests, file, content, output, ranges, uploads };
 }
 
+test('temporary preview reads bounded authenticated ranges, aborts late bytes and rejects obsolete resources', async t => {
+  let release, hold = false, pendingSignal;
+  const fixture = jobFixture(t, (url, options) => {
+    if (hold && url.endsWith('/result')) {
+      pendingSignal = options.signal;
+      return new Promise(resolve => { release = () => resolve(new Response(fixture.output.subarray(0, 65536), {
+        status: 206, headers: { 'Content-Length': '65536', 'Content-Range': `bytes 0-65535/${fixture.output.length}` },
+      })); });
+    }
+  });
+  const { client, file } = fixture;
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  const preview = client.createPreview();
+  await assert.rejects(preview.read(0, 65537), /fuori limite/);
+  assert.deepEqual(Buffer.from(await preview.read(0, 65536)), fixture.output.subarray(0, 65536));
+  hold = true; const read = preview.read(0, 65536);
+  await waitFor(() => release);
+  preview.dispose(); assert.equal(pendingSignal.aborted, true);
+  release(); await assert.rejects(read, { name: 'AbortError' });
+  await assert.rejects(preview.read(0, 1), { name: 'AbortError' });
+  assert.equal(client.state.job.phase, 'ready', 'Closing player leaves the job available');
+  const second = client.createPreview();
+  await client.cancelJob(); assert.equal(second.signal.aborted, true);
+  assert.throws(() => client.createPreview(), /non più disponibile/);
+});
+
+test('changed source invalidates playback and saving, keeps download and historical identity; logout invalidates resources', async t => {
+  const { client, content, output } = jobFixture(t);
+  const song = { id: 'song', title: 'Titolo <originale>', artist: 'Autore', audio: { original: {
+    id: 'source', name: 'originale.wav', hash: sha(content), duration: 1, size: content.length, mime: 'audio/wav',
+  } } };
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generateStored({ audioRange: async (_, start, end) => content.subarray(start, end) }, song);
+  await waitFor(() => client.state.job?.phase === 'ready');
+  const preview = client.createPreview();
+  client.reconcileSongs([song]); assert.equal(preview.signal.aborted, false);
+  client.reconcileSongs([{ ...song, audio: {} }]);
+  assert.equal(preview.signal.aborted, true); assert.equal(client.state.sourceChanged, true);
+  assert.equal(client.state.jobSource.title, song.title);
+  await assert.rejects(client.saveGenerated({ request: () => assert.fail('No write after source change') }));
+  const chunks = [];
+  await client.downloadResult({ write: async bytes => chunks.push(bytes), close: async () => {}, abort: async () => {} });
+  assert.deepEqual(Buffer.concat(chunks), output);
+  await client.disconnect(); assert.equal(client.state.jobSource, undefined);
+});
+
+test('revocation or expiry observed by polling releases a preview and any pending result request', async t => {
+  let expired = false;
+  const errorBody = JSON.stringify({ error: { code: 'AUTH', message: 'Collegamento revocato o scaduto.' } });
+  const { client, file } = jobFixture(t, url => expired && /\/jobs\//.test(url)
+    ? new Response(errorBody, { status: 401, headers: { 'Content-Length': String(Buffer.byteLength(errorBody)) } }) : undefined);
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  const preview = client.createPreview(); expired = true;
+  await waitFor(() => client.state.status === 'disconnected');
+  assert.equal(preview.signal.aborted, true);
+  assert.match(client.state.message, /revocato o scaduto/);
+});
+
+test('a changed source aborts an in-flight result read during save without committing or discarding the ready result', async t => {
+  let release, signal;
+  const fixture = jobFixture(t, (url, options) => {
+    if (url.endsWith('/result')) {
+      signal = options.signal;
+      return new Promise(resolve => { release = () => resolve(new Response(fixture.output.subarray(0, 65536), {
+        status: 206, headers: { 'Content-Length': '65536', 'Content-Range': `bytes 0-65535/${fixture.output.length}` },
+      })); });
+    }
+  });
+  const { client, file } = fixture;
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  await client.generate(file); await waitFor(() => client.state.job?.phase === 'ready');
+  client.state.jobSource = { songId: 'song', assetId: 'source', hash: 'a'.repeat(64) };
+  const save = client.saveGenerated({ request: async path => {
+    assert.ok(path.endsWith('/generated'), 'No chunks or commit after invalidation');
+    return { id: 'a'.repeat(36), chunkBytes: 65536 };
+  } });
+  await waitFor(() => release);
+  client.reconcileSongs([]); assert.equal(signal.aborted, true);
+  release(); await assert.rejects(save, { name: 'AbortError' });
+  assert.equal(client.state.saveUncertain, false); assert.equal(client.state.job.phase, 'ready');
+});
+
 test('stored source and generated result cross separate APIs in bounded blocks, commit only after result digest', async t => {
   const { client, content, output } = jobFixture(t);
   const sizes = [], calls = [];

@@ -165,7 +165,7 @@ Fixture verificano errori, concorrenza, scadenze, revoca durante il calcolo e pu
 
 ## D15 — Persistenza generata mediata dal browser
 
-**Stato:** incremento fase 4 nel checkout locale il 22 ottobre 2026; sorgente Python ancora 0.3.0/protocollo 1. Il pannello Audio completo resta fase 5.
+**Stato:** incremento fase 4 nel checkout locale il 22 ottobre 2026; sorgente Python ancora 0.3.0/protocollo 1. Il pannello completo della fase 5 è descritto in D16.
 
 Range autenticati e SHA-256 incrementale conservano identità/hash dell'originale senza buffer dell'intero file. Il salvataggio esplicito usa staging a blocchi applicativo, con sessione precisa, scadenza cinque minuti, slot/pin e commit dedicato. Riusa storage, quota, backup budget e transazione con revisione; verifica autonomamente MP3/profilo/durata e hash dei byte della sorgente. Nessun accesso del componente a DB/media o credenziali. La base precedente resta collegata fino al commit.
 
@@ -174,3 +174,15 @@ La migrazione 004 aggiunge `provenance` e `source: generated`; campi esatti e mo
 Il risultato Python non viene scartato sui rifiuti o conflitti applicativi. Dopo risposta persa al commit, altri salvataggi del risultato sono bloccati fino a ricaricamento. Generazioni di lavoro/sessione e abort proteggono dalle risposte tardive; una revoca nativa non ancora osservata dal browser non è attestabile dal backend. Interfaccia circoscritta alle impostazioni, nessuna nuova dipendenza, pacchetto o distribuzione.
 
 **Riferimenti:** [contratto](audio.md#persistenza-mdx--incremento-fase-4), [staging](../server/generated-audio.mjs), [regressioni](../tests/generated-audio.test.mjs).
+
+## D16 — Anteprima MP3 limitata e lavoro indipendente dal pannello
+
+**Stato:** fase 5 implementata nel checkout locale, senza estensioni del protocollo 1 o nuove dipendenze.
+
+Il pannello Audio riusa controller e binding delle impostazioni; il risultato conserva brano e sorgente storici, senza adottare l'identità del pannello riaperto. Ascolto e salvataggio del risultato sono disponibili nel pannello del suo brano. Originale cambiato: stop dell'anteprima e salvataggio bloccato, download esplicito del risultato pronto ancora disponibile. Le verifiche transazionali della fase 4 restano autoritative per i cambiamenti non osservati dal workspace corrente. Errori e incertezza del commit vivono nel controller, senza retry automatici.
+
+Il player unico riceve un MediaSource MP3 alimentato da Range autenticati limitati a 64 KiB. Questo evita token nei media URL, credenziali applicative al componente, service worker, proxy e copie integrali in memoria. La finestra mobile mantiene circa 20 secondi avanti/10 indietro con budget conservativo di 1 MiB di MP3; non limita la memoria del decoder. Il seek riguarda la finestra disponibile e la riapertura riparte dall'inizio senza autoplay. Il digest integrale si verifica solo alla fine della lettura; download e persistenza continuano a richiederlo prima della conferma.
+
+Player e controller condividono una risorsa abortibile: chiusura/cambio sorgente rilasciano l'anteprima senza scartare il lavoro; scarto, revoca/scadenza osservata, logout e chiusura scheda la invalidano e liberano letture, listener e object URL. La chiusura del solo pannello conserva lavoro e ascolto. Non si promette recupero dopo reload o revoca. Browser senza MediaSource MP3 ricevono un messaggio e possono usare download/upload; non esiste un fallback Blob illimitato. Motore, catalogo firmato, isolamento e licenze non cambiano.
+
+**Riferimenti:** [contratto](audio.md#anteprima-mdx-e-pannello-audio--fase-5), [anteprima](../src/audio-generated-preview.js), [regressioni](../tests/audio-preview.test.mjs).

@@ -1,4 +1,5 @@
 import { createElement, Play, Pause, Volume2, VolumeX, X, ChevronDown } from 'lucide';
+import { GeneratedAudioPreview } from './audio-generated-preview.js';
 
 const timeLabel = value => {
   const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
@@ -22,7 +23,7 @@ export class AudioPlayer {
     this.seek = document.createElement('input'); this.seek.type = 'range'; this.seek.min = '0'; this.seek.max = '0'; this.seek.step = '0.1'; this.seek.value = '0';
     this.seek.setAttribute('aria-label', 'Posizione audio');
     this.seek.addEventListener('input', () => {
-      if (Number.isFinite(this.audio.duration)) this.audio.currentTime = Number(this.seek.value);
+      if (Number.isFinite(this.audio.duration) || this.kind === 'generated') this.audio.currentTime = Number(this.seek.value);
       this.updateProgress();
     });
     const timeline = document.createElement('div'); timeline.className = 'audio-player-timeline'; timeline.append(this.position, this.seek, this.duration);
@@ -63,6 +64,17 @@ export class AudioPlayer {
     this.toggle.setAttribute('aria-label', paused ? 'Riproduci' : 'Pausa'); this.toggle.title = paused ? 'Riproduci' : 'Pausa';
   }
   updateProgress() {
+    if (this.kind === 'generated') {
+      const ranges = this.audio.buffered, available = ranges.length > 0;
+      const start = available ? ranges.start(0) : 0, end = available ? ranges.end(ranges.length - 1) : 0;
+      this.seek.disabled = !available; this.seek.min = String(start); this.seek.max = String(end); this.seek.value = String(this.audio.currentTime || start);
+      this.seek.setAttribute('aria-label', 'Posizione nella finestra di anteprima disponibile');
+      this.seek.setAttribute('aria-valuetext', `${timeLabel(this.audio.currentTime)}; disponibile da ${timeLabel(start)} a ${timeLabel(end)}`);
+      this.seek.style.setProperty('--range-fill', `${end > start ? (this.audio.currentTime - start) / (end - start) * 100 : 0}%`);
+      this.position.textContent = timeLabel(this.audio.currentTime); this.duration.textContent = available ? timeLabel(end) : '—:——';
+      return;
+    }
+    this.seek.min = '0'; this.seek.setAttribute('aria-label', 'Posizione audio');
     const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
     const position = duration ? Math.min(this.audio.currentTime, duration) : 0;
     this.seek.disabled = !duration; this.seek.max = String(duration); this.seek.value = String(position);
@@ -113,7 +125,26 @@ export class AudioPlayer {
     this.assetId = 'temporary'; this.audio.src = this.temporaryUrl; this.audio.load(); this.error.textContent = '';
     this.songId = song.id; this.kind = 'temporary'; this.setTrack(song, file.name, song.artist); this.label.hidden = true; this.updatePlayback(); this.updateProgress(); this.show();
   }
-  releaseTemporary() { if (this.temporaryUrl) { URL.revokeObjectURL(this.temporaryUrl); this.temporaryUrl = null; } }
+  previewGenerated(resource, song) {
+    if (!GeneratedAudioPreview.supported()) { resource.dispose(); throw new Error('Anteprima a flusso non supportata. Usa Chrome o Edge oppure scarica la base.'); }
+    if (this.assetId) this.audio.pause();
+    this.releaseTemporary();
+    this.assetId = `generated-${resource.id}`; this.kind = 'generated'; this.songId = song.id;
+    this.setTrack(song, song.title, `Base generata · anteprima temporanea · ${song.artist || ''}`);
+    this.label.hidden = true; this.error.textContent = ''; this.show();
+    const preview = new GeneratedAudioPreview(this.audio, resource, {
+      onProgress: () => this.updateProgress(),
+      onInvalidate: () => { if (this.generatedPreview === preview) this.reset(); },
+      onError: error => { if (this.generatedPreview === preview) { this.reset(); this.error.textContent = error.message; this.show(); } },
+    });
+    this.generatedPreview = preview;
+    this.updatePlayback(); this.updateProgress();
+    // La pressione di Riproduci rimane un'azione distinta.
+  }
+  releaseTemporary() {
+    const preview = this.generatedPreview; this.generatedPreview = null; preview?.dispose();
+    if (this.temporaryUrl) { URL.revokeObjectURL(this.temporaryUrl); this.temporaryUrl = null; }
+  }
   sync(song, role) {
     this.label.hidden = false; this.kind = 'song';
     const changed = song?.id !== this.songId; this.songId = song?.id;
@@ -128,7 +159,7 @@ export class AudioPlayer {
       this.roles = roles.join(',');
     }
     this.select.value = roles.includes(role) ? role : !changed && roles.includes(previous) ? previous : roles[0] || '';
-    this.setAsset(this.assets[this.select.value]);
+    this.setAsset(this.assets[this.select.value]); this.updateProgress();
   }
   show() { this.root.hidden = false; document.body.classList.add('has-audio-player'); }
   async play() {

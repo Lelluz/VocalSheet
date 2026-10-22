@@ -160,11 +160,13 @@ function render() {
   applyTheme();
   if (!user || user.mustChangePassword) return renderAccess();
   recalculatePages();
+  audioCompanion.reconcileSongs(state.songs);
   audioPlayer.refresh(state.songs);
   if (activeAudioSongId && !songById(activeAudioSongId)) closeAudioPanel(false);
   if (activeAudioSongId) {
     $('#audio-panel-title').textContent = songById(activeAudioSongId).title;
     $('.audio-panel-header p').textContent = songById(activeAudioSongId).artist;
+    activeAudioEditor?.refresh();
   }
   const current = setlist();
   const songs = setSongs();
@@ -401,6 +403,7 @@ function openAudioPanel(id, trigger) {
   activeAudioSongId = id; audioPanelTrigger = trigger;
   audioPanelRoot.innerHTML = `<aside class="audio-panel" aria-labelledby="audio-panel-title"><header class="audio-panel-header"><div><span class="eyebrow">AUDIO DEL BRANO</span><h2 id="audio-panel-title" tabindex="-1">${escape(song.title)}</h2><p>${escape(song.artist)}</p></div><button class="icon-button" data-action="close-audio-panel" aria-label="Chiudi pannello audio">${icon('x')}</button></header><div class="audio-panel-content">${audioEditorHTML()}</div></aside>`;
   activeAudioEditor = bindAudioEditor($('.audio-editor', audioPanelRoot), { api, escape, song: () => songById(id), mutate: mutateAudio,
+    companion: audioCompanion, songs: () => state.songs, previewGenerated: (resource, item) => audioPlayer.previewGenerated(resource, item),
     preview: (item, role) => playSongAudio(item, role),
     previewFile: (file, item) => { audioPlayer.previewFile(file, item); return audioPlayer.play(); },
     previewDeezer: (track, item) => { audioPlayer.preview(track, item); return audioPlayer.play(); },
@@ -898,7 +901,8 @@ function emergencyCopy() {
 
 function settingsModal() {
   openModal('Il tuo piccolo studio.', 'Musica e scalette restano sul tuo dispositivo.', `<div class="settings-section"><p>${escape(user.email)}</p><button class="button secondary" data-action="change-password">Cambia password</button></div><div class="settings-section"><h3>${icon('sun')} Aspetto</h3><label class="theme-setting" for="theme-select">Tema dell’interfaccia<select id="theme-select" name="theme">${[['system', 'Sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([value, label]) => `<option value="${value}" ${state.settings.theme === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><p>Con Sistema il tema segue le preferenze del dispositivo. I fogli A4 restano bianchi anche con il tema scuro.</p></div><div class="settings-section"><h3>${icon('monitor')} Dati e salvataggio</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Esporta un backup per trasferirle su un altro dispositivo.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div><div class="settings-section"><h3>${icon('audio-lines')} Musixmatch</h3>${musixmatchControls()}<p>La ricerca usa la tua scheda Musixmatch. Non serve una chiave API e non devi copiare cookie.</p><p class="muted">La disponibilità dei testi dipende dal sito. Se il testo non è disponibile, puoi inserirlo manualmente.</p></div><div class="settings-section"><h3>${icon('sliders-horizontal')} Leggibilità e impaginazione</h3><p>Scegli carattere, dimensione e numero di colonne per tutti i tuoi fogli.</p><button class="button secondary" data-action="layout">Personalizza i fogli A4 ${icon('arrow-up-right')}</button></div>${audioCompanionSettingsHTML()}<input type="file" id="import-file" accept=".vsb,application/vnd.vocalsheet.backup,application/json,.json" hidden />`);
-  const unbindCompanion = bindAudioCompanionSettings($('[data-companion-settings]'), audioCompanion, { api, songs: () => state.songs, mutate: mutateAudio });
+  const unbindCompanion = bindAudioCompanionSettings($('[data-companion-settings]', $('#modal-root')), audioCompanion, { api, songs: () => state.songs, mutate: mutateAudio,
+    preview: (resource, song) => audioPlayer.previewGenerated(resource, song) });
   const cleanup = modalCleanup;
   modalCleanup = () => { unbindCompanion(); cleanup?.(); };
   refreshMusixmatchStatus();

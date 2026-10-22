@@ -35,7 +35,8 @@ elif mode == 'memory':
     value = bytearray(256 * 1024 ** 2)
     time.sleep(120)
 else:
-    value = (bytes([255, 251, 208, 0]) + bytes(831)) * 39 if mode == 'persist' else b'fixture-result'
+    duration = 75 if mode == 'preview' else 1
+    value = (bytes([255, 251, 208, 0]) + bytes(831)) * (2871 if mode == 'preview' else 39) if mode in ('persist', 'preview') else b'fixture-result'
     (work / 'result.mp3').write_bytes(value)
     status({'phase': 'ready', 'result': {'hash': hashlib.sha256(value).hexdigest(), 'size': len(value),
-            'duration': 1, 'channels': 2, 'sampleRate': 44100}})
+            'duration': duration, 'channels': 2, 'sampleRate': 44100}})

@@ -1,0 +1,205 @@
+{
+  "reportVersion": 1,
+  "date": "2026-10-22",
+  "kind": "song-audio-panel-bounded-preview-mdx-synthetic",
+  "startingHead": "454666cde5ef4f824052afcdec2fdba50c116d57",
+  "componentVersion": "0.3.0",
+  "protocol": 1,
+  "pythonVersion": "3.13.1",
+  "checks": {
+    "python": {
+      "passed": 47
+    },
+    "node": {
+      "passed": 92
+    },
+    "build": true,
+    "chromiumFullE2E": {
+      "passed": 30
+    },
+    "chromeTargetedE2E": {
+      "passed": 8
+    },
+    "edgeTargetedE2E": {
+      "passed": 8
+    }
+  },
+  "preview": {
+    "transport": "MediaSource audio/mpeg",
+    "chunkBytes": 65536,
+    "retainedMp3BudgetBytes": 1048576,
+    "aheadSeconds": 20,
+    "historySeconds": 10,
+    "autoplay": false,
+    "singleAudioElement": true,
+    "fullAudioBlobOrArrayBuffer": false,
+    "tokenInMediaUrl": false,
+    "note": "Budget dei byte MP3 trattenuti, non della memoria interna del decoder. Hash integrale solo al termine della lettura sequenziale."
+  },
+  "runs": [
+    {
+      "channel": "chromium",
+      "browser": "156.0.8078.4",
+      "mode": "real",
+      "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc",
+      "result": {
+        "size": 97010,
+        "sha256": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "mime": "audio/mpeg",
+        "duration": 3,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "generatedAsset": {
+        "id": "1ccc7b0f-8a4d-48f2-8f73-6a1a64419a5a",
+        "name": "base-mdx.mp3",
+        "mime": "audio/mpeg",
+        "size": 97010,
+        "hash": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "duration": 3.0302040816326508,
+        "source": "generated",
+        "createdAt": "2026-10-22T21:17:32.155Z",
+        "provenance": {
+          "model": "mdx-karaoke",
+          "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+          "profile": "cpu-fp32-mp3-256k-v1",
+          "componentVersion": "0.3.0",
+          "sourceAssetId": "cbb29050-07d4-4a5f-a96d-bd14819a4ecd",
+          "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc"
+        }
+      },
+      "restoredWithoutOriginal": true,
+      "chunkLengths": [
+        65536,
+        31474
+      ],
+      "rangeLengths": [
+        "bytes=0-48043",
+        "bytes=0-48043",
+        "bytes=0-"
+      ],
+      "temporaryPreview": {
+        "singleAudioElement": true,
+        "mediaSource": true,
+        "noAutoplay": true,
+        "played": true,
+        "releasedOnDiscard": true
+      },
+      "packagedRuntimeTest": false,
+      "cleanWindowsTest": false
+    },
+    {
+      "channel": "chrome",
+      "browser": "156.0.8078.47",
+      "mode": "real",
+      "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc",
+      "result": {
+        "size": 97010,
+        "sha256": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "mime": "audio/mpeg",
+        "duration": 3,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "generatedAsset": {
+        "id": "6cbfdad7-3596-406a-a666-abe54be484d7",
+        "name": "base-mdx.mp3",
+        "mime": "audio/mpeg",
+        "size": 97010,
+        "hash": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "duration": 3.0302040816326508,
+        "source": "generated",
+        "createdAt": "2026-10-22T21:20:25.588Z",
+        "provenance": {
+          "model": "mdx-karaoke",
+          "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+          "profile": "cpu-fp32-mp3-256k-v1",
+          "componentVersion": "0.3.0",
+          "sourceAssetId": "ebc3249b-6524-403c-b32f-06cb4bd0ed6d",
+          "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc"
+        }
+      },
+      "restoredWithoutOriginal": true,
+      "chunkLengths": [
+        65536,
+        31474
+      ],
+      "rangeLengths": [
+        "bytes=0-48043",
+        "bytes=0-48043",
+        "bytes=0-"
+      ],
+      "temporaryPreview": {
+        "singleAudioElement": true,
+        "mediaSource": true,
+        "noAutoplay": true,
+        "played": true,
+        "releasedOnDiscard": true
+      },
+      "packagedRuntimeTest": false,
+      "cleanWindowsTest": false
+    },
+    {
+      "channel": "msedge",
+      "browser": "155.0.4283.62",
+      "mode": "real",
+      "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc",
+      "result": {
+        "size": 97010,
+        "sha256": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "mime": "audio/mpeg",
+        "duration": 3,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "generatedAsset": {
+        "id": "63568808-a200-478b-b044-1f296f4d8a09",
+        "name": "base-mdx.mp3",
+        "mime": "audio/mpeg",
+        "size": 97010,
+        "hash": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "duration": 3.0302040816326508,
+        "source": "generated",
+        "createdAt": "2026-10-22T21:21:23.833Z",
+        "provenance": {
+          "model": "mdx-karaoke",
+          "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+          "profile": "cpu-fp32-mp3-256k-v1",
+          "componentVersion": "0.3.0",
+          "sourceAssetId": "07a894a4-bf15-4a6c-a37f-398d5e929f46",
+          "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc"
+        }
+      },
+      "restoredWithoutOriginal": true,
+      "chunkLengths": [
+        65536,
+        31474
+      ],
+      "rangeLengths": [
+        "bytes=0-48043",
+        "bytes=0-48043",
+        "bytes=0-"
+      ],
+      "temporaryPreview": {
+        "singleAudioElement": true,
+        "mediaSource": true,
+        "noAutoplay": true,
+        "played": true,
+        "releasedOnDiscard": true
+      },
+      "packagedRuntimeTest": false,
+      "cleanWindowsTest": false
+    }
+  ],
+  "packagedRuntimeTest": false,
+  "cleanWindowsTest": false,
+  "notes": [
+    "Solo input sintetici, cache MDX già verificata copiata, DB/media/profili browser temporanei. Nessun download o reinstallazione.",
+    "Inferenze seriali; nessuna build o altra inferenza dell’agente sovrapposta.",
+    "Tk reale nascosto, pulsanti azionati dal solo harness stdin. Selettore download sostituito da sink controllato.",
+    "Permesso locale negato, incompatibilità, guasti/provider e Musixmatch simulati. Nessuna verifica del servizio esterno reale.",
+    "Regressioni MSE native su MP3 silenzioso di circa 75 secondi; SourceBuffer simulato su 150 secondi di byte. Nessuna misura RSS.",
+    "Primo passaggio E2E: porta temporanea vietata da Fetch (bad port). Passaggio successivo: teardown del nuovo test manuale in attesa; fixture provider e ordine di chiusura corretti. Suite completa finale 30/30.",
+    "Nessun nuovo pacchetto, installer, firma, verifica licenze o Windows pulito."
+  ]
+}

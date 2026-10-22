@@ -99,6 +99,14 @@
 .audio-file-label:focus-within { outline: 3px solid #b86736; outline-offset: 3px; }
 .audio-file-label:has(input:disabled) { opacity: .5; cursor: default; }
 .audio-remove { margin-top: 10px; color: var(--muted); }
+.audio-generation { margin-top: 18px; border-top: 1px solid var(--theme-line, #e7dfd8); padding-top: 12px; min-width: 0; }
+.audio-generation h3 { font-size: 15px; }
+.audio-generation details { font-size: 12px; margin: 12px 0; }
+.audio-generation summary { cursor: pointer; line-height: 1.6; }
+.audio-generation code { overflow-wrap: anywhere; }
+.audio-generation .button { white-space: normal; max-width: 100%; margin-block: 4px; }
+.audio-generation [data-companion-status], .audio-generation [data-companion-download-status]:not(:empty) { font-weight: 600; }
+.audio-generation [data-companion-identity] { color: var(--muted); }
 .audio-search-controls { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 12px; }
 .audio-panel .audio-provider-label { gap: 8px; margin: 0; }
 .audio-panel select { min-width: 0; width: 100%; min-height: 46px; padding: 12px; border: 1px solid var(--theme-line, #d9cec4); border-radius: 9px; background: var(--theme-raised, #fff); color: inherit; font-size: 13px; }

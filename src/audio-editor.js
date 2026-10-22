@@ -1,6 +1,7 @@
 import { formatDuration, isDeezerTrack, isYouTubeMusicTrack } from './model.js';
 import { rankDeezerTracks as rankAudioTracks } from './deezer-client.js';
 import { safeAudioArtwork } from './audio-artwork.js';
+import { audioCompanionSettingsHTML, bindAudioCompanionSettings } from './audio-companion-settings.js';
 
 const roles = [['original', 'Traccia con voce'], ['instrumental', 'Base senza voce']];
 const mib = bytes => `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
@@ -18,13 +19,14 @@ export const audioEditorHTML = () => `<section class="audio-editor" aria-label="
     </div>
   </section>
   <section class="audio-files" aria-labelledby="audio-files-title"><div class="audio-section-heading"><h3 id="audio-files-title">Audio del brano</h3><p>Ascolta i file salvati o caricali dal computer.</p></div>
-    ${roles.map(([role, label]) => `<fieldset data-audio-role="${role}"><legend>${label}</legend><div data-audio-details></div><label class="audio-file-label"><span data-audio-upload-label>Carica dal computer</span><input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" data-audio-file="${role}" aria-label="Carica ${label.toLowerCase()} dal computer" /></label><button type="button" class="text-button audio-remove" data-audio-remove="${role}" hidden>Rimuovi audio</button><p data-audio-status role="status"></p></fieldset>`).join('')}
+    ${roles.map(([role, label]) => `<fieldset data-audio-role="${role}"><legend>${label}</legend><div data-audio-details></div><label class="audio-file-label"><span data-audio-upload-label>Carica dal computer</span><input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" data-audio-file="${role}" aria-label="Carica ${label.toLowerCase()} dal computer" /></label><button type="button" class="text-button audio-remove" data-audio-remove="${role}" hidden>Rimuovi audio</button><p data-audio-status role="status"></p>${role === 'instrumental' ? audioCompanionSettingsHTML(true) : ''}</fieldset>`).join('')}
     <details class="audio-storage"><summary>Formati e spazio disponibile</summary><p>MP3 o WAV PCM. I file sono condivisi fra le scalette.</p><p data-audio-usage role="status"></p></details>
   </section>
 </section>`;
 
-export function bindAudioEditor(root, { api, song, escape, mutate, preview, previewFile, previewDeezer, associate }) {
+export function bindAudioEditor(root, { api, song, escape, mutate, preview, previewFile, previewDeezer, associate, companion, songs, previewGenerated }) {
   let pending = {}; let search; let upload; let disposed = false; let requestId = 0; let busy = false; let canDownload = false;
+  let companionBinding;
   const $ = selector => root.querySelector(selector);
   const names = { deezer: 'Deezer', 'youtube-music': 'YouTube Music', upload: 'Caricamento locale', generated: 'Generazione locale MDX' };
   let provider = 'youtube-music';
@@ -54,6 +56,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     $('[data-association-badge]').textContent = deezer ? 'Associato' : 'Facoltativo';
     $('[data-deezer-remove]').hidden = !deezer;
     $('[data-deezer-current]')?.addEventListener('click', () => download(deezer));
+    companionBinding?.refresh();
   };
   const refreshUsage = () => api.request('/audio/usage').then(({ used, limits }) => {
     if (!disposed) $('[data-audio-usage]').textContent = `Spazio usato: ${mib(used)} / ${mib(limits.quota)}. Massimo ${mib(limits.file)} e ${Math.floor(limits.duration / 60)} minuti per file.`;
@@ -65,6 +68,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
         || (input.hasAttribute('data-deezer-download') || input.hasAttribute('data-deezer-current')) && !canDownload;
     }
     $('[data-audio-cancel]').hidden = !value;
+    companionBinding?.refresh();
   };
   const capability = data => {
     canDownload = data.acquisitionAvailable === true;
@@ -193,10 +197,14 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     $('[data-deezer-results]').setAttribute('aria-busy', 'false');
   });
   $('[data-deezer-query]').value = `${song().title} ${song().artist}`.trim().slice(0, 300);
+  if (companion) companionBinding = bindAudioCompanionSettings($('[data-companion-settings]'), companion, {
+    api, songs, mutate, songId: song().id, preview: previewGenerated, busy: () => busy,
+  });
   paint(); refreshUsage(); loadCapability();
   return {
     get busy() { return busy; },
-    dispose() { disposed = true; search?.abort(); upload?.abort(); pending = {}; },
+    refresh() { if (!disposed) { paint(); refreshUsage(); } },
+    dispose() { disposed = true; companionBinding?.(); search?.abort(); upload?.abort(); pending = {}; },
     pendingFiles() { return Object.entries(pending).map(([role, file]) => ({ songId: song()?.id, role, name: file.name, size: file.size, state: 'temporary-not-included' })); },
   };
 }

@@ -21,6 +21,8 @@ export class AudioCompanionClient {
   #jobRequests = new Set();
   #jobTimer = null;
   #jobsAvailable = false;
+  #previews = new Set();
+  #saveController = null;
   state = { status: 'disconnected', message: 'Componente non collegato.' };
 
   subscribe(listener) {
@@ -43,7 +45,7 @@ export class AudioCompanionClient {
     this.state = { status: 'disconnected', message: 'Componente non collegato.' };
   }
 
-  async #request(path, { method = 'GET', token = this.#token, scheme = 'Bearer', body, headers = {}, binary = false, jobGeneration } = {}) {
+  async #request(path, { method = 'GET', token = this.#token, scheme = 'Bearer', body, headers = {}, binary = false, jobGeneration, signal } = {}) {
     const generation = this.#generation;
     const controller = new AbortController(); this.#requests.add(controller);
     if (jobGeneration !== undefined) this.#jobRequests.add(controller);
@@ -53,7 +55,7 @@ export class AudioCompanionClient {
       if (body !== undefined && !(body instanceof Uint8Array)) {
         headers['Content-Type'] = 'application/json'; body = JSON.stringify(body);
       } else if (body !== undefined) headers['Content-Type'] = 'application/octet-stream';
-      const response = await fetch(AUDIO_COMPANION_URL + path, { method, headers, body, signal: controller.signal,
+      const response = await fetch(AUDIO_COMPANION_URL + path, { method, headers, body, signal: signal ? AbortSignal.any([signal, controller.signal]) : controller.signal,
         mode: 'cors', credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
       const limit = binary ? COMPANION_CHUNK_BYTES : 4096;
       const length = Number(response.headers.get('Content-Length'));
@@ -70,7 +72,7 @@ export class AudioCompanionClient {
         }
       } finally { await reader.cancel().catch(() => {}); }
       if (offset !== length) throw new Error('Risposta incompleta dal componente.');
-      if (generation !== this.#generation || jobGeneration !== undefined && jobGeneration !== this.#jobGeneration) throw new DOMException('Collegamento o lavoro cambiato.', 'AbortError');
+      if (signal?.aborted || generation !== this.#generation || jobGeneration !== undefined && jobGeneration !== this.#jobGeneration) throw new DOMException('Collegamento o lavoro cambiato.', 'AbortError');
       if (!response.ok) {
         const error = JSON.parse(new TextDecoder().decode(bytes)).error;
         throw Object.assign(new Error(error?.message || 'Operazione locale non riuscita.'), { code: error?.code });
@@ -146,6 +148,7 @@ export class AudioCompanionClient {
   }
 
   #clearJob() {
+    this.#releasePreviews();
     this.#jobGeneration++;
     clearTimeout(this.#jobTimer); this.#jobTimer = null;
     for (const controller of this.#jobRequests) controller.abort();
@@ -167,7 +170,7 @@ export class AudioCompanionClient {
     if (!asset || asset.duration > 300) { this.#paint({ message: 'Scegli una traccia con voce salvata entro cinque minuti.' }); return; }
     const controller = new AbortController();
     return this.generateSource({ size: asset.size, format: asset.mime === 'audio/mpeg' ? 'mp3' : 'wav', hash: asset.hash,
-      source: { songId: song.id, assetId: asset.id, hash: asset.hash }, controller,
+      source: { songId: song.id, assetId: asset.id, hash: asset.hash, title: song.title, artist: song.artist, name: asset.name }, controller,
       read: (start, end) => api.audioRange(asset, start, end, controller.signal) });
   }
 
@@ -180,7 +183,7 @@ export class AudioCompanionClient {
     this.#clearJob(); const generation = this.#jobGeneration;
     if (file.controller) this.#jobRequests.add(file.controller);
     this.#busy = true;
-    this.#paint({ status: 'job', job: null, jobSource: file.source || null, saveUncertain: false, saving: false, saved: false, message: 'Verifica della sorgente a blocchi…' });
+    this.#paint({ status: 'job', job: null, jobSource: file.source || null, sourceChanged: false, saveMessage: '', saveUncertain: false, saving: false, saved: false, message: 'Verifica della sorgente a blocchi…' });
     const request = (path, options) => this.#jobRequest(generation, path, options);
     try {
       const hash = new Sha256();
@@ -226,7 +229,8 @@ export class AudioCompanionClient {
           convert: 'Conversione MP3…', ready: this.state.saved ? 'Base salvata nel brano. Puoi scartare il risultato temporaneo.'
             : this.state.jobSource ? 'Base temporanea pronta. Salvala nel brano, scaricala o scartala entro cinque minuti.'
               : 'Base temporanea pronta. Scaricala o scartala entro cinque minuti. Nessun brano modificato.',
-          error: `Elaborazione non riuscita (${value.error?.code || 'ENGINE'}). Scarta il lavoro per riprovare.`, cancelling: 'Arresto del motore…', cancelled: 'Lavoro annullato.' };
+          error: value.error?.code === 'CONSENT' ? 'Modello MDX da installare o cache incompleta (CONSENT). Consulta le istruzioni del componente; nessun download automatico.'
+            : `Elaborazione non riuscita (${value.error?.code || 'ENGINE'}). ${value.error?.message || 'Scarta il lavoro per riprovare.'}`, cancelling: 'Arresto del motore…', cancelled: 'Lavoro annullato.' };
         if (!messages[value.phase] || value.id !== this.#job) throw new Error('Stato del lavoro non valido.');
         if (value.phase === 'ready' && (!Number.isInteger(value.result?.size) || value.result.size <= 0
           || value.result.size > COMPANION_RESULT_BYTES || !/^[a-f0-9]{64}$/.test(value.result.sha256)
@@ -243,22 +247,63 @@ export class AudioCompanionClient {
     if (!id) { await this.disconnect(); return; }
     this.#clearJob(); this.#busy = false;
     const generation = this.#jobGeneration;
-    this.#paint({ status: 'linked', job: null, message: 'Scarto richiesto. Un nuovo lavoro attende l’arresto e la pulizia del motore.' });
+    this.#paint({ status: 'linked', job: null, jobSource: null, saveMessage: '', message: 'Scarto richiesto. Un nuovo lavoro attende l’arresto e la pulizia del motore.' });
     try { await this.#request(`/v1/jobs/${id}`, { method: 'DELETE', token, body: {} }); }
     catch (error) { if (linkGeneration === this.#generation && generation === this.#jobGeneration) this.#jobFailure(error); }
   }
 
-  async downloadResult(writable, expectedId = this.#job) {
+  #releasePreviews() { for (const preview of this.#previews) preview.dispose(); }
+
+  reconcileSongs(songs) {
+    const source = this.state.jobSource;
+    if (!source || this.state.sourceChanged || this.state.status !== 'job') return;
+    const asset = songs.find(song => song.id === source.songId)?.audio?.original;
+    if (asset?.id === source.assetId && asset.hash === source.hash) return;
+    this.#releasePreviews();
+    this.#saveController?.abort();
+    this.#paint({ sourceChanged: true, saveMessage: 'La traccia con voce è cambiata o il brano è stato rimosso. Questo risultato appartiene alla sorgente precedente: puoi scaricarlo o scartarlo.' });
+    if (this.state.job?.phase !== 'ready' && !this.state.saving) {
+      void this.cancelJob();
+      this.#paint({ message: `Generazione annullata per «${source.title || source.songId}»: la traccia con voce è cambiata.` });
+    }
+  }
+
+  createPreview() {
+    const generation = this.#jobGeneration, job = this.state.job;
+    if (job?.phase !== 'ready' || this.state.sourceChanged) throw new Error('Anteprima non più disponibile.');
+    this.#releasePreviews();
+    const controller = new AbortController();
+    const preview = { id: job.id, size: job.result.size, hash: job.result.sha256, signal: controller.signal,
+      read: async (start, end) => {
+        if (controller.signal.aborted) throw new DOMException('Anteprima chiusa.', 'AbortError');
+        const bytes = await this.#resultRange(generation, job, start, end, controller.signal);
+        if (controller.signal.aborted) throw new DOMException('Anteprima chiusa.', 'AbortError');
+        return bytes;
+      },
+      dispose: () => { this.#previews.delete(preview); controller.abort(); },
+    };
+    this.#previews.add(preview);
+    return preview;
+  }
+
+  async #resultRange(generation, job, start, end, signal) {
+    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start
+      || end > job.result.size || end - start > COMPANION_CHUNK_BYTES) throw new Error('Intervallo del risultato fuori limite.');
+    const response = await this.#jobRequest(generation, `/v1/jobs/${job.id}/result`, { binary: true, signal, headers: { Range: `bytes=${start}-${end - 1}` } });
+    if (response.status !== 206 || response.range !== `bytes ${start}-${end - 1}/${job.result.size}`
+      || response.bytes.length !== end - start) throw new Error('Intervallo del risultato non valido.');
+    return response.bytes;
+  }
+
+  async downloadResult(writable, expectedId = this.#job, signal) {
     const generation = expectedId === this.#job ? this.#jobGeneration : null, job = this.state.job;
     try {
       if (expectedId !== this.#job || job?.phase !== 'ready') throw new Error('Risultato non più disponibile.');
       const hash = new Sha256();
       for (let start = 0; start < job.result.size; start += COMPANION_CHUNK_BYTES) {
         const end = Math.min(start + COMPANION_CHUNK_BYTES, job.result.size);
-        const response = await this.#jobRequest(generation, `/v1/jobs/${expectedId}/result`, { binary: true, headers: { Range: `bytes=${start}-${end - 1}` } });
-        if (response.status !== 206 || response.range !== `bytes ${start}-${end - 1}/${job.result.size}`
-          || response.bytes.length !== end - start) throw new Error('Intervallo del risultato non valido.');
-        hash.update(response.bytes); await writable.write(response.bytes);
+        const bytes = await this.#resultRange(generation, job, start, end, signal);
+        hash.update(bytes); await writable.write(bytes);
         if (generation !== this.#jobGeneration) throw new DOMException('Lavoro cambiato.', 'AbortError');
       }
       if (hash.hex() !== job.result.sha256) throw new Error('Hash del risultato non corrispondente.');
@@ -272,16 +317,17 @@ export class AudioCompanionClient {
 
   async saveGenerated(api) {
     const generation = this.#jobGeneration, job = this.state.job, source = this.state.jobSource;
-    if (!source || job?.phase !== 'ready' || this.state.saveUncertain || this.state.saving || this.state.saved) throw new Error('Risultato non disponibile per il salvataggio.');
-    const controller = new AbortController(); this.#jobRequests.add(controller);
+    if (!source || job?.phase !== 'ready' || this.state.sourceChanged || this.state.saveUncertain || this.state.saving || this.state.saved) throw new Error('Risultato non disponibile per il salvataggio.');
+    const controller = new AbortController(); this.#jobRequests.add(controller); this.#saveController = controller;
     const check = () => {
       if (generation !== this.#jobGeneration || controller.signal.aborted) throw new DOMException('Lavoro cambiato.', 'AbortError');
+      if (this.state.sourceChanged) throw new Error('La sorgente del lavoro è cambiata.');
     };
     const request = async (path, options = {}) => {
       check(); const value = await api.request(path, { ...options, revision: true, signal: controller.signal }); check(); return value;
     };
     let id, commitSent = false;
-    this.#paint({ saving: true });
+    this.#paint({ saving: true, saveMessage: 'Salvataggio della base in corso…' });
     try {
       const created = await request(`/songs/${source.songId}/audio/generated`, { method: 'POST', body: {
         size: job.result.size, hash: job.result.sha256, provenance: { model: 'mdx-karaoke',
@@ -293,17 +339,21 @@ export class AudioCompanionClient {
       await this.downloadResult({
         write: async bytes => { await request(`/audio/generated/${id}/chunks/${index++}`, { method: 'PUT', body: bytes }); },
         close: async () => {}, abort: async () => {},
-      }, job.id);
+      }, job.id, controller.signal);
       check(); commitSent = true;
       const result = await request(`/audio/generated/${id}/commit`, { method: 'POST', body: {} });
-      this.#paint({ saved: true, message: 'Base salvata nel brano. Puoi scartare il risultato temporaneo.' });
+      this.#paint({ saved: true, saveMessage: 'Base salvata nel brano.', message: 'Base salvata nel brano. Puoi scartare il risultato temporaneo.' });
       return result;
     } catch (error) {
       if (!commitSent) error.rejected = true;
       if (generation === this.#jobGeneration && commitSent && !error.rejected) this.#paint({ saveUncertain: true });
+      if (generation === this.#jobGeneration) this.#paint({ saveMessage: this.state.saveUncertain
+        ? 'Esito del salvataggio incerto. Ricarica lo studio prima di riprovare. Il risultato temporaneo resta disponibile entro la scadenza.'
+        : `${error.message} Il risultato temporaneo resta disponibile entro la scadenza.` });
       throw error;
     } finally {
       this.#jobRequests.delete(controller);
+      if (this.#saveController === controller) this.#saveController = null;
       if (generation === this.#jobGeneration) this.#paint({ saving: false });
       if (id && !commitSent && !controller.signal.aborted) {
         try { await api.request(`/audio/generated/${id}`, { method: 'DELETE', revision: true }); } catch { /* Scadenza staging entro cinque minuti. */ }

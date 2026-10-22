@@ -8,6 +8,7 @@ import { createHash } from 'node:crypto';
 import { writeFile } from 'node:fs/promises';
 import { apiSession } from '../helpers/database.mjs';
 import { readWorkspace } from '../../server/db.mjs';
+import { youtubeFixture } from '../helpers/youtube.mjs';
 
 async function startCompanion(mode = 'success') {
   // Nessun pip/download. Runtime già preparato; copie e lavori sempre temporanei.
@@ -39,6 +40,13 @@ async function startCompanion(mode = 'success') {
 async function openSettings(page) {
   await page.locator('.topbar [data-action="settings"]').click();
   await expect(page.locator('[data-companion-status]')).toBeVisible();
+}
+
+async function openSongAudio(page, id = 'generated') {
+  if (await page.locator('.audio-panel').count()) await page.locator('[data-action="close-audio-panel"]').click();
+  await page.locator('[data-action="view-library"]').click();
+  await page.locator(`[data-action="song-audio"][data-id="${id}"]`).click();
+  await expect(page.locator('.audio-panel [data-companion-status]')).toBeVisible();
 }
 
 async function requestPair(page, companion, operation = 'approve') {
@@ -171,6 +179,123 @@ async function installSaveSink(page) {
   });
 }
 
+async function storedSong(backend, seconds = 1, id = 'generated', title = 'Tono sintetico') {
+  const api = apiSession(backend.origin); await api.login(); await api.request('/workspace');
+  await api.request('/songs', { method: 'POST', body: { id, title, artist: 'Fixture', lyrics: 'Parole' } });
+  const response = await fetch(`${backend.origin}/api/songs/${id}/audio/original`, { method: 'PUT', body: wav(seconds),
+    headers: { Cookie: api.cookie, Origin: backend.origin, 'X-CSRF-Token': api.csrf, 'If-Match': api.etag, 'Content-Type': 'audio/wav' } });
+  expect(response.status).toBe(200); await response.body.cancel();
+}
+
+test('pannello senza componente: accesso negato/incompatibilità simulati lasciano disponibile l’upload manuale', async ({ page, context }) => {
+  const backend = await attachBackend(context, { youtube: youtubeFixture() });
+  try {
+    await storedSong(backend);
+    await context.route('http://127.0.0.1:47831/**', route => route.abort('accessdenied'));
+    await page.goto('/'); await login(page); await openSongAudio(page);
+    await page.locator('[data-companion-connect]').click();
+    await expect(page.locator('[data-companion-status]')).toContainText('accesso locale negato');
+    await expect(page.locator('[data-audio-file="instrumental"]')).toBeEnabled();
+    await context.unroute('http://127.0.0.1:47831/**');
+    await context.route('http://127.0.0.1:47831/v1/info', route => {
+      const body = JSON.stringify({ component: 'vocalsheet-audio', protocol: 99 });
+      return route.fulfill({ body, headers: { 'access-control-allow-origin': 'http://127.0.0.1:5173',
+        'content-type': 'application/json', 'content-length': String(Buffer.byteLength(body)) } });
+    });
+    await page.locator('[data-companion-connect]').click();
+    await expect(page.locator('[data-companion-status]')).toContainText('incompatibile');
+    await page.locator('[data-audio-file="instrumental"]').setInputFiles({ name: 'base-manuale.wav', mimeType: 'audio/wav', buffer: wav(0.5) });
+    await expect(page.locator('[data-audio-role="instrumental"] [data-audio-status]')).toContainText('Audio salvato');
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.instrumental.source).toBe('upload');
+  } finally { await page.close(); await context.unrouteAll({ behavior: 'wait' }); await backend.close(); }
+});
+
+test('anteprima lunga di fixture: finestra limitata, unico player, cambio brano, riapertura e scarto', async ({ page, context }) => {
+  const companion = await startCompanion('preview'), backend = await attachBackend(context);
+  try {
+    await storedSong(backend, 75);
+    await storedSong(backend, 1, 'other', 'Altro <brano>');
+    const ranges = [];
+    context.on('request', request => { if (request.url().endsWith('/result')) ranges.push(request.headers().range); });
+    await page.addInitScript(() => {
+      const create = URL.createObjectURL.bind(URL), revoke = URL.revokeObjectURL.bind(URL);
+      window.previewUrls = [];
+      URL.createObjectURL = object => { const url = create(object); if (object instanceof MediaSource) window.previewUrls.push({ url, revoked: false }); return url; };
+      URL.revokeObjectURL = url => { const entry = window.previewUrls.find(entry => entry.url === url); if (entry) entry.revoked = true; revoke(url); };
+    });
+    await page.goto('/'); await login(page); await openSongAudio(page); await requestPair(page, companion);
+    await expect(page.locator('[data-companion-generate]')).toBeEnabled(); await page.locator('[data-companion-generate]').click();
+    await page.keyboard.press('Escape'); await openSongAudio(page);
+    await expect(page.locator('[data-companion-preview]')).toBeVisible();
+    await page.locator('[data-companion-preview]').click();
+    await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length ? audio.buffered.end(0) : 0)).toBeGreaterThan(20);
+    const initialReads = ranges.length;
+    expect(initialReads).toBeLessThan(16);
+    expect(await page.locator('audio').evaluate(audio => audio.paused)).toBe(true);
+    await openSongAudio(page, 'other');
+    await expect(page.locator('[data-companion-identity]')).toContainText('Tono sintetico');
+    await expect(page.locator('[data-companion-identity]')).toContainText('altro brano');
+    await expect(page.locator('[data-companion-persist]')).toBeHidden();
+    await expect(page.locator('[data-companion-preview]')).toBeHidden();
+    expect(await page.locator('audio').count()).toBe(1);
+    expect(ranges.length).toBe(initialReads, 'Paused preview retains backpressure across panel changes');
+    await openSongAudio(page);
+    for (let i = 0; i < 3; i++) {
+      const before = await page.locator('audio').evaluate(audio => audio.buffered.end(audio.buffered.length - 1));
+      await page.locator('audio').evaluate(audio => { audio.currentTime = audio.buffered.end(audio.buffered.length - 1) - 1; });
+      await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.end(audio.buffered.length - 1))).toBeGreaterThan(before + 5);
+      const windowSeconds = await page.locator('audio').evaluate(audio => audio.buffered.end(audio.buffered.length - 1) - audio.buffered.start(0));
+      expect(windowSeconds).toBeLessThan(33);
+    }
+    expect(ranges.every(range => { const [, start, end] = /bytes=(\d+)-(\d+)/.exec(range).map(Number); return end - start + 1 <= 65536; })).toBe(true);
+    await page.locator('[data-audio-preview="original"]').click();
+    expect(await page.evaluate(() => window.previewUrls.every(entry => entry.revoked))).toBe(true);
+    await expect(page.locator('audio')).toHaveAttribute('src', /^\/api\/audio\//);
+    await page.locator('[data-companion-preview]').click();
+    await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length)).toBeGreaterThan(0);
+    expect(await page.locator('audio').evaluate(audio => audio.paused)).toBe(true);
+    await page.getByLabel('Chiudi player', { exact: true }).click();
+    await expect(page.locator('[data-companion-persist]')).toBeEnabled();
+    await page.locator('[data-companion-preview]').click();
+    await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('[data-companion-preview]').scrollIntoViewIfNeeded();
+    expect(await page.locator('.audio-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true);
+    await page.screenshot({ path: 'test-results/companion-preview-mobile.png' });
+    await page.locator('[data-companion-cancel]').focus(); await page.keyboard.press('Enter');
+    await expect(page.locator('.audio-player')).toBeHidden();
+    expect(await page.evaluate(() => window.previewUrls.every(entry => entry.revoked))).toBe(true);
+    await expect.poll(async () => (await companion.command('snapshot')).temporaryFiles).toBe(0);
+  } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); await companion.close(); }
+});
+
+for (const reason of ['source', 'revoke', 'logout']) test(`anteprima invalidata da ${reason}: stop, risorse liberate e nessuna associazione automatica`, async ({ page, context }) => {
+  const companion = await startCompanion('persist'), backend = await attachBackend(context);
+  try {
+    await storedSong(backend);
+    await page.goto('/'); await login(page); await openSongAudio(page); await requestPair(page, companion);
+    await expect(page.locator('[data-companion-generate]')).toBeEnabled(); await page.locator('[data-companion-generate]').click();
+    await expect(page.locator('[data-companion-preview]')).toBeVisible(); await page.locator('[data-companion-preview]').click();
+    await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length)).toBeGreaterThan(0);
+    await page.locator('.audio-player-toggle').click();
+    if (reason === 'source') {
+      await page.locator('[data-audio-remove="original"]').click();
+      await expect(page.locator('[data-companion-source-status]')).toContainText('sorgente precedente');
+      await expect(page.locator('[data-companion-preview]')).toBeDisabled();
+      await expect(page.locator('[data-companion-persist]')).toBeDisabled();
+      await expect(page.locator('[data-companion-save]')).toBeEnabled();
+      await page.keyboard.press('Escape'); await openSongAudio(page);
+      await expect(page.locator('[data-companion-persist]')).toBeDisabled();
+    } else if (reason === 'revoke') {
+      await companion.command('revoke');
+      await expect(page.locator('[data-companion-connect]')).toBeVisible({ timeout: 15000 });
+    } else { await page.keyboard.press('Escape'); await page.locator('[data-action="logout"]').click(); await expect(page.locator('#access-form')).toBeVisible(); }
+    await expect(page.locator('.audio-player')).toBeHidden();
+    expect(await page.locator('audio').getAttribute('src')).toBeNull();
+    expect(await page.locator('audio').evaluate(audio => audio.paused)).toBe(true);
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio?.instrumental).toBeUndefined();
+  } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); await companion.close(); }
+});
+
 for (const mode of ['persist', 'real']) test(`base persistente (${mode}): originale salvato → MDX → commit → backup senza originale → ascolto`, async ({ page, context, browser }, testInfo) => {
   test.skip(mode === 'real' && !process.env.VOCALSHEET_AUDIO_TEST_RUNTIME, 'Inferenza reale esplicita, cache verificata già presente.');
   test.setTimeout(120000);
@@ -194,12 +319,24 @@ for (const mode of ['persist', 'real']) test(`base persistente (${mode}): origin
       if (request.url().includes('/api/audio/') && request.headers().range) rangeLengths.push(request.headers().range);
       if (/\/api\/audio\/generated\/.*\/chunks\//.test(request.url())) chunkLengths.push(request.postDataBuffer().length);
     });
-    await page.goto('/'); await login(page); await openSettings(page); await requestPair(page, companion);
+    await page.goto('/'); await login(page); await openSongAudio(page); await requestPair(page, companion);
     await expect(page.locator('[data-companion-generate]')).toBeEnabled();
     await page.locator('[data-companion-generate]').focus(); await page.keyboard.press('Enter');
     await expect(page.locator('[data-companion-persist]')).toBeVisible({ timeout: 60000 });
     expect(readWorkspace(backend.db, backend.admin.id).songs[0]).toEqual(before);
     const result = (await companion.command('snapshot')).jobs[0].result;
+    await page.locator('[data-companion-preview]').focus(); await page.keyboard.press('Enter');
+    await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length)).toBeGreaterThan(0);
+    expect(await page.locator('audio').evaluate(audio => audio.paused)).toBe(true);
+    await expect(page.locator('audio')).toHaveCount(1);
+    expect(await page.locator('audio').getAttribute('src')).toMatch(/^blob:/);
+    await page.locator('.audio-player-toggle').click();
+    await expect.poll(() => page.locator('audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.audio-panel')).toHaveCount(0);
+    await openSongAudio(page);
+    await expect(page.locator('[data-companion-identity]')).toContainText('Tono sintetico');
+    await expect(page.locator('[data-companion-persist]')).toBeEnabled();
     page.once('dialog', dialog => dialog.accept());
     await page.locator('[data-companion-persist]').click();
     await expect(page.locator('[data-companion-download-status]')).toContainText('Base salvata nel brano');
@@ -214,6 +351,8 @@ for (const mode of ['persist', 'real']) test(`base persistente (${mode}): origin
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `test-results/companion-persistence-${mode}.png`, fullPage: true });
     await page.locator('[data-companion-cancel]').click();
+    await expect(page.locator('.audio-player')).toBeHidden();
+    expect(await page.locator('audio').getAttribute('src')).toBeNull();
     await expect.poll(async () => (await companion.command('snapshot')).temporaryFiles).toBe(0);
     await api.request('/workspace'); await api.request('/songs/generated/audio/original', { method: 'DELETE' });
     const archive = (await api.request('/backup/archive')).data;
@@ -229,6 +368,7 @@ for (const mode of ['persist', 'real']) test(`base persistente (${mode}): origin
     await expect.poll(() => page.locator('.audio-player audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
     const report = { browser: browser.version(), mode, sourceHash: before.audio.original.hash,
       result, generatedAsset: restored.audio.instrumental, restoredWithoutOriginal: true, chunkLengths, rangeLengths,
+      temporaryPreview: { singleAudioElement: true, mediaSource: true, noAutoplay: true, played: true, releasedOnDiscard: true },
       packagedRuntimeTest: false, cleanWindowsTest: false };
     await writeFile(`test-results/companion-persistence-${mode}-${process.env.VOCALSHEET_TEST_BROWSER || 'chromium'}.json`, JSON.stringify(report, null, 2) + '\n');
     await testInfo.attach('persistenza', { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
@@ -243,7 +383,7 @@ for (const failure of ['conflict', 'uncertain']) test(`base temporanea conservat
     const source = await fetch(backend.origin + '/api/songs/generated/audio/original', { method: 'PUT', body: wav(),
       headers: { Cookie: api.cookie, Origin: backend.origin, 'X-CSRF-Token': api.csrf, 'If-Match': api.etag, 'Content-Type': 'audio/wav' } });
     expect(source.status).toBe(200); api.etag = source.headers.get('etag'); await source.json();
-    await page.goto('/'); await login(page); await openSettings(page); await requestPair(page, companion);
+    await page.goto('/'); await login(page); await openSongAudio(page); await requestPair(page, companion);
     await expect(page.locator('[data-companion-generate]')).toBeEnabled(); await page.locator('[data-companion-generate]').click();
     await expect(page.locator('[data-companion-persist]')).toBeVisible();
     let commits = 0;
@@ -259,7 +399,7 @@ for (const failure of ['conflict', 'uncertain']) test(`base temporanea conservat
     expect((await companion.command('snapshot')).jobs[0].phase).toBe('ready');
     if (failure === 'uncertain') {
       await expect(page.locator('[data-companion-persist]')).toBeDisabled(); expect(commits).toBe(1);
-      await page.keyboard.press('Escape'); await openSettings(page);
+      await page.keyboard.press('Escape'); await openSongAudio(page);
       await expect(page.locator('[data-companion-download-status]')).toContainText('Esito del salvataggio incerto');
       await expect(page.locator('[data-companion-persist]')).toBeDisabled();
     }
@@ -355,12 +495,10 @@ test('MDX reale: browser → servizio → worker, rifiuto input invalidi, MP3 in
     expect(output.length).toBe(result.size);
     expect(result).toMatchObject({ channels: 2, sampleRate: 44100, duration: 3, mime: 'audio/mpeg' });
     expect(saved.blocks.length).toBeGreaterThan(1);
-    const playable = await page.evaluate(async bytes => {
-      const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'audio/mpeg' }));
-      const audio = new Audio(url);
-      try { await new Promise((resolve, reject) => { audio.onloadedmetadata = resolve; audio.onerror = reject; }); return audio.duration; }
-      finally { audio.src = ''; URL.revokeObjectURL(url); }
-    }, [...output]);
+    await page.locator('[data-companion-preview]').click();
+    await expect(page.locator('audio')).toHaveCount(1);
+    await expect.poll(() => page.locator('audio').evaluate(audio => Number.isFinite(audio.duration) ? audio.duration : 0)).toBeGreaterThan(2.9);
+    const playable = await page.locator('audio').evaluate(audio => audio.duration);
     expect(playable).toBeGreaterThan(2.9); expect(playable).toBeLessThan(3.2);
     await page.locator('[data-companion-cancel]').click();
     await expect.poll(async () => (await companion.command('snapshot')).temporaryFiles).toBe(0);

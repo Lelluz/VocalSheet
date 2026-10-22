@@ -30,7 +30,7 @@ if mode == 'real':
     for asset in model['files']:
         shutil.copyfile(source / asset['name'], target / asset['name'])
 else:
-    if mode not in ('success', 'cancel', 'persist'):
+    if mode not in ('success', 'cancel', 'persist', 'preview'):
         raise ValueError('Modalità fixture non valida')
     patches = [patch('vocalsheet_audio.process.install_model', return_value=root / 'model'),
                patch('vocalsheet_audio.process.worker_command', side_effect=lambda spec: [sys.executable,
