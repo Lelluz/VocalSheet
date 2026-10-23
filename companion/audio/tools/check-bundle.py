@@ -49,6 +49,25 @@ def check_sources(executable):
         raise ValueError('Entry point del pacchetto non aggiornato.')
 
 
+def verify_build_inputs(bundle):
+    source_root = Path(__file__).resolve().parent.parent
+    entries = json.loads((bundle / 'build-inputs.json').read_text(encoding='utf-8'))
+    for entry in entries:
+        scope = entry.get('scope', 'component')
+        if scope == 'repository' and entry['path'] == 'LICENSE':
+            base = source_root.parent.parent
+        elif scope == 'component':
+            base = source_root
+        else:
+            raise ValueError('Ambito degli input della build non valido.')
+        path = base / entry['path']
+        if path.is_symlink() or not path.resolve().is_relative_to(base) or hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']:
+            raise ValueError('Gli input della build non corrispondono al checkout corrente.')
+    if any(entry.get('scope') == 'repository' for entry in entries):
+        if (bundle / 'LICENSE.txt').read_bytes() != (source_root.parent.parent / 'LICENSE').read_bytes():
+            raise ValueError('La licenza applicativa del bundle non corrisponde al checkout.')
+
+
 def check(bundle, runtime, output):
     if output.exists():
         raise ValueError('Il report esiste già.')
@@ -66,10 +85,7 @@ def check(bundle, runtime, output):
     cached = runtime / 'models' / 'mdx-karaoke'
     if not verified_model(cached, model):
         raise ValueError('Cache MDX mancante o corrotta; nessun download.')
-    for entry in json.loads((bundle / 'build-inputs.json').read_text(encoding='utf-8')):
-        path = source_root / entry['path']
-        if not path.resolve().is_relative_to(source_root) or hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']:
-            raise ValueError('Gli input della build non corrispondono al checkout corrente.')
+    verify_build_inputs(bundle)
     executable = bundle / 'VocalSheet Audio Probe.exe'
     check_sources(executable)
     check_sources(bundle / 'VocalSheet Audio.exe')

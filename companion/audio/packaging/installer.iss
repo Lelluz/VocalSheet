@@ -14,6 +14,7 @@ AppName=VocalSheet Audio sviluppo locale
 AppVersion={#ComponentVersion}
 DefaultDirName={localappdata}\Programs\VocalSheet Audio Probe
 DefaultGroupName=VocalSheet Audio
+AllowNoIcons=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
@@ -23,6 +24,7 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\VocalSheet Audio.exe
+LicenseFile={#BundleDir}\LICENSE.txt
 CloseApplications=yes
 RestartApplications=no
 

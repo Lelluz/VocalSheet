@@ -32,7 +32,7 @@ def distribution_files(distributions):
     return owners
 
 
-def reconcile_native(bundle, manifest, entries, owners, build_dir, runtime):
+def reconcile_native(bundle, manifest, entries, owners, build_dir, runtime, msvc_redist=None):
     native = {item['path']: item for item in manifest['files']
               if Path(item['path']).suffix.lower() in ('.dll', '.pyd', '.exe')}
     by_target = {}
@@ -59,6 +59,9 @@ def reconcile_native(bundle, manifest, entries, owners, build_dir, runtime):
             origin = {'kind': 'python-installation', 'file': source.relative_to(runtime).as_posix()}
         elif source.is_relative_to(build_dir):
             origin = {'kind': 'generated-by-pyinstaller', 'file': source.relative_to(build_dir).as_posix()}
+        elif msvc_redist and source.is_relative_to(msvc_redist):
+            origin = {'kind': 'explicit-msvc-redistributable', 'file': source.relative_to(msvc_redist).as_posix(),
+                      'redistributionRightsVerified': False}
         else:
             # Non riversare percorsi personali o attribuire diritti dal nome del file.
             origin = {'kind': 'ambient-build-path', 'file': source.name,
@@ -67,7 +70,7 @@ def reconcile_native(bundle, manifest, entries, owners, build_dir, runtime):
     return result
 
 
-def reconcile(bundle, build_dir):
+def reconcile(bundle, build_dir, msvc_redist=None):
     from PyInstaller.archive.readers import CArchiveReader
 
     manifest = checker.verify_manifest(bundle)
@@ -94,7 +97,8 @@ def reconcile(bundle, build_dir):
                        if Path(item['path']).suffix.lower() in ('.dll', '.pyd', '.exe')]
     if sorted(native_inventory, key=lambda x: x['path']) != sorted(expected_native, key=lambda x: x['path']):
         raise ValueError('packaged-binaries.json diverso dal manifest.')
-    native = reconcile_native(bundle, manifest, entries, owners, build_dir.resolve(), Path(sys.base_prefix).resolve())
+    native = reconcile_native(bundle, manifest, entries, owners, build_dir.resolve(), Path(sys.base_prefix).resolve(),
+                              msvc_redist=msvc_redist)
     native_counts = Counter()
     pure_counts = Counter()
     for item in native:
@@ -132,6 +136,7 @@ if __name__ == '__main__':
     parser.add_argument('bundle', type=Path)
     parser.add_argument('--build-dir', type=Path, required=True, help='Directory con i TOC della stessa build')
     parser.add_argument('--report', type=Path, required=True)
+    parser.add_argument('--msvc-redist-dir', type=Path, help='Stessa directory redistributable esplicita usata dalla build')
     args = parser.parse_args()
     output = args.report.resolve()
     repository = Path(__file__).resolve().parents[3]
@@ -139,7 +144,7 @@ if __name__ == '__main__':
         raise ValueError('Il report deve restare fuori dal checkout e dal pacchetto.')
     if output.exists():
         raise ValueError('Il report esiste già.')
-    evidence = reconcile(args.bundle.resolve(), args.build_dir.resolve())
+    evidence = reconcile(args.bundle.resolve(), args.build_dir.resolve(), args.msvc_redist_dir.resolve() if args.msvc_redist_dir else None)
     with output.open('x', encoding='utf-8') as destination:
         json.dump(evidence, destination, indent=2)
     print(json.dumps({'nativeFileCount': evidence['nativeFileCount'], 'originCounts': evidence['originCounts'],

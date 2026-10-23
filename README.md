@@ -231,3 +231,7 @@ Stack: JavaScript vanilla, Vite, CSS personalizzato, Lucide, jsPDF, SQLite trami
 [AGENTS.md](AGENTS.md) contiene le istruzioni operative, i vincoli e le verifiche da scegliere in base alla modifica. La [mappa dell'architettura](docs/architecture.md) descrive moduli e flussi; il [registro delle decisioni](docs/decisions.md) raccoglie le scelte attuali da preservare. Per interventi sull'estensione si applicano anche le [istruzioni dedicate](extension/musixmatch/AGENTS.md).
 
 Il [piano per tracce audio e integrazione Deezer](docs/piano-audio.md) è implementato per upload, player, storage privato, backup, catalogo e connettore di download con sessione personale. [docs/audio.md](docs/audio.md) documenta il comportamento effettivo e distingue le prove simulate dalla verifica del download Deezer reale, ancora da eseguire.
+
+## Licenza
+
+Il codice originale di VocalSheet è disponibile sotto [licenza MIT](LICENSE). Librerie, runtime, codec e modelli conservano le proprie licenze e attribuzioni: la MIT del progetto non concede diritti sui pesi MDX o sui componenti di terzi. Per il componente audio e i materiali necessari alla distribuzione consultare [companion/audio/THIRD_PARTY.md](companion/audio/THIRD_PARTY.md).

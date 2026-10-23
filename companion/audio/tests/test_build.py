@@ -19,6 +19,32 @@ audit_spec.loader.exec_module(auditor)
 
 
 class BundleIntegrityTests(unittest.TestCase):
+    def test_repository_license_scope_is_limited_and_bundled_bytes_must_match(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            repository = Path(temporary) / 'repository'
+            component = repository / 'companion/audio'
+            component.mkdir(parents=True)
+            (repository / 'LICENSE').write_bytes(b'application MIT fixture\n')
+            bundle = repository.parent / 'bundle'
+            bundle.mkdir()
+            with patch.object(tool, 'root', component):
+                tool.collect_application_license(bundle)
+            self.assertEqual((bundle / 'LICENSE.txt').read_bytes(), (repository / 'LICENSE').read_bytes())
+            entries = [{'scope': 'repository', **tool.file_record(repository / 'LICENSE', repository)}]
+            manifest = bundle / 'build-inputs.json'
+            manifest.write_text(json.dumps(entries))
+            with patch.object(checker, '__file__', str(component / 'tools/check-bundle.py')):
+                checker.verify_build_inputs(bundle)
+                (bundle / 'LICENSE.txt').write_bytes(b'other license')
+                with self.assertRaisesRegex(ValueError, 'licenza'):
+                    checker.verify_build_inputs(bundle)
+                for invalid in ({'scope': 'repository', 'path': 'credentials.txt'},
+                                {'scope': 'repository', 'path': '../../outside'},
+                                {'scope': 'arbitrary', 'path': 'LICENSE'}):
+                    manifest.write_text(json.dumps([invalid]))
+                    with self.assertRaisesRegex(ValueError, 'Ambito'):
+                        checker.verify_build_inputs(bundle)
+
     def test_modified_missing_extra_duplicate_and_escaping_files_are_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
@@ -76,10 +102,11 @@ class BuildNoticesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             with patch.dict(tool.os.environ, {'SystemRoot': 'C:/Windows', 'PATH': 'C:/ambient-tools',
                                              'PYTHONPATH': 'C:/personal-code', 'HTTP_PROXY': 'private-proxy',
+                                             'VOCALSHEET_MSVC_REDIST_DIR': 'C:/unverified-redist',
                                              'IMAGEIO_FFMPEG_EXE': 'ambient-codec'}, clear=True):
                 environment = tool.build_environment(Path(temporary))
             self.assertNotIn('ambient', environment['PATH'])
-            for key in ('PYTHONPATH', 'HTTP_PROXY', 'IMAGEIO_FFMPEG_EXE'):
+            for key in ('PYTHONPATH', 'HTTP_PROXY', 'IMAGEIO_FFMPEG_EXE', 'VOCALSHEET_MSVC_REDIST_DIR'):
                 self.assertNotIn(key, environment)
             self.assertTrue(Path(environment['USERPROFILE']).is_relative_to(temporary))
 
@@ -187,6 +214,25 @@ class BuildNoticesTests(unittest.TestCase):
 
 
 class NativeProvenanceTests(unittest.TestCase):
+    def test_explicit_redistributable_requires_actual_source_path_and_matching_bytes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            redist = directory / 'redist'
+            source = redist / 'x64/Microsoft.VC143.CRT/msvcp140.dll'
+            source.parent.mkdir(parents=True)
+            source.write_bytes(b'native fixture')
+            manifest = {'files': [{**tool.file_record(source, source.parent), 'path': '_internal/msvcp140.dll'}]}
+            entries = [('msvcp140.dll', str(source), 'BINARY')]
+            arguments = (directory, manifest, entries, {}, directory / 'build', directory / 'runtime')
+            rows = auditor.reconcile_native(*arguments, msvc_redist=redist.resolve())
+            self.assertEqual(rows[0]['origin']['kind'], 'explicit-msvc-redistributable')
+            self.assertFalse(rows[0]['origin']['redistributionRightsVerified'])
+            rows = auditor.reconcile_native(*arguments, msvc_redist=directory / 'unrelated')
+            self.assertEqual(rows[0]['origin']['kind'], 'ambient-build-path')
+            source.write_bytes(b'tampered')
+            with self.assertRaisesRegex(ValueError, 'diversa'):
+                auditor.reconcile_native(*arguments, msvc_redist=redist)
+
     def test_byte_match_does_not_grant_rights_or_hide_ambient_dlls_and_ambiguous_owners(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

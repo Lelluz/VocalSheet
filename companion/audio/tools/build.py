@@ -26,6 +26,10 @@ FFMPEG_SOURCE = {
     'url': 'https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/b08d7969c550a804a59511c7b83f2dd8cc0499b8',
     'completeCorrespondingSourceForPackagedBinary': False,
 }
+MSVC_REDIST_FILES = ('x64/Microsoft.VC143.CRT/msvcp140.dll',
+                    'x64/Microsoft.VC143.CRT/msvcp140_1.dll',
+                    'x64/Microsoft.VC143.CRT/msvcp140_atomic_wait.dll',
+                    'x64/Microsoft.VC143.OpenMP/vcomp140.dll')
 
 
 def supplemental_notices():
@@ -80,7 +84,7 @@ def build_environment(destination):
     return environment
 
 
-def native_inputs(bundle, build_dir):
+def native_inputs(bundle, build_dir, msvc_redist=None):
     # I TOC della stessa build sono dati, mai codice da eseguire.
     from importlib.util import module_from_spec, spec_from_file_location
     spec = spec_from_file_location('reconcile_bundle', root / 'tools/reconcile-bundle.py')
@@ -91,7 +95,8 @@ def native_inputs(bundle, build_dir):
     manifest = {'files': [file_record(path, bundle) for path in sorted(bundle.rglob('*'))
                           if path.suffix.lower() in ('.dll', '.pyd', '.exe')]}
     rows = auditor.reconcile_native(bundle, manifest, entries,
-                                    auditor.distribution_files(metadata.distributions()), build_dir.resolve(), Path(sys.base_prefix).resolve())
+                                    auditor.distribution_files(metadata.distributions()), build_dir.resolve(), Path(sys.base_prefix).resolve(),
+                                    msvc_redist=msvc_redist)
     evidence = {'scope': 'local-byte-provenance-not-upstream-authentication-or-redistribution-rights',
                 'releaseReady': False, 'collectTOC': file_record(toc, build_dir), 'files': rows}
     (bundle / 'native-inputs.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
@@ -179,7 +184,14 @@ def collect_runtime_notices(bundle):
     (bundle / 'binary-inventory.json').write_text(json.dumps(evidence, indent=2), encoding='utf-8')
 
 
-def build(destination, ffmpeg_source=None):
+def collect_application_license(bundle):
+    license_path = root.parent.parent / 'LICENSE'
+    if not license_path.is_file() or license_path.is_symlink():
+        raise RuntimeError('Manca la licenza applicativa del checkout.')
+    shutil.copyfile(license_path, bundle / 'LICENSE.txt')
+
+
+def build(destination, ffmpeg_source=None, msvc_redist=None):
     if os.name != 'nt' or platform.machine().lower() != 'amd64' or sys.version_info[:2] != (3, 13):
         raise RuntimeError('Build supportata soltanto su Windows x64 con Python 3.13.')
     repository = root.parent.parent
@@ -191,6 +203,12 @@ def build(destination, ffmpeg_source=None):
     supplemental_notices()
     if ffmpeg_source:
         verify_ffmpeg_source(ffmpeg_source)
+    if msvc_redist:
+        msvc_redist = msvc_redist.resolve()
+        for name in MSVC_REDIST_FILES:
+            path = msvc_redist / name
+            if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(msvc_redist):
+                raise RuntimeError('Directory redistributable MSVC x64 incompleta o non valida.')
     if not (Path(sys.base_prefix) / 'LICENSE.txt').is_file():
         raise RuntimeError('Manca LICENSE.txt del runtime Python da includere nel pacchetto.')
     subprocess.run([sys.executable, '-m', 'pip', 'check'], check=True)
@@ -200,11 +218,20 @@ def build(destination, ffmpeg_source=None):
             raise RuntimeError(f'Ambiente diverso dal lock: {name}. Crea un ambiente pulito.')
     destination.mkdir(parents=True)
     environment = build_environment(destination)
+    if msvc_redist:
+        environment['VOCALSHEET_MSVC_REDIST_DIR'] = str(msvc_redist)
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--distpath', str(destination / 'dist'),
                     '--workpath', str(destination / 'build'), str(root / 'packaging' / 'probe.spec')],
                    cwd=root, env=environment, check=True)
     bundle = destination / 'dist' / 'VocalSheetAudioProbe'
-    native_inputs(bundle, destination / 'build/probe')
+    native_inputs(bundle, destination / 'build/probe', msvc_redist)
+    if msvc_redist:
+        (bundle / 'msvc-redistributable-inputs.json').write_text(json.dumps({
+            'scope': 'explicit-redistributable-inputs-not-distributor-license-entitlement',
+            'redistList': 'https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution#visual-c-runtime-files',
+            'distributorLicenseEntitlementVerified': False,
+            'files': [file_record(msvc_redist / name, msvc_redist) for name in MSVC_REDIST_FILES],
+        }, indent=2), encoding='utf-8')
     (bundle / 'build-environment.json').write_text(json.dumps({
         'pathPolicy': ['CPython sys.base_prefix', '%SystemRoot%/System32'],
         'inheritedPath': False, 'inheritedPythonPathOrProxy': False,
@@ -212,6 +239,7 @@ def build(destination, ffmpeg_source=None):
         'cleanWindows': False, 'releaseReady': False}, indent=2), encoding='utf-8')
     collect_licenses(bundle)
     collect_runtime_notices(bundle)
+    collect_application_license(bundle)
     if ffmpeg_source:
         collect_ffmpeg_source(bundle, ffmpeg_source)
     for filename in ('README.md', 'THIRD_PARTY.md', 'benchmark.md', 'protocol.md', 'packaging/windows-clean.md',
@@ -224,7 +252,9 @@ def build(destination, ffmpeg_source=None):
               root / 'tools/check-bundle.py',
               root / 'packaging/probe.spec', root / 'requirements-win-cpu.lock',
               *sorted(path for path in NOTICES_ROOT.rglob('*') if path.is_file())]
-    (bundle / 'build-inputs.json').write_text(json.dumps([file_record(path, root) for path in inputs], indent=2), encoding='utf-8')
+    input_records = [file_record(path, root) for path in inputs]
+    input_records.append({'scope': 'repository', **file_record(repository / 'LICENSE', repository)})
+    (bundle / 'build-inputs.json').write_text(json.dumps(input_records, indent=2), encoding='utf-8')
     (bundle / 'LEGGIMI.txt').write_text(
         f'VocalSheet Audio {VERSION} / protocollo 1 - sviluppo locale Windows x64\n\n'
         'Apri VocalSheet Audio.exe: avvia la finestra di collegamento su 127.0.0.1:47831.\n'
@@ -267,5 +297,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('destination', type=Path)
     parser.add_argument('--ffmpeg-source', type=Path, help='Snapshot locale già documentato; verifica hash, non scarica nulla')
+    parser.add_argument('--msvc-redist-dir', type=Path, help='Directory VC/Redist/MSVC/versione esplicita, con CRT e OpenMP x64')
     args = parser.parse_args()
-    build(args.destination, args.ffmpeg_source)
+    build(args.destination, args.ffmpeg_source, args.msvc_redist_dir)

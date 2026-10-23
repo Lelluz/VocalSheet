@@ -1,0 +1,504 @@
+{
+  "date": "2026-10-23",
+  "reportVersion": 1,
+  "sourceHead": "f2f157836a7b93864e21cd3df5e77a507192d84c",
+  "componentVersion": "0.4.0",
+  "protocol": 1,
+  "capability": "durable-mdx-v1",
+  "releaseReady": false,
+  "scope": "local-development-installer-and-native-validation-not-distribution-approval",
+  "externalEvidenceRoot": "%TEMP%/vocalsheet-audio-release-review-abd9ad5b3df94f5687a15c25c450844e",
+  "packageManifestSha256": "282e7cfbb5d12e1e39f3689c57b70747dc9c4857b8c1d8c5be04bf6669224e69",
+  "bundleModifiedOrRebuilt": true,
+  "msvcRuntime": {
+    "officialLocalInput": "%ProgramFiles%/Microsoft Visual Studio/2022/Community/VC/Redist/MSVC/14.44.35112",
+    "files": [
+      {
+        "RedistRelativePath": "x64/Microsoft.VC143.CRT/msvcp140.dll",
+        "FileVersion": "14.44.35211.0",
+        "Bytes": 557728,
+        "SHA256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9",
+        "BundledBytesIdentical": true,
+        "SignatureStatus": "Valid",
+        "Signer": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+      },
+      {
+        "RedistRelativePath": "x64/Microsoft.VC143.CRT/msvcp140_1.dll",
+        "FileVersion": "14.44.35211.0",
+        "Bytes": 35952,
+        "SHA256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d",
+        "BundledBytesIdentical": true,
+        "SignatureStatus": "Valid",
+        "Signer": "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+      },
+      {
+        "RedistRelativePath": "x64/Microsoft.VC143.CRT/msvcp140_atomic_wait.dll",
+        "FileVersion": "14.44.35211.0",
+        "Bytes": 50304,
+        "SHA256": "640b2aefced484d0368eea5bdd06addd0658a3a70a49256e560d6923b404a479",
+        "BundledBytesIdentical": true,
+        "SignatureStatus": "Valid",
+        "Signer": "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+      },
+      {
+        "RedistRelativePath": "x64/Microsoft.VC143.OpenMP/vcomp140.dll",
+        "FileVersion": "14.44.35211.0",
+        "Bytes": 193152,
+        "SHA256": "55aba23cdcd6484fbb06f4155b8ca75adfce7a881f10afd0c49457165e677164",
+        "BundledBytesIdentical": true,
+        "SignatureStatus": "Valid",
+        "Signer": "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+      }
+    ],
+    "allFourMatchPackagedBytes": true,
+    "allFourSignaturesValid": true,
+    "officialRedistributableInputLocated": true,
+    "redistList": "https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution#visual-c-runtime-files",
+    "conditions": "Unmodified files under VC/redist, excluding debug_nonredist; distributor must comply with applicable Visual Studio licence terms.",
+    "distributorVisualStudioLicenseEntitlementVerified": false,
+    "explicitlyUsedInNewBuild": true
+  },
+  "mdxReview": {
+    "issue": "https://github.com/Anjok07/ultimatevocalremovergui/issues/2185",
+    "commentsObserved": 3,
+    "allCommentAuthorAssociations": "NONE",
+    "maintainerClarificationObserved": false,
+    "latestCommentDate": "2026-10-23",
+    "sameModelHashDiscussed": true,
+    "generalMITStatementStillPresent": true,
+    "specificRightsGapClosed": false,
+    "authorContact": false
+  },
+  "installerCompilerCandidate": {
+    "version": "6.7.3",
+    "release": "https://github.com/jrsoftware/issrc/releases/tag/is-6_7_3",
+    "name": "innosetup-6.7.3.exe",
+    "size": 10592232,
+    "sha256": "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732",
+    "officialLicense": "https://github.com/jrsoftware/issrc/blob/is-6_7_3/license.txt",
+    "downloaded": true,
+    "installed": true,
+    "reason": "Explicit user authorization; verified official asset hash and Valid Pyrsys Authenticode signature; temporary portable installation only.",
+    "portable": true,
+    "compiler": {
+      "size": 1456272,
+      "sha256": "0a8757031b33777e4c9cbffee40f11a5062b36d25cbe144c1db73b6102b80ad7"
+    }
+  },
+  "installerBuildTool": {
+    "path": "companion/audio/tools/build-installer.py",
+    "downloadTools": false,
+    "explicitCompilerAndHashRequired": true,
+    "bundleAndInputsCheckedBeforeAndAfter": true,
+    "newExternalOutputRequired": true,
+    "fixtureRegressionTestsPassed": 6,
+    "actualCompilation": "PASS",
+    "actualInstallation": "PASS_DEVELOPMENT_HOST",
+    "uninstallUpgradeRollback": "UNINSTALL_PASS_HOST_UPGRADE_ROLLBACK_NOT_EXECUTED",
+    "actualUninstallation": "PASS_DEVELOPMENT_HOST",
+    "pathLengthGuard": true,
+    "firstCompilation": "FAIL: Inno 6 MAX_PATH exceeded by long Torch notice paths; intact short copy used for successful retry.",
+    "artifact": {
+      "path": "%TEMP%/vocalsheet-audio-release-review-abd9ad5b3df94f5687a15c25c450844e/installer-mit-short/VocalSheetAudio-dev-0.4.0-windows-x64.exe",
+      "name": "VocalSheetAudio-dev-0.4.0-windows-x64.exe",
+      "size": 292225889,
+      "sha256": "4a0d6f55f67bfc531a49e1e5a565fc5a7b6470dcdc563a1538b49ead20654830"
+    },
+    "compilationEvidence": {
+      "componentVersion": "0.4.0",
+      "protocol": 1,
+      "releaseReady": false,
+      "scope": "local-installer-compilation-not-license-signature-or-clean-windows-approval",
+      "compiler": {
+        "size": 1456272,
+        "sha256": "0a8757031b33777e4c9cbffee40f11a5062b36d25cbe144c1db73b6102b80ad7"
+      },
+      "script": {
+        "size": 1742,
+        "sha256": "91e1491f46a335236e0191d14ee95fd6a4760ef5e63daee9d4d7a7c5adf477fe"
+      },
+      "packageManifest": {
+        "size": 903294,
+        "sha256": "282e7cfbb5d12e1e39f3689c57b70747dc9c4857b8c1d8c5be04bf6669224e69"
+      },
+      "bundleVerifiedBeforeAndAfter": true,
+      "installer": {
+        "name": "VocalSheetAudio-dev-0.4.0-windows-x64.exe",
+        "size": 292225889,
+        "sha256": "4a0d6f55f67bfc531a49e1e5a565fc5a7b6470dcdc563a1538b49ead20654830"
+      },
+      "compileLog": {
+        "size": 594301,
+        "sha256": "635465a4b0005da524fa83c3aee8682671ba1bed3e489f613db04783c0388c52"
+      },
+      "signed": false,
+      "installed": false,
+      "cleanWindowsTested": false,
+      "downloads": false,
+      "published": false
+    },
+    "installedVerification": {
+      "Installed": true,
+      "ManifestFilesVerified": 4787,
+      "Version": "0.4.0",
+      "ManifestSHA256": "282e7cfbb5d12e1e39f3689c57b70747dc9c4857b8c1d8c5be04bf6669224e69",
+      "MITLicensePresent": true,
+      "NoIconsRequested": true,
+      "CleanWindows": false,
+      "Signed": false
+    },
+    "uninstalledVerification": {
+      "Uninstalled": true,
+      "RegistrationRemoved": true,
+      "ExecutableRemoved": true,
+      "CleanWindows": false
+    },
+    "signatureStatus": "NotSigned"
+  },
+  "signing": {
+    "signToolAvailable": true,
+    "input": "%ProgramFiles(x86)%/Windows Kits/10/bin/10.0.26100.0/x64/signtool.exe",
+    "privateCertificatesSearched": false,
+    "releaseSigningIdentityProvided": false,
+    "signed": false,
+    "userExcludedFromRequestedWork": true,
+    "status": "NOT_EXECUTED_BY_USER_DECISION"
+  },
+  "cleanWindows": {
+    "status": "NOT_EXECUTED_BY_USER_DECISION",
+    "hypervisorPresent": true,
+    "hyperVManagementQuery": "UNAVAILABLE",
+    "windowsSandboxExecutablePresent": false,
+    "systemConfigurationChanged": false,
+    "dedicatedCleanGuestProvided": false,
+    "userExcludedFromRequestedWork": true,
+    "upgradeRollback": "NOT_EXECUTED",
+    "reason": "User has no dedicated VM or signing identity and explicitly declined this part of testing; no certificate purchase or VM setup requested."
+  },
+  "verification": {
+    "python": {
+      "passed": 67,
+      "failed": 0,
+      "command": "python -m unittest discover -s tests -v",
+      "cwd": "companion/audio"
+    },
+    "node": {
+      "passed": 113,
+      "failed": 0,
+      "command": "npm test"
+    },
+    "build": {
+      "status": "PASS",
+      "command": "npm run build"
+    },
+    "dependencyLockUpdate": "npm install --package-lock-only --ignore-scripts --offline; root licence metadata only, no dependency changes.",
+    "bundleSmoke": {
+      "status": "PASS",
+      "manifestInputsFrozenSourcesVerified": true,
+      "realMDX": true,
+      "missingAndCorruptCacheRejectedWithoutDownload": true,
+      "evidence": "bundle-mit-check.json"
+    },
+    "installedNativeLifecycle": {
+      "status": "PASS",
+      "evidence": {
+        "componentVersion": "0.4.0",
+        "capability": "durable-mdx-v1",
+        "browser": "156.0.8078.4",
+        "channel": "chromium",
+        "mode": "bundle",
+        "sourceHash": "e65fcd57d46ab37aaff6e6a78d18bda43e7b8752516d3e1a6caf3eb496ee466e",
+        "result": {
+          "id": "755ab210-db9e-4523-911d-e1d05f38dfa9",
+          "name": "base-mdx.mp3",
+          "mime": "audio/mpeg",
+          "size": 385402,
+          "hash": "7d2258b25cfb0c56a4b6db363dfc9d1a925518325947f47725d779c90e077adc",
+          "duration": 12.042448979591926,
+          "source": "generated",
+          "createdAt": "2026-10-23T20:15:19.768Z",
+          "provenance": {
+            "model": "mdx-karaoke",
+            "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+            "profile": "cpu-fp32-mp3-256k-v1",
+            "componentVersion": "0.4.0",
+            "sourceAssetId": "9576c289-9d4d-448e-a536-b2672e7c8265",
+            "sourceHash": "e65fcd57d46ab37aaff6e6a78d18bda43e7b8752516d3e1a6caf3eb496ee466e"
+          }
+        },
+        "closedBrowserSeconds": 50.66,
+        "closedBrowserMinimumSeconds": 50,
+        "requestsWhileBrowserClosed": 0,
+        "backendNativeTransportMocked": false,
+        "pairingApprovedByTkHarness": false,
+        "nativeApproval": true,
+        "recoveredWithoutPairing": true,
+        "previewPlayed": true,
+        "backupRestore": true,
+        "temporaryProfile": true,
+        "nativeWindowsAppSwitchObserved": false,
+        "background": null,
+        "backgroundPageNetworkLossSimulated": false,
+        "backgroundSeconds": 0,
+        "packagedRuntimeTest": true,
+        "cleanWindowsTest": false,
+        "releaseReady": false,
+        "packageManifestSha256": "282e7cfbb5d12e1e39f3689c57b70747dc9c4857b8c1d8c5be04bf6669224e69"
+      }
+    },
+    "installedNativeRecovery": {
+      "status": "PASS",
+      "evidence": {
+        "componentVersion": "0.4.0",
+        "capability": "durable-mdx-v1",
+        "releaseReady": false,
+        "packagedRuntimeTest": true,
+        "cleanWindowsTest": false,
+        "syntheticRealMDX": true,
+        "packageManifestSha256": "282e7cfbb5d12e1e39f3689c57b70747dc9c4857b8c1d8c5be04bf6669224e69",
+        "actualBackendListenerStopped": true,
+        "nativeApproval": true,
+        "supervisorProcessRestarted": true,
+        "resultHash": "7d2258b25cfb0c56a4b6db363dfc9d1a925518325947f47725d779c90e077adc",
+        "encryptedDelegateBytes": 262,
+        "plaintextDelegateAbsent": true,
+        "dpapiDecryptionRequiredForSuccessfulRecovery": true,
+        "resumedInference": false,
+        "recoveredWorkerProcesses": 0,
+        "backendDraftState": "ready",
+        "recoveredInferenceWorkersObserved": 0,
+        "processSamplingIntervalSeconds": 0.1,
+        "nativeTransportMocked": false,
+        "result": {
+          "size": 385402,
+          "sha256": "7d2258b25cfb0c56a4b6db363dfc9d1a925518325947f47725d779c90e077adc",
+          "mime": "audio/mpeg",
+          "duration": 12.042448979591926
+        }
+      },
+      "firstAttempt": "FAIL in final native window closure after successful recovery; retained log and intermediate evidence; complete rerun passed."
+    },
+    "installedNativeRevocations": {
+      "status": "FAIL_NOT_PASSED",
+      "nativeApprovalAndNativeRevocationClickedDuringSeparate": true,
+      "finalError": "Native window was not closed before harness 30 second timeout. Browser CUA policy stopped all further app input.",
+      "completeCaseEvidenceWritten": false,
+      "underlyingAssertionStatus": "Not established: finally cleanup exception can mask an earlier assertion. No five-case PASS claimed.",
+      "stalePreviousReportRejected": "Existing test-results report had manifest 933428e9..., not new 282e7cfb...; copied only as explicitly stale evidence, not used for this artifact."
+    },
+    "previousBundleNativeTests": {
+      "report": "package-durable-native-2026-10-23.json",
+      "modified": false,
+      "scope": "All four native suites passed on previous 0.4.0 bundle, including five revocations and actual 0.3.0 compatibility; results are not reassigned to new bundle."
+    },
+    "packagingFixtureFailuresCorrected": [
+      "Windows 8.3 path versus resolved path expectation",
+      "Fixture manifest entry ordering assumption"
+    ],
+    "finalIntegrity": {
+      "manifest": true,
+      "buildInputs": true,
+      "bothFrozenSources": true,
+      "installerHash": true,
+      "previousManifestUnchanged": true,
+      "relativeLinksChecked": 96,
+      "reportEvidenceHashes": true
+    }
+  },
+  "externalEvidenceHashes": {
+    "msvc-official-redist-match.json": {
+      "size": 1651,
+      "sha256": "5c2578d64d873f4108d6ee0b6cca67b8c27392b4eef0043987133b662f568051"
+    },
+    "inno-download-verification.json": {
+      "size": 242,
+      "sha256": "caa267af3fd183d6a8d3403275de5835bc7c7375c4108eff65aa7555395d2dfd"
+    },
+    "inno-compiler-verification.json": {
+      "size": 383,
+      "sha256": "ae83be7425936dd6c8cb9497e9aea3e07403471de3f1b615cc6952828f69b077"
+    },
+    "inno-6.7.3-license.txt": {
+      "size": 1521,
+      "sha256": "2e5346868c2a18434489824e11d65c3031620f792fefc415d05f19cd441abf5c"
+    },
+    "bundle-mit-build.log": {
+      "size": 32098,
+      "sha256": "4c78e7982b0ec8a27c0794840b0c86cbc2ffa9fa6cc670ab77c7c90ef8834ab1"
+    },
+    "bundle-mit-check.json": {
+      "size": 2493,
+      "sha256": "90aabd26c26c5218b5e0c842da43095bb5b18ef8c2791bb9a286e7e0c92567bb"
+    },
+    "bundle-mit-check.log": {
+      "size": 836,
+      "sha256": "92544dbdabe530c176bc7fef2d73808bdda6737e3b48176dc8c3f577180c6cb8"
+    },
+    "installer-mit-build.log": {
+      "size": 1854,
+      "sha256": "4fa0f6d67e32d4a8e16131780031d2b68917ead745f094c99d544373916a6c57"
+    },
+    "installer-mit/compile.log": {
+      "size": 62051,
+      "sha256": "e9c1aded6421ba24144ea707f85cbc0fac2f952eec272eb214fe99935f171889"
+    },
+    "installer-mit-short/compile.log": {
+      "size": 594301,
+      "sha256": "635465a4b0005da524fa83c3aee8682671ba1bed3e489f613db04783c0388c52"
+    },
+    "installer-mit-short/installer-build.json": {
+      "size": 1030,
+      "sha256": "d7dce7769450e7728d882074b36ec7b7c69c3be57481fcb84222dced33b095e8"
+    },
+    "installation.log": {
+      "size": 1965018,
+      "sha256": "c58491dbdd735007e1a8b7e94c6983ed5a763aa0109f48a4f203880b529f0c4b"
+    },
+    "installed-verification.json": {
+      "size": 278,
+      "sha256": "70f8601e035fe6172fe550d58b87c1f6dda3e2b3ddc7f55f391411fafb353e42"
+    },
+    "uninstallation.log": {
+      "size": 877624,
+      "sha256": "354b0398bf7c4bdecb3cf53b3af383ee81b0d4cac199fffa4cd4c43fa4ec4611"
+    },
+    "uninstalled-verification.json": {
+      "size": 117,
+      "sha256": "654226be832b7db9a6e60ad2603a9ca2856b3ad5edcd85343ace61ba258b0156"
+    },
+    "installer-signature-status.json": {
+      "size": 49,
+      "sha256": "a17a07fa841ee630970d1099bac63bc638b3fa4f2e274a862f47aa7a342e2cce"
+    },
+    "installed-lifecycle.log": {
+      "size": 826,
+      "sha256": "a8084713ad537ce9b41938c0812e176fc3c2e9700d84efe1baf6d5e6e1c86cc8"
+    },
+    "installed-durable-bundle-chromium.json": {
+      "size": 1568,
+      "sha256": "a80e1b21de2703cbec388077ea671fdc05f97cc681296f33df7b800cce6ed1a2"
+    },
+    "installed-recovery-first-attempt.log": {
+      "size": 2991,
+      "sha256": "38ddc128d8ad8f2e860dc1141eccf59a566ceee6ff6832a9f2442f1a5866a366"
+    },
+    "installed-bundle-durable-recovery-first-attempt.json": {
+      "size": 981,
+      "sha256": "c942de389d9cec32498f4dfd6839a832bc44e127b95c6caef3afb6155c52ff88"
+    },
+    "installed-recovery.log": {
+      "size": 897,
+      "sha256": "7ad5ec8b69c9a1156ea57128f36f64a6e9dc3b6ed4f07cddf837cf462bc9fe01"
+    },
+    "installed-bundle-durable-recovery.json": {
+      "size": 981,
+      "sha256": "c942de389d9cec32498f4dfd6839a832bc44e127b95c6caef3afb6155c52ff88"
+    },
+    "installed-revocations.log": {
+      "size": 2990,
+      "sha256": "48d61f334eb4401e05f048c2876a32c4255aa5c51dbd591c6dfbe94b0c73450f"
+    },
+    "stale-previous-bundle-durable-revocations-NOT-new-evidence.json": {
+      "size": 1683,
+      "sha256": "86a7231332194874939fdeec962c9758279b480f586fbde3c4ace5a6f04344c7"
+    },
+    "python-tests-final.log": {
+      "size": 12001,
+      "sha256": "22d2845108a621e250082dcd984a1a0374a8ae898f13f3ed8941ff87d3371c1e"
+    },
+    "npm-test.log": {
+      "size": 12870,
+      "sha256": "6e852e9e91643949571d1b768febfcbc57cca49e2733d87b50239b30242ba802"
+    },
+    "npm-build.log": {
+      "size": 880,
+      "sha256": "14eae256fc92dca707f6e1577802a3c3b4a053cd87a3ce60be719e485d430e0a"
+    },
+    "installer-tests.log": {
+      "size": 1201,
+      "sha256": "32911ebd42ac9d3bcb97525fa559f376d24bd4e31e754eb8bbf44d56e3fffd1d"
+    },
+    "packaging-tests.log": {
+      "size": 2008,
+      "sha256": "25117b0f34a78c327e5f58d7220cfb7c24f445cc73c7a5d6384e869cc5e71c82"
+    },
+    "mdx-clarification-draft.txt": {
+      "size": 973,
+      "sha256": "8bcbc60a5f8d5e8b9a65ed298738c32617c3206bc352558d6ced76948146f756"
+    },
+    "ffmpeg-source-request-draft.txt": {
+      "size": 914,
+      "sha256": "3f8ad1dc67b1b6a29c566bb70cfda25588fbc3895151f295ddcfcf23dbf88c5a"
+    },
+    "final-integrity-check.log": {
+      "size": 184,
+      "sha256": "c190c38fad503a2f6fd06250ee05ab77d113b322430461c102d380d398c73c6e"
+    }
+  },
+  "historicalReportsModified": false,
+  "modelDownloads": false,
+  "toolDownloads": true,
+  "authorContact": true,
+  "purchases": false,
+  "publicationOrDistribution": false,
+  "open": [
+    "Specific MDX rights clarification; authorized draft not sent due browser-control block",
+    "Complete FFmpeg corresponding sources and notices for statically linked/embedded components; official request sent, no response verified",
+    "Applicable distributor licence conditions for official Microsoft redistributable inputs not independently attested",
+    "New artifact native revocation rerun did not pass; no new five-case evidence",
+    "Distribution remains unapproved; releaseReady false"
+  ],
+  "sourceWorkingTreeChangesIncluded": true,
+  "previousPackageManifestSha256": "933428e9c93b018105100df49f6b4e8df7d13ca7e00294c92e85446bdba82537",
+  "previousBundlesModified": false,
+  "applicationLicense": {
+    "spdx": "MIT",
+    "explicitUserDecision": true,
+    "file": "LICENSE",
+    "bundledFile": "LICENSE.txt",
+    "size": 1080,
+    "sha256": "87d3469348379da760265cc5fb96cfdf263799d5f7b0cd6aee398c1f0b34267c"
+  },
+  "package": {
+    "path": "%TEMP%/vocalsheet-audio-release-review-abd9ad5b3df94f5687a15c25c450844e/bundle-mit/dist/VocalSheetAudioProbe",
+    "manifest": {
+      "size": 903294,
+      "sha256": "282e7cfbb5d12e1e39f3689c57b70747dc9c4857b8c1d8c5be04bf6669224e69"
+    },
+    "files": 4787,
+    "bytesExcludingManifest": 948373812,
+    "shortCopy": "%TEMP%/vsa-mit-31d18516",
+    "bundledDocumentationIsBuildTimeSnapshot": true,
+    "nativeOrigins": {
+      "generated-by-pyinstaller": 2,
+      "installed-distribution": 247,
+      "python-installation": 30,
+      "explicit-msvc-redistributable": 4
+    }
+  },
+  "upstreamRequests": {
+    "explicitUserAuthorization": true,
+    "ffmpeg": {
+      "status": "SENT",
+      "channel": "Gmail connector",
+      "to": "builds@gyan.dev",
+      "addressSource": "https://www.gyan.dev/ffmpeg/builds/",
+      "attachments": false,
+      "subject": "Corresponding sources for FFmpeg 7.1 essentials executable used by VocalSheet",
+      "receipt": "private external receipt, not committed",
+      "responseVerified": false
+    },
+    "mdx": {
+      "status": "NOT_SENT",
+      "draft": "mdx-clarification-draft.txt",
+      "target": "https://github.com/Anjok07/ultimatevocalremovergui/issues/2185",
+      "reason": "Computer Use stopped because current browser URL could not be determined confidently enough to enforce policy; no bypass. No GitHub connector/gh or public official Anjok07 email available."
+    },
+    "audioOrPersonalFilesAttached": false,
+    "customBuildOrPurchaseRequested": false
+  },
+  "excludedByUser": [
+    "Release signing",
+    "Dedicated clean Windows tests, including upgrade/rollback in that environment"
+  ]
+}
