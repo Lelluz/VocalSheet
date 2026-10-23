@@ -55,6 +55,7 @@ export async function openSongAudio(page, id = 'generated') {
   if (await page.locator('.audio-panel').count()) await page.locator('[data-action="close-audio-panel"]').click();
   await page.locator('[data-action="view-library"]').click();
   await page.locator(`[data-action="song-audio"][data-id="${id}"]`).click();
+  await page.getByRole('tab', { name: 'Crea una base', exact: true }).click();
   await expect(page.locator('.audio-panel [data-companion-status]')).toBeVisible();
 }
 

@@ -159,6 +159,7 @@ test('pannello senza componente: accesso negato/incompatibilità simulati lascia
     });
     await page.locator('[data-companion-connect]').click();
     await expect(page.locator('[data-companion-status]')).toContainText('incompatibile');
+    await page.getByRole('tab', { name: 'File salvati', exact: true }).click();
     await page.locator('[data-audio-file="instrumental"]').setInputFiles({ name: 'base-manuale.wav', mimeType: 'audio/wav', buffer: wav(0.5) });
     await expect(page.locator('[data-audio-role="instrumental"] [data-audio-status]')).toContainText('Audio salvato');
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.instrumental.source).toBe('upload');
@@ -204,9 +205,11 @@ test('anteprima lunga di fixture: finestra limitata, unico player, cambio brano,
       expect(windowSeconds).toBeLessThan(33);
     }
     expect(ranges.every(range => { const [, start, end] = /bytes=(\d+)-(\d+)/.exec(range).map(Number); return end - start + 1 <= 65536; })).toBe(true);
+    await page.getByRole('tab', { name: 'File salvati', exact: true }).click();
     await page.locator('[data-audio-preview="original"]').click();
     expect(await page.evaluate(() => window.previewUrls.every(entry => entry.revoked))).toBe(true);
     await expect(page.locator('audio')).toHaveAttribute('src', /^\/api\/audio\//);
+    await page.getByRole('tab', { name: 'Crea una base', exact: true }).click();
     await page.locator('[data-companion-preview]').click();
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length)).toBeGreaterThan(0);
     expect(await page.locator('audio').evaluate(audio => audio.paused)).toBe(true);
@@ -235,6 +238,7 @@ for (const reason of ['source', 'revoke', 'logout']) test(`anteprima invalidata 
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length)).toBeGreaterThan(0);
     await page.locator('.audio-player-toggle').click();
     if (reason === 'source') {
+      await page.getByRole('tab', { name: 'File salvati', exact: true }).click();
       await page.locator('[data-audio-remove="original"]').click();
       await expect(page.locator('[data-companion-source-status]')).toContainText('sorgente precedente');
       await expect(page.locator('[data-companion-preview]')).toBeDisabled();
@@ -294,7 +298,8 @@ for (const mode of ['persist', 'real']) test(`base persistente (${mode}): origin
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
     await expect(page.locator('.audio-panel')).toHaveCount(0);
-    await openSongAudio(page);
+    await page.locator('[data-action="open-audio-job"]').click();
+    await expect(page.getByRole('tab', { name: 'Crea una base', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('[data-companion-identity]')).toContainText('Tono sintetico');
     await expect(page.locator('[data-companion-persist]')).toBeEnabled();
     page.once('dialog', dialog => dialog.accept());

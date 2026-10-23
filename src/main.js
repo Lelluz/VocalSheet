@@ -980,7 +980,7 @@ const actions = {
   'open-audio-job': el => {
     audioCompanion.selectJob(el.dataset.id);
     const songId = audioCompanion.state.jobSource?.songId;
-    if (songById(songId)) openAudioPanel(songId, el);
+    if (songById(songId)) { openAudioPanel(songId, el); activeAudioEditor?.showSection('generation', true); }
     else settingsModal('audio');
   },
   'song-audio': el => openAudioPanel(el.dataset.id, el),

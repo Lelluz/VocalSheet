@@ -5,8 +5,11 @@ import { audioCompanionSettingsHTML, bindAudioCompanionSettings } from './audio-
 
 const roles = [['original', 'Traccia con voce'], ['instrumental', 'Base senza voce']];
 const mib = bytes => `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
+const sections = [['files', 'File salvati'], ['catalog', 'Cerca e scarica'], ['generation', 'Crea una base']];
 export const audioEditorHTML = () => `<section class="audio-editor" aria-label="Audio del brano">
-  <section class="audio-catalog" aria-labelledby="audio-catalog-title">
+  <div class="audio-tabs" role="tablist" aria-label="Gestisci audio">${sections.map(([id, label], index) => `<button type="button" role="tab" id="audio-tab-${id}" aria-controls="audio-section-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" data-audio-tab="${id}">${label}</button>`).join('')}</div>
+  <div class="audio-operation" hidden><p data-audio-operation-status role="status"></p><button type="button" class="text-button" data-audio-operation-open>Mostra operazione</button></div>
+  <section class="audio-catalog" id="audio-section-catalog" role="tabpanel" aria-labelledby="audio-tab-catalog" tabindex="0" hidden>
     <div class="audio-section-heading"><h3 id="audio-catalog-title">Cerca e scarica un MP3</h3><p>Scegli la versione da usare come traccia con voce.</p></div>
     <div data-deezer-panel>
       <div class="audio-search-controls"><label class="audio-provider-label">Servizio audio<select data-audio-provider><option value="youtube-music">YouTube Music</option><option value="deezer">Deezer</option></select></label>
@@ -18,16 +21,44 @@ export const audioEditorHTML = () => `<section class="audio-editor" aria-label="
       <details class="audio-association" data-deezer-association><summary>Collegamento al catalogo <span data-association-badge></span></summary><div data-deezer-selected></div><button type="button" class="text-button" data-deezer-remove>Rimuovi associazione</button></details>
     </div>
   </section>
-  <section class="audio-files" aria-labelledby="audio-files-title"><div class="audio-section-heading"><h3 id="audio-files-title">Audio del brano</h3><p>Ascolta i file salvati o caricali dal computer.</p></div>
-    ${roles.map(([role, label]) => `<fieldset data-audio-role="${role}"><legend>${label}</legend><div data-audio-details></div><label class="audio-file-label"><span data-audio-upload-label>Carica dal computer</span><input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" data-audio-file="${role}" aria-label="Carica ${label.toLowerCase()} dal computer" /></label><button type="button" class="text-button audio-remove" data-audio-remove="${role}" hidden>Rimuovi audio</button><p data-audio-status role="status"></p>${role === 'instrumental' ? audioCompanionSettingsHTML(true) : ''}</fieldset>`).join('')}
-    <details class="audio-storage"><summary>Formati e spazio disponibile</summary><p>MP3 o WAV PCM. I file sono condivisi fra le scalette.</p><p data-audio-usage role="status"></p></details>
+  <section class="audio-files" id="audio-section-files" role="tabpanel" aria-labelledby="audio-tab-files" tabindex="0"><div class="audio-section-heading"><h3>File salvati nel brano</h3><p>Ascolta le due versioni o carica un file dal computer. Ogni modifica vale in tutte le scalette.</p></div>
+    ${roles.map(([role, label]) => `<fieldset data-audio-role="${role}"><legend>${label}</legend><div data-audio-details></div><label class="audio-file-label"><span data-audio-upload-label>Carica dal computer</span><input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" data-audio-file="${role}" aria-label="Carica ${label.toLowerCase()} dal computer" /></label><button type="button" class="text-button audio-remove" data-audio-remove="${role}" hidden>Rimuovi audio</button><p data-audio-status role="status"></p><button type="button" class="text-button audio-file-shortcut" data-audio-go="${role === 'original' ? 'catalog' : 'generation'}">${role === 'original' ? 'Cerca e scarica un MP3' : 'Crea una base dalla traccia con voce'} →</button></fieldset>`).join('')}
+    <button type="button" class="text-button" data-audio-file-cancel hidden>Annulla caricamento</button>
   </section>
+  <section id="audio-section-generation" role="tabpanel" aria-labelledby="audio-tab-generation" tabindex="0" hidden>${audioCompanionSettingsHTML(true)}</section>
+  <details class="audio-storage"><summary>Formati e spazio disponibile</summary><p>MP3 o WAV PCM. I file sono condivisi fra le scalette.</p><p data-audio-usage role="status"></p></details>
 </section>`;
 
 export function bindAudioEditor(root, { api, song, escape, mutate, preview, previewFile, previewDeezer, associate, companion, songs, previewGenerated }) {
   let pending = {}; let search; let upload; let disposed = false; let requestId = 0; let busy = false; let canDownload = false;
   let companionBinding;
   const $ = selector => root.querySelector(selector);
+  let activeSection = 'files';
+  let operationSection = 'catalog';
+  const showSection = (id, focus = false) => {
+    activeSection = id;
+    for (const [section] of sections) {
+      const tab = $(`[data-audio-tab="${section}"]`);
+      tab.setAttribute('aria-selected', String(section === id));
+      tab.tabIndex = section === id ? 0 : -1;
+      $(`#audio-section-${section}`).hidden = section !== id;
+    }
+    $('.audio-operation').hidden = !busy || activeSection === operationSection;
+    if (focus) $(`[data-audio-tab="${id}"]`).focus();
+  };
+  for (const tab of root.querySelectorAll('[data-audio-tab]')) {
+    tab.addEventListener('click', () => showSection(tab.dataset.audioTab));
+    tab.addEventListener('keydown', event => {
+      const index = sections.findIndex(([id]) => id === tab.dataset.audioTab);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? sections.length - 1
+        : event.key === 'ArrowRight' ? (index + 1) % sections.length
+          : event.key === 'ArrowLeft' ? (index + sections.length - 1) % sections.length : -1;
+      if (next < 0) return;
+      event.preventDefault(); showSection(sections[next][0], true);
+    });
+  }
+  for (const button of root.querySelectorAll('[data-audio-go]')) button.addEventListener('click', () => showSection(button.dataset.audioGo, true));
+  $('[data-audio-operation-open]').addEventListener('click', () => showSection(operationSection, true));
   const names = { deezer: 'Deezer', 'youtube-music': 'YouTube Music', upload: 'Caricamento locale', generated: 'Generazione locale MDX' };
   let provider = 'youtube-music';
   let providerGeneration = 0;
@@ -63,11 +94,14 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
   }).catch(() => {});
   const setBusy = value => {
     busy = value;
+    $('.audio-operation').hidden = !value || activeSection === operationSection;
+    $('[data-audio-operation-status]').textContent = value ? `Operazione in corso in ${operationSection === 'files' ? 'File salvati' : 'Cerca e scarica'}.` : '';
     for (const input of root.querySelectorAll('[data-audio-provider], [data-audio-file], [data-audio-remove], [data-deezer-choose], [data-deezer-remove], [data-file-retry], [data-file-discard], [data-deezer-download], [data-deezer-current], [data-deezer-query], [data-deezer-search], [data-deezer-broad]')) {
       input.disabled = value || input.hasAttribute('data-audio-remove') && !song()?.audio?.[input.dataset.audioRemove]
         || (input.hasAttribute('data-deezer-download') || input.hasAttribute('data-deezer-current')) && !canDownload;
     }
     $('[data-audio-cancel]').hidden = !value;
+    $('[data-audio-file-cancel]').hidden = !value || operationSection !== 'files';
     companionBinding?.refresh();
   };
   const capability = data => {
@@ -82,7 +116,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     if (busy || !canDownload) return;
     const status = $('[data-deezer-status]');
     const selectedProvider = provider, name = names[provider];
-    upload = new AbortController(); setBusy(true); status.textContent = `Preparazione del download ${name}…`;
+    operationSection = 'catalog'; upload = new AbortController(); setBusy(true); status.textContent = `Preparazione del download ${name}…`;
     try {
       await mutate(() => api.downloadAudio(selectedProvider, song().id, track.id, { signal: upload.signal, onProgress: progress => {
         if (disposed) return;
@@ -100,7 +134,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
   const send = async (role, file) => {
     if (busy) return;
     const status = $(`[data-audio-role="${role}"] [data-audio-status]`);
-    upload = new AbortController(); setBusy(true);
+    operationSection = 'files'; upload = new AbortController(); setBusy(true);
     try {
       const mime = /\.wav$/i.test(file.name) ? 'audio/wav' : 'audio/mpeg';
       await mutate(() => api.upload(`/songs/${song().id}/audio/${role}`, file, { mime, signal: upload.signal,
@@ -119,7 +153,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     });
     $(`[data-audio-remove="${role}"]`).addEventListener('click', async () => {
       if (busy) return;
-      setBusy(true);
+      operationSection = 'files'; setBusy(true);
       try {
         if (song()?.audio?.[role]) await mutate(() => api.request(`/songs/${song().id}/audio/${role}`, { method: 'DELETE', revision: true }));
         delete pending[role]; $(`[data-audio-file="${role}"]`).value = ''; paint(); refreshUsage();
@@ -128,9 +162,10 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     });
   }
   $('[data-audio-cancel]').addEventListener('click', () => upload?.abort());
+  $('[data-audio-file-cancel]').addEventListener('click', () => upload?.abort());
   const saveAssociation = async track => {
     if (busy) return;
-    setBusy(true);
+    operationSection = 'catalog'; setBusy(true);
     try {
       const { artworkUrl, ...metadata } = track || {};
       await associate(track ? metadata : null, provider);
@@ -203,6 +238,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
   paint(); refreshUsage(); loadCapability();
   return {
     get busy() { return busy; },
+    showSection,
     refresh() { if (!disposed) { paint(); refreshUsage(); } },
     dispose() { disposed = true; companionBinding?.(); search?.abort(); upload?.abort(); pending = {}; },
     pendingFiles() { return Object.entries(pending).map(([role, file]) => ({ songId: song()?.id, role, name: file.name, size: file.size, state: 'temporary-not-included' })); },

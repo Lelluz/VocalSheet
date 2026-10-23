@@ -162,6 +162,7 @@ test('bundle storico 0.3.0: aggiornamento richiesto, nessun lavoro persistente, 
     await page.locator('[data-companion-generate]').click();
     await expect(page.locator('[data-companion-status]')).toContainText('Aggiorna VocalSheet Audio alla versione 0.4.0');
     expect(backend.db.prepare('SELECT COUNT(*) AS count FROM audio_jobs').get().count).toBe(0);
+    await page.getByRole('tab', { name: 'File salvati', exact: true }).click();
     await page.locator('[data-audio-file="instrumental"]').setInputFiles({ name: 'base-manuale.wav', mimeType: 'audio/wav', buffer: wav(0.5) });
     await expect(page.locator('[data-audio-role="instrumental"] [data-audio-status]')).toContainText('Audio salvato');
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.instrumental.source).toBe('upload');

@@ -1,6 +1,7 @@
 export const audioCompanionSettingsHTML = (panel = false) => `<div class="settings-section audio-generation" data-companion-settings>
-  <h3>${panel ? 'Genera una base con MDX' : 'VocalSheet Audio'}</h3>
-  <p>Solo MDX su CPU: originale salvato entro cinque minuti e 100 MiB; MP3 stereo 44,1 kHz / 256 kbit/s. Elaborazione fino a trenta minuti. Almeno 868 MiB liberi per sorgente e temporanei, oltre al modello.</p>
+  <h3>${panel ? 'Crea una base senza voce' : 'VocalSheet Audio'}</h3>
+  ${panel ? '<p>Parti dalla traccia con voce salvata nel brano. Collega VocalSheet Audio, genera la base e ascoltala prima di salvarla.</p><details><summary>Requisiti e limiti di elaborazione</summary>' : ''}
+  <p>Solo MDX su CPU: originale salvato entro cinque minuti e 100 MiB; MP3 stereo 44,1 kHz / 256 kbit/s. Elaborazione fino a trenta minuti. Almeno 868 MiB liberi per sorgente e temporanei, oltre al modello.</p>${panel ? '</details>' : ''}
   <p>La base può contenere residui vocali, fruscii o strumenti attenuati. Ascoltala prima di salvarla.</p>
   <details><summary>Come collegare il componente locale</summary><p>Avvia VocalSheet Audio sullo stesso PC, premi Collega e approva nella finestra locale confrontando origine e codice. Consenti l’accesso alla rete locale nel browser se richiesto. L’upload manuale resta sempre disponibile.</p><p>Per la continuità serve la versione 0.4.0 con capacità durable-mdx-v1 e cache verificata. I componenti precedenti conservano soltanto le prove temporanee. Per avvio e installazione esplicita del modello segui <code>companion/audio/README.md</code> nel checkout locale; nessun download parte automaticamente.</p></details>
   <p data-companion-identity></p><p data-companion-source-status role="status"></p>
@@ -14,7 +15,8 @@ export const audioCompanionSettingsHTML = (panel = false) => `<div class="settin
   <button type="button" class="button primary" data-companion-persist hidden>Salva base nel brano</button>
   <div class="settings-buttons"><button type="button" class="button secondary" data-companion-save hidden>Scarica base temporanea</button><button type="button" class="button secondary" data-companion-cancel hidden>Annulla e scarta lavoro</button></div>
   <p data-companion-download-status role="status" aria-live="polite"></p>
-  <p class="muted">L’anteprima usa una finestra audio limitata e non parte automaticamente. Attendi “Generazione avviata: puoi chiudere la pagina”: fino ad allora serve la scheda. Dopo la presa in carico lascia aperto il componente Windows; la sospensione del PC può sospendere il calcolo. La bozza nel backend dura 24 ore dalla ricezione ed è esclusa dal backup finché non salvi la base. La copia completa sul PC attende la consegna entro 24 ore e la scadenza della delega; chiudere il componente interrompe il calcolo, senza checkpoint. Logout e revoca della sessione invalidano la delega. Le prove da file nelle impostazioni restano effimere (cinque minuti, scheda collegata).</p>
+  ${panel ? '<details><summary>Anteprima, salvataggio e durata della bozza</summary>' : ''}
+  <p class="muted">L’anteprima usa una finestra audio limitata e non parte automaticamente. Attendi “Generazione avviata: puoi chiudere la pagina”: fino ad allora serve la scheda. Dopo la presa in carico lascia aperto il componente Windows; la sospensione del PC può sospendere il calcolo. La bozza nel backend dura 24 ore dalla ricezione ed è esclusa dal backup finché non salvi la base. La copia completa sul PC attende la consegna entro 24 ore e la scadenza della delega; chiudere il componente interrompe il calcolo, senza checkpoint. Logout e revoca della sessione invalidano la delega. Le prove da file nelle impostazioni restano effimere (cinque minuti, scheda collegata).</p>${panel ? '</details>' : ''}
 </div>`;
 
 export function bindAudioCompanionSettings(root, client, { api, songs = () => [], mutate, songId, preview, busy = () => false } = {}) {

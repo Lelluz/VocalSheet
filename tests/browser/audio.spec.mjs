@@ -7,7 +7,7 @@ import { acquireDeezer } from '../../server/deezer-download.mjs';
 import { deezerFixture, deezerTrack } from '../helpers/deezer.mjs';
 import { youtubeFixture, youtubeTrack, youtubeArtwork } from '../helpers/youtube.mjs';
 
-test('audio search is immediately usable, shows provider artwork with safe fallbacks and adapts to narrow screens', async ({ page, context }) => {
+test('audio categories preserve search, support keyboard navigation and adapt to narrow screens', async ({ page, context }) => {
   const deezerArtwork = 'https://e-cdns-images.dzcdn.net/images/cover/fixture/250x250.jpg';
   const tracks = [
     { ...deezerTrack, title: 'Una canzone per te', artist: 'Artista', album: 'Le canzoni di una vita', duration: 230, artworkUrl: deezerArtwork },
@@ -25,6 +25,18 @@ test('audio search is immediately usable, shows provider artwork with safe fallb
     await client.request('/songs', { method: 'POST', body: { id: 'artwork', title: 'Una canzone per te', artist: 'Artista', lyrics: '', deezer: deezerTrack } });
     await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-action="song-audio"]').click();
+    await expect(page.getByRole('tab', { name: 'File salvati', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tabpanel', { name: 'File salvati' })).toBeVisible();
+    await expect(page.locator('[data-companion-connect]')).toBeHidden();
+    await page.screenshot({ path: 'test-results/audio-files-desktop.png', animations: 'disabled' });
+    await page.getByRole('tab', { name: 'File salvati', exact: true }).focus();
+    await page.keyboard.press('End');
+    await expect(page.getByRole('tab', { name: 'Crea una base', exact: true })).toBeFocused();
+    await expect(page.locator('[data-companion-connect]')).toBeVisible();
+    await page.screenshot({ path: 'test-results/audio-generation-desktop.png', animations: 'disabled' });
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Cerca e scarica', exact: true })).toBeFocused();
     await expect(page.getByLabel('Servizio audio')).toHaveValue('youtube-music');
     await expect(page.getByLabel('Titolo o artista', { exact: true })).toBeVisible();
     await expect(page.locator('.audio-panel')).toHaveJSProperty('scrollLeft', 0);
@@ -39,6 +51,13 @@ test('audio search is immediately usable, shows provider artwork with safe fallb
     await expect.poll(() => page.locator('.audio-result-cover img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
     await expect(page.locator('.deezer-result').last()).toContainText('<Titolo> & versione');
     await expect(page.locator('.deezer-result script, .deezer-result titolo')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('.audio-catalog')).toBeHidden();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.deezer-result')).toHaveCount(3);
+    await expect(page.getByLabel('Servizio audio')).toHaveValue('deezer');
+    await expect(page.getByLabel('Titolo o artista', { exact: true })).toHaveValue('Una canzone per te Artista');
     await page.screenshot({ path: 'test-results/audio-search-desktop.png', animations: 'disabled' });
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.screenshot({ path: 'test-results/audio-search-scuro.png', animations: 'disabled' });
@@ -46,6 +65,12 @@ test('audio search is immediately usable, shows provider artwork with safe fallb
     await page.locator('.audio-panel').evaluate(panel => { panel.scrollTop = 0; });
     expect(await page.locator('.audio-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true);
     await page.screenshot({ path: 'test-results/audio-search-mobile.png', animations: 'disabled' });
+    for (const [name, file] of [['File salvati', 'files'], ['Crea una base', 'generation']]) {
+      await page.getByRole('tab', { name, exact: true }).click();
+      expect(await page.locator('.audio-panel').evaluate(panel => panel.scrollWidth <= panel.clientWidth)).toBe(true);
+      await page.screenshot({ path: `test-results/audio-${file}-mobile.png`, animations: 'disabled' });
+    }
+    await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).click();
     await page.locator('.audio-result-options summary').first().focus(); await page.keyboard.press('Enter');
     await expect(page.locator('[data-deezer-choose="0"]')).toBeVisible();
     await page.getByLabel('Titolo o artista', { exact: true }).fill(''); await page.keyboard.press('Enter');
@@ -69,6 +94,7 @@ test('audio provider selection keeps independent associations, downloads YouTube
     await client.request('/songs', { method: 'POST', body: { id: 'providers', title: 'Titolo mio', artist: 'Artista mio', lyrics: 'Testo conservato', deezer: deezerTrack } });
     await page.goto('/'); await login(page, 'user@example.test'); await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-action="song-audio"][data-id="providers"]').click();
+    await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).click();
     await expect(page.getByLabel('Servizio audio')).toHaveValue('youtube-music');
     await expect(page.getByLabel('Titolo o artista', { exact: true })).toHaveValue('Titolo mio Artista mio');
     await page.getByLabel('Servizio audio').focus(); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
@@ -97,6 +123,7 @@ test('audio provider selection keeps independent associations, downloads YouTube
     const saved = readWorkspace(backend.db, backend.ordinary.id).songs[0];
     expect(saved.audio.original.source).toBe('youtube-music'); expect(saved.deezer.id).toBe(42); expect(saved.youtubeMusic.id).toBe(youtubeTrack.id); expect(saved.title).toBe('Titolo mio');
     await expect(page.locator('[data-audio-role="original"]')).toContainText('Origine: YouTube Music');
+    await page.getByRole('tab', { name: 'File salvati', exact: true }).click();
     await page.locator('[data-audio-preview="original"]').click();
     await expect.poll(() => page.locator('.audio-player audio').evaluate(element => element.paused)).toBe(false);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -105,6 +132,7 @@ test('audio provider selection keeps independent associations, downloads YouTube
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-action="song-audio"][data-id="providers"]')).toBeFocused();
     await page.locator('[data-action="song-audio"][data-id="providers"]').click();
+    await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).click();
     await expect(page.getByLabel('Servizio audio')).toHaveValue('youtube-music');
     await page.getByRole('button', { name: 'Cerca su YouTube Music', exact: true }).click();
     await page.locator('[data-deezer-association] summary').click();
@@ -127,6 +155,7 @@ test('Deezer downloads a complete simulated track by keyboard, preserves the pre
     await client.request('/songs', { method: 'POST', body: { id: 'deezer', title: 'Titolo personale', artist: 'Artista personale', lyrics: 'Testo conservato' } });
     await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-action="song-audio"][data-id="deezer"]').click();
+    await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).click();
     await page.getByLabel('Servizio audio').selectOption('deezer');
     await page.locator('[data-deezer-search]').click();
     await expect(page.locator('[data-deezer-download="0"]')).toBeEnabled();
@@ -143,6 +172,7 @@ test('Deezer downloads a complete simulated track by keyboard, preserves the pre
     await expect(page.locator('[data-deezer-status]')).toContainText('precedente è conservato');
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.original.id).toBe(saved.audio.original.id);
     // A definitive provider rejection does not block subsequent local uploads.
+    await page.getByRole('tab', { name: 'File salvati', exact: true }).click();
     await page.locator('[data-audio-file="instrumental"]').setInputFiles({ name: 'base.wav', mimeType: 'audio/wav', buffer: wav(5) });
     await expect(page.locator('[data-audio-role="instrumental"] [data-audio-status]')).toHaveText('Audio salvato.');
     await page.setViewportSize({ width: 390, height: 844 });
@@ -160,6 +190,7 @@ test('Deezer downloads a complete simulated track by keyboard, preserves the pre
     await other.request('/songs', { method: 'POST', body: { id: 'ordinary', title: 'Brano', artist: 'Artista', lyrics: '' } });
     await page.reload(); await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-action="song-audio"][data-id="ordinary"]').click();
+    await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).click();
     await page.getByLabel('Servizio audio').selectOption('deezer'); await page.locator('[data-deezer-search]').click();
     await expect(page.locator('[data-deezer-capability]')).toHaveText('Download riservato agli amministratori locali.');
     await expect(page.locator('[data-deezer-download="0"]')).toBeDisabled();
@@ -210,6 +241,7 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     // Explicitly discard the failed temporary selection, retaining the stored original.
     await page.locator('[data-audio-role="original"] [data-file-discard]').click();
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.original.id).toBe(firstAsset);
+    await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).click();
     await page.getByLabel('Servizio audio').selectOption('deezer');
     await page.locator('[data-deezer-search]').click();
     await expect(page.locator('.deezer-result').first()).toContainText('Versione originale');
@@ -295,6 +327,7 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     await expect(page.locator('.audio-player')).toBeHidden();
     expect(await audio.evaluate(element => element.paused)).toBe(true);
     await page.getByRole('button', { name: 'Impostazioni', exact: true }).click();
+    await page.getByRole('button', { name: 'Dati e backup', exact: true }).click();
     const downloadPromise = page.waitForEvent('download'); await page.locator('[data-action="backup"]').click();
     const download = await downloadPromise; expect(download.suggestedFilename()).toMatch(/\.vsb$/);
     const stream = await download.createReadStream(); const chunks = []; for await (const chunk of stream) chunks.push(chunk); const archive = Buffer.concat(chunks);
@@ -351,6 +384,7 @@ test('library cards play instrumental-only tracks, switch sources and close the 
 
 test('new songs keep text editing separate and upload failures retain the selected file in the dedicated panel', async ({ page, context }) => {
   const backend = await attachBackend(context, { limits: { file: 100000, duration: 10, quota: 8000, concurrent: 2 } });
+  const { promise: uploadGate, resolve: resumeUpload } = Promise.withResolvers();
   try {
     await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-action="new-song"]').click();
@@ -360,8 +394,19 @@ test('new songs keep text editing separate and upload failures retain the select
     await page.locator('#song-form button[type="submit"]').click();
     await expect(page.locator('.library-card [data-action="play-song"]')).toBeDisabled();
     await page.locator('.library-card [data-action="song-audio"]').focus(); await page.keyboard.press('Enter');
+    await context.route('http://127.0.0.1:5173/api/songs/*/audio/original', async route => { await uploadGate; await route.fallback(); });
     await page.locator('[data-audio-file="original"]').setInputFiles({ name: 'draft.wav', mimeType: 'audio/wav', buffer: wav() });
+    await expect(page.locator('[data-audio-file-cancel]')).toBeVisible();
+    await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).click();
+    await expect(page.locator('[data-audio-operation-status]')).toContainText('Operazione in corso in File salvati');
+    await page.getByRole('button', { name: 'Mostra operazione', exact: true }).click();
+    await expect(page.getByRole('tab', { name: 'File salvati', exact: true })).toBeFocused();
+    await expect(page.locator('[data-audio-operation-status]')).toBeHidden();
+    resumeUpload();
     await expect(page.locator('[data-audio-role="original"] [data-audio-status]')).toContainText('Quota audio esaurita');
+    await page.locator('[data-audio-go="generation"]').click();
+    await expect(page.locator('[data-companion-connect]')).toBeVisible();
+    await page.getByRole('tab', { name: 'File salvati', exact: true }).click();
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].lyrics).toBe('Non perdere questo testo');
     expect(await page.locator('[data-audio-file="original"]').evaluate(element => element.files.length)).toBe(1);
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio).toBeUndefined();
@@ -369,5 +414,5 @@ test('new songs keep text editing separate and upload failures retain the select
     await page.screenshot({ path: 'test-results/audio-quota.png', fullPage: true, animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(page.locator('.library-card [data-action="song-audio"]')).toBeFocused();
-  } finally { await context.close(); await backend.close(); }
+  } finally { resumeUpload(); await context.close(); await backend.close(); }
 });
