@@ -115,6 +115,8 @@ Non viene effettuato alcun controllo automatico. La finestra chiede conferma pri
 
 Se il testo non è disponibile, l’identità non corrisponde o il download della nuova cover fallisce, nessuna modifica viene applicata. Il server verifica sessione e revisione e salva brano e BLOB insieme; se non cambia nulla, segnala **Il brano è già aggiornato** senza incrementare la revisione. Con una vecchia estensione che restituisce solo testo vengono aggiornati solo testo e attribuzione: ricarica l’estensione e VocalSheet per ottenere anche i metadati.
 
+**Modifica cover**, disponibile in libreria e nel menu Opzioni della scaletta, permette di caricare JPEG, PNG o WebP fino a 5 MiB e di rimuovere la copertina. La modifica riguarda il brano condiviso e si riflette in tutte le scalette, nel player e nei fogli. Le immagini sono BLOB privati inclusi nei backup; un errore conserva la cover precedente. Senza cover compare un simbolo musicale su sfondo con i colori del tema; A4, stampa e PDF mantengono colori fissi. Una sincronizzazione Musixmatch può sostituire anche una cover personalizzata.
+
 Dopo l’importazione il server salva anche la cover pubblica come BLOB; anteprima, stampa e PDF usano `/api/covers/:id`, autenticato. È consentito soltanto il CDN HTTPS `s.mxmcdn.net`, senza redirect, credenziali o porte arbitrarie, con DNS pubblico vincolato alla connessione e verifica di firma/MIME JPEG, PNG o WebP. Se la cover non è disponibile l’importazione non scrive dati: puoi riprovare o scegliere esplicitamente **Salva senza cover**. I risultati non ancora salvati possono mostrare immagini remote.
 
 La ricerca Musixmatch richiede Internet anche quando l’app viene eseguita in locale. Libreria, scalette, modifica dei testi ed esportazione PDF non richiedono Musixmatch.

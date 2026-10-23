@@ -1,7 +1,8 @@
 import './style.css';
+import { coverHTML, coverUrl, failCover } from './cover.js';
 import { icon, refreshIcons } from './icons.js';
 import { createInitialState } from './data.js';
-import { isDatabaseBackup, BACKUP_LIMIT, moveSong, parsePageRange, formatDuration, songDuration, musixmatchSongLocation, musixmatchSongUpdate, pitchOffset, isPitchSemitones, normalizeLayout, liveNote } from './model.js';
+import { isDatabaseBackup, COVER_LIMIT, BACKUP_LIMIT, moveSong, parsePageRange, formatDuration, songDuration, musixmatchSongLocation, musixmatchSongUpdate, pitchOffset, isPitchSemitones, normalizeLayout, liveNote } from './model.js';
 import { PAPER, paginateSong } from './pagination.js';
 import { extensionRequest } from './musixmatch-client.js';
 import { ApiClient, WorkspaceSaver } from './api-client.js';
@@ -14,7 +15,6 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const uid = prefix => `${prefix}-${crypto.randomUUID()}`;
-const safeCover = url => /^https:\/\//.test(url || '') || (/^\/covers\/[a-z]+\.svg$/.test(url || '') || /^\/api\/covers\/[a-zA-Z0-9_-]+$/.test(url || '')) ? url : '/covers/fallback.svg';
 const api = new ApiClient();
 const audioPlayer = new AudioPlayer(document);
 const audioCompanion = new RecoverableAudioCompanion();
@@ -179,7 +179,7 @@ function recalculatePages() {
   }
 }
 
-const cover = (song, cls = '') => `<img class="cover ${cls}" src="${escape(safeCover(song.cover))}" alt="Copertina di ${escape(song.album || song.title)}" loading="lazy" />`;
+const cover = (song, cls = '') => coverHTML(song, cls, escape);
 
 function render() {
   resizeObserver?.disconnect();
@@ -236,7 +236,6 @@ function render() {
   attachDragAndDrop();
   paintSaveStatus();
   paintAudioJobs();
-  $$('.cover').forEach(img => img.addEventListener('error', () => { img.src = '/covers/fallback.svg'; }, { once: true }));
 }
 
 function renderSetlists() {
@@ -292,7 +291,7 @@ function renderSongList() {
 
 function renderLibrary() {
   const songs = state.songs.filter(s => `${s.title} ${s.artist} ${s.album}`.toLowerCase().includes(searchTerm.toLowerCase()));
-  return `<div class="page-heading"><div><div class="eyebrow">LE CANZONI CHE TI ACCOMPAGNANO</div><h1>Libreria brani</h1><p>Tutte le tue canzoni, pronte per la prossima scaletta.</p></div><div class="heading-actions library-heading-actions"><button class="button secondary" data-action="new-song">${icon('pencil')} Scrivi un brano</button><button class="button primary" data-action="add-song">${icon('plus')} Aggiungi brano</button></div></div><div class="library-tools"><div class="song-search">${icon('search')}<input id="library-search" placeholder="Cerca per titolo, artista o album…" aria-label="Cerca nella libreria" value="${escape(searchTerm)}" /></div></div><div class="library-grid">${songs.map(song => `<article class="library-card">${cover(song)}<div class="library-song-info"><span class="eyebrow" title="${escape(song.album || 'BRANO PERSONALE')}">${escape(song.album || 'BRANO PERSONALE')}</span><h2 title="${escape(song.title)}">${escape(song.title)}</h2><p title="${escape(song.artist)}">${escape(song.artist)}</p><div class="library-card-meta"><span>${songDuration(song) ? formatDuration(songDuration(song)) : '—'}</span></div></div><div class="library-card-actions">${songAudioButtons(song)}${musixmatchSongLocation(song) ? `<button class="icon-button" data-action="sync-musixmatch" data-id="${escape(song.id)}" title="Sincronizza con Musixmatch">${icon('refresh-cw')}</button>` : ''}<button class="button secondary" data-action="edit-song" data-id="${escape(song.id)}">${icon('pencil')} Modifica</button><button class="icon-button" data-action="add-library-song" data-id="${escape(song.id)}" title="Aggiungi ${escape(song.title)} alle scalette" aria-label="Aggiungi ${escape(song.title)} alle scalette">${icon('plus')}</button><button class="icon-button" data-action="delete-library-song" data-id="${escape(song.id)}" title="Elimina dalla libreria">${icon('trash-2')}</button></div></article>`).join('') || `<div class="empty-list">${icon('search')}<h3>Nessun brano trovato</h3><p>Cambia ricerca o crea il tuo primo brano.</p></div>`}</div><p class="library-footnote">${icon('info')} La tua musica è salvata nel database locale del tuo account. Puoi esportare un backup dalle impostazioni.</p>`;
+  return `<div class="page-heading"><div><div class="eyebrow">LE CANZONI CHE TI ACCOMPAGNANO</div><h1>Libreria brani</h1><p>Tutte le tue canzoni, pronte per la prossima scaletta.</p></div><div class="heading-actions library-heading-actions"><button class="button secondary" data-action="new-song">${icon('pencil')} Scrivi un brano</button><button class="button primary" data-action="add-song">${icon('plus')} Aggiungi brano</button></div></div><div class="library-tools"><div class="song-search">${icon('search')}<input id="library-search" placeholder="Cerca per titolo, artista o album…" aria-label="Cerca nella libreria" value="${escape(searchTerm)}" /></div></div><div class="library-grid">${songs.map(song => `<article class="library-card">${cover(song)}<div class="library-song-info"><span class="eyebrow" title="${escape(song.album || 'BRANO PERSONALE')}">${escape(song.album || 'BRANO PERSONALE')}</span><h2 title="${escape(song.title)}">${escape(song.title)}</h2><p title="${escape(song.artist)}">${escape(song.artist)}</p><div class="library-card-meta"><span>${songDuration(song) ? formatDuration(songDuration(song)) : '—'}</span></div></div><div class="library-card-actions">${songAudioButtons(song)}<button class="icon-button" data-action="edit-cover" data-id="${escape(song.id)}" aria-label="Modifica cover di ${escape(song.title)}" title="Modifica cover">${icon('image')}</button>${musixmatchSongLocation(song) ? `<button class="icon-button" data-action="sync-musixmatch" data-id="${escape(song.id)}" title="Sincronizza con Musixmatch">${icon('refresh-cw')}</button>` : ''}<button class="button secondary" data-action="edit-song" data-id="${escape(song.id)}">${icon('pencil')} Modifica</button><button class="icon-button" data-action="add-library-song" data-id="${escape(song.id)}" title="Aggiungi ${escape(song.title)} alle scalette" aria-label="Aggiungi ${escape(song.title)} alle scalette">${icon('plus')}</button><button class="icon-button" data-action="delete-library-song" data-id="${escape(song.id)}" title="Elimina dalla libreria">${icon('trash-2')}</button></div></article>`).join('') || `<div class="empty-list">${icon('search')}<h3>Nessun brano trovato</h3><p>Cambia ricerca o crea il tuo primo brano.</p></div>`}</div><p class="library-footnote">${icon('info')} La tua musica è salvata nel database locale del tuo account. Puoi esportare un backup dalle impostazioni.</p>`;
 }
 
 function paperFootnotes(song) {
@@ -484,7 +483,7 @@ function setlistMenu() {
 function songMenu(id) {
   const song = songById(id); if (!song) return;
   const index = setlist().songIds.indexOf(id);
-  openModal(song.title, song.artist, `<div class="action-list"><button data-action="edit-song" data-id="${escape(id)}">${icon('pencil')}<span>Modifica brano<small>Testo e metadati condivisi</small></span>${icon('chevron-right')}</button><button data-action="song-audio" data-id="${escape(id)}">${icon('audio-lines')}<span>Audio del brano<small>Traccia con voce, base e allegati condivisi</small></span>${icon('chevron-right')}</button>${musixmatchSongLocation(song) ? `<button data-action="sync-musixmatch" data-id="${escape(id)}">${icon('refresh-cw')}<span>Sincronizza con Musixmatch<small>Controlla e aggiorna il brano originale</small></span></button>` : ''}<button data-action="move-up" data-id="${escape(id)}" ${index === 0 ? 'disabled' : ''}>${icon('arrow-up')}<span>Sposta verso l’alto</span></button><button data-action="move-down" data-id="${escape(id)}" ${index === setlist().songIds.length - 1 ? 'disabled' : ''}>${icon('arrow-down')}<span>Sposta verso il basso</span></button><button class="danger-text" data-action="remove-song" data-id="${escape(id)}">${icon('trash-2')}<span>Rimuovi dalla scaletta<small>Il brano rimarrà nella libreria</small></span></button></div>`);
+  openModal(song.title, song.artist, `<div class="action-list"><button data-action="edit-cover" data-id="${escape(id)}">${icon('image')}<span>Modifica cover<small>Copertina condivisa in tutte le scalette</small></span>${icon('chevron-right')}</button><button data-action="edit-song" data-id="${escape(id)}">${icon('pencil')}<span>Modifica brano<small>Testo e metadati condivisi</small></span>${icon('chevron-right')}</button><button data-action="song-audio" data-id="${escape(id)}">${icon('audio-lines')}<span>Audio del brano<small>Traccia con voce, base e allegati condivisi</small></span>${icon('chevron-right')}</button>${musixmatchSongLocation(song) ? `<button data-action="sync-musixmatch" data-id="${escape(id)}">${icon('refresh-cw')}<span>Sincronizza con Musixmatch<small>Controlla e aggiorna il brano originale</small></span></button>` : ''}<button data-action="move-up" data-id="${escape(id)}" ${index === 0 ? 'disabled' : ''}>${icon('arrow-up')}<span>Sposta verso l’alto</span></button><button data-action="move-down" data-id="${escape(id)}" ${index === setlist().songIds.length - 1 ? 'disabled' : ''}>${icon('arrow-down')}<span>Sposta verso il basso</span></button><button class="danger-text" data-action="remove-song" data-id="${escape(id)}">${icon('trash-2')}<span>Rimuovi dalla scaletta<small>Il brano rimarrà nella libreria</small></span></button></div>`);
 }
 
 function paintSetlistItemSettings() {
@@ -551,6 +550,46 @@ function openSetlistItemSettings(songId, setlistId) {
   paintSetlistItemSettings();
 }
 
+function coverEditor(id) {
+  const song = songById(id); if (!song) return;
+  const generation = sessionGeneration;
+  openModal('Modifica cover', 'La cover del brano si aggiorna in tutte le scalette.', `<div class="cover-editor-preview">${cover(song)}</div><label>Nuova cover<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" /><span class="field-hint">JPEG, PNG o WebP, massimo 5 MiB.</span></label><p id="cover-feedback" role="status" aria-live="polite"></p><div class="modal-actions"><button class="button secondary" data-action="close-modal">Annulla</button><button class="button secondary" id="remove-cover" ${coverUrl(song.cover) ? '' : 'disabled'}>Rimuovi cover</button><button class="button primary" id="save-cover" disabled>Salva cover</button></div>`);
+  const input = $('#cover-file'), save = $('#save-cover'), remove = $('#remove-cover'), feedback = $('#cover-feedback');
+  let selected = null;
+  input.addEventListener('change', () => {
+    const file = input.files[0]; selected = null; save.disabled = true; feedback.textContent = '';
+    if (!file) return;
+    if (!file.size || file.size > COVER_LIMIT || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      feedback.textContent = 'Scegli un’immagine JPEG, PNG o WebP non vuota, fino a 5 MiB.'; return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (!input.isConnected || input.files[0] !== file) return;
+      selected = { mime: file.type, base64: reader.result.split(',')[1] };
+      const image = document.createElement('img'); image.className = 'cover'; image.alt = 'Anteprima nuova cover'; image.src = reader.result;
+      $('.cover-editor-preview').replaceChildren(image); save.disabled = false;
+    };
+    reader.onerror = () => { feedback.textContent = 'Impossibile leggere il file. Selezionalo di nuovo.'; };
+    reader.readAsDataURL(file);
+  });
+  const commit = async deleting => {
+    if (!deleting && !selected) return;
+    input.disabled = save.disabled = remove.disabled = true; feedback.textContent = 'Salvataggio della cover…';
+    try {
+      await mutateAttachments(() => api.request(`/songs/${id}/cover`, { method: deleting ? 'DELETE' : 'PUT', ...(deleting ? {} : { body: selected }), revision: true }));
+      if (generation !== sessionGeneration) return;
+      api.request('/backup?metadata=1').then(backup => { if (generation === sessionGeneration) cachedAttachments = backup.attachments; }).catch(() => {});
+      if (feedback.isConnected) closeModal();
+      toast(deleting ? 'Cover rimossa' : 'Cover aggiornata in tutte le scalette');
+    } catch (error) {
+      if (generation !== sessionGeneration) return;
+      feedback.textContent = error.message;
+      input.disabled = false; save.disabled = !selected; remove.disabled = !coverUrl(song.cover);
+    }
+  };
+  save.addEventListener('click', () => commit(false)); remove.addEventListener('click', () => commit(true));
+}
+
 function songEditor(id, addToSet = false) {
   const song = songById(id);
   const draftId = song?.id || uid('song');
@@ -589,12 +628,12 @@ function openAudioPanel(id, trigger) {
   closeAudioPanel(false); closeModal();
   activeAudioSongId = id; activeAudioSetlistId = setlistId; audioPanelTrigger = trigger;
   audioPanelRoot.innerHTML = `<aside class="audio-panel" aria-labelledby="audio-panel-title"><header class="audio-panel-header"><div><span class="eyebrow">AUDIO DEL BRANO</span><h2 id="audio-panel-title" tabindex="-1">${escape(song.title)}</h2><p>${escape(song.artist)}</p></div><button class="icon-button" data-action="close-audio-panel" aria-label="Chiudi pannello audio">${icon('x')}</button></header><div class="audio-panel-content">${audioEditorHTML()}</div></aside>`;
-  activeAudioEditor = bindAudioEditor($('.audio-editor', audioPanelRoot), { api, escape, song: () => songById(id), mutate: mutateAudio,
+  activeAudioEditor = bindAudioEditor($('.audio-editor', audioPanelRoot), { api, escape, song: () => songById(id), mutate: mutateAttachments,
     companion: audioCompanion, songs: () => state.songs, previewGenerated: (resource, item) => audioPlayer.previewGenerated(resource, item),
     preview: (item, role) => playSongAudio(item, role, setlistId),
     previewFile: (file, item) => { audioPlayer.previewFile(file, item); return audioPlayer.play(); },
     previewDeezer: (track, item) => { audioPlayer.preview(track, item); return audioPlayer.play(); },
-    associate: (track, provider) => mutateAudio(() => api.request(`/songs/${id}`, { method: 'PATCH', body: { [provider === 'youtube-music' ? 'youtubeMusic' : 'deezer']: track }, revision: true })) });
+    associate: (track, provider) => mutateAttachments(() => api.request(`/songs/${id}`, { method: 'PATCH', body: { [provider === 'youtube-music' ? 'youtubeMusic' : 'deezer']: track }, revision: true })) });
   refreshIcons(); $('#audio-panel-title').focus();
 }
 
@@ -615,8 +654,8 @@ audioPlayer.onPitchChange = value => {
   paintSetlistItemSettings();
 };
 
-async function mutateAudio(operation) {
-  if (pendingSaves || saveError) throw new Error('Completa il salvataggio o conserva la copia di emergenza e ricarica prima di modificare gli audio.');
+async function mutateAttachments(operation) {
+  if (pendingSaves || saveError) throw new Error('Completa il salvataggio o conserva la copia di emergenza e ricarica prima di modificare gli allegati.');
   const generation = sessionGeneration; pendingSaves++; paintSaveStatus();
   try {
     const workspace = await saver.run(operation);
@@ -943,13 +982,21 @@ async function drawPage(page, index, total) {
   text(`${song.artist}${page.continuation ? ` · continua ${page.continuation + 1}` : ''}`, 63, 147, 17, '#796b60');
   try {
     const img = new Image(); img.crossOrigin = 'anonymous';
-    img.src = safeCover(song.cover);
+    if (!coverUrl(song.cover)) throw new Error('no cover');
+    img.src = coverUrl(song.cover);
     await Promise.race([img.decode(), new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 5000))]);
     // Validate CORS on a scratch canvas before touching the PDF canvas.
     const scratch = document.createElement('canvas'); scratch.width = 2; scratch.height = 2;
     scratch.getContext('2d').drawImage(img, 0, 0, 2, 2); scratch.toDataURL();
     ctx.save(); ctx.beginPath(); ctx.roundRect(644, 85, 88, 88, 3); ctx.clip(); ctx.drawImage(img, 644, 85, 88, 88); ctx.restore();
-  } catch { ctx.fillStyle = '#efe8e4'; ctx.fillRect(644, 85, 88, 88); text('♪', 672, 140, 36, '#877468'); }
+  } catch {
+    ctx.fillStyle = '#efe8e4'; ctx.fillRect(644, 85, 88, 88);
+    ctx.save(); ctx.translate(670.4, 111.4); ctx.scale(35.2 / 24, 35.2 / 24);
+    ctx.strokeStyle = '#877468'; ctx.globalAlpha = .7; ctx.lineWidth = 1.5; ctx.lineCap = ctx.lineJoin = 'round';
+    ctx.stroke(new Path2D('M9 18V5l12-2v13M9 9l12-2'));
+    for (const [x, y] of [[6, 18], [18, 16]]) { ctx.beginPath(); ctx.ellipse(x, y, 3, 3, 0, 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+  }
   ctx.strokeStyle = '#e9dfd4'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(62, 214); ctx.lineTo(732, 214); ctx.stroke();
   const colWidth = (670 - PAPER.gap * (pageLayout().columns - 1)) / pageLayout().columns;
   page.columns.forEach((column, col) => column.forEach((line, row) => {
@@ -1116,7 +1163,7 @@ function settingsModal(category = 'appearance') {
   ];
   const selected = categories.some(item => item.id === category) ? category : 'appearance';
   openModal('Impostazioni', 'Personalizza il tuo studio, una sezione alla volta.', `<div class="settings-layout"><nav class="settings-sidebar" aria-label="Categorie delle impostazioni">${categories.map((item, index) => `${item.group !== categories[index - 1]?.group ? `<p class="settings-group">${escape(item.group)}</p>` : ''}<button type="button" class="settings-category" data-action="settings-category" data-category="${item.id}" aria-controls="settings-panel-${item.id}" ${item.id === selected ? 'aria-current="page"' : ''}>${icon(item.icon)}<span>${escape(item.title)}</span>${icon('chevron-right')}</button>`).join('')}</nav><div class="settings-panels">${categories.map(item => `<section class="settings-panel" id="settings-panel-${item.id}" aria-labelledby="settings-heading-${item.id}" ${item.id === selected ? '' : 'hidden'}><header class="settings-panel-heading"><h3 id="settings-heading-${item.id}">${escape(item.title)}</h3><p>${escape(item.description)}</p></header>${item.content}</section>`).join('')}</div></div><input type="file" id="import-file" accept=".vsb,application/vnd.vocalsheet.backup,application/json,.json" hidden />`, { settings: true, initialFocus: '.settings-category[aria-current="page"]' });
-  const unbindCompanion = bindAudioCompanionSettings($('[data-companion-settings]', $('#modal-root')), audioCompanion, { api, songs: () => state.songs, mutate: mutateAudio,
+  const unbindCompanion = bindAudioCompanionSettings($('[data-companion-settings]', $('#modal-root')), audioCompanion, { api, songs: () => state.songs, mutate: mutateAttachments,
     preview: (resource, song) => audioPlayer.previewGenerated(resource, song) });
   const cleanup = modalCleanup;
   modalCleanup = () => { unbindCompanion(); cleanup?.(); };
@@ -1145,7 +1192,7 @@ function settingsModal(category = 'appearance') {
         try {
           if (pendingSaves || saveError) throw new Error('Completa i salvataggi o scarica una copia di emergenza e ricarica prima del ripristino.');
           const generation = sessionGeneration;
-          const restored = await mutateAudio(() => archive ? api.upload('/restore/archive', file, { method: 'POST' }) : api.request('/restore', { method: 'POST', body: imported, revision: true }));
+          const restored = await mutateAttachments(() => archive ? api.upload('/restore/archive', file, { method: 'POST' }) : api.request('/restore', { method: 'POST', body: imported, revision: true }));
           if (generation !== sessionGeneration) return;
           state = restored; saver = new WorkspaceSaver(api, state);
           cachedAttachments = (await api.request('/backup?metadata=1')).attachments;
@@ -1197,6 +1244,7 @@ const actions = {
   'delete-setlist': () => { const current = setlist(); confirmDialog('Eliminare questa scaletta?', `“${current.name}” verrà eliminata. I suoi brani resteranno nella libreria.`, async () => { state.setlists = state.setlists.filter(s => s.id !== current.id); audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); state.activeSetId = state.setlists[0]?.id || null; state.selectedSongId = setlist()?.songIds[0] || null; currentPage = 0; if (!await persist()) return; showSetlists(); toast('Scaletta eliminata'); }); },
   'select-song': el => selectSong(el.dataset.id),
   'song-menu': el => songMenu(el.dataset.id),
+  'edit-cover': el => coverEditor(el.dataset.id),
   'edit-song': el => songEditor(el.dataset.id),
   'remove-song': async el => { const current = setlist(); current.songIds = current.songIds.filter(id => id !== el.dataset.id); if (current.pitchOffsets) delete current.pitchOffsets[el.dataset.id]; if (current.liveNotes) delete current.liveNotes[el.dataset.id]; audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); if (state.selectedSongId === el.dataset.id) state.selectedSongId = current.songIds[0] || null; currentPage = Math.max(0, pages.findIndex(p => p.songId === state.selectedSongId)); if (!await persist()) return; closeModal(); render(); toast('Brano rimosso dalla scaletta'); },
   'move-up': el => reorder(el.dataset.id, -1),
@@ -1275,7 +1323,7 @@ document.addEventListener('keydown', event => {
   if (view === 'setlist' && (stageMode || selectedTab === 'reader') && ['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); changePage(-1); }
 });
 window.addEventListener('afterprint', () => { $('#print-root').innerHTML = ''; });
-document.addEventListener('error', event => { if (event.target instanceof HTMLImageElement && !event.target.src.endsWith('/covers/fallback.svg')) event.target.src = '/covers/fallback.svg'; }, true);
+document.addEventListener('error', event => { if (event.target instanceof HTMLImageElement) failCover(event.target); }, true);
 window.addEventListener('beforeunload', event => { if (pendingSaves || saveError) { event.preventDefault(); event.returnValue = ''; } });
 
 render();

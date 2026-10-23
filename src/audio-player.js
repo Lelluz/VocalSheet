@@ -1,3 +1,4 @@
+import { coverSymbol, failCover } from './cover.js';
 import { createElement, Play, Pause, Volume2, VolumeX, X, ChevronDown, Mic2, Music2 } from 'lucide';
 import { GeneratedAudioPreview } from './audio-generated-preview.js';
 import { AudioPitch } from './audio-pitch.js';
@@ -45,11 +46,12 @@ export class AudioPlayer {
     this.volume.setAttribute('aria-label', 'Volume');
     this.volume.addEventListener('input', () => { this.audio.volume = Number(this.volume.value); this.audio.muted = false; });
     const volume = document.createElement('div'); volume.className = 'audio-player-volume'; volume.append(this.mute, this.volume);
-    this.cover = document.createElement('img'); this.cover.className = 'audio-player-cover'; this.cover.alt = '';
-    this.cover.addEventListener('error', () => { if (this.cover.getAttribute('src') !== '/covers/fallback.svg') this.cover.src = '/covers/fallback.svg'; });
+    this.coverFrame = document.createElement('span'); this.coverFrame.className = 'audio-player-cover cover-placeholder'; this.coverFrame.innerHTML = coverSymbol;
+    this.cover = document.createElement('img'); this.cover.alt = ''; this.coverFrame.append(this.cover);
+    this.cover.addEventListener('error', () => { failCover(this.cover); });
     this.title = document.createElement('strong'); this.artist = document.createElement('span');
     const copy = document.createElement('div'); copy.className = 'audio-player-copy'; copy.append(this.title, this.artist);
-    const track = document.createElement('div'); track.className = 'audio-player-track'; track.append(this.cover, copy);
+    const track = document.createElement('div'); track.className = 'audio-player-track'; track.append(this.coverFrame, copy);
     this.label = document.createElement('label'); this.label.className = 'audio-player-version';
     this.select = document.createElement('select'); this.select.setAttribute('aria-label', 'Versione audio');
     this.versionIcon = document.createElement('span'); this.versionIcon.className = 'audio-player-version-icon';
@@ -126,8 +128,9 @@ export class AudioPlayer {
   setTrack(song, title = song?.title, artist = song?.artist) {
     this.title.textContent = title || ''; this.title.title = title || '';
     this.artist.textContent = artist || ''; this.artist.title = artist || '';
-    const cover = /^\/api\/covers\/[a-zA-Z0-9_-]+$/.test(song?.cover || '') ? song.cover : '/covers/fallback.svg';
-    if (this.cover.getAttribute('src') !== cover) this.cover.src = cover;
+    const cover = /^\/api\/covers\/[a-zA-Z0-9_-]+$/.test(song?.cover || '') ? song.cover : '';
+    if (cover) { if (this.cover.getAttribute('src') !== cover) this.cover.src = cover; this.coverFrame.append(this.cover); }
+    else { this.cover.removeAttribute('src'); this.cover.remove(); }
   }
   setAsset(asset) {
     const id = asset?.id || '';

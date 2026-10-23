@@ -1,9 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { openDatabase, readWorkspace, saveSong, saveSetlist, saveSettings, cleanupCovers } from './db.mjs';
-import { isWorkspace, isSong, isPitchSemitones, setlistPitchOffsets, setlistLiveNotes, musixmatchSongUpdate, BACKUP_LIMIT } from '../src/model.js';
+import { isWorkspace, isSong, isPitchSemitones, setlistPitchOffsets, setlistLiveNotes, musixmatchSongUpdate, COVER_LIMIT, BACKUP_LIMIT } from '../src/model.js';
 import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, sessionFor, checkOrigin, publicUser, fail, audit, loginLimiter } from './auth.mjs';
-import { downloadCover, storeCover } from './covers.mjs';
+import { downloadCover, storeCover, validateImage } from './covers.mjs';
 import { exportBackup, checkBackupBudget, validateBackup, restoreBackup } from './backups.mjs';
 import { apiHandler } from './api.mjs';
 import { createAudioStorage, storeAudio, streamAudio, inspectAudio, replacedAudioBytes } from './audio-storage.mjs';
@@ -332,7 +332,8 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
           return workspaceResponse();
         } finally { restored?.discard(); release(); }
       }
-      const body = method === 'DELETE' ? {} : await readJson(req, path === '/restore' ? BACKUP_LIMIT : 2 * 1024 * 1024);
+      const coverUpdate = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/cover$/.exec(path);
+      const body = method === 'DELETE' ? {} : await readJson(req, path === '/restore' ? BACKUP_LIMIT : coverUpdate ? Math.ceil(COVER_LIMIT / 3) * 4 + 1024 : 2 * 1024 * 1024);
       requireValid(!('user_id' in body) && !('userId' in body) && !('owner' in body));
       assertRevision();
       let image = null; let restored = null;
@@ -355,7 +356,17 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         const workspace = readWorkspace(db, userId);
         const match = /^\/(songs|setlists)\/([a-zA-Z0-9_-]{1,128})(?:\/(items))?$/.exec(path);
         const itemPitch = /^\/setlists\/([a-zA-Z0-9_-]{1,128})\/items\/([a-zA-Z0-9_-]{1,128})$/.exec(path);
-        if (itemPitch && method === 'PATCH') {
+        if (coverUpdate && ['PUT', 'DELETE'].includes(method)) {
+          const current = workspace.songs.find(song => song.id === coverUpdate[1]); if (!current) throw notFound();
+          let coverId = null;
+          if (method === 'PUT') {
+            requireValid(Object.keys(body).every(key => ['base64', 'mime'].includes(key)) && typeof body.base64 === 'string'
+              && body.base64.length <= Math.ceil(COVER_LIMIT / 3) * 4 && Buffer.from(body.base64, 'base64').toString('base64') === body.base64);
+            const uploaded = validateImage(Buffer.from(body.base64, 'base64'), body.mime);
+            coverId = storeCover(db, userId, uploaded);
+          }
+          saveSong(db, userId, cleanSong(current), coverId);
+        } else if (itemPitch && method === 'PATCH') {
           requireValid(Object.keys(body).length > 0 && Object.keys(body).every(key => ['pitchSemitones', 'notes'].includes(key))
             && (body.pitchSemitones === undefined || isPitchSemitones(body.pitchSemitones))
             && (body.notes === undefined || typeof body.notes === 'string' && body.notes.length <= 4000));
