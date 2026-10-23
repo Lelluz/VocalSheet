@@ -1,4 +1,4 @@
-"""Laboratorio e servizio con approvazione; senza argomenti apre il laboratorio."""
+"""Servizio con approvazione nativa; laboratorio solo su comando esplicito."""
 
 import argparse
 import json
@@ -17,6 +17,7 @@ def main():
     sub = parser.add_subparsers(dest='command')
     sub.add_parser('info')
     sub.add_parser('serve', help='Collegamento browser e lavori MDX con approvazione locale')
+    sub.add_parser('lab', help='Laboratorio separato su file locali (limite sperimentale dieci minuti)')
     install = sub.add_parser('install-model')
     install.add_argument('--model', required=True, choices=('mdx-karaoke', 'bs-roformer'))
     install.add_argument('--consent', action='store_true', help='Consenso esplicito al download del candidato')
@@ -27,10 +28,10 @@ def main():
     separate.add_argument('--report', type=Path)
     args = parser.parse_args()
     try:
-        if args.command == 'serve':
+        if args.command in (None, 'serve'):
             from .service_window import open_service_window
             return open_service_window(args.root)
-        if not args.command:
+        if args.command == 'lab':
             from .desktop import open_window
             return open_window(args.root or private_root())
         if args.command == 'info':
@@ -38,7 +39,7 @@ def main():
             print(json.dumps({'component': 'vocalsheet-audio-probe', 'version': VERSION,
                               'platform': platform.system(), 'architecture': platform.machine(),
                               'python': platform.python_version(), 'frozen': getattr(sys, 'frozen', False),
-                              'device': 'CPU', 'releaseReady': False,
+                              'device': 'CPU', 'protocol': 1, 'defaultCommand': 'serve', 'releaseReady': False,
                               'models': {key: {'label': value['label'], 'downloadBytes': sum(a['size'] for a in value['files']),
                                               'licenseStatus': value['licenseStatus']} for key, value in catalog['models'].items()}}, indent=2))
             return 0

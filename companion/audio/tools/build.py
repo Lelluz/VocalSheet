@@ -18,6 +18,12 @@ from vocalsheet_audio.catalog import load_catalog
 from vocalsheet_audio.worker import FFMPEG_HASH, FFMPEG_NAME, ffmpeg_path
 
 
+def file_record(path, base):
+    with path.open('rb') as source:
+        return {'path': path.relative_to(base).as_posix(), 'size': path.stat().st_size,
+                'sha256': hashlib.file_digest(source, 'sha256').hexdigest()}
+
+
 def collect_licenses(bundle):
     licenses = bundle / 'licenses'
     licenses.mkdir()
@@ -25,15 +31,29 @@ def collect_licenses(bundle):
     for number, distribution in enumerate(sorted(metadata.distributions(), key=lambda d: d.metadata['Name'].lower())):
         record = {'name': distribution.metadata['Name'], 'version': distribution.version,
                   'licenseExpression': distribution.metadata.get('License-Expression'),
-                  'license': distribution.metadata.get('License'), 'licenseFiles': []}
+                  'license': distribution.metadata.get('License'), 'licenseFiles': [], 'materials': []}
         for filename in distribution.files or []:
             if any(label in Path(str(filename)).name.lower() for label in ('license', 'licence', 'copying', 'notice')) and distribution.locate_file(filename).is_file():
                 target = licenses / str(number) / str(filename).replace('..', '_').replace(':', '_')
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(distribution.locate_file(filename), target)
                 record['licenseFiles'].append(target.relative_to(bundle).as_posix())
+                record['materials'].append(file_record(target, bundle))
+        # METADATA conserva dichiarazioni e riferimenti disponibili anche quando manca LICENSE.
+        package_metadata = distribution.read_text('METADATA')
+        if package_metadata:
+            target = licenses / str(number) / 'METADATA.txt'
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(package_metadata, encoding='utf-8')
+            record['materials'].append(file_record(target, bundle))
         inventory.append(record)
     (bundle / 'dependency-inventory.json').write_text(json.dumps(inventory, indent=2), encoding='utf-8')
+    (bundle / 'license-review.json').write_text(json.dumps({
+        'releaseReady': False, 'scope': 'installed-build-environment-not-proof-of-binary-inclusion',
+        'withoutLicenseFiles': [{'name': item['name'], 'version': item['version']} for item in inventory if not item['licenseFiles']],
+        'open': ['mdx-weight-permission-for-exact-hash', 'ffmpeg-corresponding-source-build-scripts-and-notices',
+                 'embedded-runtime-and-native-library-notices', 'application-license-and-attributions',
+                 'installer-signature-upgrade-rollback-clean-windows']}, indent=2), encoding='utf-8')
 
 
 def collect_runtime_notices(bundle):
@@ -83,26 +103,42 @@ def build(destination):
     bundle = destination / 'dist' / 'VocalSheetAudioProbe'
     collect_licenses(bundle)
     collect_runtime_notices(bundle)
-    for filename in ('THIRD_PARTY.md', 'benchmark.md', 'protocol.md'):
+    for filename in ('README.md', 'THIRD_PARTY.md', 'benchmark.md', 'protocol.md', 'packaging/windows-clean.md',
+                     'packaging/installer.iss', 'requirements-win-cpu.lock'):
+        (bundle / filename).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / filename, bundle / filename)
+    (bundle / 'component-version.iss').write_text(f'#define ComponentVersion "{VERSION}"\n', encoding='utf-8')
+    inputs = [*sorted((root / 'vocalsheet_audio').rglob('*.py')), *sorted((root / 'vocalsheet_audio/assets').iterdir()),
+              root / 'entry.py', root / 'tools/build.py', root / 'packaging/probe.spec', root / 'requirements-win-cpu.lock']
+    (bundle / 'build-inputs.json').write_text(json.dumps([file_record(path, root) for path in inputs], indent=2), encoding='utf-8')
     (bundle / 'LEGGIMI.txt').write_text(
-        f'VocalSheet Audio {VERSION} - laboratorio e collegamento locale\n\n'
-        'Apri VocalSheet Audio.exe. Python e FFmpeg sono inclusi.\n'
-        'Installa un candidato con consenso al download, poi scegli un MP3/WAV.\n'
-        'CPU: fino a 100 MiB e 10 minuti; timeout 30 minuti; memoria 8 GiB.\n'
-        'I risultati sono prove da ascoltare: nessun brano VocalSheet viene modificato.\n'
+        f'VocalSheet Audio {VERSION} / protocollo 1 - sviluppo locale Windows x64\n\n'
+        'Apri VocalSheet Audio.exe: avvia la finestra di collegamento su 127.0.0.1:47831.\n'
+        'Python e FFmpeg sono inclusi; nessun download o avvio automatico del modello.\n'
+        'Nel browser: Audio > Base senza voce > Collega. Confronta origine e codice nella finestra nativa.\n'
+        'Genera dalla traccia salvata, ascolta senza autoplay, poi scegli Salva base nel brano.\n'
+        'Solo il salvataggio esplicito modifica la base; originale invariato.\n'
+        'MDX/CPU: fino a 100 MiB e 5 minuti; timeout 30 minuti; memoria worker 8 GiB.\n'
+        'Qualita variabile: possono restare voce, fruscii o strumenti attenuati.\n'
+        'Risultato temporaneo: 5 minuti dal completamento, subordinato al collegamento attivo.\n'
+        'Chiudere la finestra revoca i collegamenti, arresta il worker e pulisce i temporanei.\n'
+        'Il laboratorio separato richiede il comando lab (limite sperimentale 10 minuti).\n'
         'La cache e i risultati sono in %LOCALAPPDATA%/VocalSheet/Audio/probe-v1.\n'
         'I pesi non sono inclusi; dopo il download verificato il calcolo e offline.\n'
+        'Installazione MDX solo esplicita: VocalSheet Audio Probe.exe install-model --model mdx-karaoke --consent\n'
         'Questo pacchetto non e una versione distribuibile approvata.\n'
-        'Leggi THIRD_PARTY.md, benchmark.md e gli inventari dependency/binary-inventory.json.\n'
+        'Leggi THIRD_PARTY.md, license-review.json e gli inventari dependency/binary-inventory.json.\n'
+        'Installer non compilato o firmato; collaudo Windows pulito separato in packaging/windows-clean.md.\n'
         'Il binario Probe con console e destinato ai soli test di sviluppo.\n', encoding='utf-8')
-    manifest = {'component': 'vocalsheet-audio-probe', 'version': VERSION, 'releaseReady': False,
+    manifest = {'component': 'vocalsheet-audio', 'version': VERSION, 'protocol': 1, 'defaultCommand': 'serve', 'releaseReady': False,
                 'python': platform.python_version(), 'files': []}
     for path in sorted(bundle.rglob('*')):
         if path.is_file():
-            with path.open('rb') as source:
-                manifest['files'].append({'path': path.relative_to(bundle).as_posix(), 'size': path.stat().st_size,
-                                          'sha256': hashlib.file_digest(source, 'sha256').hexdigest()})
+            manifest['files'].append(file_record(path, bundle))
+    native = bundle / 'packaged-binaries.json'
+    native.write_text(json.dumps({'scope': 'packaged-native-files-not-license-clearance', 'releaseReady': False,
+                                 'files': [entry for entry in manifest['files'] if Path(entry['path']).suffix.lower() in ('.dll', '.pyd', '.exe')]}, indent=2), encoding='utf-8')
+    manifest['files'].append(file_record(native, bundle))
     (bundle / 'package-manifest.json').write_text(json.dumps(manifest, indent=2), encoding='utf-8')
     print(f'Bundle locale: {bundle}')
     print(f'Dimensione: {sum(entry["size"] for entry in manifest["files"])} byte (pesi esclusi).')

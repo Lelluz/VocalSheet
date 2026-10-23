@@ -213,6 +213,8 @@ Test di fixture coprono concorrenza, hash, risposte tardive, spazio insufficient
 
 ### 6. Confezionamento per la distribuzione
 
+**Incremento di sviluppo locale:** confezionamento aggiornato al servizio 0.3.0/protocollo 1 e al percorso delle fasi 2–5. L'eseguibile senza argomenti apre il servizio nativo, `lab` conserva il laboratorio separato; installer per utente allineato alla versione generata nella build, senza compilarlo o firmarlo automaticamente. Inventari e hash includono materiali di licenza disponibili, metadati dell'ambiente e file binari effettivi, con lacune esplicite. Le verifiche del bundle e del percorso browser sono riportate nel [benchmark](../companion/audio/benchmark.md#confezionamento-locale--fase-6). La [procedura Windows pulito](../companion/audio/packaging/windows-clean.md) è preparata separatamente e NON ESEGUITA. Questo incremento non conclude la fase 6 e non autorizza distribuzione o nuovi confronti tra modelli.
+
 Prima dell'eventuale distribuzione ad altri utenti, completare le verifiche di licenza del modello MDX, programma, runtime e codec, includendo sorgenti corrispondenti e avvisi necessari. Preparare installer per utente, disinstallazione, firme e inventario licenze. Verificare upgrade/rollback, cache modello corrotta e convivenza fra versioni del protocollo. Il collaudo su Windows pulito resta rinviato per il primo uso locale e andrà affrontato prima di dichiarare il supporto di un installer distribuito senza prerequisiti. Nella prima versione gli aggiornamenti del programma possono essere manuali e verificati; non serve subito un updater automatico. Produrre e collaudare gli artefatti in locale; l'eventuale upload per distribuirli richiede una richiesta separata.
 
 ## Verifiche e criteri di accettazione

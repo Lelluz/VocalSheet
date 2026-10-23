@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 
@@ -164,6 +165,25 @@ class ProcessTests(unittest.TestCase):
                     self.assertFalse(psutil.pid_exists(pid))
                 self.assertFalse(self.output.exists())
                 self.assertFalse(list((self.runner.root / 'runs').iterdir()))
+
+    def test_completion_between_status_observation_and_exit_check_keeps_the_result(self):
+        phases = []
+        def progress(event):
+            phases.append(event['phase'])
+            if event['phase'] == 'convert':
+                # Il worker completa dopo lo snapshot letto dal supervisore e prima di poll().
+                work = next((self.runner.root / 'runs').glob('run-*'))
+                worker = psutil.Process(event['pid'])
+                (work / 'finish').touch()
+                self.assertEqual(worker.wait(timeout=10), 0)
+                time.sleep(0.05)  # Rilascio del processo anche per l'handle Popen del supervisore.
+        with self.command('finish-race'):
+            result = self.runner.run(self.source, self.output, 'mdx-karaoke', progress=progress)
+        self.assertEqual(result['phase'], 'ready')
+        self.assertEqual(phases[-1], 'ready')
+        self.assertEqual(self.output.read_bytes(), b'fixture-result')
+        self.assertEqual(self.source.read_bytes(), b'fixture-input')
+        self.assertFalse(list((self.runner.root / 'runs').iterdir()))
 
     def test_worker_error_and_log_budget_preserve_input_and_remove_temporaries(self):
         for mode in ('error', 'log'):

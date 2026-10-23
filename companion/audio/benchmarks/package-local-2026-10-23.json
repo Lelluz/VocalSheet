@@ -1,0 +1,376 @@
+{
+  "date": "2026-10-23",
+  "sourceHead": "dca68ba384f60511faffc88c97b3208417eccbbf",
+  "componentVersion": "0.3.0",
+  "protocol": 1,
+  "releaseReady": false,
+  "artifact": {
+    "kind": "local-development-folder-not-installer",
+    "filesExcludingManifest": 4812,
+    "bytesExcludingManifest": 934238390,
+    "hashes": {
+      "package-manifest.json": {
+        "size": 907849,
+        "sha256": "60c53b2c98dcf6b5d28cd2856da28dd699af64a5705aa4eb2331ee21d64b4991"
+      },
+      "VocalSheet Audio.exe": {
+        "size": 56095533,
+        "sha256": "b8db797334d5f510379c7dbcad6a3607a8050ca42d9a10afa442b12eddcea428"
+      },
+      "VocalSheet Audio Probe.exe": {
+        "size": 56099629,
+        "sha256": "ad2e5b8676f8edf0f5b6696d85f713eaa318f2271d7fe8a88128919ffa6dba04"
+      },
+      "dependency-inventory.json": {
+        "size": 163996,
+        "sha256": "f59774f1d38056ea5d0f0d12569d7c8d35cc7b794e83677f84d96325fefba247"
+      },
+      "binary-inventory.json": {
+        "size": 621,
+        "sha256": "2b33632fdaa4570b94be100cf8d48d54795774b8b969598bebbac864df9a2f18"
+      },
+      "packaged-binaries.json": {
+        "size": 61901,
+        "sha256": "d179d5b506269abaf627af2d59bd5683d1ecd9ade77798a84967828bf816386b"
+      },
+      "license-review.json": {
+        "size": 626,
+        "sha256": "940925fe265b101b98ddbfc1ecd1e2b842168aaf2193c023e2bbeb62503e1655"
+      },
+      "build-inputs.json": {
+        "size": 2475,
+        "sha256": "2616c730789869bdcdd9491e0e73defe2c6be69a59c1b5c4794535f6210cd134"
+      },
+      "requirements-win-cpu.lock": {
+        "size": 1371,
+        "sha256": "9cc4ea4ca358076c82c9e135568a96b12c19300ae031918f56e631aa284c53a6"
+      },
+      "component-version.iss": {
+        "size": 34,
+        "sha256": "92efe3caf823c4159bbc935b7b2482bae439832f3e2fc082fb919675b21a774a"
+      },
+      "licenses/runtime/Python-LICENSE.txt": {
+        "size": 33861,
+        "sha256": "62bec384df47b0328307db41455ff6ea2559e5546b394ac69148561b21703120"
+      },
+      "licenses/runtime/FFmpeg-version.txt": {
+        "size": 1479,
+        "sha256": "f0d11220d4773bb6a4338eaee8c3defd2d09dea7f841066656186ae96ec39f7c"
+      },
+      "licenses/runtime/FFmpeg-license-declaration.txt": {
+        "size": 2105,
+        "sha256": "6fd05885e9fd90524dffeedffb7fb176397a5a6ef781e76393ceed81085c90ef"
+      }
+    }
+  },
+  "materials": {
+    "environmentDistributions": 73,
+    "nativeFiles": 325,
+    "licenseFiles": 265,
+    "materialFilesIncludingMetadata": 338,
+    "withoutLicenseFiles": [
+      {
+        "name": "Cython",
+        "version": "3.3.0"
+      },
+      {
+        "name": "flatbuffers",
+        "version": "25.12.19"
+      },
+      {
+        "name": "samplerate",
+        "version": "0.1.0"
+      }
+    ],
+    "open": [
+      "mdx-weight-permission-for-exact-hash",
+      "ffmpeg-corresponding-source-build-scripts-and-notices",
+      "embedded-runtime-and-native-library-notices",
+      "application-license-and-attributions",
+      "installer-signature-upgrade-rollback-clean-windows"
+    ]
+  },
+  "tests": {
+    "python": {
+      "passed": 49
+    },
+    "node": {
+      "passed": 92
+    },
+    "viteBuild": true,
+    "browserFixtureSuite": {
+      "passed": 28,
+      "skippedOptIn": 3
+    },
+    "sourceRealMDX": {
+      "passed": 2
+    },
+    "nativeBundle": {
+      "passed": 3,
+      "channels": [
+        "chromium",
+        "chrome",
+        "msedge"
+      ]
+    }
+  },
+  "cliBundleCheck": {
+    "info": {
+      "component": "vocalsheet-audio-probe",
+      "version": "0.3.0",
+      "platform": "Windows",
+      "architecture": "AMD64",
+      "python": "3.13.1",
+      "frozen": true,
+      "device": "CPU",
+      "protocol": 1,
+      "defaultCommand": "serve",
+      "releaseReady": false,
+      "models": {
+        "mdx-karaoke": {
+          "label": "UVR MDX Karaoke 2 — candidato",
+          "downloadBytes": 52786726,
+          "licenseStatus": "Da verificare sui pesi originali prima della distribuzione"
+        },
+        "bs-roformer": {
+          "label": "BS RoFormer ViperX 317 — candidato",
+          "downloadBytes": 639333094,
+          "licenseStatus": "Licenza dei pesi non esplicitata: candidato di ricerca, distribuzione bloccata"
+        }
+      }
+    },
+    "manifestVerified": true,
+    "sourcesVerified": true,
+    "packageManifestSha256": "60c53b2c98dcf6b5d28cd2856da28dd699af64a5705aa4eb2331ee21d64b4991",
+    "packageFiles": 4812,
+    "packageBytes": 934238390,
+    "isolatedVerifiedCache": true,
+    "pathContainsPythonOrFFmpeg": false,
+    "cacheRejectedWithoutConsent": [
+      "missing",
+      "corrupt"
+    ],
+    "cleanWindowsVM": false,
+    "installerTested": false,
+    "result": {
+      "phase": "ready",
+      "result": {
+        "size": 33480,
+        "hash": "59913b94726fa6156046667b7de01a3e626373336ea74721941eb6b3f71b820a",
+        "mime": "audio/mpeg",
+        "duration": 1.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 176444,
+        "hash": "fb212272860f4985c6e8fe246c6ca684cda7b252f0e16d7dbbae5ecfb65939b0",
+        "duration": 1.0
+      },
+      "derivation": {
+        "componentVersion": "0.3.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 1.4574414000016986,
+        "inferenceSeconds": 6.501034300003084,
+        "workerSeconds": 10.539852699999756
+      },
+      "measurement": {
+        "wallSeconds": 11.771193199994741,
+        "peakTreeRSSBytes": 2206134272,
+        "peakTemporaryBytes": 564301,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      }
+    }
+  },
+  "nativeBrowserChecks": [
+    {
+      "channel": "chromium",
+      "nativeWindowClosedAndProcessExitedZero": true,
+      "browser": "156.0.8078.4",
+      "mode": "bundle",
+      "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc",
+      "result": {
+        "size": 97010,
+        "sha256": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "mime": "audio/mpeg",
+        "duration": 3,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "generatedAsset": {
+        "id": "410eaa08-f6cb-4ab2-a907-66757120d320",
+        "name": "base-mdx.mp3",
+        "mime": "audio/mpeg",
+        "size": 97010,
+        "hash": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "duration": 3.0302040816326508,
+        "source": "generated",
+        "createdAt": "2026-10-22T22:28:12.958Z",
+        "provenance": {
+          "model": "mdx-karaoke",
+          "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+          "profile": "cpu-fp32-mp3-256k-v1",
+          "componentVersion": "0.3.0",
+          "sourceAssetId": "c55eddfe-1c26-4a02-8f9f-dd732375dd30",
+          "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc"
+        }
+      },
+      "restoredWithoutOriginal": true,
+      "chunkLengths": [
+        65536,
+        31474
+      ],
+      "rangeLengths": [
+        "bytes=0-48043",
+        "bytes=0-48043",
+        "bytes=0-"
+      ],
+      "temporaryPreview": {
+        "singleAudioElement": true,
+        "mediaSource": true,
+        "noAutoplay": true,
+        "played": true,
+        "releasedOnDiscard": true
+      },
+      "packagedRuntimeTest": true,
+      "cleanWindowsTest": false,
+      "nativeApproval": true,
+      "packageManifestSha256": "60c53b2c98dcf6b5d28cd2856da28dd699af64a5705aa4eb2331ee21d64b4991"
+    },
+    {
+      "channel": "chrome",
+      "nativeWindowClosedAndProcessExitedZero": true,
+      "browser": "156.0.8078.47",
+      "mode": "bundle",
+      "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc",
+      "result": {
+        "size": 97010,
+        "sha256": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "mime": "audio/mpeg",
+        "duration": 3,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "generatedAsset": {
+        "id": "114fbbf0-c01e-480e-b8e1-c4f5cf4779b7",
+        "name": "base-mdx.mp3",
+        "mime": "audio/mpeg",
+        "size": 97010,
+        "hash": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "duration": 3.0302040816326508,
+        "source": "generated",
+        "createdAt": "2026-10-22T22:29:33.057Z",
+        "provenance": {
+          "model": "mdx-karaoke",
+          "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+          "profile": "cpu-fp32-mp3-256k-v1",
+          "componentVersion": "0.3.0",
+          "sourceAssetId": "0f0d4389-82a9-4868-a9e2-e6e4aef5a06e",
+          "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc"
+        }
+      },
+      "restoredWithoutOriginal": true,
+      "chunkLengths": [
+        65536,
+        31474
+      ],
+      "rangeLengths": [
+        "bytes=0-48043",
+        "bytes=0-48043",
+        "bytes=0-"
+      ],
+      "temporaryPreview": {
+        "singleAudioElement": true,
+        "mediaSource": true,
+        "noAutoplay": true,
+        "played": true,
+        "releasedOnDiscard": true
+      },
+      "packagedRuntimeTest": true,
+      "cleanWindowsTest": false,
+      "nativeApproval": true,
+      "packageManifestSha256": "60c53b2c98dcf6b5d28cd2856da28dd699af64a5705aa4eb2331ee21d64b4991"
+    },
+    {
+      "channel": "msedge",
+      "nativeWindowClosedAndProcessExitedZero": true,
+      "browser": "155.0.4283.62",
+      "mode": "bundle",
+      "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc",
+      "result": {
+        "size": 97010,
+        "sha256": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "mime": "audio/mpeg",
+        "duration": 3,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "generatedAsset": {
+        "id": "50136b69-b36e-4f49-8f19-275543d73475",
+        "name": "base-mdx.mp3",
+        "mime": "audio/mpeg",
+        "size": 97010,
+        "hash": "c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b",
+        "duration": 3.0302040816326508,
+        "source": "generated",
+        "createdAt": "2026-10-23T05:14:09.381Z",
+        "provenance": {
+          "model": "mdx-karaoke",
+          "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+          "profile": "cpu-fp32-mp3-256k-v1",
+          "componentVersion": "0.3.0",
+          "sourceAssetId": "4777770b-fe60-4411-a8a3-c9e423c8c4eb",
+          "sourceHash": "22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc"
+        }
+      },
+      "restoredWithoutOriginal": true,
+      "chunkLengths": [
+        65536,
+        31474
+      ],
+      "rangeLengths": [
+        "bytes=0-48043",
+        "bytes=0-48043",
+        "bytes=0-"
+      ],
+      "temporaryPreview": {
+        "singleAudioElement": true,
+        "mediaSource": true,
+        "noAutoplay": true,
+        "played": true,
+        "releasedOnDiscard": true
+      },
+      "packagedRuntimeTest": true,
+      "cleanWindowsTest": false,
+      "nativeApproval": true,
+      "packageManifestSha256": "60c53b2c98dcf6b5d28cd2856da28dd699af64a5705aa4eb2331ee21d64b4991"
+    }
+  ],
+  "originalVerifiedMDXCacheUnchanged": true,
+  "packageUnchangedAfterNativeTests": true,
+  "initialCandidate": {
+    "accepted": false,
+    "error": "PROCESS after convert",
+    "regression": "final-status-publication-between-observation-and-process-exit-check",
+    "fixedAndRebuilt": true
+  },
+  "cleanWindowsTest": false,
+  "installerCompiled": false,
+  "installerSigned": false,
+  "upgradeRollbackUninstallTested": false,
+  "newMusicalListeningOrModelComparison": false,
+  "upstreamLicenseReviewUpdated": false,
+  "limits": [
+    "synthetic-signals-only",
+    "not-a-cold-cache-or-performance-benchmark",
+    "browser-network-permission-and-incompatible-protocol-tested-with-fixtures",
+    "source-and-VM-license-signature-gates-remain-open"
+  ]
+}

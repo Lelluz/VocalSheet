@@ -5,14 +5,17 @@ import { once } from 'node:events';
 import { attachBackend, login } from './backend.mjs';
 import { wav } from '../helpers/audio.mjs';
 import { createHash } from 'node:crypto';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { apiSession } from '../helpers/database.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 import { youtubeFixture } from '../helpers/youtube.mjs';
 
 async function startCompanion(mode = 'success') {
   // Nessun pip/download. Runtime già preparato; copie e lavori sempre temporanei.
-  const args = ['-I', 'tests/helpers/companion-service.py', mode];
+  const args = mode === 'bundle'
+    ? ['-I', 'tests/helpers/companion-bundle.py', process.env.VOCALSHEET_AUDIO_BUNDLE, process.env.VOCALSHEET_AUDIO_TEST_RUNTIME]
+    : ['-I', 'tests/helpers/companion-service.py', mode];
   if (mode === 'real') args.push(process.env.VOCALSHEET_AUDIO_TEST_RUNTIME);
   const child = spawn(process.env.VOCALSHEET_AUDIO_PYTHON || 'python', args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   const lines = createInterface({ input: child.stdout });
@@ -21,15 +24,17 @@ async function startCompanion(mode = 'success') {
   const queued = [], waiters = [];
   lines.on('line', line => { const value = JSON.parse(line); if (waiters.length) waiters.shift()(value); else queued.push(value); });
   const next = () => queued.length ? Promise.resolve(queued.shift()) : new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`Avvio/risposta del componente non riuscito: ${output}`)), 8000);
+    const timer = setTimeout(() => reject(new Error(`Avvio/risposta del componente non riuscito: ${output}`)), mode === 'bundle' ? 25000 : 8000);
     waiters.push(value => { clearTimeout(timer); resolve(value); });
   });
   try {
     expect(await next()).toEqual({ ready: true });
   } catch (error) { child.stdin.end(); throw error; }
   return {
+    native: mode === 'bundle',
     command: (operation, extra = {}) => { child.stdin.write(JSON.stringify({ operation, ...extra }) + '\n'); return next(); },
     close: async () => {
+      if (mode === 'bundle') console.log('BUNDLE NATIVO: chiudere la finestra VocalSheet Audio entro 30 secondi.');
       const exited = once(child, 'exit'); child.stdin.end();
       const [code] = await exited; lines.close();
       expect(code, output).toBe(0);
@@ -53,6 +58,11 @@ async function requestPair(page, companion, operation = 'approve') {
   await page.locator('[data-companion-connect]').click();
   await expect(page.locator('[data-companion-status]')).toContainText('Confronta il codice');
   const code = (await page.locator('[data-companion-status]').innerText()).match(/codice (\d{6})/)[1];
+  if (companion.native) {
+    console.log(`BUNDLE NATIVO: confrontare origine http://127.0.0.1:5173 e codice ${code}, poi Approva nella finestra.`);
+    await expect(page.locator('[data-companion-status]')).toContainText('Componente collegato', { timeout: 60000 });
+    return;
+  }
   const before = await companion.command('snapshot');
   expect(before.pending.some(pair => pair[2] === code)).toBe(true);
   await companion.command(operation, { code });
@@ -296,11 +306,19 @@ for (const reason of ['source', 'revoke', 'logout']) test(`anteprima invalidata 
   } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); await companion.close(); }
 });
 
-for (const mode of ['persist', 'real']) test(`base persistente (${mode}): originale salvato → MDX → commit → backup senza originale → ascolto`, async ({ page, context, browser }, testInfo) => {
+for (const mode of ['persist', 'real', 'bundle']) test(`base persistente (${mode}): originale salvato → MDX → commit → backup senza originale → ascolto`, async ({ page, context, browser }, testInfo) => {
   test.skip(mode === 'real' && !process.env.VOCALSHEET_AUDIO_TEST_RUNTIME, 'Inferenza reale esplicita, cache verificata già presente.');
-  test.setTimeout(120000);
+  test.skip(mode === 'bundle' && !(process.env.VOCALSHEET_AUDIO_BUNDLE && process.env.VOCALSHEET_AUDIO_TEST_RUNTIME), 'Bundle nativo e cache da indicare esplicitamente; approvazione e chiusura nella finestra reale.');
+  test.setTimeout(mode === 'bundle' ? 180000 : 120000);
   const companion = await startCompanion(mode), backend = await attachBackend(context);
   try {
+    let nativeResult;
+    page.on('response', async response => {
+      if (mode === 'bundle' && /\/v1\/jobs\/[^/]+$/.test(response.url()) && response.request().method() === 'GET') {
+        const status = await response.json().catch(() => ({}));
+        if (status.phase === 'ready') nativeResult = status.result;
+      }
+    });
     await context.route('https://**/*', route => route.abort());
     const api = apiSession(backend.origin); await api.login(); await api.request('/workspace');
     await api.request('/songs', { method: 'POST', body: { id: 'generated', title: 'Tono sintetico', artist: 'Fixture', lyrics: 'Parole conservate' } });
@@ -310,7 +328,7 @@ for (const mode of ['persist', 'real']) test(`base persistente (${mode}): origin
       if (response.headers.get('etag')) client.etag = response.headers.get('etag');
       return response;
     };
-    const input = wav(mode === 'real' ? 3 : 1);
+    const input = wav(mode === 'persist' ? 1 : 3);
     expect((await raw('/songs/generated/audio/original', input, 'audio/wav')).status).toBe(200);
     expect((await raw('/songs/generated/audio/instrumental', wav(0.5), 'audio/wav')).status).toBe(200);
     const before = readWorkspace(backend.db, backend.admin.id).songs[0];
@@ -324,7 +342,8 @@ for (const mode of ['persist', 'real']) test(`base persistente (${mode}): origin
     await page.locator('[data-companion-generate]').focus(); await page.keyboard.press('Enter');
     await expect(page.locator('[data-companion-persist]')).toBeVisible({ timeout: 60000 });
     expect(readWorkspace(backend.db, backend.admin.id).songs[0]).toEqual(before);
-    const result = (await companion.command('snapshot')).jobs[0].result;
+    if (mode === 'bundle') await expect.poll(() => nativeResult).toBeTruthy();
+    const result = mode === 'bundle' ? nativeResult : (await companion.command('snapshot')).jobs[0].result;
     await page.locator('[data-companion-preview]').focus(); await page.keyboard.press('Enter');
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length)).toBeGreaterThan(0);
     expect(await page.locator('audio').evaluate(audio => audio.paused)).toBe(true);
@@ -369,7 +388,8 @@ for (const mode of ['persist', 'real']) test(`base persistente (${mode}): origin
     const report = { browser: browser.version(), mode, sourceHash: before.audio.original.hash,
       result, generatedAsset: restored.audio.instrumental, restoredWithoutOriginal: true, chunkLengths, rangeLengths,
       temporaryPreview: { singleAudioElement: true, mediaSource: true, noAutoplay: true, played: true, releasedOnDiscard: true },
-      packagedRuntimeTest: false, cleanWindowsTest: false };
+      packagedRuntimeTest: mode === 'bundle', cleanWindowsTest: false,
+      ...(mode === 'bundle' ? { nativeApproval: true, packageManifestSha256: createHash('sha256').update(await readFile(join(process.env.VOCALSHEET_AUDIO_BUNDLE, 'package-manifest.json'))).digest('hex') } : {}) };
     await writeFile(`test-results/companion-persistence-${mode}-${process.env.VOCALSHEET_TEST_BROWSER || 'chromium'}.json`, JSON.stringify(report, null, 2) + '\n');
     await testInfo.attach('persistenza', { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
   } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); await companion.close(); }

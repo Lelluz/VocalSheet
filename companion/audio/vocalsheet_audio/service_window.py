@@ -4,6 +4,7 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from . import VERSION
 from .service import HOST, LocalServer, ServiceState
 
 
@@ -25,9 +26,10 @@ def open_service_window(root=None):
         frame = ttk.Frame(window, padding=20)
         frame.pack(fill='both', expand=True)
         ttk.Label(frame, text='Collega VocalSheet', font=('Segoe UI', 16, 'bold')).pack(anchor='w')
-        ttk.Label(frame, wraplength=420, text=f'Servizio locale: http://{HOST} · protocollo 1\n'
-                  'Apri Impostazioni → VocalSheet Audio nel browser. Approva solo se origine e codice coincidono. '
-                  'Le prove MDX elaborano un file alla volta, su CPU, fino a cinque minuti.').pack(anchor='w', pady=12)
+        ttk.Label(frame, wraplength=420, text=f'VocalSheet Audio {VERSION} · protocollo 1 · http://{HOST}\n'
+                  'Apri Audio → Base senza voce nel browser (oppure le Impostazioni). '
+                  'Approva solo se origine e codice coincidono. MDX su CPU: un file alla volta, '
+                  'massimo cinque minuti e 100 MiB. Ascolta e salva esplicitamente dal browser.').pack(anchor='w', pady=12)
         ttk.Label(frame, text='Richieste di abbinamento (scadenza: 60 secondi)').pack(anchor='w')
         pending = ttk.Frame(frame)
         pending.pack(fill='x', pady=(8, 16))

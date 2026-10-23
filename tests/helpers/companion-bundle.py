@@ -1,0 +1,87 @@
+"""Harness esterno: avvia il vero bundle, senza automatizzare approvazione o chiusura Tk."""
+
+import http.client
+import json
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+import psutil
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'companion/audio'))
+from vocalsheet_audio.catalog import load_catalog, verified_model
+from vocalsheet_audio.process import child_environment
+
+
+def main():
+    bundle, runtime = (Path(value).resolve() for value in sys.argv[1:])
+    model = load_catalog()['models']['mdx-karaoke']
+    cached = runtime / 'models/mdx-karaoke'
+    if not verified_model(cached, model):
+        raise ValueError('Cache MDX mancante/corrotta: nessun download.')
+    with socket.socket() as probe:
+        probe.settimeout(1)
+        if probe.connect_ex(('127.0.0.1', 47831)) == 0:
+            raise RuntimeError('Porta 47831 occupata: non adotto o termino altri servizi.')
+    with tempfile.TemporaryDirectory(prefix='vocalsheet-native-bundle-') as temporary:
+        root = Path(temporary)
+        target = root / 'runtime/models/mdx-karaoke'
+        target.mkdir(parents=True)
+        for asset in model['files']:
+            shutil.copyfile(cached / asset['name'], target / asset['name'])
+        if not verified_model(target, model):
+            raise ValueError('Copia MDX non integra.')
+        profile = root / 'profile'
+        profile.mkdir()
+        process = subprocess.Popen([str(bundle / 'VocalSheet Audio.exe'), '--root', str(root / 'runtime')],
+                                   cwd=profile, env=child_environment(profile), stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            deadline = time.monotonic() + 20
+            while True:
+                if process.poll() is not None or time.monotonic() > deadline:
+                    raise RuntimeError('Avvio nativo del bundle non riuscito.')
+                owner = psutil.Process(process.pid)
+                listeners = [connection for child in [owner, *owner.children(recursive=True)]
+                             for connection in child.net_connections(kind='inet') if connection.status == psutil.CONN_LISTEN]
+                if any(connection.laddr.ip == '127.0.0.1' and connection.laddr.port == 47831 for connection in listeners):
+                    connection = http.client.HTTPConnection('127.0.0.1', 47831, timeout=2)
+                    try:
+                        connection.request('GET', '/v1/info', headers={'Origin': 'http://127.0.0.1:5173'})
+                        response = connection.getresponse()
+                        info = json.loads(response.read())
+                        if response.status == 200 and info.get('windowReady') and info.get('version') == '0.3.0' and info.get('protocol') == 1:
+                            break
+                    finally:
+                        connection.close()
+                time.sleep(0.1)
+            print(json.dumps({'ready': True}), flush=True)
+            for line in sys.stdin:
+                command = json.loads(line)
+                if command['operation'] != 'snapshot':
+                    raise ValueError('Solo snapshot del filesystem temporaneo, nessun comando Tk.')
+                print(json.dumps({'temporaryFiles': sum(1 for folder in ('runs', 'browser-runs')
+                      for path in (root / 'runtime' / folder).rglob('*') if path.is_file())}), flush=True)
+            # Il test richiede la vera chiusura nativa, non equivale a terminate().
+            if process.wait(timeout=30) != 0:
+                raise RuntimeError('Chiusura nativa non riuscita.')
+        finally:
+            if process.poll() is None:
+                owned = psutil.Process(process.pid)
+                children = owned.children(recursive=True)
+                for child in reversed(children):
+                    try:
+                        child.kill()
+                    except psutil.NoSuchProcess:
+                        pass
+                process.kill()
+                process.wait()
+                psutil.wait_procs(children, timeout=10)
+
+
+if __name__ == '__main__':
+    main()

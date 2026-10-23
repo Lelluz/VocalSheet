@@ -195,6 +195,14 @@ class Runner:
                             progress(status)
                             last_phase = status['phase']
                         if process.poll() is not None:
+                            # Il worker può pubblicare ready/errore fra la lettura e poll().
+                            # Dopo l'uscita il suo ultimo replace atomico è stabile.
+                            try:
+                                status = json.loads((work / 'status.json').read_text(encoding='utf-8'))
+                            except (OSError, ValueError):
+                                pass
+                            if status and status.get('phase') != last_phase:
+                                progress(status)
                             break
                         time.sleep(0.1)
                     if process.returncode != 0 or status.get('phase') != 'ready':

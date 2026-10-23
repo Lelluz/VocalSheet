@@ -3,21 +3,22 @@
 #ifndef BundleDir
   #error Definire BundleDir con la cartella verificata prodotta da tools/build.py
 #endif
+#include AddBackslash(BundleDir) + "component-version.iss"
 #ifndef OutputDir
   #error Definire OutputDir fuori dal repository
 #endif
 
 [Setup]
 AppId={{CB05172A-AB8F-49DB-8346-35649576CAAB}
-AppName=VocalSheet Audio laboratorio
-AppVersion=0.2.0
+AppName=VocalSheet Audio sviluppo locale
+AppVersion={#ComponentVersion}
 DefaultDirName={localappdata}\Programs\VocalSheet Audio Probe
-DefaultGroupName=VocalSheet Audio laboratorio
+DefaultGroupName=VocalSheet Audio
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir={#OutputDir}
-OutputBaseFilename=VocalSheetAudioProbe-0.2.0-windows-x64
+OutputBaseFilename=VocalSheetAudio-dev-{#ComponentVersion}-windows-x64
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -32,10 +33,11 @@ Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\VocalSheet Audio laboratorio"; Filename: "{app}\VocalSheet Audio.exe"
-Name: "{group}\Disinstalla VocalSheet Audio laboratorio"; Filename: "{uninstallexe}"
+Name: "{group}\VocalSheet Audio"; Filename: "{app}\VocalSheet Audio.exe"; Parameters: "serve"
+Name: "{group}\VocalSheet Audio laboratorio"; Filename: "{app}\VocalSheet Audio.exe"; Parameters: "lab"
+Name: "{group}\Disinstalla VocalSheet Audio"; Filename: "{uninstallexe}"
 
 [Run]
-Filename: "{app}\VocalSheet Audio.exe"; Description: "Apri il laboratorio"; Flags: nowait postinstall skipifsilent unchecked
+Filename: "{app}\VocalSheet Audio.exe"; Parameters: "serve"; Description: "Apri VocalSheet Audio"; Flags: nowait postinstall skipifsilent unchecked
 
 ; Nessun UninstallDelete: cache modelli e risultati nel profilo sono preservati.

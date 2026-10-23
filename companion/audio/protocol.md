@@ -2,6 +2,8 @@
 
 Implementato nel sorgente **0.3.0**, protocollo **1**. Identificazione, abbinamento, scambio echo e lavori MDX temporanei. Non installa modelli, non accede alle API applicative, a SQLite o ai media del server. Il laboratorio mantiene i propri comandi e il limite sperimentale di dieci minuti; i lavori browser impongono cinque minuti. Il client negozia la capacità aggiuntiva `mdx-jobs` e i suoi limiti: con un servizio precedente resta disponibile soltanto l'echo.
 
+Il bundle di sviluppo aggiornato usa questo stesso servizio: avvio senza argomenti oppure `serve`; laboratorio esplicito `lab`. Nessuna rotta o capacità aggiuntiva per il confezionamento della fase 6. Gli artefatti precedenti 0.1.0 non vengono aggiornati in sede; installer, firma e Windows pulito restano verifiche separate. [Procedura futura](packaging/windows-clean.md), [prove locali](benchmark.md#confezionamento-locale--fase-6).
+
 ## Trasporto e confine di fiducia
 
 - HTTP su **`http://127.0.0.1:47831`**, binding IPv4 loopback e porta fissa; nessun fallback su altre porte, hostname o LAN. Una seconda istanza fallisce e mostra un errore nella finestra locale.

@@ -1,6 +1,6 @@
 # Decisioni di progetto
 
-Questo registro raccoglie i vincoli espliciti di sviluppo locale e le scelte osservabili nel codice al 22 ottobre 2026. Le motivazioni tecniche sintetizzano l'implementazione e il README; non attestano approvazioni storiche ulteriori. Non contiene proposte da realizzare.
+Questo registro raccoglie i vincoli espliciti di sviluppo locale e le scelte osservabili nel codice al 23 ottobre 2026. Le motivazioni tecniche sintetizzano l'implementazione e il README; non attestano approvazioni storiche ulteriori. Non contiene proposte da realizzare.
 
 Quando una richiesta cambia una di queste scelte, aggiorna la voce interessata con comportamento, motivazione, conseguenze e verifiche della nuova implementazione. Non trasformare dettagli temporanei in vincoli permanenti.
 
@@ -186,3 +186,15 @@ Il player unico riceve un MediaSource MP3 alimentato da Range autenticati limita
 Player e controller condividono una risorsa abortibile: chiusura/cambio sorgente rilasciano l'anteprima senza scartare il lavoro; scarto, revoca/scadenza osservata, logout e chiusura scheda la invalidano e liberano letture, listener e object URL. La chiusura del solo pannello conserva lavoro e ascolto. Non si promette recupero dopo reload o revoca. Browser senza MediaSource MP3 ricevono un messaggio e possono usare download/upload; non esiste un fallback Blob illimitato. Motore, catalogo firmato, isolamento e licenze non cambiano.
 
 **Riferimenti:** [contratto](audio.md#anteprima-mdx-e-pannello-audio--fase-5), [anteprima](../src/audio-generated-preview.js), [regressioni](../tests/audio-preview.test.mjs).
+
+## D17 — Bundle locale aggiornato, rilascio ancora aperto
+
+**Stato:** incremento della fase 6 nel checkout locale, 0.3.0/protocollo 1.
+
+L'eseguibile senza argomenti avvia il servizio con approvazione nativa; `lab` conserva il laboratorio esplicito. Il percorso principale porta al pannello Audio e alle fasi 2–5 già implementate. Gli artefatti rimangono esterni al repository, senza pesi, dati personali o download impliciti. Il nome cartella, AppId e percorso di installazione precedenti restano per continuità; la versione installer è generata dalla stessa versione del componente. Non viene dichiarato verificato l'upgrade soltanto perché questi identificativi restano invariati.
+
+Inventario dell'ambiente, file binari effettivi, avvisi e metadati disponibili hanno hash e ambiti espliciti; le lacune sono elencate e `releaseReady` resta falso. La verifica del bundle confronta file, input della build e sorgenti congelati, con vera inferenza sintetica su copia temporanea della cache MDX. Il percorso browser opt-in attende approvazione nella finestra del vero eseguibile, senza endpoint o harness privilegiato nel pacchetto. Windows pulito, installer, firme e licenze restano verifiche distinte: la procedura futura non è un esito positivo.
+
+Il collaudo ha evidenziato una corsa nel Runner: dopo l'uscita del worker va riletto lo stato finale atomico, perché la lettura precedente può risalire alla conversione e causare lo scarto di un risultato valido. La regressione usa un worker di fixture che completa precisamente fra osservazione e controllo dell'uscita; il bundle finale include la correzione.
+
+**Riferimenti:** [confezionamento](../companion/audio/README.md#verifica-degli-artefatti-030), [materiali](../companion/audio/THIRD_PARTY.md), [Windows pulito non eseguito](../companion/audio/packaging/windows-clean.md), [evidenze](../companion/audio/benchmark.md#confezionamento-locale--fase-6).
