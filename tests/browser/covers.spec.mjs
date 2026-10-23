@@ -57,3 +57,44 @@ test('cover editing propagates across setlists; themed fallback, mobile, keyboar
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].cover).toBe('/covers/fallback.svg');
   } finally { await context.close(); await backend.close(); }
 });
+
+
+test('library fits five compact cards on Full HD with centered fallbacks and visible actions', async ({ page, context }, testInfo) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
+    for (let i = 0; i < 10; i++) {
+      await client.request('/songs', { method: 'POST', body: { id: `card-${i}`, title: `Brano ${i} con un titolo molto lungo`, artist: 'Artista', lyrics: 'Testo',
+        source: 'musixmatch', trackId: 42, lyricsPath: '/lyrics/21/84' } });
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
+    for (const width of [1920, 1908, 1280, 360]) {
+      await page.setViewportSize({ width, height: 1080 });
+      const geometry = await page.locator('.library-grid').evaluate(grid => {
+        const cards = [...grid.querySelectorAll('.library-card')];
+        const boxes = cards.map(card => card.getBoundingClientRect());
+        return {
+          firstRow: boxes.filter(box => Math.abs(box.top - boxes[0].top) < 1).length,
+          fits: cards.every(card => {
+            const box = card.getBoundingClientRect();
+            return [...card.querySelectorAll('.library-card-actions button')].every(button => {
+              const b = button.getBoundingClientRect(); return b.left >= box.left && b.right <= box.right && b.bottom <= box.bottom;
+            });
+          }),
+          centered: cards.every(card => {
+            const cover = card.querySelector('.cover').getBoundingClientRect(), svg = card.querySelector('.cover svg').getBoundingClientRect();
+            return Math.abs(cover.x + cover.width / 2 - svg.x - svg.width / 2) < 1 && Math.abs(cover.y + cover.height / 2 - svg.y - svg.height / 2) < 1;
+          }),
+          pageFits: document.documentElement.scrollWidth <= innerWidth,
+        };
+      });
+      expect(geometry.fits).toBe(true); expect(geometry.centered).toBe(true); expect(geometry.pageFits).toBe(true);
+      if (width >= 1908) expect(geometry.firstRow).toBe(5);
+      await page.screenshot({ path: testInfo.outputPath(`library-${width}.png`), animations: 'disabled' });
+    }
+    await page.locator('.library-card').first().locator('[data-action="edit-cover"]').focus(); await page.keyboard.press('Enter');
+    await expect(page.getByRole('dialog')).toBeVisible(); await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  } finally { await context.close(); await backend.close(); }
+});
