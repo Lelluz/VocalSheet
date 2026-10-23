@@ -49,12 +49,36 @@ export function isSettings(value) {
     && (value.theme === undefined || ['system', 'light', 'dark'].includes(value.theme)));
 }
 
+export function isLayout(value) {
+  return isSettings(value) && !Object.hasOwn(value, 'theme');
+}
+
+export function normalizeLayout(value = {}) {
+  return {
+    fontSize: Math.min(24, Math.max(12, Number(value.fontSize) || 17)),
+    columns: value.columns === 2 ? 2 : 1,
+    font: value.font === 'serif' ? 'serif' : 'sans',
+    showNotes: value.showNotes !== false,
+  };
+}
+
+export const liveNote = (setlist, songId) => Object.hasOwn(setlist?.liveNotes || {}, songId) ? setlist.liveNotes[songId] : '';
+
+export function setlistLiveNotes(setlist) {
+  return Object.fromEntries(Object.entries(setlist.liveNotes || {}).filter(([id, note]) => note && setlist.songIds.includes(id)));
+}
+
+export function songWithoutLegacyFields({ key, notes, ...song }) {
+  return song;
+}
+
 export function isSong(song) {
   return Boolean(song && identifier(song.id) && typeof song.title === 'string' && song.title.trim() && song.title.length <= 300
     && typeof song.artist === 'string' && song.artist.trim() && song.artist.length <= 300
     && typeof song.lyrics === 'string' && song.lyrics.length < 500000
     && (song.duration === undefined || Number.isFinite(song.duration) && song.duration >= 0 && song.duration <= 86400)
     && optionalText(song.album, 2000) && optionalText(song.copyright, 4000)
+    // Read legacy backups/extensions; normalization and every writer discard these fields.
     && optionalText(song.notes, 4000) && optionalText(song.key, 40)
     && (song.bpm === undefined || song.bpm === '' || Number.isFinite(Number(song.bpm)) && Number(song.bpm) >= 20 && Number(song.bpm) <= 400)
     && (song.source === undefined || ['custom', 'musixmatch'].includes(song.source))
@@ -76,7 +100,7 @@ export function musixmatchSongUpdate(current, result) {
   if (track && (!Number.isSafeInteger(track.trackId) || track.trackId <= 0 || current.trackId && current.trackId !== track.trackId)) {
     throw new Error('Musixmatch ha restituito un brano diverso. Nessuna modifica applicata.');
   }
-  const updated = { ...current, lyrics: result.lyrics, copyright: result.copyright || '', partial: result.partial === true };
+  const updated = { ...songWithoutLegacyFields(current), lyrics: result.lyrics, copyright: result.copyright || '', partial: result.partial === true };
   if (track) for (const key of ['title', 'artist', 'album', 'duration', 'lyricsPath', 'shareUrl']) {
     if (track[key] !== undefined) updated[key] = track[key];
   }
@@ -113,6 +137,9 @@ export function isWorkspace(value) {
     && new Set(value.setlists.map(s => s.id)).size === value.setlists.length
     && value.setlists.every(s => s && identifier(s.id) && typeof s.name === 'string' && s.name.trim() && s.name.length <= 180
       && optionalText(s.description, 2000) && Array.isArray(s.songIds) && new Set(s.songIds).size === s.songIds.length && s.songIds.every(id => value.songs.some(song => song.id === id))
+      && (s.layout === undefined || isLayout(s.layout))
+      && (s.liveNotes === undefined || s.liveNotes && typeof s.liveNotes === 'object' && !Array.isArray(s.liveNotes)
+        && Object.entries(s.liveNotes).every(([id, note]) => s.songIds.includes(id) && typeof note === 'string' && note.length <= 4000))
       && (s.pitchOffsets === undefined || s.pitchOffsets && typeof s.pitchOffsets === 'object' && !Array.isArray(s.pitchOffsets)
         && Object.entries(s.pitchOffsets).every(([id, pitch]) => s.songIds.includes(id) && isPitchSemitones(pitch))))
     && (value.settings === undefined || isSettings(value.settings));
@@ -129,17 +156,19 @@ export function setlistPitchOffsets(setlist) {
 export function normalizeWorkspace(value) {
   return {
     ...value,
-    setlists: value.setlists.map(({ date, venue, pitchOffsets, ...setlist }) => {
+    songs: value.songs.map(songWithoutLegacyFields),
+    setlists: value.setlists.map(({ date, venue, pitchOffsets, liveNotes, layout, ...setlist }) => {
       const offsets = setlistPitchOffsets({ ...setlist, pitchOffsets });
-      return { ...setlist, ...(Object.keys(offsets).length ? { pitchOffsets: offsets } : {}) };
+      const notes = setlistLiveNotes({ ...setlist, liveNotes: liveNotes ?? Object.fromEntries(setlist.songIds.map(id => [id,
+        value.songs.find(song => song.id === id)?.notes || '',
+      ])) });
+      return { ...setlist, layout: normalizeLayout(layout ?? value.settings),
+        ...(Object.keys(offsets).length ? { pitchOffsets: offsets } : {}),
+        ...(Object.keys(notes).length ? { liveNotes: notes } : {}) };
     }),
     activeSetId: value.setlists.some(s => s.id === value.activeSetId) ? value.activeSetId : value.setlists[0]?.id || null,
     selectedSongId: value.songs.some(s => s.id === value.selectedSongId) ? value.selectedSongId : null,
     settings: {
-      fontSize: Math.min(24, Math.max(12, Number(value.settings?.fontSize) || 17)),
-      columns: value.settings?.columns === 2 ? 2 : 1,
-      font: value.settings?.font === 'serif' ? 'serif' : 'sans',
-      showNotes: value.settings?.showNotes !== false,
       theme: ['light', 'dark'].includes(value.settings?.theme) ? value.settings.theme : 'system',
     },
   };

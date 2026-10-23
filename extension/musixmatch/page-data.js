@@ -48,7 +48,7 @@ export function readMusixmatchPage(kind, expectedUrl = '', suppliedData, expecte
         album: text(track.album_name, 200) || 'Album non disponibile',
         cover: cover.startsWith('https://') ? cover : '',
         duration: Number.isFinite(track.track_length) && track.track_length > 0 ? track.track_length : 0,
-        lyrics: '', source: 'musixmatch', partial: false, key: '', bpm: '', notes: '',
+        lyrics: '', source: 'musixmatch', partial: false, bpm: '',
         shareUrl: `https://www.musixmatch.com${path}`,
       };
     }).filter(Boolean);

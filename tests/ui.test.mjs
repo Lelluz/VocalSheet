@@ -114,11 +114,12 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   await click('[data-action="edit-song"]');
   const longLyrics = Array.from({length:170}, (_,i) => `Riga numero ${i+1} della canzone`).join('\n');
   input('#song-form [name="lyrics"]', longLyrics);
-  input('#song-form [name="key"]', 'Fa min');
+  assert.equal(document.querySelector('#song-form [name="key"]'), null);
+  assert.equal(document.querySelector('#song-form [name="notes"]'), null);
   await submit('#song-form');
-  assert.equal(saved().songs.find(s => s.id === secondSong.id).key, 'Fa min');
+  assert.equal(saved().songs.find(s => s.id === secondSong.id).key, undefined);
   assert.equal(saved().songs.find(s => s.id === secondSong.id).lyrics, longLyrics);
-  assert.match(document.querySelector('.paper-tags').textContent, /Fa min/);
+  assert.doesNotMatch(document.querySelector('.paper-tags').textContent, /TONALITÀ/);
   assert.ok(Number(document.querySelector('.page-navigation span').textContent.match(/di (\d+)/)[1]) > 5);
 
   await click('[data-action="export"]');
@@ -131,7 +132,7 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   await click('[data-action="layout"]');
   document.querySelector('input[name="columns"][value="2"]').checked = true;
   await submit('#layout-form');
-  assert.equal(saved().settings.columns, 2);
+  assert.equal(saved().setlists.find(set => set.id === saved().activeSetId).layout.columns, 2);
   assert.equal(saved().settings.theme, 'dark', 'Changing the page layout must preserve the theme');
   assert.equal(document.querySelectorAll('.lyric-column').length, 2);
 
@@ -251,7 +252,7 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   assert.deepEqual(saved(), beforeReload);
   // The editor remains intact after a stale revision; no false save or overwrite.
   const outsider = apiSession(backend.origin); await outsider.login(); await outsider.request('/workspace');
-  await outsider.request('/settings', { method: 'PATCH', body: { settings: { ...saved().settings, fontSize: 20 } } });
+  await outsider.request('/settings', { method: 'PATCH', body: { settings: { ...saved().settings, theme: 'light' } } });
   await click('[data-action="song-menu"][data-id="' + secondSong.id + '"]');
   await click('[data-action="edit-song"][data-id="' + secondSong.id + '"]');
   input('#song-form [name="lyrics"]', 'Input da conservare dopo conflitto');

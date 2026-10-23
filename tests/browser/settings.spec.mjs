@@ -1,10 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { attachBackend, login } from './backend.mjs';
+import { apiSession } from '../helpers/database.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 
 test('settings categories preserve controls, support keyboard navigation and fit narrow screens', async ({ page, context }) => {
   const backend = await attachBackend(context);
   try {
+    const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
+    await client.request('/setlists', { method: 'POST', body: { id: 'settings', name: 'Prova impostazioni', songIds: [] } });
     await context.route('https://**/*', route => route.abort());
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/');
@@ -68,7 +71,7 @@ test('settings categories preserve controls, support keyboard navigation and fit
     await expect.poll(() => readWorkspace(backend.db, backend.admin.id).settings.theme).toBe('light');
     await page.screenshot({ path: 'test-results/impostazioni-mobile-chiaro.png', animations: 'disabled' });
     await category('Fogli A4').click();
-    await category('Personalizza i fogli A4').click();
+    await category('Personalizza i fogli A4 della scaletta').click();
     await expect(page.locator('#layout-form')).toBeVisible();
     await expect(page.locator('#layout-form [name="fontSize"]')).toBeFocused();
     await page.keyboard.press('Escape');

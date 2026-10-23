@@ -25,6 +25,8 @@ test('extension exports normalized search fields and never exports auth or arbit
   assert.equal(result.data.tracks.length,1);
   assert.equal(result.data.tracks[0].lyricsPath,'/lyrics/21/84');
   assert.equal(result.data.tracks[0].duration,200);
+  assert.equal(Object.hasOwn(result.data.tracks[0], 'key'), false);
+  assert.equal(Object.hasOwn(result.data.tracks[0], 'notes'), false);
   assert.doesNotMatch(JSON.stringify(result),/never-export|userGet/);
   const data = structuredClone(searchData);
   data.openSearch.data.opensearchTrackSearch.body.tracks = [];

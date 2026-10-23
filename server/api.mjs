@@ -60,7 +60,7 @@ function mapTrack(track) {
     album: track.album_name || 'Album non disponibile',
     cover: track.album_coverart_350x350 || track.album_coverart_100x100 || '',
     duration: track.track_length || 0, lyrics: '', source: 'musixmatch', partial: false,
-    key: '', bpm: '', notes: '', shareUrl: `${SITE_ROOT}${path}`,
+    bpm: '', shareUrl: `${SITE_ROOT}${path}`,
   };
 }
 

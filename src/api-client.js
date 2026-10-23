@@ -1,4 +1,4 @@
-import { pitchOffset } from './model.js';
+import { pitchOffset, liveNote } from './model.js';
 
 export class ApiClient {
   constructor() { this.csrf = ''; this.etag = ''; this.generation = 0; this.controller = new AbortController(); }
@@ -162,12 +162,15 @@ export class WorkspaceSaver {
         const current = this.confirmed.setlists.find(item => item.id === setlist.id);
         if (!current) await write('/setlists', 'POST', setlist);
         else {
-          if (current.name !== setlist.name || current.description !== setlist.description) await write(`/setlists/${setlist.id}`, 'PATCH', { name: setlist.name, description: setlist.description || '' });
+          if (current.name !== setlist.name || current.description !== setlist.description || !same(current.layout, setlist.layout)) await write(`/setlists/${setlist.id}`, 'PATCH', { name: setlist.name, description: setlist.description || '', layout: setlist.layout });
           if (!same(current.songIds, setlist.songIds)) await write(`/setlists/${setlist.id}/items`, 'PUT', { songIds: setlist.songIds });
           for (const id of setlist.songIds) {
             const confirmed = this.confirmed.setlists.find(item => item.id === setlist.id);
-            if (pitchOffset(confirmed, id) !== pitchOffset(setlist, id)) {
-              await write(`/setlists/${setlist.id}/items/${id}`, 'PATCH', { pitchSemitones: pitchOffset(setlist, id) });
+            const item = {};
+            if (pitchOffset(confirmed, id) !== pitchOffset(setlist, id)) item.pitchSemitones = pitchOffset(setlist, id);
+            if (liveNote(confirmed, id) !== liveNote(setlist, id)) item.notes = liveNote(setlist, id);
+            if (Object.keys(item).length) {
+              await write(`/setlists/${setlist.id}/items/${id}`, 'PATCH', item);
             }
           }
         }

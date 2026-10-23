@@ -114,5 +114,5 @@ test('YouTube Music quota and revision errors preserve an uploaded original and 
   const failed = await pending; assert.equal(failed.status, 412);
   const quota = await client.request('/songs/song/audio/youtube-music', { method: 'POST', body: { trackId: youtubeTrack.id } });
   assert.equal(JSON.parse(quota.data.toString().trim().split('\n').at(-1)).error.code, 'AUDIO_QUOTA');
-  const saved = readWorkspace(backend.db, backend.admin.id).songs[0]; assert.deepEqual(saved.audio.original, original); assert.equal(saved.youtubeMusic, undefined); assert.equal(saved.notes, 'Da conservare');
+  const saved = readWorkspace(backend.db, backend.admin.id).songs[0]; assert.deepEqual(saved.audio.original, original); assert.equal(saved.youtubeMusic, undefined); assert.equal(saved.notes, undefined);
 });

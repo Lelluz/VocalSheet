@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInitialState } from '../src/data.js';
-import { normalizeWorkspace, pitchOffset } from '../src/model.js';
+import { normalizeWorkspace, normalizeLayout, pitchOffset, liveNote, songWithoutLegacyFields } from '../src/model.js';
 import { audioMetadata } from './audio-storage.mjs';
 
 export const databasePath = () => resolve(process.env.VOCALSHEET_DB || 'data/vocalsheet.sqlite');
@@ -45,7 +45,9 @@ export function readWorkspace(db, userId) {
     })),
     setlists: db.prepare('SELECT * FROM setlists WHERE user_id=? ORDER BY rowid').all(userId).map(row => ({
       id: row.id, name: row.name, description: row.description,
+      layout: JSON.parse(row.layout),
       songIds: items.filter(item => item.setlist_id === row.id).map(item => item.song_id),
+      liveNotes: Object.fromEntries(items.filter(item => item.setlist_id === row.id && item.live_notes).map(item => [item.song_id, item.live_notes])),
       pitchOffsets: Object.fromEntries(items.filter(item => item.setlist_id === row.id && item.pitch_semitones !== 0).map(item => [item.song_id, item.pitch_semitones])),
     })),
   });
@@ -58,7 +60,7 @@ export function saveSettings(db, userId, workspace) {
 }
 
 export function saveSong(db, userId, song, coverId = null) {
-  const { cover, audio, ...data } = song;
+  const { cover, audio, ...data } = songWithoutLegacyFields(song);
   db.prepare('INSERT INTO songs VALUES (?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET data=excluded.data,cover_id=excluded.cover_id')
     .run(userId, song.id, JSON.stringify(data), coverId);
 }
@@ -66,12 +68,14 @@ export function saveSong(db, userId, song, coverId = null) {
 export function saveSetlist(db, userId, setlist) {
   const now = new Date().toISOString();
   const offsets = setlist.pitchOffsets ?? Object.fromEntries(db.prepare('SELECT song_id,pitch_semitones FROM setlist_items WHERE user_id=? AND setlist_id=?').all(userId, setlist.id).map(item => [item.song_id, item.pitch_semitones]));
-  db.prepare(`INSERT INTO setlists (user_id,id,name,description,created_at,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(user_id,id)
-    DO UPDATE SET name=excluded.name,description=excluded.description,updated_at=excluded.updated_at`)
-    .run(userId, setlist.id, setlist.name, setlist.description || '', now, now);
+  const notes = setlist.liveNotes ?? Object.fromEntries(db.prepare('SELECT song_id,live_notes FROM setlist_items WHERE user_id=? AND setlist_id=?').all(userId, setlist.id).map(item => [item.song_id, item.live_notes]));
+  const layout = setlist.layout ?? JSON.parse(db.prepare('SELECT layout FROM setlists WHERE user_id=? AND id=?').get(userId, setlist.id)?.layout || '{}');
+  db.prepare(`INSERT INTO setlists (user_id,id,name,description,created_at,updated_at,layout) VALUES (?,?,?,?,?,?,?) ON CONFLICT(user_id,id)
+    DO UPDATE SET name=excluded.name,description=excluded.description,updated_at=excluded.updated_at,layout=excluded.layout`)
+    .run(userId, setlist.id, setlist.name, setlist.description || '', now, now, JSON.stringify(normalizeLayout(layout)));
   db.prepare('DELETE FROM setlist_items WHERE user_id=? AND setlist_id=?').run(userId, setlist.id);
-  const insert = db.prepare('INSERT INTO setlist_items (user_id,setlist_id,song_id,position,pitch_semitones) VALUES (?,?,?,?,?)');
-  setlist.songIds.forEach((id, position) => insert.run(userId, setlist.id, id, position, pitchOffset({ pitchOffsets: offsets }, id)));
+  const insert = db.prepare('INSERT INTO setlist_items (user_id,setlist_id,song_id,position,pitch_semitones,live_notes) VALUES (?,?,?,?,?,?)');
+  setlist.songIds.forEach((id, position) => insert.run(userId, setlist.id, id, position, pitchOffset({ pitchOffsets: offsets }, id), liveNote({ liveNotes: notes }, id)));
 }
 
 export function cleanupCovers(db, userId) {

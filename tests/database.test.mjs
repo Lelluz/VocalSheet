@@ -28,7 +28,7 @@ test('manual Musixmatch sync updates one shared song atomically, protects owners
   const a = apiSession(backend.origin); const b = apiSession(backend.origin);
   await a.login(); await a.request('/workspace'); await b.login('user@example.test'); await b.request('/workspace');
   await a.request('/imports/musixmatch', post({ song }));
-  for (const id of ['set-one', 'set-two']) await a.request('/setlists', post({ id, name: id, songIds: [song.id] }));
+  for (const id of ['set-one', 'set-two']) await a.request('/setlists', post({ id, name: id, songIds: [song.id], liveNotes: { [song.id]: id }, pitchOffsets: { [song.id]: 2 } }));
   const path = `/songs/${song.id}/musixmatch`;
   const result = { lyrics: 'Testo aggiornato\n\nÈ così 🌟', copyright: '© Aggiornato', partial: false,
     track: { trackId: 42, title: 'Titolo aggiornato', artist: 'Artista aggiornato', album: 'Nuovo album', duration: 210, cover: 'https://s.mxmcdn.net/images/album.png', lyricsPath: '/lyrics/Artista/Brano', shareUrl: 'https://www.musixmatch.com/lyrics/Artista/Brano', notes: 'Non importare' } };
@@ -45,10 +45,11 @@ test('manual Musixmatch sync updates one shared song atomically, protects owners
   const response = await a.request(path, post(result));
   assert.equal(response.status, 200); assert.equal(response.data.changed, true);
   const updated = response.data.workspace.songs[0];
-  for (const key of ['id', 'source', 'key', 'bpm', 'notes']) assert.equal(updated[key], song[key]);
+  for (const key of ['id', 'source', 'bpm']) assert.equal(updated[key], song[key]);
+  assert.equal(updated.key, undefined); assert.equal(updated.notes, undefined);
   assert.equal(updated.title, result.track.title); assert.equal(updated.lyrics, result.lyrics);
   assert.match(updated.cover, /^\/api\/covers\//);
-  assert.deepEqual(response.data.workspace.setlists.map(set => set.songIds), [[song.id], [song.id]]);
+  assert.deepEqual(response.data.workspace.setlists, before.setlists);
   const freshEtag = a.etag;
   const unchanged = await a.request(path, post(result));
   assert.equal(unchanged.data.changed, false); assert.equal(a.etag, freshEtag);
@@ -106,7 +107,8 @@ test('workspace API isolates owners, revisions, ordered references, cover bytes 
   await a.request('/setlists/set-a/items', { method: 'PUT', body: { songIds: ['other', song.id] } });
   assert.equal((await a.request('/setlists/set-a/items', { method: 'PUT', body: { songIds: [song.id, song.id] } })).status, 400);
   assert.deepEqual(readWorkspace(backend.db, backend.admin.id).setlists[0].songIds, ['other', song.id]);
-  await a.request('/settings', { method: 'PATCH', body: { activeSetId: 'set-a', selectedSongId: song.id, settings: { fontSize: 22, font: 'serif', columns: 2, showNotes: false } } });
+  await a.request('/settings', { method: 'PATCH', body: { activeSetId: 'set-a', selectedSongId: song.id } });
+  assert.equal((await a.request('/setlists/set-a', { method: 'PATCH', body: { layout: { fontSize: 22, font: 'serif', columns: 2, showNotes: false } } })).status, 200);
   const backup = (await a.request('/backup')).data;
   assert.equal(backup.format, 'vocalsheet-database-backup'); assert.equal(backup.attachments.length, 1);
   assert.ok(!JSON.stringify(backup).includes('password_hash')); assert.ok(!JSON.stringify(backup).includes(backend.admin.email));
@@ -225,7 +227,7 @@ test('database restart, repeated migrations and installation backup/restore pres
   const restore = run('db:restore', snapshot, restoredPath); assert.equal(restore.status, 0, restore.stderr);
   assert.notEqual(run('db:restore', snapshot, restoredPath).status, 0);
   restored = openDatabase(restoredPath);
-  assert.equal(restored.prepare('SELECT count(*) AS n FROM schema_migrations').get().n, 6);
+  assert.deepEqual(restored.prepare('SELECT name FROM schema_migrations ORDER BY name').all(), backend.db.prepare('SELECT name FROM schema_migrations ORDER BY name').all());
   assert.deepEqual(exportBackup(restored, backend.admin.id), expected);
   const api = appApi({ db: restored, storage: backend.storage }); server = createServer(api); await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const second = apiSession(`http://127.0.0.1:${server.address().port}`); await second.login();

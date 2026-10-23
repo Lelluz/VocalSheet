@@ -81,9 +81,9 @@ test('real unpacked extension connects, handles login/expiry and imports data wi
     expect(proxyRequests).toBe(0);
     await app.locator('[data-action="close-modal"]').first().click();
     await app.locator('[data-action="edit-song"][data-id="mxm-42"]').click();
-    await app.locator('#song-form [name="key"]').fill('Re');
+    await expect(app.locator('#song-form [name="key"]')).toHaveCount(0);
     await app.locator('#song-form [name="bpm"]').fill('92');
-    await app.locator('#song-form [name="notes"]').fill('Intro personale');
+    await expect(app.locator('#song-form [name="notes"]')).toHaveCount(0);
     await app.locator('#song-form button[type="submit"]').click();
     await expect(app.locator('#song-form')).toHaveCount(0);
     const beforeCheck = lyricsRequests;
@@ -103,7 +103,7 @@ test('real unpacked extension connects, handles login/expiry and imports data wi
     await expect(app.locator('#confirm-sync')).toHaveCount(0);
     const updated = readWorkspace(backend.db, backend.admin.id).songs[0];
     expect(updated.title).toBe('Titolo aggiornato'); expect(updated.lyrics).toBe(currentLyrics);
-    expect(updated.key).toBe('Re'); expect(updated.bpm).toBe('92'); expect(updated.notes).toBe('Intro personale');
+    expect(updated.key).toBeUndefined(); expect(updated.bpm).toBe('92'); expect(updated.notes).toBeUndefined();
     expect(updated.cover).toMatch(/^\/api\/covers\//);
     expect(updated.lyricsPath).toBe('/lyrics/Artista/Brano');
     await app.screenshot({path:testInfo.outputPath('libreria-mobile.png')});

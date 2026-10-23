@@ -9,9 +9,11 @@ test('Musixmatch updates preserve local performance data and reject empty lyrics
   const result = { lyrics: 'È nuovo\n\n🌟', copyright: '© Autore', partial: true, track: { trackId: 42, title: 'Titolo aggiornato', album: 'Album', duration: 180, notes: 'Non importare', key: 'Do', id: 'wrong', source: 'custom' } };
   const updated = musixmatchSongUpdate(current, result);
   assert.equal(updated.id, current.id);
+  assert.equal(updated.key, undefined);
+  assert.equal(updated.notes, undefined);
   assert.equal(updated.title, 'Titolo aggiornato');
   assert.equal(updated.lyrics, result.lyrics);
-  for (const field of ['source', 'key', 'bpm', 'notes', 'cover']) assert.equal(updated[field], current[field]);
+  for (const field of ['source', 'bpm', 'cover']) assert.equal(updated[field], current[field]);
   assert.equal(musixmatchSongLocation(current), '/lyrics/Artista/Brano');
   assert.equal(musixmatchSongLocation({ ...current, source: 'custom' }), '');
   assert.equal(musixmatchSongLocation({ ...current, shareUrl: 'https://evil.example/lyrics/A/B' }), '');
@@ -46,7 +48,8 @@ test('normalization restores safe settings and an existing active setlist', () =
   state.settings = { fontSize: 999, columns: 7, font: '<script>' };
   const result = normalizeWorkspace(state);
   assert.equal(result.activeSetId, state.setlists[0].id);
-  assert.deepEqual(result.settings, { fontSize: 24, columns: 1, font: 'sans', showNotes: true, theme: 'system' });
+  assert.deepEqual(result.settings, { theme: 'system' });
+  assert.deepEqual(result.setlists[0].layout, { fontSize: 24, columns: 1, font: 'sans', showNotes: true });
 });
 
 test('theme settings accept existing version 1 backups and preserve explicit preferences', () => {
@@ -72,7 +75,7 @@ test('normalization removes event details from saved workspaces and imported bac
   state.activeSetId = 'personal-set';
   state.selectedSongId = 'personal';
   const result = normalizeWorkspace(state);
-  assert.deepEqual(result.setlists, [{ id: 'personal-set', name: 'Scaletta', description: 'Descrizione', songIds: ['personal'] }]);
+  assert.deepEqual(result.setlists, [{ id: 'personal-set', name: 'Scaletta', description: 'Descrizione', songIds: ['personal'], layout: { fontSize: 17, columns: 1, font: 'sans', showNotes: true } }]);
   assert.deepEqual(result.songs, state.songs);
   assert.equal(result.activeSetId, state.activeSetId);
   assert.equal(result.selectedSongId, state.selectedSongId);

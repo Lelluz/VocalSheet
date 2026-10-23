@@ -135,6 +135,7 @@ test('audio provider selection keeps independent associations, downloads YouTube
     await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).click();
     await expect(page.getByLabel('Servizio audio')).toHaveValue('youtube-music');
     await page.getByRole('button', { name: 'Cerca su YouTube Music', exact: true }).click();
+    await expect(page.locator('.deezer-result').first()).toContainText(youtubeTrack.artist);
     await page.locator('[data-deezer-association] summary').click();
     await page.locator('[data-deezer-remove]').click(); await expect(page.locator('[data-deezer-status]')).toHaveText('Associazione rimossa.');
     const removed = readWorkspace(backend.db, backend.ordinary.id).songs[0];
@@ -258,8 +259,12 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     await page.locator('[data-action="song-menu"][data-id="first"]').click();
     await page.getByRole('dialog').locator('[data-action="edit-song"]').click();
     await expect(page.locator('#song-form .audio-editor, #song-form input[type="file"]')).toHaveCount(0);
-    await page.locator('#song-form [name="notes"]').fill('Note separate dagli audio');
+    await expect(page.locator('#song-form [name="notes"]')).toHaveCount(0);
     await page.locator('#song-form button[type="submit"]').click();
+    await expect(page.locator('#modal-root')).toBeEmpty();
+    await page.locator('[data-action="setlist-item-settings"][data-id="first"]').click();
+    await page.getByLabel('Note per il live').fill('Note separate dagli audio');
+    await page.getByRole('button', { name: 'Salva nella scaletta', exact: true }).click();
     await expect(page.locator('#modal-root')).toBeEmpty();
     const audio = page.locator('.audio-player audio'); await expect(audio).toHaveCount(1);
     await page.locator('[aria-label="Versione audio"]').selectOption('original');
@@ -338,6 +343,7 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     await page.locator('#import-file').setInputFiles({ name: 'backup.vsb', mimeType: 'application/vnd.vocalsheet.backup', buffer: archive });
     await page.locator('#confirm-import').click(); await expect(page.locator('#toast')).toContainText('ripristinato');
     expect(readWorkspace(backend.db, backend.ordinary.id).songs[0].audio.original.id).toBe(firstAsset);
+    expect(readWorkspace(backend.db, backend.ordinary.id).setlists[0].liveNotes.first).toBe('Note separate dagli audio');
     await page.reload(); await expect(page.locator('[data-action="select-song"][data-id="first"]')).toBeVisible();
     await expect(page.locator('.audio-player')).toBeHidden();
     await page.locator('[data-action="play-song"][data-id="first"]').click(); await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
