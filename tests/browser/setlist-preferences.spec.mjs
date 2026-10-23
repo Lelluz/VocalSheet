@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { attachBackend, login } from './backend.mjs';
 import { apiSession } from '../helpers/database.mjs';
 import { readWorkspace } from '../../server/db.mjs';
+import { wav } from '../helpers/audio.mjs';
 
 test('layout, live notes and pitch stay independent across setlists, A4, print, PDF and reload', async ({ page, context }, testInfo) => {
   test.setTimeout(90000);
@@ -9,7 +10,10 @@ test('layout, live notes and pitch stay independent across setlists, A4, print, 
   try {
     const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
     await client.request('/songs', { method: 'POST', body: { id: 'shared', title: 'Brano condiviso', artist: 'Artista', source: 'musixmatch',
-      lyrics: Array.from({ length: 150 }, (_, index) => `Riga ${index + 1} con accenti è così 🌟`).join('\n'), copyright: '© Autore', key: 'Re' } });
+      lyrics: Array.from({ length: 150 }, (_, index) => `Riga ${index + 1} con accenti è così 🌟`).join('\n'), copyright: '© Autore', key: 'Re', bpm: '92', duration: 239 } });
+    const uploaded = await fetch(`${backend.origin}/api/songs/shared/audio/original`, { method: 'PUT', body: wav(179.75),
+      headers: { Cookie: client.cookie, Origin: backend.origin, 'X-CSRF-Token': client.csrf, 'If-Match': client.etag, 'Content-Type': 'audio/wav', 'X-File-Name': 'voce.wav' } });
+    expect(uploaded.status).toBe(200); client.etag = uploaded.headers.get('etag'); await uploaded.json();
     for (const [id, name] of [['one', 'Primo live'], ['two', 'Secondo live']]) {
       await client.request('/setlists', { method: 'POST', body: { id, name, songIds: ['shared'] } });
     }
@@ -32,7 +36,7 @@ test('layout, live notes and pitch stay independent across setlists, A4, print, 
     await expect(page.locator('.song-card .song-pitch')).toHaveText('+1');
     await expect(page.locator('#app .paper-footnote')).toContainText('Intro <chitarra> è 🌟');
     await expect(page.locator('#app .paper-footnote')).toContainText('© Autore');
-    await expect(page.locator('#app .paper')).not.toContainText(/TONALITÀ|\+1|Pitch/);
+    await expect(page.locator('#app .paper')).not.toContainText(/TONALITÀ|\+1|Pitch|BPM|3:00|3:59/);
     await expect(page.locator('.paper-footnote chitarra')).toHaveCount(0);
     for (const columns of [1, 2]) {
       await page.locator('[data-action="layout"]').first().click();
@@ -57,7 +61,7 @@ test('layout, live notes and pitch stay independent across setlists, A4, print, 
       await page.locator('[name="range"]').fill('1-2'); await page.locator('#export-submit').click();
       await expect.poll(() => page.evaluate(() => window.__printCount)).toBe(2);
       await expect(page.locator('#print-root .paper-footnote').first()).toContainText('Intro <chitarra> è 🌟');
-      await expect(page.locator('#print-root')).not.toContainText(/TONALITÀ|\+1/);
+      await expect(page.locator('#print-root')).not.toContainText(/TONALITÀ|\+1|BPM|3:00|3:59/);
       await page.emulateMedia({ media: 'print' });
       expect(await page.locator('#print-root .paper').first().evaluate(paper => Math.round(paper.getBoundingClientRect().width))).toBe(794);
       await page.emulateMedia({ media: 'screen' }); await page.keyboard.press('Escape');
@@ -70,7 +74,7 @@ test('layout, live notes and pitch stay independent across setlists, A4, print, 
       expect(pdf.startsWith('%PDF-')).toBe(true); expect(pdf.match(/\/Type \/Page\b/g)).toHaveLength(1);
       const drawn = await page.evaluate(() => window.__pdfText);
       expect(drawn).toContain('Intro <chitarra> è 🌟'); expect(drawn).toContain('© Autore');
-      expect(drawn.some(text => /TONALITÀ|\+1/.test(text))).toBe(false);
+      expect(drawn.some(text => /TONALITÀ|\+1|BPM|3:00|3:59/.test(text))).toBe(false);
       await page.keyboard.press('Escape');
     }
     await page.locator('[data-action="select-setlist"][data-id="two"]').click();
@@ -99,7 +103,7 @@ test('layout, live notes and pitch stay independent across setlists, A4, print, 
     await expect(page.locator('#app .lyric-column')).toHaveCount(2);
     await expect(page.locator('#app .paper-footnote')).toContainText('Intro <chitarra> è 🌟');
     await page.locator('[data-action="song-menu"]').click(); await page.getByRole('dialog').locator('[data-action="edit-song"]').click();
-    await expect(page.locator('#song-form [name="key"], #song-form [name="notes"]')).toHaveCount(0);
+    await expect(page.locator('#song-form [name="key"], #song-form [name="notes"], #song-form [name="bpm"], #song-form [name="duration"]')).toHaveCount(0);
     await page.keyboard.press('Escape');
     // A stale tab must retain both inputs and leave the committed notes/layout intact.
     await itemSettings.click(); await page.getByLabel('Note per il live').fill('Da conservare dopo conflitto');

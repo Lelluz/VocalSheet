@@ -11,9 +11,11 @@ test('Musixmatch updates preserve local performance data and reject empty lyrics
   assert.equal(updated.id, current.id);
   assert.equal(updated.key, undefined);
   assert.equal(updated.notes, undefined);
+  assert.equal(updated.bpm, undefined);
+  assert.equal(updated.duration, undefined);
   assert.equal(updated.title, 'Titolo aggiornato');
   assert.equal(updated.lyrics, result.lyrics);
-  for (const field of ['source', 'bpm', 'cover']) assert.equal(updated[field], current[field]);
+  for (const field of ['source', 'cover']) assert.equal(updated[field], current[field]);
   assert.equal(musixmatchSongLocation(current), '/lyrics/Artista/Brano');
   assert.equal(musixmatchSongLocation({ ...current, source: 'custom' }), '');
   assert.equal(musixmatchSongLocation({ ...current, shareUrl: 'https://evil.example/lyrics/A/B' }), '');

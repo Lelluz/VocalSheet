@@ -68,7 +68,7 @@ export function setlistLiveNotes(setlist) {
   return Object.fromEntries(Object.entries(setlist.liveNotes || {}).filter(([id, note]) => note && setlist.songIds.includes(id)));
 }
 
-export function songWithoutLegacyFields({ key, notes, ...song }) {
+export function songWithoutLegacyFields({ key, notes, bpm, duration, ...song }) {
   return song;
 }
 
@@ -76,11 +76,9 @@ export function isSong(song) {
   return Boolean(song && identifier(song.id) && typeof song.title === 'string' && song.title.trim() && song.title.length <= 300
     && typeof song.artist === 'string' && song.artist.trim() && song.artist.length <= 300
     && typeof song.lyrics === 'string' && song.lyrics.length < 500000
-    && (song.duration === undefined || Number.isFinite(song.duration) && song.duration >= 0 && song.duration <= 86400)
     && optionalText(song.album, 2000) && optionalText(song.copyright, 4000)
     // Read legacy backups/extensions; normalization and every writer discard these fields.
     && optionalText(song.notes, 4000) && optionalText(song.key, 40)
-    && (song.bpm === undefined || song.bpm === '' || Number.isFinite(Number(song.bpm)) && Number(song.bpm) >= 20 && Number(song.bpm) <= 400)
     && (song.source === undefined || ['custom', 'musixmatch'].includes(song.source))
     && (song.trackId === undefined || Number.isSafeInteger(song.trackId) && song.trackId > 0)
     && (song.partial === undefined || typeof song.partial === 'boolean')
@@ -101,7 +99,7 @@ export function musixmatchSongUpdate(current, result) {
     throw new Error('Musixmatch ha restituito un brano diverso. Nessuna modifica applicata.');
   }
   const updated = { ...songWithoutLegacyFields(current), lyrics: result.lyrics, copyright: result.copyright || '', partial: result.partial === true };
-  if (track) for (const key of ['title', 'artist', 'album', 'duration', 'lyricsPath', 'shareUrl']) {
+  if (track) for (const key of ['title', 'artist', 'album', 'lyricsPath', 'shareUrl']) {
     if (track[key] !== undefined) updated[key] = track[key];
   }
   if (track?.trackId) updated.trackId = track.trackId;
@@ -195,6 +193,12 @@ export function parsePageRange(input, total) {
   return [...result].sort((a, b) => a - b);
 }
 
+export function songDuration(song) {
+  const seconds = song.audio?.original?.duration;
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
 export function formatDuration(seconds) {
-  return `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
+  const rounded = Math.round(seconds);
+  return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`;
 }

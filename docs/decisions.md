@@ -44,7 +44,7 @@ Non servono chiavi Musixmatch, copia di cookie o credenziali Google nell'app. L'
 
 Il ponte accetta pagine HTTP loopback con il marcatore VocalSheet; worker e policy limitano mittenti e destinazioni. I controlli di origine, frame, URL e campi esportati fanno parte del contratto. Non ampliare i permessi per risolvere un errore del parser. Se il sito non rende disponibile il testo, il percorso previsto è un messaggio comprensibile e la possibilità di inserimento manuale.
 
-L’importazione senza testo richiede una scelta esplicita dopo l’errore. La fonte e il collegamento originale sono conservati anche dopo modifiche personali. La sincronizzazione interroga solo quel brano, su pulsante e conferma preventiva, senza controlli periodici o ricerca approssimativa: sostituisce testo e metadati disponibili e preserva i BPM e le impostazioni delle associazioni nelle scalette. Brano e nuova cover sono aggiornati insieme, con sessione, revisione e rollback; errori o testo assente conservano il brano. I reindirizzamenti alla pagina canonica sono accettati solo verificando l’identità, senza ampliare host o permessi.
+L’importazione senza testo richiede una scelta esplicita dopo l’errore. La fonte e il collegamento originale sono conservati anche dopo modifiche personali. La sincronizzazione interroga solo quel brano, su pulsante e conferma preventiva, senza controlli periodici o ricerca approssimativa: sostituisce testo e metadati disponibili e preserva gli audio e le impostazioni delle associazioni nelle scalette. Brano e nuova cover sono aggiornati insieme, con sessione, revisione e rollback; errori o testo assente conservano il brano. I reindirizzamenti alla pagina canonica sono accettati solo verificando l’identità, senza ampliare host o permessi.
 
 **Riferimenti:** [src/musixmatch-client.js](../src/musixmatch-client.js), [extension/musixmatch/manifest.json](../extension/musixmatch/manifest.json), [extension/musixmatch/AGENTS.md](../extension/musixmatch/AGENTS.md).
 
@@ -244,3 +244,15 @@ La migrazione 007 copia i valori generali in tutte le scalette esistenti e le ve
 L’editor condiviso non espone note o tonalità. Il pannello del brano in scaletta salva note e/o pitch con la mutazione specifica, sessione, CSRF, proprietà e revisione nella stessa transazione; i conflitti conservano gli input. L’impaginazione usa la PATCH della scaletta. Nessuna trasposizione del documento: sulle card compare soltanto l’offset audio confermato diverso da zero. Le righe di piè di pagina mantengono attribuzione e nota abbreviata in anteprima, stampa e PDF, senza togliere l’attribuzione quando le note sono nascoste.
 
 **Riferimenti:** [migrazione](../server/migrations/007-setlist-layout-notes.sql), [regressioni dati](../tests/setlist-preferences.test.mjs), [browser A4 e note](../tests/browser/setlist-preferences.spec.mjs).
+
+## D21 — Durate dalle tracce complete, senza metadati BPM/durata
+
+**Stato:** implementazione locale del 23 ottobre 2026.
+
+BPM e durata editoriale sono eliminati dal brano condiviso, dall’editor, dal parser Musixmatch e dal proxy diagnostico. Anteprima A4, stampa e PDF non mostrano questi valori. La migrazione 008 bonifica i JSON esistenti di tutti gli utenti e incrementa le revisioni interessate; i writer e il normalizzatore impediscono di reintrodurli da vecchi client o backup v1/v2. Migrazioni storiche e backup già esportati restano invariati.
+
+Le card e i totali delle scalette derivano la durata soltanto dall’asset confermato nel ruolo `original`, usando i secondi verificati dai byte. Senza originale la card mostra **—** e il contributo al totale è zero, anche se esiste una base o un’associazione al catalogo. Il totale arrotonda solo dopo la somma; caricamento, sostituzione e rimozione si riflettono dopo commit. I metadati di durata degli asset e dei cataloghi Deezer/YouTube Music rimangono necessari per completezza dei download, player e backup; non sostituiscono un file completo salvato.
+
+Verifiche: `npm test` 112/112 e build locale riuscita; regressioni browser su upload/sostituzione/rimozione, sole basi, assenza di audio, durate frazionarie, tastiera/mobile, testi lunghi a una/due colonne, stampa e PDF passate. La suite browser generale registra 29 passati, 8 saltati e 16 falliti: 15 avvii del componente con `psutil` assente nell’interprete predefinito e un test pitch che attende il vecchio comportamento del pulsante di aggiunta alla scaletta. Il componente personale già attivo non è stato fermato. Musixmatch è simulato: nessuna nuova verifica del sito o dei download reali.
+
+**Riferimenti:** [migrazione](../server/migrations/008-remove-song-timing.sql), [modello](../src/model.js), [regressioni](../tests/song-timing.test.mjs), [browser](../tests/browser/song-timing.spec.mjs).

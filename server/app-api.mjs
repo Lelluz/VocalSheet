@@ -15,7 +15,7 @@ import { createReadStream } from 'node:fs';
 import { generatedUploads } from './generated-audio.mjs';
 import { audioJobs } from './audio-jobs.mjs';
 
-const songFields = ['id','title','artist','lyrics','album','duration','bpm','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
+const songFields = ['id','title','artist','lyrics','album','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
 const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, ['deezer', 'youtubeMusic'].includes(key) && song[key]
   ? Object.fromEntries(['id', 'title', 'artist', 'album', 'duration', 'version'].filter(field => song[key][field] !== undefined).map(field => [field, song[key][field]])) : song[key]]));
 const notFound = () => fail(404, 'NOT_FOUND', 'Elemento non trovato.');

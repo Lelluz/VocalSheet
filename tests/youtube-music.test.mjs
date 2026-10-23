@@ -81,7 +81,7 @@ test('ordinary users choose YouTube Music, keep both provider associations and r
   const events = result.data.toString().trim().split('\n').map(line => JSON.parse(line)); const savedResult = events.at(-1);
   assert.equal(savedResult.type, 'result'); client.etag = savedResult.etag;
   const saved = savedResult.workspace.songs[0]; assert.equal(saved.audio.original.source, 'youtube-music');
-  assert.deepEqual(saved.deezer, deezer); assert.deepEqual(saved.youtubeMusic, youtubeTrack); assert.equal(saved.title, song.title); assert.equal(saved.duration, 180); assert.ok(isSong(saved));
+  assert.deepEqual(saved.deezer, deezer); assert.deepEqual(saved.youtubeMusic, youtubeTrack); assert.equal(saved.title, song.title); assert.equal(saved.duration, undefined); assert.ok(isSong(saved));
   const bytes = await client.request(`/audio/${saved.audio.original.id}`); assert.deepEqual(bytes.data, mp3());
   const admin = apiSession(backend.origin); await admin.login(); await admin.request('/workspace');
   assert.equal((await admin.request('/songs/yt-song/audio/youtube-music', { method: 'POST', body: { trackId: youtubeTrack.id } })).status, 404);

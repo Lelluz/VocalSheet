@@ -32,7 +32,7 @@ Separare i dati in poche tabelle relazionali permette di proteggere riferimenti,
 | --- | --- |
 | `users` | ID, email normalizzata univoca, nome visualizzato, ruolo `admin` o `user`, stato attivo/disabilitato, hash password, obbligo di cambio password, revisione del workspace e date. |
 | `sessions` | Hash del token di sessione, utente, creazione, ultima attività e scadenze. |
-| `songs` | Proprietario, ID del brano, titolo, artista, album, testo, durata, tonalità, BPM, note, provenienza, identificativi e URL Musixmatch, copyright, flag di testo parziale e riferimento alla cover. |
+| `songs` | Proprietario, ID del brano, titolo, artista, album, testo, provenienza, identificativi e URL Musixmatch, copyright, flag di testo parziale e riferimento alla cover. Tonalità e note condivise sono dismesse dalla migrazione 007; BPM e durata editoriale dalla 008. Note live e pitch appartengono agli elementi delle scalette; le durate effettive agli asset audio. |
 | `covers` | Proprietario, ID, byte binari `BLOB`, MIME verificato, dimensione e hash del contenuto. |
 | `setlists` | Proprietario, ID, nome, descrizione e date. |
 | `setlist_items` | Proprietario, scaletta, brano e posizione ordinata. |

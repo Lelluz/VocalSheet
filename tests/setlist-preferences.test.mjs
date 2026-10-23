@@ -13,7 +13,7 @@ import { ARCHIVE_MAGIC } from '../server/audio-backups.mjs';
 
 const song = { id: 'shared', title: 'Brano è 🌟', artist: 'Artista', lyrics: 'Testo' };
 const legacy = () => ({ ...createInitialState(), settings: { fontSize: 22, font: 'serif', columns: 2, showNotes: false, theme: 'dark' },
-  songs: [{ ...song, notes: 'Intro è 🌟', key: 'Re' }],
+  songs: [{ ...song, notes: 'Intro è 🌟', key: 'Re', bpm: '92', duration: 180 }],
   setlists: ['one', 'two'].map(id => ({ id, name: id, songIds: [song.id], pitchOffsets: { shared: 1 } })) });
 const patch = body => ({ method: 'PATCH', body });
 const post = body => ({ method: 'POST', body });

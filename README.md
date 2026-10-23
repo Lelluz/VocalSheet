@@ -109,7 +109,7 @@ Nell’anteprima A4, il pulsante rotondo con la matita sul bordo del foglio apre
 
 I brani importati conservano fonte, ID Musixmatch, percorso e collegamento originale nel database e nel backup, anche dopo modifiche manuali. Nell’editor trovi l’origine e il link al sito. **Sincronizza con Musixmatch** è disponibile nella scheda del brano in libreria e nel menu del brano nella scaletta, quando esiste un collegamento originale valido.
 
-Non viene effettuato alcun controllo automatico. La finestra chiede conferma prima di interrogare il brano originale: **Controlla e aggiorna** sostituisce testo e attribuzione e aggiorna titolo, artista, album, durata e cover quando presenti nella risposta. Anche un testo modificato a mano viene sostituito; BPM, ID locale e riferimenti nelle scalette restano conservati. Note live e pitch appartengono alle scalette e non vengono modificati dalla sincronizzazione. I campi non forniti e la cover assente nella risposta mantengono il valore precedente. L’aggiornamento vale per tutte le scalette che usano il brano.
+Non viene effettuato alcun controllo automatico. La finestra chiede conferma prima di interrogare il brano originale: **Controlla e aggiorna** sostituisce testo e attribuzione e aggiorna titolo, artista, album e cover quando presenti nella risposta. Anche un testo modificato a mano viene sostituito; ID locale e riferimenti nelle scalette restano conservati. Note live e pitch appartengono alle scalette e non vengono modificati dalla sincronizzazione. I campi non forniti e la cover assente nella risposta mantengono il valore precedente. L’aggiornamento vale per tutte le scalette che usano il brano.
 
 Se il testo non è disponibile, l’identità non corrisponde o il download della nuova cover fallisce, nessuna modifica viene applicata. Il server verifica sessione e revisione e salva brano e BLOB insieme; se non cambia nulla, segnala **Il brano è già aggiornato** senza incrementare la revisione. Con una vecchia estensione che restituisce solo testo vengono aggiornati solo testo e attribuzione: ricarica l’estensione e VocalSheet per ottenere anche i metadati.
 
@@ -118,6 +118,10 @@ Dopo l’importazione il server salva anche la cover pubblica come BLOB; antepri
 La ricerca Musixmatch richiede Internet anche quando l’app viene eseguita in locale. Libreria, scalette, modifica dei testi ed esportazione PDF non richiedono Musixmatch.
 
 ## Audio, Deezer e YouTube Music
+
+BPM e durata non sono più metadati del brano e non compaiono nell’editor, nei fogli A4, in stampa o nel PDF. La migrazione 008 li elimina dai brani già salvati; i vecchi backup JSON v1 e `.vsb` v2 restano importabili scartando questi due campi. I backup già esportati restano invariati.
+
+Le durate delle card e i totali delle scalette usano esclusivamente la durata verificata del file audio completo salvato come **Traccia con voce**. Basi, anteprime e durate dichiarate nei cataloghi non contribuiscono. Senza traccia completa la card mostra **—** e il brano contribuisce zero al totale; caricamento, sostituzione e rimozione aggiornano subito il conteggio dopo il commit.
 
 Dalle card della libreria, **Audio** apre un pannello laterale dedicato; nelle scalette si trova in **Opzioni → Audio del brano**, subito sotto **Modifica brano**. Il pannello è separato dall’editor del testo, con una **Traccia con voce** e una **Base senza voce**. Per un nuovo brano salva prima il testo, poi apri Audio dalla libreria o dal menu Opzioni della scaletta. La selezione del file avvia il caricamento; puoi ascoltarlo, sostituirlo e rimuoverlo. Gli originali sul PC restano invariati e tutte le scalette usano gli stessi allegati del brano.
 
@@ -162,7 +166,7 @@ Il servizio usa solo `127.0.0.1:47831` e ammette esattamente le origini HTTP `12
 - Creazione, modifica, duplicazione ed eliminazione delle scalette, con nome e descrizione facoltativa.
 - Libreria locale con ricerca per titolo, artista e album; creazione e modifica dei brani.
 - Drag & drop dei brani, con alternative accessibili “Sposta verso l’alto” e “Sposta verso il basso”.
-- Editor di testo con sezioni `[STROFA]`, `[RITORNELLO]`, `[BRIDGE]`, BPM e durata; note per il live nelle impostazioni del brano in scaletta.
+- Editor di testo con sezioni `[STROFA]`, `[RITORNELLO]`, `[BRIDGE]`; note per il live nelle impostazioni del brano in scaletta.
 - Anteprima A4 con impaginazione automatica a una o due colonne, intestazione su ogni pagina e indicazione delle continuazioni.
 - Carattere e dimensione del testo configurabili.
 - PDF lato client dell’intera scaletta, della pagina visibile o di intervalli come `1-3, 5`.

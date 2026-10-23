@@ -47,8 +47,7 @@ export function readMusixmatchPage(kind, expectedUrl = '', suppliedData, expecte
         title: text(track.track_name, 200), artist: text(track.artist_name, 200),
         album: text(track.album_name, 200) || 'Album non disponibile',
         cover: cover.startsWith('https://') ? cover : '',
-        duration: Number.isFinite(track.track_length) && track.track_length > 0 ? track.track_length : 0,
-        lyrics: '', source: 'musixmatch', partial: false, bpm: '',
+        lyrics: '', source: 'musixmatch', partial: false,
         shareUrl: `https://www.musixmatch.com${path}`,
       };
     }).filter(Boolean);
@@ -63,7 +62,7 @@ export function readMusixmatchPage(kind, expectedUrl = '', suppliedData, expecte
       track_id: rawTrack.track_id ?? rawTrack.id, track_name: rawTrack.track_name ?? rawTrack.name,
       artist_id: rawTrack.artist_id ?? rawTrack.artistId, artist_name: rawTrack.artist_name ?? rawTrack.artistName,
       commontrack_id: rawTrack.commontrack_id ?? rawTrack.commonTrackId,
-      album_name: rawTrack.album_name ?? rawTrack.albumName, track_length: rawTrack.track_length,
+      album_name: rawTrack.album_name ?? rawTrack.albumName,
       album_coverart_350x350: rawTrack.album_coverart_350x350 ?? rawTrack.coverImageHD,
       album_coverart_100x100: rawTrack.album_coverart_100x100 ?? rawTrack.coverImage,
     };
@@ -89,7 +88,6 @@ export function readMusixmatchPage(kind, expectedUrl = '', suppliedData, expecte
         && typeof track.artist_name === 'string' && track.artist_name.trim() ? { track: {
           trackId: track.track_id, title: text(track.track_name, 200), artist: text(track.artist_name, 200),
           ...(typeof track.album_name === 'string' ? { album: text(track.album_name, 200) } : {}),
-          ...(Number.isFinite(track.track_length) && track.track_length >= 0 && track.track_length <= 86400 ? { duration: track.track_length } : {}),
           ...(text(track.album_coverart_350x350 || track.album_coverart_100x100).startsWith('https://')
             ? { cover: text(track.album_coverart_350x350 || track.album_coverart_100x100) } : {}),
           ...(suppliedData == null ? { lyricsPath: location.pathname.replace(/\/$/, ''), shareUrl: `https://www.musixmatch.com${location.pathname.replace(/\/$/, '')}` } : {}),

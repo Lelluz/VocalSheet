@@ -59,8 +59,8 @@ function mapTrack(track) {
     title: track.track_name, artist: track.artist_name,
     album: track.album_name || 'Album non disponibile',
     cover: track.album_coverart_350x350 || track.album_coverart_100x100 || '',
-    duration: track.track_length || 0, lyrics: '', source: 'musixmatch', partial: false,
-    bpm: '', shareUrl: `${SITE_ROOT}${path}`,
+    lyrics: '', source: 'musixmatch', partial: false,
+    shareUrl: `${SITE_ROOT}${path}`,
   };
 }
 

@@ -24,7 +24,8 @@ test('extension exports normalized search fields and never exports auth or arbit
   assert.equal(result.ok,true);
   assert.equal(result.data.tracks.length,1);
   assert.equal(result.data.tracks[0].lyricsPath,'/lyrics/21/84');
-  assert.equal(result.data.tracks[0].duration,200);
+  assert.equal(Object.hasOwn(result.data.tracks[0], 'duration'), false);
+  assert.equal(Object.hasOwn(result.data.tracks[0], 'bpm'), false);
   assert.equal(Object.hasOwn(result.data.tracks[0], 'key'), false);
   assert.equal(Object.hasOwn(result.data.tracks[0], 'notes'), false);
   assert.doesNotMatch(JSON.stringify(result),/never-export|userGet/);
@@ -67,6 +68,8 @@ test('canonical lyrics redirects require the same track and export only normaliz
     assert.equal(result.data.track.lyricsPath, '/lyrics/Artista/Brano');
     assert.equal(result.data.track.title, 'Brano');
     assert.equal(result.data.track.trackId, 42);
+    assert.equal(Object.hasOwn(result.data.track, 'duration'), false);
+    assert.equal(Object.hasOwn(result.data.track, 'bpm'), false);
     assert.doesNotMatch(JSON.stringify(result), /never-export|token|secret/);
     assert.equal(readMusixmatchPage('LYRICS', 'https://www.musixmatch.com/lyrics/21/84', undefined, 43).error.code, 'TRACK_MISMATCH');
     assert.equal(readMusixmatchPage('LYRICS', 'https://www.musixmatch.com/lyrics/21/84').ok, true);

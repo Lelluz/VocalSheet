@@ -183,7 +183,7 @@ test('Deezer catalog uses bounded public requests, validates results and leaves 
   await upload(); const result = await client.request('/deezer/search?q=Brano'); assert.deepEqual(result.data.tracks, tracks);
   assert.equal((await client.request('/deezer/search?q=Brano')).status, 429);
   await client.request(`/songs/${song.id}`, { method: 'PATCH', body: { deezer: tracks[0] } });
-  const updated = readWorkspace(db, admin.id).songs[0]; assert.equal(updated.title, song.title); assert.equal(updated.duration, 180); assert.ok(updated.audio.original);
+  const updated = readWorkspace(db, admin.id).songs[0]; assert.equal(updated.title, song.title); assert.equal(updated.duration, undefined); assert.ok(updated.audio.original);
   await client.request(`/songs/${song.id}`, { method: 'PATCH', body: { deezer: null } });
   assert.equal(readWorkspace(db, admin.id).songs[0].deezer, null);
 });

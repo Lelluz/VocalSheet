@@ -45,7 +45,8 @@ test('manual Musixmatch sync updates one shared song atomically, protects owners
   const response = await a.request(path, post(result));
   assert.equal(response.status, 200); assert.equal(response.data.changed, true);
   const updated = response.data.workspace.songs[0];
-  for (const key of ['id', 'source', 'bpm']) assert.equal(updated[key], song[key]);
+  for (const key of ['id', 'source']) assert.equal(updated[key], song[key]);
+  assert.equal(updated.bpm, undefined); assert.equal(updated.duration, undefined);
   assert.equal(updated.key, undefined); assert.equal(updated.notes, undefined);
   assert.equal(updated.title, result.track.title); assert.equal(updated.lyrics, result.lyrics);
   assert.match(updated.cover, /^\/api\/covers\//);

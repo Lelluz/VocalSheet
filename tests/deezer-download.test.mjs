@@ -99,7 +99,7 @@ test('Deezer API commits the audio and catalog association together, preserves e
   const result = await download(client);
   assert.equal(result.result.type, 'result'); assert.notEqual(client.etag, before);
   const saved = readWorkspace(db, admin.id).songs[0];
-  assert.equal(saved.title, song.title); assert.equal(saved.lyrics, song.lyrics); assert.equal(saved.duration, 180);
+  assert.equal(saved.title, song.title); assert.equal(saved.lyrics, song.lyrics); assert.equal(saved.duration, undefined);
   assert.deepEqual(saved.deezer, deezerTrack); assert.equal(saved.audio.original.source, 'deezer');
   assert.equal(saved.audio.instrumental, undefined);
   const row = db.prepare('SELECT * FROM audio_assets WHERE user_id=? AND id=?').get(admin.id, saved.audio.original.id);

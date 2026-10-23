@@ -116,10 +116,12 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   input('#song-form [name="lyrics"]', longLyrics);
   assert.equal(document.querySelector('#song-form [name="key"]'), null);
   assert.equal(document.querySelector('#song-form [name="notes"]'), null);
+  assert.equal(document.querySelector('#song-form [name="bpm"]'), null);
+  assert.equal(document.querySelector('#song-form [name="duration"]'), null);
   await submit('#song-form');
   assert.equal(saved().songs.find(s => s.id === secondSong.id).key, undefined);
   assert.equal(saved().songs.find(s => s.id === secondSong.id).lyrics, longLyrics);
-  assert.doesNotMatch(document.querySelector('.paper-tags').textContent, /TONALITÀ/);
+  assert.doesNotMatch(document.querySelector('.paper-header').textContent, /TONALITÀ|BPM/);
   assert.ok(Number(document.querySelector('.page-navigation span').textContent.match(/di (\d+)/)[1]) > 5);
 
   await click('[data-action="export"]');

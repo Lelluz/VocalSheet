@@ -46,7 +46,7 @@ Mostrare titolo, artista, album, durata e versione, evidenziando differenze come
 
 Annullare richieste superate quando cambiano query, brano o sessione; limitare frequenza e numero di risultati. Gli errori del provider non devono bloccare caricamento da PC, lettura e modifica del testo.
 
-Conservare l'associazione Deezer separatamente dalla provenienza del testo e dagli identificativi Musixmatch. Associare un risultato non deve sovrascrivere titolo, artista, testo, cover o durata editoriale. Conservare separatamente la durata effettiva di ciascun audio.
+Conservare l'associazione Deezer separatamente dalla provenienza del testo e dagli identificativi Musixmatch. Associare un risultato non deve sovrascrivere titolo, artista, testo o cover. La durata editoriale del brano è stata rimossa dalla migrazione 008: card e totali usano esclusivamente la durata effettiva della traccia completa salvata. Conservare separatamente la durata effettiva di ciascun audio.
 
 Quando il connettore di acquisizione sarà disponibile, la scelta esplicita di un risultato permetterà di avviare download e associazione alla versione con voce. Mostrare preparazione, avanzamento, annullamento ed errori; confermare il salvataggio soltanto dopo la persistenza del file e del collegamento.
 
