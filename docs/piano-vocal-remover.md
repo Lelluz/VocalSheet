@@ -2,6 +2,8 @@
 
 **Data:** 22 ottobre 2026. **Stato:** MDX scelto dall'utente per il primo rilascio locale, accettando i limiti qualitativi osservati. Implementati laboratorio, collegamento nativo della fase 2 e incremento della fase 3: servizio 0.3.0/protocollo 1, trasferimento limitato, vero worker MDX, stato, risultato temporaneo scaricabile, annullamento e pulizia. Implementato anche l'incremento fase 4: lettura Range dell'originale salvato, staging a blocchi, commit specifico, provenienza e backup. Implementata la fase 5: pannello Audio completo, onboarding e anteprima MediaSource MP3 con memoria limitata nell’unico player, senza estensioni del protocollo. Non occorrono nuovi confronti o approvazioni d'ascolto. Licenze e distribuzione restano aperte; Windows pulito è rinviato e non attestato. Gli esiti delle [prove reali](../companion/audio/benchmark.md) restano invariati.
 
+**Aggiornamento del 23 ottobre 2026:** l'utente richiede che una generazione presa in carico dal componente Windows prosegua con scheda in background, ricaricata o chiusa, con consegna diretta al backend e recupero dello stato alla riapertura. Aggiunta la **fase 5-bis, da implementare prima di completare la fase 6**. Il percorso attuale resta effimero e dipendente dalla scheda: questa modifica del piano non dichiara già disponibili il recupero o la consegna autonoma. L'implementazione futura dovrà aggiornare i contratti in `docs/audio.md`, `docs/architecture.md`, `docs/decisions.md` e `companion/audio/protocol.md` insieme al codice; oggi quei documenti descrivono il comportamento esistente.
+
 ## Decisione per il primo rilascio locale
 
 Integrare il modello preaddestrato **UVR MDX Karaoke 2** già provato. Non sono previsti addestramento, fine-tuning o una nuova selezione del motore per questa versione. La qualità può variare fra brani: fruscii nei passaggi vocali, residui della voce e attenuazione di strumenti sono limiti noti, da comunicare prima della generazione. Il caso 002 resta giudicato non accettabile; non viene riclassificato come riuscito all'ascolto. L'utente accetta comunque MDX come punto di partenza per la funzionalità.
@@ -31,7 +33,9 @@ Il contratto attuale è descritto in [audio.md](audio.md), [architecture.md](arc
 - Nessuna lettura o scrittura del vecchio LocalStorage, nessuna modifica a credenziali o `.env`, nessun accesso al DB personale nelle prove.
 - Associazioni Deezer/YouTube Music, provenienza del testo e origine dell'audio restano indipendenti. La generazione non contatta i provider e non amplia i permessi dell'estensione Musixmatch.
 
-## Architettura proposta
+## Architettura attuale e incremento previsto
+
+Il percorso implementato nelle fasi 2–5 è il seguente:
 
 ```text
 Backend Node / futuro backend cloud
@@ -47,6 +51,8 @@ Separatore + modello locale + conversione audio
 ```
 
 Il browser è il ponte fra i due servizi. Il componente non riceve cookie, CSRF, password, ARL o altre credenziali dell'applicazione; non apre SQLite e non legge la directory media del server. Riceve soltanto i byte della traccia selezionata e restituisce audio e metadati del lavoro.
+
+Con la fase 5-bis il browser avvia e autorizza il lavoro, trasferisce l'originale e recupera lo stato dal backend. Dopo la presa in carico, il supervisore Windows invia avanzamenti e risultato direttamente al backend con un'autorizzazione limitata a quel lavoro. Il worker di inferenza conserva il blocco della rete. Il componente continua a non aprire SQLite/media del server e non riceve credenziali generali dell'account. La bozza ricevuta dal backend diventa base del brano soltanto con il salvataggio esplicito dell'utente.
 
 Nel futuro scenario cloud rimangono costi di distribuzione di programma/modello, storage, backup e traffico audio. L'inferenza rimane locale; non viene promesso un costo totale nullo. Il componente non richiede un servizio cloud di coordinamento sempre attivo.
 
@@ -86,7 +92,7 @@ Abbinamento proposto:
 2. Nel frontend sceglie **Collega componente locale** e inserisce il codice; non viene trasmesso nei parametri URL.
 3. Il componente verifica codice e origine e mostra nella propria finestra l'origine richiedente per l'approvazione locale.
 4. Dopo l'approvazione emette un token crittograficamente casuale, limitato a origine e collegamento, che il frontend conserva solo in memoria. Il codice non consente di leggere dati o creare lavori prima dell'approvazione.
-5. Token e lavori vengono revocati su scollegamento, scadenza e riavvio del componente. Il logout revoca il collegamento corrente e annulla le richieste della sessione.
+5. Nel percorso effimero attuale token e lavori vengono revocati su scollegamento, scadenza e riavvio del componente. La fase 5-bis separerà il collegamento della scheda dall'autorizzazione del lavoro già preso in carico: perdere il primo non annullerà il secondo. Logout, revoca esplicita del lavoro e disabilitazione dell'account manterranno effetti distinti e verificati, descritti sotto.
 
 L'abbinamento usa tentativi limitati, scadenza breve e nessun token nei log. Le origini di sviluppo/preview/produzione locale sono voci esatte e distinte; l'eventuale dominio cloud viene aggiunto esplicitamente. Non accettare automaticamente qualunque sito che dichiari di essere VocalSheet.
 
@@ -104,11 +110,11 @@ Prima di iniziare mostrare sorgente, CPU, limiti e spazio locale richiesto, con 
 
 Stati distinti: **Componente non collegato**, **Modello da installare**, **Trasferimento traccia**, **Preparazione**, **Separazione**, **Conversione**, **Base pronta**, **Salvataggio**, **Salvato**, **Annullato**, **Errore**. Mostrare percentuali soltanto se misurabili; non simulare una stima precisa del tempo residuo.
 
-Il controller del lavoro vive fuori dal rendering del pannello. Chiudere il pannello o cambiare vista non annulla l'elaborazione: riaprendolo si ritrova lo stato per il brano corretto. Nella prima versione ricaricamento o chiusura della scheda fanno scadere il collegamento dopo un breve lease; non viene promesso il recupero del lavoro dopo un riavvio. Il componente applica un limite assoluto anche se il browser continua a inviare heartbeat.
+Il controller attuale vive fuori dal rendering del pannello. Chiudere il pannello o cambiare vista conserva il lavoro nella stessa scheda; ricaricarla o chiuderla revoca il collegamento oppure ne fa scadere il lease. La sola presenza della scheda aperta non garantisce continuità quando il browser sospende le sue richieste. Nella fase 5-bis il backend sarà la fonte dello stato recuperabile dell'account e il lavoro preso in carico non dipenderà più da heartbeat o timer del browser. Il componente manterrà timeout e budget propri, anche con interfaccia chiusa.
 
 Alla fine offrire **Ascolta base generata**, **Salva base nel brano**, **Scarica base sul computer** e **Scarta**. L'anteprima riusa il player persistente tramite sorgente temporanea, senza autoplay. Se esiste una base salvata, la conferma di sostituzione avviene prima del salvataggio, non solo prima del calcolo.
 
-Conservare il risultato in caso di conflitto o errore di upload, entro il limite di conservazione locale e finché il collegamento resta valido; consentire di scaricarlo. Logout e sessione applicativa scaduta (401) revocano il collegamento e fermano anteprima/letture: nessuna risposta può collegare il risultato a un nuovo account. Nel MVP i risultati non vengono elencati o recuperati da collegamenti successivi; la pulizia elimina quelli del collegamento revocato. Dopo il login serve una nuova generazione esplicita.
+Nel percorso attuale il risultato è conservato sui conflitti entro la scadenza del collegamento; logout/401 revocano il collegamento e impediscono il recupero successivo. La fase 5-bis conserverà invece bozze private recuperabili dal medesimo account entro una scadenza dichiarata. Logout continuerà a interrompere richieste e ascolto della scheda e revocherà le deleghe attive; le bozze già ricevute resteranno private e recuperabili dopo un nuovo accesso dello stesso proprietario. Nessuna risposta tardiva potrà adottare il lavoro nell'account subentrato.
 
 Interfaccia e messaggi sono in italiano. Gestire focus, tastiera, stato `aria-live`, annullamento e layout ristretto; non modificare A4, stampa e PDF. Prevedere messaggi distinti per componente assente, permesso browser negato, protocollo incompatibile, modello incompleto, memoria/spazio insufficienti e processo interrotto.
 
@@ -130,13 +136,15 @@ La prova attuale legge un `File` locale a blocchi, calcola SHA-256 incrementale 
 
 Il componente ricalcola l'hash della sorgente e valida struttura/durata prima dell'inferenza. Un unico lavoro attivo per istanza nella prima versione, senza coda illimitata. Imporre limiti di input, durata, output, intermedi, log e conservazione; liberare il worker e i temporanei dopo completamento, annullamento o timeout. Misurare il picco RAM/VRAM e applicare i limiti effettivamente supportati dalla piattaforma.
 
-Usare un processo worker isolato per terminare davvero il calcolo, inclusi eventuali figli FFmpeg. Nessuna shell, comando, argomento libero o configurazione personale proveniente dal browser. Ripulire l'ambiente dei figli. Al riavvio marcare i lavori incompleti come interrotti e rimuovere solo i propri temporanei identificati, senza seguire link a directory esterne.
+Usare un processo worker isolato per terminare davvero il calcolo, inclusi eventuali figli FFmpeg. Nessuna shell, comando, argomento libero o configurazione personale proveniente dal browser. Ripulire l'ambiente dei figli. Al riavvio marcare le inferenze incomplete come interrotte e rimuovere solo i propri temporanei identificati, senza seguire link a directory esterne. Nella fase 5-bis la copia verificata di un risultato completo in attesa di consegna avrà uno stato separato: la pulizia dei lavori interrotti non dovrà eliminarla prima della sua scadenza.
 
 ## Salvataggio, provenienza e backup
 
 La generazione non incrementa la revisione del workspace e non mantiene aperta una transazione SQLite. Il browser fotografa ID/hash dell'originale e identità del collegamento/sessione. Se l'originale viene sostituito o il brano eliminato durante il trasferimento, la lettura deve fallire senza produrre un input misto; il componente rifiuta un hash diverso. Nella prima versione non occorre mantenere un pin per tutta l'inferenza: al suo avvio la copia locale è completa.
 
 Il salvataggio usa `POST /api/songs/:id/audio/generated` con metadati entro 2048 byte, seguito da staging a blocchi da 64 KiB e POST di commit, riutilizzando storage/quota/revisione dell'upload. Il browser non simula un download da provider e non invia un corpo audio intero in memoria. Il contratto finale è in [audio.md](audio.md#persistenza-mdx--incremento-fase-4).
+
+Questo è il contratto implementato della fase 4. La fase 5-bis aggiungerà ricezione di bozze dal componente e successivo salvataggio dal backend, mantenendo i validatori e il commit atomico sottostanti. Il caricamento automatico della bozza non sostituirà il ruolo `instrumental` e non incrementerà la revisione del workspace. La revisione da usare nel salvataggio esplicito sarà quella corrente alla conferma, non quella congelata prima di una lunga inferenza.
 
 Al commit il backend applica questi controlli:
 
@@ -166,6 +174,8 @@ Backup e snapshot includono il file audio finale e la provenienza, non runtime, 
 | `server/audio-backups.mjs` e test backup | Manifest, confronto dei metadati e compatibilità del ripristino. |
 | Test Node/browser e test Python | Protocollo ostile, risorse, sessioni, transazioni, UI e motore reale separati. |
 | README, `docs/audio.md`, architettura e decisioni | Documentare il comportamento effettivamente implementato, installazione, limiti e prove reali. |
+
+La fase 5-bis estenderà queste aree con migrazioni numerate per lavori/deleghe e bozze private nel backend, gestione delle consegne nel supervisore Python, recupero dell'elenco lavori nell'interfaccia e prove di interruzione del browser. Non introdurrà inferenza nel backend, accesso diretto del componente al DB/media o nuovi formati di backup portabile.
 
 Non aggiungere dipendenze Python al backend Node. Eventuali script npm devono essere introdotti soltanto insieme all'implementazione relativa e documentati; i comandi attuali non avviano o installano il componente.
 
@@ -209,7 +219,61 @@ Test di fixture coprono concorrenza, hash, risposte tardive, spazio insufficient
 
 ### 5. Interfaccia completa
 
-**Implementata nel checkout locale:** onboarding, generazione, stato e identità storica riapribili, annullamento/scarto, download e salvataggio espliciti con conferma della sostituzione. L’unico player riceve MP3 via MediaSource, Range autenticati da 64 KiB, backpressure circa 20 secondi avanti/10 indietro e budget conservativo 1 MiB di MP3. Nessun autoplay, Blob integrale, token negli URL o credenziale applicativa al componente. Seek nella finestra disponibile; riaprire riparte dall’inizio. Invalidazioni fermano e rilasciano le risorse; chiudere il pannello conserva lavoro e ascolto. Sorgente cambiata: preview e salvataggio bloccati, risultato pronto scaricabile. Conflitti ed esiti incerti restano leggibili alla riapertura, senza retry automatici. Upload, provider, testo e persistenza esistenti riusati. [Contratto](audio.md#anteprima-mdx-e-pannello-audio--fase-5), [prove](../companion/audio/benchmark.md#pannello-audio-e-anteprima--fase-5). Prossimo passo: fase 6, distinta dall’integrazione locale e senza autorizzazione alla distribuzione.
+**Implementata nel checkout locale:** onboarding, generazione, stato e identità storica riapribili, annullamento/scarto, download e salvataggio espliciti con conferma della sostituzione. L’unico player riceve MP3 via MediaSource, Range autenticati da 64 KiB, backpressure circa 20 secondi avanti/10 indietro e budget conservativo 1 MiB di MP3. Nessun autoplay, Blob integrale, token negli URL o credenziale applicativa al componente. Seek nella finestra disponibile; riaprire riparte dall’inizio. Invalidazioni fermano e rilasciano le risorse; chiudere il pannello conserva lavoro e ascolto. Sorgente cambiata: preview e salvataggio bloccati, risultato pronto scaricabile. Conflitti ed esiti incerti restano leggibili alla riapertura, senza retry automatici. Upload, provider, testo e persistenza esistenti riusati. [Contratto](audio.md#anteprima-mdx-e-pannello-audio--fase-5), [prove](../companion/audio/benchmark.md#pannello-audio-e-anteprima--fase-5). L'incremento funzionale successivo è ora la fase 5-bis; la fase 6 conserva i propri blocchi di distribuzione.
+
+### 5-bis. Lavori indipendenti dalla scheda e consegna al backend — DA IMPLEMENTARE
+
+**Decisione del 23 ottobre 2026:** sostituire la dipendenza del lavoro applicativo dal lease della scheda con una presa in carico autonoma del componente Windows. L'utente ha segnalato perdita del collegamento passando ad altre applicazioni con la scheda aperta; la causa del singolo episodio non è ancora riprodotta. Il codice attuale rinnova il lease ogni dieci secondi, lo fa scadere dopo 45 secondi e perde il collegamento anche su errore di una singola richiesta. Il nuovo requisito comprende scheda nascosta, ricaricata, chiusa o riaperta; aumentare il solo timeout non costituisce il criterio di completamento.
+
+#### Flusso e confine della presa in carico
+
+1. **Avvio autenticato:** dal brano con originale salvato il browser crea un lavoro nel backend con sessione, Origin e CSRF. Il backend deriva il proprietario dalla sessione e fotografa brano, ID/hash dell'originale e profilo MDX fissato. Non modifica la base esistente o la revisione del workspace.
+2. **Trasferimento e accettazione:** il browser abbinato trasferisce l'originale e la delega del lavoro al componente, sempre a blocchi con verifica integrale. Il componente completa copia, verifica hash e registra la presa in carico anche nel backend. Solo dopo la conferma di entrambe le parti la UI mostra **Generazione avviata: puoi chiudere la pagina**. Prima di quel punto la scheda serve ancora al trasferimento; un'interruzione non deve lasciare un lavoro falsamente accettato o avviare due inferenze.
+3. **Calcolo autonomo:** il supervisore gestisce lavoro e aggiornamenti al backend senza dipendere dal collegamento del browser. Rimangono MDX/CPU, cinque minuti/100 MiB, un solo lavoro attivo per istanza, timeout trenta minuti, isolamento e budget già previsti. La perdita del collegamento della scheda interrompe soltanto le sue richieste e l'anteprima; non equivale a un annullamento del lavoro accettato.
+4. **Consegna diretta:** il supervisore carica il risultato nel backend a flusso, con hash e provenienza, in una bozza privata del proprietario. Il backend verifica autonomamente formato, profilo, durata, dimensione, integrità, quota e budget disco prima di dichiararla **Pronta da ascoltare e salvare**. Ricevere la bozza non modifica il brano.
+5. **Ritorno nell'app:** dopo reload, riapertura o accesso da un'altra scheda dello stesso account, il browser legge dal backend lavori e bozze autorizzati, senza recuperare segreti da LocalStorage o riabbinare il componente per ascoltare una bozza già ricevuta. Mostra stato e identità della sorgente anche fuori dal pannello Audio, con indicatore persistente e notifica interna quando osserva il completamento. Le notifiche native/push a browser chiuso restano fuori da questo incremento.
+6. **Conferma finale:** anteprima e download della bozza sono autenticati e a memoria limitata. **Salva base nel brano** richiede sessione corrente, Origin, CSRF, `If-Match` corrente e conferma di sostituzione, poi ricontrolla l'originale e applica il commit atomico esistente. Conflitto, brano eliminato o sorgente cambiata conservano il risultato scaricabile entro la scadenza, senza sostituzioni automatiche.
+
+#### Autorizzazione e compatibilità
+
+La delega è un token casuale specifico per lavoro, conservato con hash nel backend e distinto dal token di abbinamento della scheda. Autorizza soltanto presa in carico, avanzamenti, consegna a blocchi e lettura dello stato di quel lavoro; non permette lettura della libreria o conferma del ruolo audio. Proprietario, sorgente, modello/profilo, limiti, destinazione e scadenza sono fissati dal backend. Nessun cookie, password, CSRF o credenziale generale dell'account al componente; segreti solo negli header, esclusi da URL, log e backup. Per le rotte native dedicate la delega è l'autenticazione: non indebolire i controlli delle API browser esistenti.
+
+Il supervisore può contattare soltanto l'origine backend esatta selezionata fra quelle locali già ammesse (`127.0.0.1:5173`, `:4173`, `:3000`), con percorsi e metodi fissati e senza redirect, proxy/configurazioni personali o URL liberi ricevuti dal browser. È un'autorizzazione di rete del solo supervisore; il worker resta senza rete. Host/Origin/CORS e approvazione nativa del collegamento browser restano in vigore. Nessun ampliamento LAN/cloud o accesso diretto a SQLite/media.
+
+Separare **Scollega questa scheda**, che non cancella i lavori accettati, da **Annulla lavoro** e dalla revoca esplicita nella finestra nativa. Logout, revoca amministrativa delle sessioni, disabilitazione dell'account e scadenza della sessione che ha creato la delega la invalidano nel backend. Il supervisore controlla la validità direttamente, senza rinnovare la sessione utente: una revoca osservata arresta inferenza/figli o consegna e rimuove i dati locali del lavoro. Se il backend è irraggiungibile non può conoscere subito la revoca; non amplia la scadenza, conserva solo nei limiti previsti e il backend rifiuta ogni consegna tardiva non autorizzata. Le bozze già ricevute rimangono private del proprietario e accessibili solo dopo un'autenticazione valida.
+
+Le semantiche dei lavori effimeri del protocollo 1 restano dichiarate come tali. Negoziare versione/capacità per il nuovo percorso e rifiutare un componente incompatibile con messaggio di aggiornamento; non promettere continuità con un vecchio bundle. Nessun endpoint privilegiato di test nel programma distribuito e nessun download implicito di modelli o strumenti.
+
+#### Stato persistente, consegne e conservazione
+
+Il backend conserva lavori e metadati delle bozze in tabelle con migrazioni SQL numerate e chiavi composte per proprietario, e i byte in storage privato escluso dagli statici/Vite; gli stati tecnici non riscrivono l'intero workspace o la sua revisione. Conservare identità e caratteristiche validate della sorgente come dati storici del lavoro: eliminare il brano o sostituire l'originale non deve cancellare una bozza ricevuta mediante una cascata SQL, mentre resta vietata la sua associazione automatica. Distinguere almeno trasferimento, accettato, elaborazione, consegna in attesa, ricezione, pronto, salvataggio confermato, annullato, interrotto, errore e scaduto. Gli avanzamenti possono diventare obsoleti senza significare fallimento: dopo una disconnessione mostrare l'ultimo aggiornamento e riconciliare lo stato del componente al suo ritorno. Un'altra scheda/account non deve adottare un lavoro leggendo soltanto il suo ID.
+
+Parametri iniziali da implementare e collaudare: presa in carico entro cinque minuti dalla creazione; delega con scadenza assoluta massima 24 ore e comunque entro la validità della sessione originaria; conservazione della copia locale completa fino a 24 ore dal completamento, entro la scadenza della delega; bozza ricevuta nel backend per 24 ore dal completamento della ricezione. Queste durate sostituiranno i cinque minuti del risultato effimero per il solo nuovo percorso e andranno mostrate all'utente. Massimo un lavoro attivo per istanza e per account e quattro risultati in attesa per istanza/account; al raggiungimento del limite richiedere scarto/consegna, senza crescita illimitata. Bozze e ricezioni contano nelle quote e nei budget disco; non scontare la base precedente prima della sua effettiva sostituzione.
+
+Il supervisore registra atomicamente metadati minimi e hash dei risultati completi in una directory privata separata dai temporanei di inferenza. Se occorre conservare la delega per riprendere una consegna dopo riavvio, proteggerla con DPAPI legata all'utente Windows, senza segreti in chiaro nei manifest. Una copia completa in attesa di invio si ricontrolla prima della ripresa. Un'inferenza interrotta dalla chiusura del programma, da un crash o da un riavvio del PC resta interrotta: non promettere ripresa del calcolo dal punto raggiunto o riavvio automatico. La continuità a browser chiuso richiede componente in esecuzione; la sospensione del PC può sospendere il calcolo.
+
+La consegna diretta usa ID e stato persistenti, blocchi da 64 KiB e conferme dell'offset/hash ricevuto, con ripetizioni idempotenti degli stessi byte e rifiuto di contenuti diversi. Dopo una risposta persa il mittente interroga lo stato per accertare l'esito prima di riprovare. Applicare attese crescenti limitate e fermare i tentativi alla scadenza o revoca. La finalizzazione della bozza è idempotente per lavoro: un crash o una risposta persa non devono duplicare risultato, addebito quota o associazioni. Il salvataggio esplicito nel brano rimane separato, senza ripetizione automatica di un commit incerto.
+
+Mantenere a flusso upload, letture, pin durante le copie, staging e pulizia differita. La consegna non richiede una transazione SQLite aperta per la durata dell'inferenza e non mantiene il pin dell'originale dopo la copia completa. Riavvio del backend: riconciliare metadati/file, ricevute, prenotazioni e bozze senza perdere un risultato già confermato; una ricezione parziale deve essere recuperabile o riavviabile in modo esplicito e idempotente. Scadenza/scarto e guasti lasciano coerenti DB, quota e storage, senza seguire link a file esterni.
+
+Il backup portabile v2 continua a includere soltanto le basi confermate e la provenienza, senza lavori, deleghe o bozze temporanee; l'interfaccia deve dichiararne l'esclusione. Il ripristino del workspace o dell'installazione invalida le deleghe e riconcilia i lavori come interrotti senza riferimenti attivi a bozze mancanti: gli snapshot amministrativi non devono riattivare autorizzazioni o consegne del passato. Modelli e audio personali restano esclusi dalle fixture e dagli artefatti di sviluppo.
+
+#### Ordine di implementazione e verifiche
+
+Procedere in questo ordine: contratto e migrazioni di lavori/deleghe/bozze; API backend e autorizzazioni; presa in carico e consegna del supervisore con worker invariato; recupero UI e anteprima autenticata della bozza; prove end-to-end; ricostruzione e verifica del bundle nella fase 6. Definire gli endpoint e gli stati effettivi nei contratti insieme al relativo incremento, senza documentare rotte future come già disponibili. Le prove storiche del protocollo 1 restano distinte.
+
+| Prova richiesta | Risultato necessario per chiudere la fase 5-bis |
+| --- | --- |
+| Background Windows e browser | Dopo presa in carico, usare altre applicazioni, minimizzare il browser e sospendere le richieste della pagina oltre il vecchio lease: inferenza/consegna continuano. Provare realmente Chrome ed Edge senza flag che disabilitano le protezioni; distinguere la sospensione simulata dal comportamento osservato del browser. |
+| Reload e chiusura completa del browser | Chiudere il pannello, ricaricare, chiudere la scheda e il browser durante un lavoro accettato; il componente consegna senza richieste della pagina. Riaprire con lo stesso account e ritrovare stato e bozza corretti. |
+| Confine del trasferimento iniziale | Interrompere prima/durante la presa in carico e perdere la risposta finale: nessuna falsa promessa di continuità, inferenza duplicata o lavoro orfano non annullabile. |
+| Backend temporaneamente assente e riavviato | Conservazione locale verificata, ripresa a blocchi o riavvio esplicito della ricezione, risposta persa dopo finalizzazione, nessun duplicato o cancellazione prematura. Verificare anche consegna pendente dopo riavvio del componente. |
+| Autorizzazione e isolamento | Token errato/scaduto, destinazione ostile, redirect, altre sessioni/account, logout/revoca/disabilitazione prima e durante consegna e commit, revoca mentre il backend è assente e successivo ritorno: nessuna esposizione o scrittura non autorizzata. |
+| Stato, conflitti e salvataggio | Indicatore fuori dal pannello, nuovo accesso, due schede, sorgente cambiata/eliminata, conferma sostituzione e revisione modificata durante il calcolo: bozza recuperabile e base precedente intatta fino al commit. |
+| Limiti, pulizia e compatibilità | Quote, massimo lavori/bozze, scadenze, disco pieno, crash nei passaggi fra stato e file, arresto figli, ripristino backup e componente protocollo 1: errori espliciti, nessun segreto persistente in chiaro e upload manuale utilizzabile. |
+| Percorso reale completo | MDX già scelto con cache verificata e input sintetico: presa in carico, browser chiuso, bozza nel backend, riapertura, ascolto, salvataggio e backup/restore della base. Nessun nuovo confronto o ascolto musicale richiesto. |
+
+Eseguire le suite Python, `npm test`, `npm run build` e `npm run test:extension` sugli incrementi pertinenti, con database/media, cache copiate e profili temporanei. Questo aggiornamento del piano non esegue tali prove e non modifica l'implementazione corrente. Finché i casi sopra non sono collaudati, il limite della dipendenza dalla scheda resta documentato come attuale.
 
 ### 6. Confezionamento per la distribuzione
 
@@ -218,6 +282,8 @@ Test di fixture coprono concorrenza, hash, risposte tardive, spazio insufficient
 **Seguito locale da `6282850`:** [dossier aggiornato](../companion/audio/THIRD_PARTY.md#seguito-della-revisione-del-23-ottobre-2026) con fonti primarie, dieci materiali upstream fissati e raccolta offline verificata. Recuperati avvisi Cython/flatbuffers/samplerate e GPL/README Gyan; acquisito fuori dal repository il sorgente FFmpeg del commit indicato, senza equipararlo al sorgente corrispondente completo della build statica. I diritti sull'hash MDX restano non confermati. Riconciliati 325 file nativi con TOC e byte locali: 247 da distribuzioni, 28 dall'installazione Python, 2 generati e 48 DLL da ImageMagick/Windows Performance Toolkit nel PATH di build, con provenienza di ridistribuzione da risolvere. Il bundle storico non è modificato; nuova raccolta materiali collaudata separatamente, senza ricompilazione degli eseguibili. Nessun compilatore Inno trovato nei percorsi controllati, nessun installer compilato. Firme, Windows pulito e upgrade/rollback restano NON ESEGUITI. Questo seguito non chiude la fase 6.
 
 Prima dell'eventuale distribuzione ad altri utenti, completare le verifiche di licenza del modello MDX, programma, runtime e codec, includendo sorgenti corrispondenti e avvisi necessari. Preparare installer per utente, disinstallazione, firme e inventario licenze. Verificare upgrade/rollback, cache modello corrotta e convivenza fra versioni del protocollo. Il collaudo su Windows pulito resta rinviato per il primo uso locale e andrà affrontato prima di dichiarare il supporto di un installer distribuito senza prerequisiti. Nella prima versione gli aggiornamenti del programma possono essere manuali e verificati; non serve subito un updater automatico. Produrre e collaudare gli artefatti in locale; l'eventuale upload per distribuirli richiede una richiesta separata.
+
+La chiusura della fase 6 dovrà ora includere un bundle ricostruito dopo la fase 5-bis, con nuova versione/capacità negoziata e i materiali di licenza aggiornati. Verificare installazione, compatibilità con i vecchi componenti, consegna autonoma, protezione locale delle deleghe e ripresa dei soli risultati completi anche nella procedura Windows pulito, senza considerare il vecchio bundle 0.3.0 una prova della nuova funzionalità. Restano distinti i blocchi di licenza, compilatore, firma e upgrade/rollback già elencati; un'eventuale pubblicazione richiede sempre una richiesta separata.
 
 ## Verifiche e criteri di accettazione
 
@@ -237,6 +303,8 @@ Il primo rilascio locale è accettabile quando:
 - I conflitti non sovrascrivono aggiornamenti altrui e il risultato resta scaricabile nel collegamento corrente; dopo esiti incerti non viene ripetuto il salvataggio automaticamente.
 - Backup/ripristino conservano byte e provenienza della base senza dipendere dal modello installato; i backup precedenti restano importabili.
 - Dimensioni, requisiti hardware, tempi misurati e browser effettivamente verificati sono documentati, insieme alle limitazioni della qualità audio.
+
+Per il nuovo requisito della fase 5-bis, l'accettazione richiede anche continuità dopo la presa in carico con browser nascosto/chiuso, risultato consegnato e recuperabile dal backend, avviso di completamento nell'app riaperta e salvataggio esplicito senza dipendere dalla vecchia scheda. La sola riuscita del percorso effimero delle fasi 2–5 o una prova con heartbeat mantenuti artificialmente non soddisfa questi criteri.
 
 ## Riferimenti tecnici da verificare durante l'implementazione
 
