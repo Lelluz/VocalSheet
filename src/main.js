@@ -1,7 +1,7 @@
 import './style.css';
 import { icon, refreshIcons } from './icons.js';
 import { createInitialState } from './data.js';
-import { isDatabaseBackup, BACKUP_LIMIT, moveSong, parsePageRange, formatDuration, musixmatchSongLocation, musixmatchSongUpdate } from './model.js';
+import { isDatabaseBackup, BACKUP_LIMIT, moveSong, parsePageRange, formatDuration, musixmatchSongLocation, musixmatchSongUpdate, pitchOffset } from './model.js';
 import { PAPER, paginateSong } from './pagination.js';
 import { extensionRequest } from './musixmatch-client.js';
 import { ApiClient, WorkspaceSaver } from './api-client.js';
@@ -22,6 +22,7 @@ api.onUnauthorized = () => { audioPlayer.reset(); void audioCompanion.forget(); 
 window.addEventListener('pagehide', () => { void audioCompanion.forget(); });
 let activeAudioEditor = null;
 let activeAudioSongId = null;
+let activeAudioSetlistId = null;
 let audioPanelTrigger = null;
 const audioPanelRoot = document.createElement('div');
 audioPanelRoot.id = 'audio-panel-root'; document.body.append(audioPanelRoot);
@@ -180,7 +181,7 @@ function render() {
   if (!user || user.mustChangePassword) return renderAccess();
   recalculatePages();
   audioCompanion.reconcileSongs(state.songs);
-  audioPlayer.refresh(state.songs);
+  audioPlayer.refresh(state.songs, state.setlists, saver?.confirmed.setlists || state.setlists);
   if (activeAudioSongId && !songById(activeAudioSongId)) closeAudioPanel(false);
   if (activeAudioSongId) {
     $('#audio-panel-title').textContent = songById(activeAudioSongId).title;
@@ -410,6 +411,7 @@ function songEditor(id, addToSet = false) {
 function closeAudioPanel(restoreFocus = true) {
   const id = activeAudioSongId;
   activeAudioEditor?.dispose(); activeAudioEditor = null; activeAudioSongId = null;
+  activeAudioSetlistId = null;
   audioPanelRoot.replaceChildren();
   if (restoreFocus) (audioPanelTrigger?.isConnected ? audioPanelTrigger : $(`[data-action="song-audio"][data-id="${id}"]`))?.focus();
   audioPanelTrigger = null;
@@ -417,24 +419,37 @@ function closeAudioPanel(restoreFocus = true) {
 
 function openAudioPanel(id, trigger) {
   const song = songById(id); if (!song) return;
-  if (activeAudioSongId === id) { $('#audio-panel-title').focus(); return; }
+  const setlistId = view === 'setlist' && setlist()?.songIds.includes(id) ? state.activeSetId : null;
+  if (activeAudioSongId === id && activeAudioSetlistId === setlistId) { $('#audio-panel-title').focus(); return; }
   closeAudioPanel(false); closeModal();
-  activeAudioSongId = id; audioPanelTrigger = trigger;
+  activeAudioSongId = id; activeAudioSetlistId = setlistId; audioPanelTrigger = trigger;
   audioPanelRoot.innerHTML = `<aside class="audio-panel" aria-labelledby="audio-panel-title"><header class="audio-panel-header"><div><span class="eyebrow">AUDIO DEL BRANO</span><h2 id="audio-panel-title" tabindex="-1">${escape(song.title)}</h2><p>${escape(song.artist)}</p></div><button class="icon-button" data-action="close-audio-panel" aria-label="Chiudi pannello audio">${icon('x')}</button></header><div class="audio-panel-content">${audioEditorHTML()}</div></aside>`;
   activeAudioEditor = bindAudioEditor($('.audio-editor', audioPanelRoot), { api, escape, song: () => songById(id), mutate: mutateAudio,
     companion: audioCompanion, songs: () => state.songs, previewGenerated: (resource, item) => audioPlayer.previewGenerated(resource, item),
-    preview: (item, role) => playSongAudio(item, role),
+    preview: (item, role) => playSongAudio(item, role, setlistId),
     previewFile: (file, item) => { audioPlayer.previewFile(file, item); return audioPlayer.play(); },
     previewDeezer: (track, item) => { audioPlayer.preview(track, item); return audioPlayer.play(); },
     associate: (track, provider) => mutateAudio(() => api.request(`/songs/${id}`, { method: 'PATCH', body: { [provider === 'youtube-music' ? 'youtubeMusic' : 'deezer']: track }, revision: true })) });
   refreshIcons(); $('#audio-panel-title').focus();
 }
 
-function playSongAudio(song, role) {
+function playSongAudio(song, role, setlistId = view === 'setlist' ? state.activeSetId : null) {
   if (!song?.audio || !Object.keys(song.audio).length) return;
-  if (view === 'setlist' && setSongs().some(item => item.id === song.id) && state.selectedSongId !== song.id) selectSong(song.id);
-  return audioPlayer.playSong(song, role);
+  const target = setlistId ? state.setlists.find(set => set.id === setlistId && set.songIds.includes(song.id)) : null;
+  if (setlistId && !target) return toast('Il brano non appartiene più alla scaletta di ascolto.', 'error');
+  if (target?.id === state.activeSetId && view === 'setlist' && state.selectedSongId !== song.id) selectSong(song.id);
+  const confirmed = saver?.confirmed.setlists.find(set => set.id === setlistId);
+  return audioPlayer.playSong(song, role, target ? { id: target.id, name: target.name, pitch: pitchOffset(confirmed, song.id) } : null);
 }
+
+audioPlayer.onSavePitch = async ({ setlistId, songId, pitch }) => {
+  const target = state.setlists.find(set => set.id === setlistId && set.songIds.includes(songId));
+  if (!target) throw new Error('Il brano non appartiene più alla scaletta di ascolto.');
+  target.pitchOffsets = { ...target.pitchOffsets, [songId]: pitch };
+  if (!pitch) delete target.pitchOffsets[songId];
+  if (!await persist()) throw saveError || new Error('Salvataggio non riuscito.');
+  render();
+};
 
 async function mutateAudio(operation) {
   if (pendingSaves || saveError) throw new Error('Completa il salvataggio o conserva la copia di emergenza e ricarica prima di modificare gli audio.');
@@ -787,6 +802,7 @@ async function loadWorkspace() {
   const result = await api.request('/workspace');
   const backup = await api.request('/backup?metadata=1');
   if (generation !== sessionGeneration) return;
+  audioPlayer.reset();
   state = result.workspace; cachedAttachments = backup.attachments;
   saver = new WorkspaceSaver(api, state); saveError = null;
   pendingSaves = 0; saveSequence = 0; currentPage = 0;
@@ -1010,11 +1026,11 @@ const actions = {
   'edit-setlist': () => setlistEditor(),
   'setlist-menu': setlistMenu,
   'duplicate-setlist': async () => { const original = setlist(); const copy = { ...structuredClone(original), id: uid('set'), name: `${original.name} (copia)` }; state.setlists.push(copy); state.activeSetId = copy.id; currentPage = 0; if (!await persist()) return; closeModal(); render(); toast('Scaletta duplicata'); },
-  'delete-setlist': () => { const current = setlist(); confirmDialog('Eliminare questa scaletta?', `“${current.name}” verrà eliminata. I suoi brani resteranno nella libreria.`, async () => { state.setlists = state.setlists.filter(s => s.id !== current.id); state.activeSetId = state.setlists[0]?.id || null; state.selectedSongId = setlist()?.songIds[0] || null; currentPage = 0; if (!await persist()) return; render(); toast('Scaletta eliminata'); }); },
+  'delete-setlist': () => { const current = setlist(); confirmDialog('Eliminare questa scaletta?', `“${current.name}” verrà eliminata. I suoi brani resteranno nella libreria.`, async () => { state.setlists = state.setlists.filter(s => s.id !== current.id); audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); state.activeSetId = state.setlists[0]?.id || null; state.selectedSongId = setlist()?.songIds[0] || null; currentPage = 0; if (!await persist()) return; render(); toast('Scaletta eliminata'); }); },
   'select-song': el => selectSong(el.dataset.id),
   'song-menu': el => songMenu(el.dataset.id),
   'edit-song': el => songEditor(el.dataset.id),
-  'remove-song': async el => { const current = setlist(); current.songIds = current.songIds.filter(id => id !== el.dataset.id); if (state.selectedSongId === el.dataset.id) state.selectedSongId = current.songIds[0] || null; currentPage = Math.max(0, pages.findIndex(p => p.songId === state.selectedSongId)); if (!await persist()) return; closeModal(); render(); toast('Brano rimosso dalla scaletta'); },
+  'remove-song': async el => { const current = setlist(); current.songIds = current.songIds.filter(id => id !== el.dataset.id); if (current.pitchOffsets) delete current.pitchOffsets[el.dataset.id]; audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); if (state.selectedSongId === el.dataset.id) state.selectedSongId = current.songIds[0] || null; currentPage = Math.max(0, pages.findIndex(p => p.songId === state.selectedSongId)); if (!await persist()) return; closeModal(); render(); toast('Brano rimosso dalla scaletta'); },
   'move-up': el => reorder(el.dataset.id, -1),
   'move-down': el => reorder(el.dataset.id, 1),
   'add-song': addSongModal,
@@ -1024,7 +1040,7 @@ const actions = {
   'add-without-lyrics': el => addResult(el.dataset.id, el.closest('.search-result').querySelector('[data-action="add-result"]'), true),
   'sync-musixmatch': el => syncMusixmatchModal(el.dataset.id),
   'add-library-song': async el => { if (!setlist()) return setlistEditor(true); if (setlist().songIds.includes(el.dataset.id)) return toast('Questo brano è già nella scaletta'); setlist().songIds.push(el.dataset.id); if (!await persist()) return; render(); toast(`Aggiunto a “${setlist().name}”`); },
-  'delete-library-song': el => { const song = songById(el.dataset.id); confirmDialog('Eliminare il brano dalla libreria?', `“${song.title}” verrà rimosso anche da tutte le scalette che lo contengono.`, async () => { state.songs = state.songs.filter(s => s.id !== song.id); state.setlists.forEach(s => { s.songIds = s.songIds.filter(id => id !== song.id); }); if (!await persist()) return; render(); toast('Brano eliminato dalla libreria'); }); },
+  'delete-library-song': el => { const song = songById(el.dataset.id); confirmDialog('Eliminare il brano dalla libreria?', `“${song.title}” verrà rimosso anche da tutte le scalette che lo contengono.`, async () => { state.songs = state.songs.filter(s => s.id !== song.id); state.setlists.forEach(s => { s.songIds = s.songIds.filter(id => id !== song.id); if (s.pitchOffsets) delete s.pitchOffsets[song.id]; }); audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); if (!await persist()) return; render(); toast('Brano eliminato dalla libreria'); }); },
   'prev-page': () => changePage(-1),
   'next-page': () => changePage(1),
   'tab-preview': () => { selectedTab = 'preview'; render(); },

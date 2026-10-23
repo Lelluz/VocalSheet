@@ -112,14 +112,27 @@ export function isWorkspace(value) {
     && new Set(value.songs.map(s => s.id)).size === value.songs.length
     && new Set(value.setlists.map(s => s.id)).size === value.setlists.length
     && value.setlists.every(s => s && identifier(s.id) && typeof s.name === 'string' && s.name.trim() && s.name.length <= 180
-      && optionalText(s.description, 2000) && Array.isArray(s.songIds) && new Set(s.songIds).size === s.songIds.length && s.songIds.every(id => value.songs.some(song => song.id === id)))
+      && optionalText(s.description, 2000) && Array.isArray(s.songIds) && new Set(s.songIds).size === s.songIds.length && s.songIds.every(id => value.songs.some(song => song.id === id))
+      && (s.pitchOffsets === undefined || s.pitchOffsets && typeof s.pitchOffsets === 'object' && !Array.isArray(s.pitchOffsets)
+        && Object.entries(s.pitchOffsets).every(([id, pitch]) => s.songIds.includes(id) && isPitchSemitones(pitch))))
     && (value.settings === undefined || isSettings(value.settings));
+}
+
+export const isPitchSemitones = value => Number.isInteger(value) && value >= -12 && value <= 12;
+
+export const pitchOffset = (setlist, songId) => Object.hasOwn(setlist?.pitchOffsets || {}, songId) ? setlist.pitchOffsets[songId] : 0;
+
+export function setlistPitchOffsets(setlist) {
+  return Object.fromEntries(Object.entries(setlist.pitchOffsets || {}).filter(([id, pitch]) => pitch !== 0 && setlist.songIds.includes(id)));
 }
 
 export function normalizeWorkspace(value) {
   return {
     ...value,
-    setlists: value.setlists.map(({ date, venue, ...setlist }) => setlist),
+    setlists: value.setlists.map(({ date, venue, pitchOffsets, ...setlist }) => {
+      const offsets = setlistPitchOffsets({ ...setlist, pitchOffsets });
+      return { ...setlist, ...(Object.keys(offsets).length ? { pitchOffsets: offsets } : {}) };
+    }),
     activeSetId: value.setlists.some(s => s.id === value.activeSetId) ? value.activeSetId : value.setlists[0]?.id || null,
     selectedSongId: value.songs.some(s => s.id === value.selectedSongId) ? value.selectedSongId : null,
     settings: {

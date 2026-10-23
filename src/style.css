@@ -74,6 +74,11 @@
 .audio-player-version > .icon { position: absolute; width: 12px; height: 12px; right: 9px; top: 11px; color: var(--muted); pointer-events: none; }
 .audio-player [role="alert"]:empty { display: none; }
 .audio-player [role="alert"] { grid-column: 1 / -1; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.audio-player-pitch { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.audio-player-pitch button { min-height: 32px; padding: 5px 10px; border: 1px solid var(--theme-line, #e3d9cf); border-radius: 5px; background: var(--theme-surface, #fffdf9); font-size: 11px; }
+.audio-player-pitch button:disabled { opacity: .5; }
+.audio-player-pitch output { min-width: 92px; text-align: center; font-size: 12px; font-variant-numeric: tabular-nums; }
+.audio-player-pitch-status { flex: 1 1 180px; font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
 .has-audio-player { --audio-player-space: max(var(--audio-player-height, 0px), 76px); }
 .has-audio-player #app { padding-bottom: calc(var(--audio-player-space) + 12px); }
 .has-audio-player .sidebar { bottom: var(--audio-player-space); }
@@ -165,8 +170,8 @@
   .audio-player-track { padding-left: 14px; }
 }
 @media (max-width: 760px) {
-  .has-audio-player { --audio-player-space: max(var(--audio-player-height, 0px), 112px); }
-  .audio-player { min-height: 112px; padding: 10px 14px calc(8px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 36px minmax(0, 1fr) 124px 28px; gap: 7px 10px; }
+  .has-audio-player { --audio-player-space: max(var(--audio-player-height, 0px), 166px); }
+  .audio-player { min-height: 166px; padding: 10px 14px calc(8px + env(safe-area-inset-bottom, 0px)); grid-template-columns: 36px minmax(0, 1fr) 124px 28px; gap: 7px 10px; }
   .audio-player-toggle { grid-column: 1; grid-row: 1; width: 36px; height: 36px; }
   .audio-player-track { grid-column: 2; grid-row: 1; padding: 0; border: 0; gap: 8px; }
   .audio-player-cover { width: 34px; height: 34px; }
@@ -175,7 +180,9 @@
   .audio-player .audio-player-close { grid-column: 4; grid-row: 1; width: 28px; }
   .audio-player-timeline { grid-column: 1 / -1; grid-row: 2; padding-right: 100px; gap: 8px; }
   .audio-player-volume { grid-column: 3 / -1; grid-row: 2; width: 84px; justify-self: end; gap: 5px; }
-  .audio-player [role="alert"] { grid-row: 3; }
+  .audio-player-pitch { grid-row: 3; gap: 6px; }
+  .audio-player-pitch-status { flex-basis: 100%; }
+  .audio-player [role="alert"] { grid-row: 4; }
 }
 @media (max-width: 360px) {
   .audio-player { padding-inline: 10px; gap: 7px; grid-template-columns: 34px minmax(0, 1fr) 110px 26px; }

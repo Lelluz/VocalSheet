@@ -1,3 +1,5 @@
+import { pitchOffset } from './model.js';
+
 export class ApiClient {
   constructor() { this.csrf = ''; this.etag = ''; this.generation = 0; this.controller = new AbortController(); }
   reset() { this.controller.abort(); this.controller = new AbortController(); this.generation++; this.csrf = ''; this.etag = ''; }
@@ -162,6 +164,12 @@ export class WorkspaceSaver {
         else {
           if (current.name !== setlist.name || current.description !== setlist.description) await write(`/setlists/${setlist.id}`, 'PATCH', { name: setlist.name, description: setlist.description || '' });
           if (!same(current.songIds, setlist.songIds)) await write(`/setlists/${setlist.id}/items`, 'PUT', { songIds: setlist.songIds });
+          for (const id of setlist.songIds) {
+            const confirmed = this.confirmed.setlists.find(item => item.id === setlist.id);
+            if (pitchOffset(confirmed, id) !== pitchOffset(setlist, id)) {
+              await write(`/setlists/${setlist.id}/items/${id}`, 'PATCH', { pitchSemitones: pitchOffset(setlist, id) });
+            }
+          }
         }
       }
       for (const setlist of [...this.confirmed.setlists]) if (!target.setlists.some(item => item.id === setlist.id)) await write(`/setlists/${setlist.id}`, 'DELETE');

@@ -1,0 +1,17 @@
+SoundTouchJS 2.1.1
+
+VocalSheet includes @soundtouchjs/worklet-base, @soundtouchjs/core and
+@soundtouchjs/interpolation-strategy-lanczos, version 2.1.1, without modifications.
+
+Copyright (c) Olli Parviainen, Ryan Berdeen, Jakub Fiala, Steve 'Cutter' Blades.
+
+Licensed under the Mozilla Public License, v. 2.0.
+License: https://mozilla.org/MPL/2.0/
+Source and project: https://github.com/cutterbl/SoundTouchJS
+Exact published packages:
+https://www.npmjs.com/package/@soundtouchjs/worklet-base/v/2.1.1
+https://www.npmjs.com/package/@soundtouchjs/core/v/2.1.1
+https://www.npmjs.com/package/@soundtouchjs/interpolation-strategy-lanczos/v/2.1.1
+
+The local adapter lives in src/audio-pitch-processor.js; upstream packages
+remain separate and are bundled by Vite for local playback.

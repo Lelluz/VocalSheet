@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { openDatabase, readWorkspace, saveSong, saveSetlist, saveSettings, cleanupCovers } from './db.mjs';
-import { isWorkspace, isSong, musixmatchSongUpdate, BACKUP_LIMIT } from '../src/model.js';
+import { isWorkspace, isSong, isPitchSemitones, setlistPitchOffsets, musixmatchSongUpdate, BACKUP_LIMIT } from '../src/model.js';
 import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, sessionFor, checkOrigin, publicUser, fail, audit, loginLimiter } from './auth.mjs';
 import { downloadCover, storeCover } from './covers.mjs';
 import { exportBackup, checkBackupBudget, validateBackup, restoreBackup } from './backups.mjs';
@@ -354,7 +354,13 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         authorized(); assertRevision();
         const workspace = readWorkspace(db, userId);
         const match = /^\/(songs|setlists)\/([a-zA-Z0-9_-]{1,128})(?:\/(items))?$/.exec(path);
-        if (sync) {
+        const itemPitch = /^\/setlists\/([a-zA-Z0-9_-]{1,128})\/items\/([a-zA-Z0-9_-]{1,128})$/.exec(path);
+        if (itemPitch && method === 'PATCH') {
+          requireValid(Object.keys(body).length === 1 && isPitchSemitones(body.pitchSemitones));
+          const result = db.prepare('UPDATE setlist_items SET pitch_semitones=? WHERE user_id=? AND setlist_id=? AND song_id=?')
+            .run(body.pitchSemitones, userId, itemPitch[1], itemPitch[2]);
+          if (!result.changes) throw notFound();
+        } else if (sync) {
           const current = workspace.songs.find(song => song.id === sync[1]); if (!current) throw notFound();
           let song;
           try { song = musixmatchSongUpdate(current, body); }
@@ -376,7 +382,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
             saveSetlist(db, userId, { ...setlist, songIds: [...setlist.songIds, song.id] });
           }
         } else if (path === '/setlists' && method === 'POST') {
-          const setlist = { id: body.id, name: body.name, description: body.description || '', songIds: body.songIds || [] };
+          const setlist = { id: body.id, name: body.name, description: body.description || '', songIds: body.songIds || [], ...(body.pitchOffsets !== undefined ? { pitchOffsets: body.pitchOffsets } : {}) };
           if (workspace.setlists.some(set => set.id === setlist.id)) throw fail(409, 'SETLIST_EXISTS', 'La scaletta esiste già.');
           if (Array.isArray(setlist.songIds) && setlist.songIds.some(id => !workspace.songs.some(song => song.id === id))) throw notFound();
           requireValid(isWorkspace({ ...workspace, setlists: [...workspace.setlists, setlist] })); saveSetlist(db, userId, setlist);
@@ -391,7 +397,9 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
             if (song.cover?.startsWith('/api/covers/') && !db.prepare('SELECT 1 FROM covers WHERE user_id=? AND id=?').get(userId, song.cover.slice(12))) throw notFound();
             saveSong(db, userId, song, song.cover?.startsWith('/api/covers/') ? song.cover.slice(12) : null);
           } else if (type === 'setlists' && ((method === 'PATCH' && !items) || (method === 'PUT' && items))) {
+            requireValid(Object.keys(body).every(key => (method === 'PUT' ? ['songIds'] : ['name', 'description']).includes(key)));
             const setlist = method === 'PUT' ? { ...current, songIds: body.songIds } : { ...current, name: body.name ?? current.name, description: body.description ?? current.description };
+            if (method === 'PUT' && Array.isArray(setlist.songIds)) setlist.pitchOffsets = setlistPitchOffsets(setlist);
             if (Array.isArray(setlist.songIds) && setlist.songIds.some(id => !workspace.songs.some(song => song.id === id))) throw notFound();
             requireValid(isWorkspace({ ...workspace, setlists: workspace.setlists.map(set => set.id === id ? setlist : set) })); saveSetlist(db, userId, setlist);
           } else throw notFound();

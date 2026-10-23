@@ -16,6 +16,7 @@
     "db:restore": "node --env-file-if-exists=.env server/cli.mjs db:restore"
   },
   "dependencies": {
+    "@soundtouchjs/worklet-base": "2.1.1",
     "better-sqlite3": "13.0.3",
     "egoroof-blowfish": "4.0.3",
     "jspdf": "^4.2.1",

@@ -1,5 +1,7 @@
 import { createElement, Play, Pause, Volume2, VolumeX, X, ChevronDown } from 'lucide';
 import { GeneratedAudioPreview } from './audio-generated-preview.js';
+import { AudioPitch } from './audio-pitch.js';
+import { pitchOffset } from './model.js';
 
 const timeLabel = value => {
   const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
@@ -16,8 +18,15 @@ export class AudioPlayer {
     this.root = document.createElement('section'); this.root.className = 'audio-player'; this.root.hidden = true;
     this.root.setAttribute('aria-label', 'Lettore audio');
     this.audio = document.createElement('audio'); this.audio.preload = 'none'; this.audio.hidden = true;
+    this.audio.crossOrigin = 'anonymous';
+    this.pitch = new AudioPitch(this.audio, error => { this.error.textContent = error.message; });
+    this.playGeneration = 0; this.pitchValue = 0; this.savedPitch = 0;
     this.toggle = document.createElement('button'); this.toggle.className = 'audio-player-toggle'; this.toggle.type = 'button';
-    this.toggle.addEventListener('click', () => this.audio.paused ? this.play() : this.audio.pause());
+    this.toggle.addEventListener('click', () => {
+      if (this.starting) { this.playGeneration++; this.starting = false; this.pitch.reset(); this.updatePlayback(); }
+      else if (this.audio.paused) void this.play();
+      else this.audio.pause();
+    });
     this.position = document.createElement('span'); this.position.className = 'audio-player-time audio-player-position';
     this.duration = document.createElement('span'); this.duration.className = 'audio-player-time';
     this.seek = document.createElement('input'); this.seek.type = 'range'; this.seek.min = '0'; this.seek.max = '0'; this.seek.step = '0.1'; this.seek.value = '0';
@@ -44,24 +53,43 @@ export class AudioPlayer {
     this.label = document.createElement('label'); this.label.className = 'audio-player-version';
     this.select = document.createElement('select'); this.select.setAttribute('aria-label', 'Versione audio'); this.label.append(this.select, playerIcon(ChevronDown));
     this.error = document.createElement('span'); this.error.setAttribute('role', 'alert');
+    this.pitchControls = document.createElement('div'); this.pitchControls.className = 'audio-player-pitch';
+    const button = (label, text, action) => {
+      const node = document.createElement('button'); node.type = 'button'; node.textContent = text;
+      node.setAttribute('aria-label', label); node.addEventListener('click', action); return node;
+    };
+    this.pitchDown = button('Abbassa di un semitono', '−', () => this.changePitch(this.pitchValue - 1));
+    this.pitchUp = button('Alza di un semitono', '+', () => this.changePitch(this.pitchValue + 1));
+    this.pitchLabel = document.createElement('output'); this.pitchLabel.setAttribute('aria-live', 'polite');
+    this.pitchOriginal = button('Ripristina originale', 'Ripristina originale', () => this.changePitch(0));
+    this.pitchSave = button('Salva nella scaletta', 'Salva nella scaletta', () => this.savePitch());
+    this.pitchStatus = document.createElement('span'); this.pitchStatus.className = 'audio-player-pitch-status'; this.pitchStatus.setAttribute('role', 'status');
+    this.pitchControls.append(this.pitchDown, this.pitchLabel, this.pitchUp, this.pitchOriginal, this.pitchSave, this.pitchStatus);
+    this.updatePitch();
     const close = document.createElement('button'); close.type = 'button'; close.className = 'icon-button audio-player-close'; close.append(playerIcon(X)); close.setAttribute('aria-label', 'Chiudi player'); close.title = 'Chiudi player';
     close.addEventListener('click', () => { const id = this.songId; this.reset(); this.onClose?.(id); });
-    this.root.append(this.toggle, timeline, volume, track, this.label, close, this.error, this.audio); document.body.append(this.root);
+    this.root.append(this.toggle, timeline, volume, track, this.label, close, this.pitchControls, this.error, this.audio); document.body.append(this.root);
     this.select.addEventListener('change', () => this.setAsset(this.assets[this.select.value]));
     for (const event of ['play', 'pause', 'ended', 'emptied']) this.audio.addEventListener(event, () => this.updatePlayback());
     for (const event of ['timeupdate', 'durationchange', 'loadedmetadata', 'emptied']) this.audio.addEventListener(event, () => this.updateProgress());
     this.audio.addEventListener('volumechange', () => this.updateVolume());
+    this.audio.addEventListener('pause', () => { if (this.audio.paused && !this.starting) this.pitch.pause(); });
+    for (const event of ['seeking', 'seeked', 'waiting', 'ended']) this.audio.addEventListener(event, () => this.pitch.flush());
+    document.defaultView.addEventListener('pagehide', event => { this.reset(); if (!event.persisted) void this.pitch.dispose(); });
     this.updatePlayback(); this.updateProgress(); this.updateVolume();
     this.audio.addEventListener('error', () => { this.error.textContent = 'Audio non disponibile: controlla formato, connessione e accesso allo studio.'; onError?.(); });
-    this.observer = new ResizeObserver(() => {
+    const measureHeight = () => {
       document.documentElement.style.setProperty('--audio-player-height', `${this.root.hidden ? 0 : this.root.getBoundingClientRect().height}px`);
-    });
+    };
+    this.observer = new ResizeObserver(measureHeight);
+    document.defaultView.addEventListener('resize', measureHeight);
     this.observer.observe(this.root);
   }
   updatePlayback() {
     const paused = this.audio.paused;
-    this.toggle.replaceChildren(playerIcon(paused ? Play : Pause));
-    this.toggle.setAttribute('aria-label', paused ? 'Riproduci' : 'Pausa'); this.toggle.title = paused ? 'Riproduci' : 'Pausa';
+    const label = this.starting ? 'Annulla avvio' : paused ? 'Riproduci' : 'Pausa';
+    this.toggle.replaceChildren(playerIcon(paused && !this.starting ? Play : Pause));
+    this.toggle.setAttribute('aria-label', label); this.toggle.title = label;
   }
   updateProgress() {
     if (this.kind === 'generated') {
@@ -100,6 +128,7 @@ export class AudioPlayer {
     if (id === this.assetId) return;
     const hadSource = Boolean(this.assetId);
     if (hadSource) this.audio.pause();
+    this.playGeneration++; this.starting = false; this.pitch.reset();
     this.releaseTemporary();
     this.assetId = id; this.error.textContent = '';
     this.audio.removeAttribute('src');
@@ -113,6 +142,7 @@ export class AudioPlayer {
     let url; try { url = new URL(track.preview); } catch { return; }
     if (url.protocol !== 'https:' || url.hostname !== 'cdnt-preview.dzcdn.net' || url.port || url.username || url.password) return;
     if (this.assetId) this.audio.pause();
+    this.setContext(song, null, 'preview', true);
     this.releaseTemporary();
     this.assetId = `preview-${track.id}`; this.setTrack(song, track.title, `Anteprima Deezer · ${track.artist || song.artist || ''}`);
     this.songId = song.id; this.kind = 'preview';
@@ -121,6 +151,7 @@ export class AudioPlayer {
   }
   previewFile(file, song) {
     if (this.assetId) this.audio.pause();
+    this.setContext(song, null, 'temporary', true);
     this.releaseTemporary(); this.temporaryUrl = URL.createObjectURL(file);
     this.assetId = 'temporary'; this.audio.src = this.temporaryUrl; this.audio.load(); this.error.textContent = '';
     this.songId = song.id; this.kind = 'temporary'; this.setTrack(song, file.name, song.artist); this.label.hidden = true; this.updatePlayback(); this.updateProgress(); this.show();
@@ -128,6 +159,7 @@ export class AudioPlayer {
   previewGenerated(resource, song) {
     if (!GeneratedAudioPreview.supported()) { resource.dispose(); throw new Error('Anteprima a flusso non supportata. Usa Chrome o Edge oppure scarica la base.'); }
     if (this.assetId) this.audio.pause();
+    this.setContext(song, null, 'generated', true);
     this.releaseTemporary();
     this.assetId = `generated-${resource.id}`; this.kind = 'generated'; this.songId = song.id;
     this.setTrack(song, song.title, `Base generata · anteprima temporanea · ${song.artist || ''}`);
@@ -145,7 +177,8 @@ export class AudioPlayer {
     const preview = this.generatedPreview; this.generatedPreview = null; preview?.dispose();
     if (this.temporaryUrl) { URL.revokeObjectURL(this.temporaryUrl); this.temporaryUrl = null; }
   }
-  sync(song, role) {
+  sync(song, role, context) {
+    if (context !== undefined || song?.id !== this.songId || this.kind !== 'song') this.setContext(song, context, 'song');
     this.label.hidden = false; this.kind = 'song';
     const changed = song?.id !== this.songId; this.songId = song?.id;
     if (changed) this.setAsset(null);
@@ -164,15 +197,85 @@ export class AudioPlayer {
   show() { this.root.hidden = false; document.body.classList.add('has-audio-player'); }
   async play() {
     this.show();
-    try { await this.audio.play(); }
-    catch (error) { if (error.name !== 'AbortError') this.error.textContent = 'Impossibile avviare l’audio. Verifica formato, connessione e accesso oppure usa Riproduci.'; }
+    const generation = ++this.playGeneration;
+    this.starting = true; this.updatePlayback();
+    this.error.textContent = '';
+    try {
+      await this.pitch.apply(this.pitchValue);
+      if (generation !== this.playGeneration) return;
+      await this.audio.play();
+    } catch (error) {
+      if (generation !== this.playGeneration || error.name === 'AbortError') return;
+      this.audio.pause();
+      this.error.textContent = this.pitchValue ? 'Impossibile applicare la tonalità richiesta. Premi Ripristina originale per ascoltare a 0 semitoni.' : 'Impossibile avviare l’audio. Verifica formato, connessione e accesso oppure usa Riproduci.';
+    } finally {
+      if (generation === this.playGeneration) { this.starting = false; this.updatePlayback(); }
+    }
   }
-  playSong(song, role) { this.sync(song, role); return this.play(); }
-  refresh(songs) {
+  playSong(song, role, context = null) { this.sync(song, role, context); return this.play(); }
+  setContext(song, context, kind, force = false) {
+    const key = song ? `${kind}/${song.id}/${context?.id || ''}` : '';
+    if (key === this.contextKey && !force) return;
+    if (this.assetId) this.audio.pause();
+    this.playGeneration++; this.starting = false; this.contextGeneration = (this.contextGeneration || 0) + 1;
+    this.pitch.reset(); this.contextKey = key;
+    this.setlistId = context?.id || null; this.setlistName = context?.name || '';
+    this.pitchValue = context?.pitch || 0; this.savedPitch = this.pitchValue;
+    this.pitchPending = false; this.pitchMessage = ''; this.updatePitch();
+  }
+  updatePitch() {
+    this.pitchLabel.textContent = this.pitchValue === 0 ? '0 · Originale' : `${this.pitchValue > 0 ? '+' : '−'}${Math.abs(this.pitchValue)} ${Math.abs(this.pitchValue) === 1 ? 'semitono' : 'semitoni'}`;
+    this.pitchDown.disabled = this.pitchValue <= -12; this.pitchUp.disabled = this.pitchValue >= 12;
+    this.pitchOriginal.disabled = this.pitchValue === 0;
+    this.pitchSave.hidden = !this.setlistId || this.pitchValue === this.savedPitch && !this.pitchPending;
+    this.pitchSave.disabled = Boolean(this.pitchPending);
+    const saved = this.savedPitch > 0 ? `+${this.savedPitch}` : String(this.savedPitch);
+    this.pitchStatus.textContent = this.setlistId
+      ? `${this.setlistName} · ${this.pitchPending ? 'Salvataggio in corso…' : this.pitchMessage || `Confermato: ${saved} semitoni${this.pitchValue !== this.savedPitch ? ' · prova non salvata' : ''}`}`
+      : 'Prova temporanea';
+  }
+  async changePitch(value) {
+    if (!Number.isInteger(value) || value < -12 || value > 12) return;
+    this.pitchValue = value; this.pitchMessage = ''; this.updatePitch();
+    const generation = ++this.playGeneration;
+    this.starting = false; this.updatePlayback();
+    this.error.textContent = '';
+    // Creating/resuming Web Audio belongs to Riproduci, including while paused.
+    if (this.audio.paused) return;
+    try { await this.pitch.apply(value); }
+    catch (error) {
+      if (generation !== this.playGeneration || error.name === 'AbortError') return;
+      this.audio.pause(); this.error.textContent = error.message;
+    }
+  }
+  async savePitch() {
+    if (!this.setlistId || this.pitchPending || !this.onSavePitch) return;
+    const generation = this.contextGeneration, value = this.pitchValue;
+    this.pitchPending = true; this.pitchMessage = ''; this.updatePitch();
+    try {
+      await this.onSavePitch({ setlistId: this.setlistId, songId: this.songId, pitch: value });
+      if (generation !== this.contextGeneration) return;
+      this.savedPitch = value; this.pitchMessage = this.pitchValue === value ? 'Salvato' : '';
+    } catch (error) {
+      if (generation === this.contextGeneration) this.pitchMessage = error.message;
+    } finally {
+      if (generation === this.contextGeneration) { this.pitchPending = false; this.updatePitch(); }
+    }
+  }
+  refresh(songs, setlists = [], confirmed = setlists) {
     if (!this.songId) return;
     const song = songs.find(item => item.id === this.songId);
     if (!song || this.kind === 'song' && song.audio?.[this.select.value]?.id !== this.assetId) return this.reset();
+    if (this.setlistId) {
+      const set = setlists.find(item => item.id === this.setlistId && item.songIds.includes(this.songId));
+      if (!set) return this.reset();
+      this.setlistName = set.name;
+      const saved = pitchOffset(confirmed.find(item => item.id === this.setlistId), this.songId);
+      if (saved !== this.savedPitch) this.pitchMessage = '';
+      this.savedPitch = saved;
+      this.updatePitch();
+    }
     if (this.kind === 'song') this.sync(song);
   }
-  reset() { this.sync(null); this.kind = ''; }
+  reset() { this.sync(null); this.setContext(null, null, ''); this.kind = ''; this.releaseTemporary(); }
 }

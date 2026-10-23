@@ -14,6 +14,7 @@ export default defineConfig(({ mode }) => {
     server.httpServer?.once('close', () => api.close());
   };
   return {
+    optimizeDeps: { include: ['@soundtouchjs/worklet-base'] },
     server: { fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/server/**', '**/data/**', '**/*.sqlite*', '**/*.db*',
       mediaPath().replaceAll('\\', '/') + '/**',
       ...['', '-wal', '-shm', '.restore'].map(suffix => (databasePath() + suffix).replaceAll('\\', '/'))] } },

@@ -1,6 +1,6 @@
 # Piano per il cambio di tonalità audio lato client
 
-**Stato:** piano concordato il 23 ottobre 2026, da implementare. La stesura non introduce modifiche applicative, dipendenze o migrazioni. Il comportamento attuale è descritto in [architecture.md](architecture.md), [decisions.md](decisions.md) e [audio.md](audio.md).
+**Stato:** implementazione locale del 23 ottobre 2026, migrazione 006 e SoundTouchJS 2.1.1. Su indicazione successiva dell’utente, la valutazione musicale è rinviata alla prova nell’interfaccia completa e non richiede file musicali forniti all’agente. Le verifiche automatiche usano soltanto segnali sintetici e fixture temporanee; non attestano la qualità musicale. Contratto e risultati in [audio.md](audio.md#cambio-di-tonalità-nel-player), architettura in [architecture.md](architecture.md), scelta del motore in [decisions.md](decisions.md#d19--pitch-a-flusso-e-variazione-per-scaletta).
 
 VocalSheet deve permettere di cambiare la tonalità di tracce con voce e basi durante l'ascolto, mantenendo velocità e durata. La variazione può essere salvata nel database per ciascun brano di una scaletta. A ogni riproduzione il browser applica la variazione all'audio originale, senza generare o salvare file trasposti.
 
@@ -153,4 +153,4 @@ Eseguire `npm test`, `npm run build` e `npm run test:extension` per i flussi bro
 
 Usare soltanto database, media e profili temporanei. Prima di riusare la porta 5173 controllare che il server appartenga a questo checkout; non cambiare automaticamente porta e non fermare processi sconosciuti. Distinguere fixture, misure sintetiche, ascolti reali e disponibilità dei provider: questa funzionalità elabora gli audio riproducibili e non dimostra la disponibilità di Musixmatch, Deezer o YouTube Music.
 
-Il completamento richiede tutte le fasi: motore verificato, integrazione del player, dati per scaletta, UI, backup, documentazione e controlli proporzionati. La prima implementazione parte dal prototipo audio; persistenza e interfaccia completa seguono la verifica del motore.
+Le fasi tecniche comprendono motore, integrazione del player, dati per scaletta, UI, backup, documentazione e controlli proporzionati. Il prototipo ha verificato il segnale sintetico prima dei controlli di regressione; la successiva indicazione dell’utente autorizza l’integrazione completa prima dell’ascolto musicale, che resta a suo carico nell’interfaccia.
