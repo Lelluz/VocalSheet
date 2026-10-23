@@ -105,6 +105,8 @@ Se manca l’estensione, il collegamento è interrotto, il sito richiede il logi
 
 ### Origine e sincronizzazione manuale
 
+Nell’editor del brano, **Crediti / copyright** permette di vedere e modificare l’attribuzione mostrata sul foglio A4, in stampa e nel PDF, anche per i brani manuali. È il campo `copyright` già conservato nel database e nei backup, non un campo autore separato. Se lasciato vuoto per un brano Musixmatch, il foglio mostra **Lyrics powered by Musixmatch**. La sincronizzazione manuale sostituisce anche questi crediti con quelli restituiti dal sito.
+
 Nell’anteprima A4, il pulsante rotondo con la matita sul bordo del foglio apre **Modifica testo**, anche per i brani inseriti manualmente. Il comando è escluso da modalità palco, stampa e PDF; l’attribuzione resta nel foglio e l’origine è consultabile nell’editor.
 
 I brani importati conservano fonte, ID Musixmatch, percorso e collegamento originale nel database e nel backup, anche dopo modifiche manuali. Nell’editor trovi l’origine e il link al sito. **Sincronizza con Musixmatch** è disponibile nella scheda del brano in libreria e nel menu del brano nella scaletta, quando esiste un collegamento originale valido.
