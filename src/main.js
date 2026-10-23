@@ -395,7 +395,7 @@ function changePage(direction) {
 function openModal(title, subtitle, content, options = {}) {
   closeModal();
   const previousFocus = document.activeElement;
-  $('#modal-root').innerHTML = `<div class="modal-backdrop"><section class="modal ${options.wide ? 'wide-modal' : ''} ${options.settings ? 'settings-modal' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-header"><div><span class="eyebrow">VOCALSHEET STUDIO</span><h2 id="modal-title">${escape(title)}</h2>${subtitle ? `<p>${escape(subtitle)}</p>` : ''}</div><button class="icon-button close-modal" data-action="close-modal" title="Chiudi finestra">${icon('x')}</button></header><div class="modal-content">${content}</div></section></div>`;
+  $('#modal-root').innerHTML = `<div class="modal-backdrop"><section class="modal ${options.wide ? 'wide-modal' : ''} ${options.settings ? 'settings-modal' : ''} ${options.account ? 'admin-account-modal' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-header"><div><span class="eyebrow">VOCALSHEET STUDIO</span><h2 id="modal-title">${escape(title)}</h2>${subtitle ? `<p>${escape(subtitle)}</p>` : ''}</div><button class="icon-button close-modal" data-action="close-modal" title="Chiudi finestra">${icon('x')}</button></header><div class="modal-content">${content}</div></section></div>`;
   document.body.classList.add('modal-open');
   refreshIcons();
   const keydown = event => {
@@ -1188,7 +1188,19 @@ function createAdminUser() {
 function manageAdminAccount(id) {
   const account = adminAccounts.find(account => account.id === id);
   if (!account) return;
-  openModal(account.name, account.email, `<p class="admin-account-meta">${account.role === 'admin' ? 'Amministratore' : 'Utente'} · ${account.active ? 'Attivo' : 'Disabilitato'}<br>Creato il ${escape(adminDate(account.createdAt))}</p><div class="action-list"><button data-user-op="rename">${icon('pencil')} Modifica nome</button><button data-user-op="reset-password">${icon('refresh-cw')} Reset password</button><button data-user-op="revoke-sessions">${icon('monitor')} Revoca sessioni</button><button data-user-op="${account.active ? 'disable' : 'enable'}">${icon(account.active ? 'x' : 'check')} ${account.active ? 'Disabilita account' : 'Riattiva account'}</button></div><p class="field-hint">Le operazioni sull’account conservano brani, audio e scalette.${account.id === user.id ? ' Stai gestendo il tuo account: reset, revoca e disabilitazione terminano anche questa sessione.' : ''}</p>`);
+  const accountAction = (operation, symbol, title, description, extraClass = '') => `<button class="admin-account-action ${extraClass}" data-user-op="${operation}"><span class="admin-action-icon">${icon(symbol)}</span><span class="admin-action-copy"><strong>${title}</strong><small>${description}</small></span>${icon('chevron-right', 'admin-action-chevron')}</button>`;
+  openModal('Gestisci account', '', `<div class="admin-account-panel">
+    <div class="admin-account-profile"><span class="admin-profile-avatar" aria-hidden="true">${escape(account.name.trim().charAt(0).toLocaleUpperCase('it'))}</span><div><h3>${escape(account.name)}${account.id === user.id ? '<span class="admin-self">Tu</span>' : ''}</h3><p>${escape(account.email)}</p><div class="admin-profile-badges"><span>${account.role === 'admin' ? 'Amministratore' : 'Utente'}</span><span class="admin-badge ${account.active ? 'is-active' : ''}">${account.active ? 'Attivo' : 'Disabilitato'}</span></div></div></div>
+    <p class="admin-profile-created">Account creato il ${escape(adminDate(account.createdAt))}</p>
+    <div class="admin-account-actions" role="group" aria-label="Profilo e sicurezza">
+      ${accountAction('rename', 'pencil', 'Modifica nome', 'Aggiorna il nome visualizzato nello studio.')}
+      ${accountAction('reset-password', 'refresh-cw', 'Reset password', 'Genera una nuova password temporanea.')}
+      ${accountAction('revoke-sessions', 'monitor', 'Revoca sessioni', 'Richiedi un nuovo accesso su tutti i dispositivi.')}
+    </div>
+    <div class="admin-account-access">${account.active ? accountAction('disable', 'x', 'Disabilita account', 'Sospendi l’accesso e termina le sessioni attive.', 'admin-account-disable') : accountAction('enable', 'check', 'Riattiva account', 'Consenti di nuovo l’accesso allo studio.')}</div>
+    ${account.id === user.id ? `<div class="admin-account-notice">${icon('info')}<p>Stai gestendo il tuo account. Le operazioni di sicurezza interrompono anche questa sessione.</p></div>` : ''}
+    <p class="admin-account-footnote">Brani, audio e scalette vengono conservati.</p>
+  </div>`, { account: true, initialFocus: '[data-user-op="rename"]' });
   $$('[data-user-op]').forEach(button => button.addEventListener('click', () => {
     const operation = button.dataset.userOp;
     if (operation === 'rename') {
@@ -1208,7 +1220,7 @@ function manageAdminAccount(id) {
           toast('Nome aggiornato');
         } catch (error) { if (form.isConnected) { $('#rename-error').textContent = error.message; submit.disabled = false; } }
       });
-    } else confirmDialog(button.textContent.trim() + '?', `${account.email}. I dati musicali saranno conservati.${['reset-password', 'revoke-sessions', 'disable'].includes(operation) ? ' Le sessioni attive saranno terminate.' : ''}`, async () => {
+    } else confirmDialog($('strong', button).textContent + '?', `${account.email}. I dati musicali saranno conservati.${['reset-password', 'revoke-sessions', 'disable'].includes(operation) ? ' Le sessioni attive saranno terminate.' : ''}`, async () => {
       const generation = sessionGeneration;
       try {
         const result = await api.request(`/admin/users/${account.id}${['reset-password', 'revoke-sessions'].includes(operation) ? '/' + operation : ''}`, { method: ['disable', 'enable'].includes(operation) ? 'PATCH' : 'POST', body: ['disable', 'enable'].includes(operation) ? { active: operation === 'enable' } : {} });

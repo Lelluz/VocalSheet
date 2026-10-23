@@ -46,6 +46,8 @@ test('admin directory filters, paginates, manages accounts and stays usable on m
     await page.locator('#admin-role').selectOption('admin');
     await expect(page.locator('.admin-table tbody tr')).toHaveCount(1);
     await page.locator('[data-action="admin-account"]').click();
+    await expect(page.getByRole('dialog')).toHaveClass(/admin-account-modal/);
+    await page.screenshot({ path: 'test-results/admin-account-desktop.png', fullPage: true, animations: 'disabled' });
     await page.locator('[data-user-op="disable"]').click();
     await page.locator('#confirm-action').click();
     await expect(page.locator('#toast')).toContainText(/ultimo amministratore/i);
@@ -74,6 +76,9 @@ test('admin directory filters, paginates, manages accounts and stays usable on m
     await page.locator('[data-action="admin-account"]').focus();
     await page.keyboard.press('Enter');
     await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.locator('[data-user-op="rename"]')).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.screenshot({ path: 'test-results/admin-account-mobile-dark.png', fullPage: true, animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-action="admin-account"]')).toBeFocused();
     await page.getByRole('button', { name: 'Apri navigazione' }).click();
