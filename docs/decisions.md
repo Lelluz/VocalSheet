@@ -62,6 +62,8 @@ L'app usa moduli ESM, Vite, Lucide e jsPDF. L'interfaccia è resa con HTML e azi
 
 Il tema dell’interfaccia può seguire il sistema oppure essere chiaro/scuro. La preferenza è privata per account in `user_settings`, inclusa nel backup come campo opzionale `settings.theme`, senza usare LocalStorage. I backup versione 1 precedenti restano validi e assumono il tema di sistema; i nuovi backup con tema richiedono l’app aggiornata. La pagina di accesso segue il dispositivo. Il foglio A4 resta bianco su schermo e in stampa/PDF, così la scelta estetica dell’interfaccia non cambia l’output. Verifica: compatibilità dei backup e persistenza, cambio tema da tastiera/mobile e colori del foglio in browser.
 
+Lo stile dell’interfaccia usa Manrope, angoli contenuti e una palette calda sabbia/bronzo. Il tema scuro impiega fondi quasi neri e superfici distinte con bordi e ombre; i comandi principali hanno gradienti con testo scuro su sabbia nel tema scuro e testo chiaro su bronzo nel tema chiaro. I token condivisi risiedono in `src/theme.css` e si applicano solo su schermo, senza cambiare font e geometria dei fogli. Le verifiche browser controllano anche il contrasto di titoli, metadati e testo sui due estremi del gradiente dei pulsanti.
+
 Mantieni queste convenzioni negli interventi ordinari. Una migrazione a framework, TypeScript o altra libreria grafica costituisce un cambiamento di architettura da motivare rispetto al compito, non una preparazione necessaria per lavorare con agenti.
 
 **Riferimenti:** [package.json](../package.json), [src/main.js](../src/main.js), [src/style.css](../src/style.css).

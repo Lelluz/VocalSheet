@@ -5,24 +5,39 @@ button.theme-toggle { width: 34px; height: 34px; }
 .theme-setting { margin-top: 18px; }
 
 @media screen {
-  :root[data-theme='dark'] {
-    color-scheme: dark;
-    color: #eee4da;
-    background: #191b1e;
-    --accent: #efb382;
-    --dark: #eee4da;
-    --muted: #b9ada2;
-    --line: #45413e;
-    --accent-soft: #473327;
-    --theme-surface: #242528;
-    --theme-raised: #303033;
-    --theme-line: #45413e;
-    --theme-text: #eee4da;
-    --theme-muted: #b9ada2;
+  :root[data-theme] {
+    font-family: Manrope, 'Segoe UI', sans-serif;
+    color: var(--theme-text);
+    background: var(--theme-background);
+    --accent: #805638;
+    --dark: var(--theme-text);
+    --muted: var(--theme-muted);
+    --line: var(--theme-line);
+    --accent-soft: #eee2d3;
+    --theme-background: #f3eee6;
+    --theme-sidebar: #eae1d5;
+    --theme-surface: #fffcf7;
+    --theme-raised: #f0e8dd;
+    --theme-input: #fffdf9;
+    --theme-line: #d9cdbc;
+    --theme-text: #33291f;
+    --theme-muted: #695745;
+    --theme-selected: linear-gradient(120deg, #ead9c2, #f6ecdf);
+    --theme-selected-line: #ac8762;
+    --theme-primary: linear-gradient(135deg, #8c6140, #63422d);
+    --theme-primary-hover: linear-gradient(135deg, #996b47, #714b32);
+    --theme-on-primary: #fffaf3;
+    --theme-shadow: 0 3px 7px #35231408, 0 12px 30px #35231409;
+    --theme-edge: inset 0 1px 0 #ffffff80;
+    --theme-preview: #dfd6ca;
+    --theme-focus: #916039;
+    --radius-small: 4px;
+    --radius-medium: 6px;
+    --radius-panel: 9px;
 
     & :is(.sidebar, .preview-toolbar, .preview-footer, .musixmatch-connection,
       .stage-promo, .access-card) {
-      background: var(--theme-surface);
+      background: var(--theme-raised);
       border-color: var(--theme-line);
     }
     & :is(.topbar, .workspace-label, .song-card, .song-search, .library-card,
@@ -42,24 +57,24 @@ button.theme-toggle { width: 34px; height: 34px; }
     & :is(.icon-button:hover, .button.secondary:hover, .nav-item:hover,
       .action-list > button:hover, .add-song-button:hover) {
       background: var(--theme-raised);
-      border-color: #736051;
+      border-color: var(--theme-selected-line);
       color: var(--theme-text);
     }
     & :is(.nav-item.active, .setlist-nav.selected, .song-card.selected,
       .export-options > label:has(input:checked)) {
-      background: #3c2e25;
-      border-color: #9d7557;
-      color: #f3c39d;
+      background: var(--theme-selected);
+      border-color: var(--theme-selected-line);
+      color: var(--accent);
     }
     & .song-card.selected .song-info > small > span:first-child {
-      background: #49372a;
-      border-color: #79583f;
-      color: #f3c39d;
+      background: var(--accent-soft);
+      border-color: var(--theme-selected-line);
+      color: var(--accent);
     }
     & .song-card.selected::before, & .workspace-tab.active::after,
     & :is(.setlist-nav.selected .setlist-dot, .live-dot) { background: var(--accent); }
-    & .setlist-dot { background: #8b7c70; }
-    & .mini-wave i { background: #786555; }
+    & .setlist-dot { background: var(--theme-muted); }
+    & .mini-wave i { background: var(--theme-selected-line); }
     & .stage-promo:after { opacity: .3; }
     & :is(h1, .song-info > strong, .stage-promo strong, .search-result strong,
       .export-preview strong, .settings-section h3, .help-steps h3, .workspace-tab.active) {
@@ -84,11 +99,12 @@ button.theme-toggle { width: 34px; height: 34px; }
       .action-list > button small, .action-list > button > .icon:last-child,
       .modal-tabs button, .search-result span, .search-result small, .create-song-prompt,
       .search-empty, .search-empty > .icon, .search-empty small, .export-preview > .icon,
-      .export-preview span, .export-options small, .modal #range-label small,
+      .export-preview span, .export-options small,
       .settings-section p, .settings-section p.muted, .help-steps > div > span,
       .help-steps p, .musixmatch-connection p, .extension-install p, .extension-install ol) {
       color: var(--theme-muted);
     }
+    & .modal #range-label small { color: var(--theme-muted); }
     & .setlist-meta #save-status, & .setlist-meta #save-status .icon { color: var(--theme-muted); }
     & .song-search input::placeholder, & .modal input::placeholder,
     & .modal textarea::placeholder { color: var(--theme-muted); }
@@ -98,8 +114,8 @@ button.theme-toggle { width: 34px; height: 34px; }
     }
     & :is(.modal input:not([type='radio']):not([type='checkbox']),
       .modal textarea, .modal select, .access-card input) {
-      background: #1c1e21;
-      border-color: #69605a;
+      background: var(--theme-input);
+      border-color: var(--theme-line);
     }
     & :is(.modal input[type='radio'], .modal input[type='checkbox']) { accent-color: var(--accent); }
     & :is(.workspace-tabs, .setlist-summary, .song-search kbd, .preview-panel,
@@ -107,27 +123,112 @@ button.theme-toggle { width: 34px; height: 34px; }
       .modal-actions, .modal-tabs, .search-result, .create-song-prompt,
       .settings-section, .help-steps > div, .export-preview .file-badge, .admin-user,
       .stage-promo button) { border-color: var(--theme-line); }
-    & :is(.preview-panel, .preview-canvas) { background-color: #141619; }
-    & .preview-canvas { background-image: radial-gradient(#b9ada215 .7px, transparent .7px); }
-    & .add-song-button { background: #242528; border-color: #736051; }
-    & .button.primary { background: #a3532a; color: #fff; }
-    & .button.primary:hover { background: #b45e30; }
-    & .brand-mark { background: #a3532a; color: #fff; }
+    & :is(.preview-panel, .preview-canvas) { background-color: var(--theme-preview); }
+    & .preview-canvas { background-image: radial-gradient(color-mix(in srgb, var(--theme-line) 45%, transparent) .7px, transparent .7px); }
+    & .add-song-button { background: var(--theme-surface); border-color: var(--theme-selected-line); }
+    & :is(.button.primary, .brand-mark, .audio-player-toggle) {
+      background: var(--theme-primary);
+      color: var(--theme-on-primary);
+      box-shadow: inset 0 1px 0 #ffffff30, 0 2px 3px #00000018, 0 5px 14px #00000012;
+    }
+    & .button.primary:hover:not(:disabled), & .audio-player-toggle:hover:not(:disabled) {
+      background: var(--theme-primary-hover);
+      box-shadow: inset 0 1px 0 #ffffff40, 0 4px 16px #00000025;
+    }
+    & .button.primary :is(span, .icon) { color: inherit; }
     & .text-button, & .modal-tabs button.active { color: var(--accent); }
     & .modal-tabs button.active { border-color: var(--accent); }
     & :is(.connection-badge, .connection-badge.connected) {
-      background: #383126;
-      border-color: #62523e;
-      color: #e3c99b;
+      background: var(--accent-soft);
+      border-color: var(--theme-selected-line);
+      color: var(--accent);
     }
-    & :is(.inline-error, .save-banner) { background: #402b23; border-color: #8b5e45; color: #f1bc9e; }
+    & #toast { background: var(--theme-raised); color: var(--theme-text); border-color: var(--theme-selected-line); }
+    & :is(button, a, input, textarea, select, summary, [role='tabpanel']):focus-visible { outline-color: var(--theme-focus); }
+
+    & :is(.brand small, .panel-title h2 span, .setlist-summary strong small) { font-family: inherit; }
+    & :is(.brand, h1, h2, h3):not(.paper *) { letter-spacing: -.04em; }
+    & :is(.sidebar, .topbar) { background: var(--theme-sidebar); }
+    & .sidebar { box-shadow: 1px 0 0 #00000005; }
+    & .topbar { box-shadow: 0 1px 0 #ffffff08; }
+    & :is(.song-card, .library-card, .workspace-label, .preview-panel, .audio-role, .deezer-result) {
+      box-shadow: var(--theme-edge), var(--theme-shadow);
+    }
+    & :is(.song-card, .library-card):hover {
+      border-color: var(--theme-selected-line);
+      box-shadow: var(--theme-edge), 0 6px 22px #00000018;
+    }
+    & .song-card.selected { box-shadow: var(--theme-edge), 0 4px 18px #00000015; }
+    & :is(.modal, .access-card, .audio-panel) {
+      border-radius: var(--radius-panel);
+      box-shadow: var(--theme-edge), 0 24px 80px #00000030;
+    }
+    & :is(.song-card, .library-card, .preview-panel, .stage-promo, .audio-tabs,
+      .musixmatch-connection, .musixmatch-alert, .audio-role, .audio-generation,
+      .audio-association, .audio-operation, .deezer-result, .info-box, .api-notice, .export-preview, #toast) {
+      border-radius: var(--radius-medium);
+    }
+    & :is(.button, .icon-button:not(.preview-edit), .nav-item, .setlist-nav, .workspace-label, .workspace-avatar,
+      .brand-mark, .song-search, .add-song-button, .action-list > button,
+      .column-options > label, .export-options > label, .inline-error,
+      .audio-tabs [role='tab'], .settings-category, .settings-profile,
+      .modal input, .modal textarea, .modal select, .access-card input,
+      .audio-panel input:not([type='file']), .audio-panel select) {
+      border-radius: var(--radius-small);
+    }
+    & .button.secondary { box-shadow: var(--theme-edge), 0 2px 4px #00000008; }
+    & .button.danger { background: linear-gradient(135deg, #a64c43, #7d342e); color: #fff; }
+    & .stage-promo { background: var(--theme-selected); }
+    & .stage-promo strong { color: var(--theme-text); }
+    & .song-search:focus-within { border-color: var(--theme-focus); }
+    & :is(input, textarea)::placeholder { color: var(--theme-muted); opacity: 1; }
+    & :is(input[type='radio'], input[type='checkbox']) { accent-color: var(--accent); }
+    & .audio-tabs { background: var(--theme-input); }
+    & .audio-tabs [aria-selected='true'] {
+      background: var(--theme-selected);
+      box-shadow: var(--theme-edge), 0 2px 7px #00000015;
+    }
+    & .modal-backdrop { background: #110d0980; }
+    & ::selection { background: var(--accent); color: var(--theme-input); }
+    & .paper ::selection { background: #e6c9a2; color: #33291f; }
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --accent: #d8b58c;
+    --accent-soft: #302519;
+    --theme-background: #070706;
+    --theme-sidebar: #0e0d0b;
+    --theme-surface: #181512;
+    --theme-raised: #211c17;
+    --theme-input: #0c0b09;
+    --theme-line: #3c3329;
+    --theme-text: #f3ebe0;
+    --theme-muted: #b8aa98;
+    --theme-selected: linear-gradient(115deg, #3c2e20, #241d16);
+    --theme-selected-line: #806445;
+    --theme-primary: linear-gradient(135deg, #e6c9a2, #bd9166);
+    --theme-primary-hover: linear-gradient(135deg, #f0d8b7, #cfa477);
+    --theme-on-primary: #271b10;
+    --theme-shadow: 0 3px 7px #00000030, 0 12px 30px #00000025;
+    --theme-edge: inset 0 1px 0 #ffffff08;
+    --theme-preview: #030303;
+    --theme-focus: #e6c9a2;
+
+    & :is(.inline-error, .save-banner) { background: #352018; border-color: #87543b; color: #f1bc9e; }
     & :is(.form-error, .confirm-illustration) { color: #f1b3a7; }
     & .danger-text { color: #f1b3a7 !important; }
-    & #toast { background: #303033; color: var(--theme-text); border-color: #736051; }
-    & #toast.error { background: #402b23; color: #f1bc9e; border-color: #8b5e45; }
-    & .modal-backdrop { background: #0009; }
-    & .sidebar-backdrop.visible { background: #0008; }
-    & :is(button, a, input, textarea, select):focus-visible { outline-color: #efb382; }
+    & #toast.error { background: #352018; color: #f1bc9e; border-color: #87543b; }
+    & .modal-backdrop { background: #000b; }
+    & .sidebar-backdrop.visible { background: #0009; }
+  }
+
+  /* Stage controls keep a dark surround for both account themes. */
+  :root[data-theme] .stage-mode {
+    background: #070706;
+    & :is(.preview-panel, .preview-canvas) { background: #070706; box-shadow: none; }
+    & .stage-controls { background: #14110ff5; border-color: #4c3d2e; color: #e6c9a2; }
+    & .stage-controls .secondary { background: #2a2119; border-color: #806445; color: #f3ebe0; }
   }
 }
 

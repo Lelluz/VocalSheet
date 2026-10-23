@@ -168,6 +168,7 @@ test('cover failure requires an explicit choice, and portable backup restores th
     await expect(page.locator('.library-card h2')).toHaveText('Cover mancante');
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].cover).toBe('/covers/fallback.svg');
     await page.getByRole('button', { name: 'Impostazioni', exact: true }).click();
+    await page.getByRole('button', { name: 'Dati e backup', exact: true }).click();
     const downloadPromise = page.waitForEvent('download'); await page.locator('[data-action="backup"]').click();
     const stream = await (await downloadPromise).createReadStream(); const chunks = []; for await (const chunk of stream) chunks.push(chunk);
     const backup = Buffer.concat(chunks);
