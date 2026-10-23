@@ -249,7 +249,7 @@ function renderSongList() {
 
 function renderLibrary() {
   const songs = state.songs.filter(s => `${s.title} ${s.artist} ${s.album}`.toLowerCase().includes(searchTerm.toLowerCase()));
-  return `<div class="page-heading"><div><div class="eyebrow">LE CANZONI CHE TI ACCOMPAGNANO</div><h1>Libreria brani</h1><p>Tutte le tue canzoni, pronte per la prossima scaletta.</p></div><button class="button primary" data-action="new-song">${icon('plus')} Crea un brano</button></div><div class="library-tools"><div class="song-search">${icon('search')}<input id="library-search" placeholder="Cerca per titolo, artista o album…" aria-label="Cerca nella libreria" value="${escape(searchTerm)}" /></div><button class="button secondary" data-action="add-song">${icon('search')} Cerca su Musixmatch</button></div><div class="library-grid">${songs.map(song => `<article class="library-card">${cover(song)}<div class="library-song-info"><span class="eyebrow">${escape(song.album || 'BRANO PERSONALE')}</span><h2>${escape(song.title)}</h2><p>${escape(song.artist)}</p><div class="library-card-meta"><span>${song.duration ? formatDuration(song.duration) : 'Durata libera'}</span></div></div><div class="library-card-actions">${songAudioButtons(song)}${musixmatchSongLocation(song) ? `<button class="icon-button" data-action="sync-musixmatch" data-id="${escape(song.id)}" title="Sincronizza con Musixmatch">${icon('refresh-cw')}</button>` : ''}<button class="button secondary" data-action="edit-song" data-id="${escape(song.id)}">${icon('pencil')} Modifica</button><button class="icon-button" data-action="add-library-song" data-id="${escape(song.id)}" title="Aggiungi ${escape(song.title)} alla scaletta">${icon('plus')}</button><button class="icon-button" data-action="delete-library-song" data-id="${escape(song.id)}" title="Elimina dalla libreria">${icon('trash-2')}</button></div></article>`).join('') || `<div class="empty-list">${icon('search')}<h3>Nessun brano trovato</h3><p>Cambia ricerca o crea il tuo primo brano.</p></div>`}</div><p class="library-footnote">${icon('info')} La tua musica è salvata nel database locale del tuo account. Puoi esportare un backup dalle impostazioni.</p>`;
+  return `<div class="page-heading"><div><div class="eyebrow">LE CANZONI CHE TI ACCOMPAGNANO</div><h1>Libreria brani</h1><p>Tutte le tue canzoni, pronte per la prossima scaletta.</p></div><button class="button primary" data-action="new-song">${icon('plus')} Crea un brano</button></div><div class="library-tools"><div class="song-search">${icon('search')}<input id="library-search" placeholder="Cerca per titolo, artista o album…" aria-label="Cerca nella libreria" value="${escape(searchTerm)}" /></div><button class="button secondary" data-action="add-song">${icon('search')} Cerca su Musixmatch</button></div><div class="library-grid">${songs.map(song => `<article class="library-card">${cover(song)}<div class="library-song-info"><span class="eyebrow">${escape(song.album || 'BRANO PERSONALE')}</span><h2>${escape(song.title)}</h2><p>${escape(song.artist)}</p><div class="library-card-meta"><span>${song.duration ? formatDuration(song.duration) : 'Durata libera'}</span></div></div><div class="library-card-actions">${songAudioButtons(song)}${musixmatchSongLocation(song) ? `<button class="icon-button" data-action="sync-musixmatch" data-id="${escape(song.id)}" title="Sincronizza con Musixmatch">${icon('refresh-cw')}</button>` : ''}<button class="button secondary" data-action="edit-song" data-id="${escape(song.id)}">${icon('pencil')} Modifica</button><button class="icon-button" data-action="add-library-song" data-id="${escape(song.id)}" title="Aggiungi ${escape(song.title)} alle scalette" aria-label="Aggiungi ${escape(song.title)} alle scalette">${icon('plus')}</button><button class="icon-button" data-action="delete-library-song" data-id="${escape(song.id)}" title="Elimina dalla libreria">${icon('trash-2')}</button></div></article>`).join('') || `<div class="empty-list">${icon('search')}<h3>Nessun brano trovato</h3><p>Cambia ricerca o crea il tuo primo brano.</p></div>`}</div><p class="library-footnote">${icon('info')} La tua musica è salvata nel database locale del tuo account. Puoi esportare un backup dalle impostazioni.</p>`;
 }
 
 function paperFootnotes(song) {
@@ -393,6 +393,44 @@ function setlistEditor(isNew = false) {
 function confirmDialog(title, text, onConfirm, label = 'Elimina') {
   openModal(title, text, `<div class="confirm-illustration">${icon('trash-2')}</div><div class="modal-actions"><button class="button secondary" data-action="close-modal">Annulla</button><button class="button danger" id="confirm-action">${icon('trash-2')} ${escape(label)}</button></div>`);
   $('#confirm-action').addEventListener('click', () => { closeModal(); onConfirm(); });
+}
+
+function addLibrarySongModal(id) {
+  const song = songById(id);
+  if (!song) return;
+  const choices = state.setlists.map(target => {
+    const present = target.songIds.includes(id);
+    return `<label class="setlist-destination"><input type="checkbox" name="setlistId" value="${escape(target.id)}" ${present ? 'checked disabled' : ''} /><span><strong>${escape(target.name)}</strong><small>${present ? 'Già presente' : `${target.songIds.length} ${target.songIds.length === 1 ? 'brano' : 'brani'}`}</small></span></label>`;
+  }).join('');
+  openModal('Aggiungi alle scalette', `Scegli una o più scalette per “${song.title}”.`, state.setlists.length ? `<form id="add-to-setlists-form"><fieldset class="setlist-destinations"><legend>Scalette di destinazione</legend>${choices}</fieldset><p class="field-hint">${state.setlists.every(target => target.songIds.includes(id)) ? 'Il brano è già presente in tutte le scalette.' : 'Seleziona le scalette a cui aggiungere il brano.'}</p><div class="modal-actions"><button type="button" class="button secondary" data-action="close-modal">Annulla</button><button type="submit" class="button primary" disabled>Aggiungi alle scalette</button></div></form>` : `<p>Non hai ancora creato una scaletta. Creane una, poi aggiungi il brano dalla libreria.</p><div class="modal-actions"><button class="button secondary" data-action="close-modal">Chiudi</button><button class="button primary" data-action="new-setlist">${icon('plus')} Crea una scaletta</button></div>`, { initialFocus: 'input:not([disabled]), .modal-actions button' });
+  const form = $('#add-to-setlists-form');
+  if (!form) return;
+  const inputs = $$('input:not([disabled])', form);
+  const submit = $('button[type="submit"]', form);
+  let saving = false;
+  const update = () => {
+    const count = inputs.filter(input => input.checked).length;
+    inputs.forEach(input => { input.disabled = saving || Boolean(saveError); });
+    submit.disabled = saving || Boolean(saveError) || !count;
+    submit.textContent = saving ? 'Aggiunta in corso…' : saveError ? 'Aggiunta non riuscita' : count ? `Aggiungi a ${count} ${count === 1 ? 'scaletta' : 'scalette'}` : 'Aggiungi alle scalette';
+  };
+  update(); paintSaveStatus();
+  form.addEventListener('change', update);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (saving) return;
+    const ids = new FormData(form).getAll('setlistId');
+    const targets = state.setlists.filter(target => ids.includes(target.id));
+    if (!targets.length || !songById(id)) return;
+    for (const target of targets) if (!target.songIds.includes(id)) target.songIds.push(id);
+    saving = true; update();
+    const saved = await persist();
+    saving = false; update();
+    if (!saved || !form.isConnected) return;
+    closeModal(); render();
+    $$('[data-action="add-library-song"]').find(button => button.dataset.id === id)?.focus();
+    toast(targets.length === 1 ? `Aggiunto a “${targets[0].name}”` : `${song.title}: aggiunto a ${targets.length} scalette`);
+  });
 }
 
 function setlistMenu() {
@@ -1128,7 +1166,7 @@ const actions = {
   'add-result': el => addResult(el.dataset.id, el),
   'add-without-lyrics': el => addResult(el.dataset.id, el.closest('.search-result').querySelector('[data-action="add-result"]'), true),
   'sync-musixmatch': el => syncMusixmatchModal(el.dataset.id),
-  'add-library-song': async el => { if (!setlist()) return setlistEditor(true); if (setlist().songIds.includes(el.dataset.id)) return toast('Questo brano è già nella scaletta'); setlist().songIds.push(el.dataset.id); if (!await persist()) return; render(); toast(`Aggiunto a “${setlist().name}”`); },
+  'add-library-song': el => addLibrarySongModal(el.dataset.id),
   'delete-library-song': el => { const song = songById(el.dataset.id); confirmDialog('Eliminare il brano dalla libreria?', `“${song.title}” verrà rimosso anche da tutte le scalette che lo contengono.`, async () => { state.songs = state.songs.filter(s => s.id !== song.id); state.setlists.forEach(s => { s.songIds = s.songIds.filter(id => id !== song.id); if (s.pitchOffsets) delete s.pitchOffsets[song.id]; if (s.liveNotes) delete s.liveNotes[song.id]; }); audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); if (!await persist()) return; render(); toast('Brano eliminato dalla libreria'); }); },
   'prev-page': () => changePage(-1),
   'next-page': () => changePage(1),

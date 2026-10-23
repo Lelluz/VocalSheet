@@ -32,6 +32,8 @@ Ogni account nasce con libreria/scalette vuote e impostazioni predefinite. Non e
 
 **Riferimenti:** [data.js](../src/data.js), [model.js](../src/model.js), [app-api.mjs](../server/app-api.mjs).
 
+Il **+** sui brani della libreria richiede la scelta esplicita di una o più scalette, senza usare implicitamente quella attiva né preselezionarla. Le destinazioni che contengono già il brano sono indicate e disabilitate: la conferma aggiunge solo riferimenti mancanti, in coda, senza rimuovere quelli esistenti o cambiare vista. Annullamento e apertura non scrivono dati. I test browser verificano scelta multipla, duplicati, persistenza, conflitti, tastiera e schermi stretti con DB temporanei.
+
 ## D04 — Musixmatch attraverso l'estensione locale
 
 **Stato:** implementata.

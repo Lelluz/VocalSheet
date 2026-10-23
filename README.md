@@ -173,6 +173,8 @@ Il servizio usa solo `127.0.0.1:47831` e ammette esattamente le origini HTTP `12
 
 Le modifiche ai brani della libreria si riflettono in tutte le scalette che li contengono. I dati restano sul disco della macchina che esegue il server, separati per account: usa il backup per trasferirli o conservarli. La prima visita carica i caratteri da Google Fonts; senza rete vengono utilizzati i caratteri di sistema. Per l’uso locale senza Internet mantieni il server avviato. Non è una PWA con service worker.
 
+Dalla libreria, il pulsante **+** apre **Aggiungi alle scalette**: scegli una o più destinazioni e conferma. Nessuna scaletta viene preselezionata; quelle che contengono già il brano sono indicate come **Già presente** e non vengono duplicate. Annullare non modifica le scalette.
+
 ## PDF e impaginazione
 
 Il motore usa misure del testo effettive via Canvas. Suddivide le righe rispettando la larghezza della colonna, gestisce parole molto lunghe, sposta i titoli delle sezioni per mantenerli con le prime righe ed evita overflow verticali. Il PDF è generato da Canvas a doppia risoluzione e incorporato in jsPDF: supporta i caratteri disponibili nel browser, le copertine e l’impaginazione a due colonne. Il PDF è raster e il testo non è selezionabile. Per un PDF con testo selezionabile usa **Stampa → Salva come PDF**.

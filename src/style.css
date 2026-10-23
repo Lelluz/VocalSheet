@@ -283,6 +283,18 @@
 }
 .icon-button.preview-edit:hover { background: var(--accent-soft); }
 
+/* Destinazioni esplicite per i brani della libreria. */
+.setlist-destinations { border: 0; padding: 0; min-width: 0; }
+.setlist-destinations legend { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
+.modal .setlist-destination { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 14px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.modal .setlist-destination input { flex-shrink: 0; width: 18px; height: 18px; }
+.setlist-destination span { min-width: 0; overflow-wrap: anywhere; }
+.setlist-destination strong { display: block; color: var(--dark); font-size: 12px; }
+.setlist-destination small { display: block; color: var(--muted); font-size: 10px; margin-top: 5px; }
+.setlist-destination:has(input:checked:not(:disabled)) { background: var(--accent-soft); border-color: var(--accent); }
+.setlist-destination:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.modal .setlist-destination:has(input:disabled) { cursor: default; }
+
 /* Impostazioni: categorie persistenti e contenuto con scorrimento indipendente. */
 .settings-modal { max-width: 980px; height: 720px; display: flex; flex-direction: column; overflow: hidden; }
 .settings-modal > .modal-header { flex-shrink: 0; border-bottom: 1px solid var(--line); }

@@ -51,6 +51,8 @@ Anteprima, stampa e PDF usano il layout della scaletta attiva e le stesse righe 
 
 La prima installazione è vuota. Il vecchio LocalStorage e i vecchi backup sono ignorati/rifiutati senza migrazione o cancellazione. Nessuna credenziale o workspace viene scritto nel browser storage.
 
+Il pulsante `add-library-song` della libreria apre una modale con selezione multipla delle scalette, senza destinazioni preselezionate. I riferimenti già presenti sono indicati e disabilitati. Solo la conferma aggiunge il brano in coda alle destinazioni scelte tramite `persist()` e le operazioni specifiche di `WorkspaceSaver`, senza cambiare scaletta attiva, selezione o filtro della libreria. Errori e conflitti conservano le scelte nella modale e usano il recupero del salvataggio esistente; ogni scaletta viene salvata con una propria operazione, senza atomicità fra destinazioni.
+
 ## Accesso e API
 
 Non ci sono registrazione pubblica o endpoint di bootstrap. `admin:init` crea il primo admin, `admin:recover` recupera un admin esistente; la password è richiesta nel terminale e nascosta. L’admin può creare utenti ordinari, rinominare, disabilitare/riattivare, resettare password e revocare sessioni. Non accede ai workspace altrui. L’ultimo admin attivo è protetto.
