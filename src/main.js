@@ -1163,7 +1163,17 @@ const actions = {
   'add-without-lyrics': el => addResult(el.dataset.id, el.closest('.search-result').querySelector('[data-action="add-result"]'), true),
   'sync-musixmatch': el => syncMusixmatchModal(el.dataset.id),
   'add-library-song': el => addLibrarySongModal(el.dataset.id),
-  'delete-library-song': el => { const song = songById(el.dataset.id); confirmDialog('Eliminare il brano dalla libreria?', `“${song.title}” verrà rimosso anche da tutte le scalette che lo contengono.`, async () => { state.songs = state.songs.filter(s => s.id !== song.id); state.setlists.forEach(s => { s.songIds = s.songIds.filter(id => id !== song.id); if (s.pitchOffsets) delete s.pitchOffsets[song.id]; if (s.liveNotes) delete s.liveNotes[song.id]; }); audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); if (!await persist()) return; render(); toast('Brano eliminato dalla libreria'); }); },
+  'delete-library-song': el => {
+    const song = songById(el.dataset.id);
+    confirmDialog('Eliminare il brano dalla libreria?', `“${song.title}” verrà rimosso anche da tutte le scalette che lo contengono.`, async () => {
+      state.songs = state.songs.filter(s => s.id !== song.id);
+      state.setlists.forEach(s => { s.songIds = s.songIds.filter(id => id !== song.id); if (s.pitchOffsets) delete s.pitchOffsets[song.id]; if (s.liveNotes) delete s.liveNotes[song.id]; });
+      if (state.selectedSongId === song.id) { state.selectedSongId = setlist()?.songIds[0] || null; currentPage = 0; }
+      audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists);
+      if (!await persist()) return;
+      render(); toast('Brano eliminato dalla libreria');
+    });
+  },
   'prev-page': () => changePage(-1),
   'next-page': () => changePage(1),
   'tab-preview': () => { selectedTab = 'preview'; render(); },

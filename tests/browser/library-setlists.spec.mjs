@@ -22,6 +22,40 @@ async function seed(backend, withSetlists = true) {
   return client;
 }
 
+test('deleting library songs updates the list and selection without blocking later saves', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = await seed(backend);
+    await client.request('/setlists/active/items', { method: 'PUT', body: { songIds: ['other', 'shared'] } });
+    await page.goto('/'); await login(page);
+    await page.locator('[data-action="view-library"]').click();
+    const saved = () => readWorkspace(backend.db, backend.admin.id);
+    const remove = id => page.locator(`[data-action="delete-library-song"][data-id="${id}"]`);
+    await remove('other').focus(); await page.keyboard.press('Enter');
+    await page.locator('#confirm-action').focus(); await page.keyboard.press('Enter');
+    await expect(page.locator('#toast')).toContainText('Brano eliminato dalla libreria');
+    await expect(remove('other')).toHaveCount(0);
+    await expect(remove('shared')).toBeVisible();
+    await expect(page.locator('#save-banner')).toBeEmpty();
+    expect(saved().selectedSongId).toBe('shared');
+    expect(saved().setlists.find(set => set.id === 'active').songIds).toEqual(['shared']);
+    await page.locator('[data-action="select-setlist"][data-id="active"]').click();
+    await expect(page.locator('.song-card[data-song-id="shared"]')).toBeVisible();
+    await page.locator('[data-action="view-library"]').click();
+    await page.setViewportSize({ width: 360, height: 780 });
+    await remove('shared').click(); await page.locator('#confirm-action').click();
+    await expect(page.locator('#toast')).toContainText('Brano eliminato dalla libreria');
+    await expect(remove('shared')).toHaveCount(0);
+    await expect(page.locator('#save-banner')).toBeEmpty();
+    expect(saved().selectedSongId).toBeNull();
+    expect(saved().songs).toEqual([]);
+    expect(saved().setlists.every(set => set.songIds.length === 0 && !Object.keys(set.pitchOffsets || {}).length && !Object.keys(set.liveNotes || {}).length)).toBe(true);
+    await page.reload(); await page.getByRole('button', { name: 'Apri navigazione' }).click();
+    await page.locator('[data-action="view-library"]').click();
+    await expect(page.locator('[data-action="delete-library-song"]')).toHaveCount(0);
+  } finally { await context.close(); await backend.close(); }
+});
+
 test('library plus asks for destinations, preserves existing references and saves only explicit choices', async ({ page, context }, testInfo) => {
   const backend = await attachBackend(context);
   try {
