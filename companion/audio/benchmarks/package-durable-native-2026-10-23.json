@@ -1,0 +1,540 @@
+{
+  "date": "2026-10-23",
+  "reportVersion": 1,
+  "expectedStartCommit": "787f2fa8bd1d2e8cb97ac253e965455e3b168e35",
+  "actualStartHead": "e7c5f955fa0a52691d5bc4d302792ad25ddd6a54",
+  "commitParent": "61300d4b5a5ac5ac7df21327ea6cdabccf0c89e3",
+  "concurrentUserWorkPreserved": {
+    "initialUncommittedFiles": [
+      "src/main.js",
+      "src/style.css",
+      "tests/browser/admin.spec.mjs"
+    ],
+    "independentCommit": "61300d4b5a5ac5ac7df21327ea6cdabccf0c89e3",
+    "includedInThisCommit": false
+  },
+  "componentVersion": "0.4.0",
+  "protocol": 1,
+  "capability": "durable-mdx-v1",
+  "releaseReady": false,
+  "externalEvidenceRoot": "%TEMP%/vocalsheet-audio-phase6-c00d2cbc1a0d45a69de4519664050fa2",
+  "artifact": {
+    "path": "%TEMP%/vocalsheet-audio-package-040-8bc8de1764484e509d751f8288d69230/package-final/dist/VocalSheetAudioProbe",
+    "kind": "local-development-folder-not-installer",
+    "rebuilt": false,
+    "filesExcludingManifest": 4785,
+    "bytesExcludingManifest": 948357747,
+    "hashes": {
+      "package-manifest.json": {
+        "size": 902974,
+        "sha256": "933428e9c93b018105100df49f6b4e8df7d13ca7e00294c92e85446bdba82537"
+      },
+      "VocalSheet Audio.exe": {
+        "size": 56111311,
+        "sha256": "8eaa4ea708c6f48e981d16cddfc35c0e7f6ea9a6a8493f78cc153e2699127163"
+      },
+      "VocalSheet Audio Probe.exe": {
+        "size": 56115407,
+        "sha256": "c8e7d828f9da8d91b676ff475f9ab2b386abd8b91d4d7549ee1e784d82cfca9d"
+      },
+      "build-inputs.json": {
+        "size": 5028,
+        "sha256": "03d1fceeb5f3e87e2034cc2b738d6c08919e8c5044a4c4e0192e8fa1ed5ce5ba"
+      },
+      "requirements-win-cpu.lock": {
+        "size": 1371,
+        "sha256": "9cc4ea4ca358076c82c9e135568a96b12c19300ae031918f56e631aa284c53a6"
+      }
+    },
+    "manifestVerifiedBeforeAndAfterTests": true,
+    "buildInputsAndBothFrozenExecutablesVerifiedBeforeAndAfterTests": true
+  },
+  "preflight": {
+    "python": "3.13.1",
+    "lockVersionsMatched": 73,
+    "lockSha256": "9cc4ea4ca358076c82c9e135568a96b12c19300ae031918f56e631aa284c53a6",
+    "catalogSignatureVerified": true,
+    "mdxCacheVerified": true,
+    "modelFiles": [
+      {
+        "name": "UVR_MDXNET_KARA_2.onnx",
+        "size": 52786726,
+        "sha256": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4"
+      }
+    ],
+    "codecSha256": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+    "legacyManifestVerified": true,
+    "legacyManifestSha256": "60c53b2c98dcf6b5d28cd2856da28dd699af64a5705aa4eb2331ee21d64b4991",
+    "legacyFiles": 4812
+  },
+  "postflight": {
+    "current": {
+      "manifestSha256": "933428e9c93b018105100df49f6b4e8df7d13ca7e00294c92e85446bdba82537",
+      "allFilesVerifiedAfterTests": true,
+      "files": 4785,
+      "bytes": 948357747,
+      "buildInputsAndFrozenSourcesStillMatch": true
+    },
+    "legacy": {
+      "manifestSha256": "60c53b2c98dcf6b5d28cd2856da28dd699af64a5705aa4eb2331ee21d64b4991",
+      "allFilesVerifiedAfterTests": true,
+      "files": 4812,
+      "bytes": 934238390
+    }
+  },
+  "environment": {
+    "node": "v24.16.0",
+    "python": "3.13.1",
+    "browser": "156.0.8078.4",
+    "channel": "chromium",
+    "pipCheck": "No broken requirements found.",
+    "childPath": "System32 only",
+    "workerNetworkBlocked": true,
+    "modelProfileChanged": false,
+    "temporaryDBMediaProfilesAndCacheCopies": true,
+    "bindings": [
+      "127.0.0.1:47831",
+      "127.0.0.1:3000",
+      "127.0.0.1:5173"
+    ],
+    "suitesSerializedOn47831": true,
+    "preexistingSourceService": {
+      "pid": 17380,
+      "identifiedFromCommandAndNativeWindow": true,
+      "observedPendingPairings": 0,
+      "observedLinks": 0,
+      "observedAutonomousJobs": 0,
+      "closedNormallyBeforeTesting": true
+    },
+    "unknownProcessesStopped": false
+  },
+  "nativeTests": {
+    "durableBrowserLifecycle": {
+      "status": "PASS",
+      "command": "npm run test:extension -- audio-jobs.spec.mjs --grep 'lavoro autonomo \\(bundle\\)'",
+      "componentVersion": "0.4.0",
+      "capability": "durable-mdx-v1",
+      "browser": "156.0.8078.4",
+      "channel": "chromium",
+      "mode": "bundle",
+      "sourceHash": "e65fcd57d46ab37aaff6e6a78d18bda43e7b8752516d3e1a6caf3eb496ee466e",
+      "result": {
+        "id": "dc4e2ee1-20a9-4d0b-9d14-1ace400290b1",
+        "name": "base-mdx.mp3",
+        "mime": "audio/mpeg",
+        "size": 385402,
+        "hash": "7d2258b25cfb0c56a4b6db363dfc9d1a925518325947f47725d779c90e077adc",
+        "duration": 12.042448979591926,
+        "source": "generated",
+        "createdAt": "2026-10-23T18:20:24.757Z",
+        "provenance": {
+          "model": "mdx-karaoke",
+          "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+          "profile": "cpu-fp32-mp3-256k-v1",
+          "componentVersion": "0.4.0",
+          "sourceAssetId": "3efdf644-5dd3-494c-b703-6975c24b903c",
+          "sourceHash": "e65fcd57d46ab37aaff6e6a78d18bda43e7b8752516d3e1a6caf3eb496ee466e"
+        }
+      },
+      "closedBrowserSeconds": 50.575,
+      "closedBrowserMinimumSeconds": 50,
+      "requestsWhileBrowserClosed": 0,
+      "backendNativeTransportMocked": false,
+      "pairingApprovedByTkHarness": false,
+      "nativeApproval": true,
+      "recoveredWithoutPairing": true,
+      "previewPlayed": true,
+      "backupRestore": true,
+      "temporaryProfile": true,
+      "nativeWindowsAppSwitchObserved": false,
+      "background": null,
+      "backgroundPageNetworkLossSimulated": false,
+      "backgroundSeconds": 0,
+      "packagedRuntimeTest": true,
+      "cleanWindowsTest": false,
+      "releaseReady": false,
+      "packageManifestSha256": "933428e9c93b018105100df49f6b4e8df7d13ca7e00294c92e85446bdba82537"
+    },
+    "backendOutageRestartDPAPI": {
+      "status": "PASS",
+      "command": "npm run test:extension -- audio-bundle.spec.mjs --grep 'backend realmente assente'",
+      "componentVersion": "0.4.0",
+      "capability": "durable-mdx-v1",
+      "releaseReady": false,
+      "packagedRuntimeTest": true,
+      "cleanWindowsTest": false,
+      "syntheticRealMDX": true,
+      "packageManifestSha256": "933428e9c93b018105100df49f6b4e8df7d13ca7e00294c92e85446bdba82537",
+      "actualBackendListenerStopped": true,
+      "nativeApproval": true,
+      "supervisorProcessRestarted": true,
+      "resultHash": "7d2258b25cfb0c56a4b6db363dfc9d1a925518325947f47725d779c90e077adc",
+      "encryptedDelegateBytes": 262,
+      "plaintextDelegateAbsent": true,
+      "dpapiDecryptionRequiredForSuccessfulRecovery": true,
+      "resumedInference": false,
+      "recoveredWorkerProcesses": 0,
+      "backendDraftState": "ready",
+      "recoveredInferenceWorkersObserved": 0,
+      "processSamplingIntervalSeconds": 0.1,
+      "nativeTransportMocked": false,
+      "result": {
+        "size": 385402,
+        "sha256": "7d2258b25cfb0c56a4b6db363dfc9d1a925518325947f47725d779c90e077adc",
+        "mime": "audio/mpeg",
+        "duration": 12.042448979591926
+      }
+    },
+    "revocations": {
+      "status": "PASS",
+      "command": "npm run test:extension -- audio-bundle.spec.mjs --grep 'revoche native'",
+      "componentVersion": "0.4.0",
+      "capability": "durable-mdx-v1",
+      "releaseReady": false,
+      "packagedRuntimeTest": true,
+      "cleanWindowsTest": false,
+      "syntheticRealMDX": true,
+      "packageManifestSha256": "933428e9c93b018105100df49f6b4e8df7d13ca7e00294c92e85446bdba82537",
+      "nativeApproval": true,
+      "nativeTransportMocked": false,
+      "cases": [
+        {
+          "action": "native",
+          "workerPhaseObserved": "separate",
+          "workerProcessesBefore": true,
+          "workerProcesses": 0,
+          "pendingResults": 0,
+          "temporaryFiles": 0,
+          "backendState": "cancelled",
+          "generatedAsset": false
+        },
+        {
+          "action": "cancel",
+          "workerPhaseObserved": "separate",
+          "workerProcessesBefore": true,
+          "workerProcesses": 0,
+          "pendingResults": 0,
+          "temporaryFiles": 0,
+          "backendState": "cancelled",
+          "generatedAsset": false
+        },
+        {
+          "action": "revoke-sessions",
+          "workerPhaseObserved": "separate",
+          "workerProcessesBefore": true,
+          "workerProcesses": 0,
+          "pendingResults": 0,
+          "temporaryFiles": 0,
+          "backendState": "cancelled",
+          "generatedAsset": false
+        },
+        {
+          "action": "disable",
+          "workerPhaseObserved": "separate",
+          "workerProcessesBefore": true,
+          "workerProcesses": 0,
+          "pendingResults": 0,
+          "temporaryFiles": 0,
+          "backendState": "cancelled",
+          "generatedAsset": false
+        },
+        {
+          "action": "logout",
+          "workerPhaseObserved": "separate",
+          "workerProcessesBefore": true,
+          "workerProcesses": 0,
+          "pendingResults": 0,
+          "temporaryFiles": 0,
+          "backendState": "cancelled",
+          "generatedAsset": false
+        }
+      ]
+    },
+    "legacyCompatibility": {
+      "status": "PASS",
+      "command": "npm run test:extension -- audio-bundle.spec.mjs --grep 'bundle storico'",
+      "path": "%TEMP%/vocalsheet-audio-phase6-a881f2baf34e499aae703e46abdda8b3/package-final/dist/VocalSheetAudioProbe",
+      "actualLegacyExecutable": true,
+      "componentVersion": "0.3.0",
+      "protocol": 1,
+      "nativeApproval": true,
+      "durableAvailable": false,
+      "persistentJobsCreated": 0,
+      "manualUpload": true,
+      "cleanWindowsTest": false,
+      "packageManifestSha256": "60c53b2c98dcf6b5d28cd2856da28dd699af64a5705aa4eb2331ee21d64b4991"
+    }
+  },
+  "verification": {
+    "python": {
+      "passed": 59,
+      "failed": 0,
+      "command": "python -m unittest discover -s tests -v",
+      "cwd": "companion/audio"
+    },
+    "node": {
+      "passed": 113,
+      "failed": 0,
+      "command": "npm test"
+    },
+    "viteBuild": {
+      "passed": true,
+      "command": "npm run build"
+    },
+    "browserSourceAndFixtures": {
+      "passed": 19,
+      "skipped": 4,
+      "failed": 0,
+      "command": "npm run test:extension -- companion.spec.mjs audio-jobs.spec.mjs audio-bundle.spec.mjs",
+      "scope": "affected suites, existing MDX runtime explicit, bundle opt-ins unset; four native cases separately passed above"
+    },
+    "nativeCases": {
+      "passed": 4,
+      "failedFinalRuns": 0
+    },
+    "cliSmoke": {
+      "info": {
+        "component": "vocalsheet-audio-probe",
+        "version": "0.4.0",
+        "platform": "Windows",
+        "architecture": "AMD64",
+        "python": "3.13.1",
+        "frozen": true,
+        "device": "CPU",
+        "protocol": 1,
+        "defaultCommand": "serve",
+        "releaseReady": false,
+        "models": {
+          "mdx-karaoke": {
+            "label": "UVR MDX Karaoke 2 — candidato",
+            "downloadBytes": 52786726,
+            "licenseStatus": "Da verificare sui pesi originali prima della distribuzione"
+          },
+          "bs-roformer": {
+            "label": "BS RoFormer ViperX 317 — candidato",
+            "downloadBytes": 639333094,
+            "licenseStatus": "Licenza dei pesi non esplicitata: candidato di ricerca, distribuzione bloccata"
+          }
+        }
+      },
+      "manifestVerified": true,
+      "sourcesVerified": true,
+      "capabilities": [
+        "file-echo",
+        "mdx-jobs",
+        "durable-mdx-v1"
+      ],
+      "frozenDeliveryAndDPAPISourceVerified": true,
+      "scope": "CLI-real-MDX-and-source-integrity-not-durable-browser-lifecycle",
+      "packageManifestSha256": "933428e9c93b018105100df49f6b4e8df7d13ca7e00294c92e85446bdba82537",
+      "packageFiles": 4785,
+      "packageBytes": 948357747,
+      "isolatedVerifiedCache": true,
+      "pathContainsPythonOrFFmpeg": false,
+      "cacheRejectedWithoutConsent": [
+        "missing",
+        "corrupt"
+      ],
+      "cleanWindowsVM": false,
+      "installerTested": false,
+      "result": {
+        "phase": "ready",
+        "result": {
+          "size": 33480,
+          "hash": "59913b94726fa6156046667b7de01a3e626373336ea74721941eb6b3f71b820a",
+          "mime": "audio/mpeg",
+          "duration": 1.0,
+          "channels": 2,
+          "sampleRate": 44100
+        },
+        "source": {
+          "size": 176444,
+          "hash": "fb212272860f4985c6e8fe246c6ca684cda7b252f0e16d7dbbae5ecfb65939b0",
+          "duration": 1.0
+        },
+        "derivation": {
+          "componentVersion": "0.4.0",
+          "engineVersion": "0.47.1",
+          "model": "mdx-karaoke",
+          "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+          "profile": "cpu-fp32-mp3-256k-v1"
+        },
+        "timing": {
+          "modelLoadSeconds": 1.5746114000066882,
+          "inferenceSeconds": 6.887949500000104,
+          "workerSeconds": 11.680022100001224
+        },
+        "measurement": {
+          "wallSeconds": 13.168329499996617,
+          "peakTreeRSSBytes": 2212913152,
+          "peakTemporaryBytes": 564301,
+          "samplingIntervalSeconds": 0.1,
+          "device": "CPU",
+          "memoryLimitBytes": 8589934592
+        }
+      }
+    },
+    "initialLegacyHarnessAttempt": {
+      "status": "FAILED_THEN_FIXED",
+      "nativeApprovalOccurred": true,
+      "reason": "Harness waited for Componente collegato while UI correctly displayed upgrade requirement; hidden generate button also removed from test steps.",
+      "closedNormally": true,
+      "historicalEscapeInterruptionStillNotPassed": true
+    },
+    "rejectedLegacyCandidate": {
+      "version": "0.1.0",
+      "executed": false,
+      "reason": "Wrong historical path, rejected before launching; exact 0.3.0 located and verified."
+    },
+    "teardownDiagnostic": "Lifecycle emitted API TypeError during transport shutdown after evidence was written; assertions and native exit passed.",
+    "productComponentSourceChanged": false,
+    "harnessCorrections": [
+      "reuse existing temporary profile during native restart",
+      "observe inference worker process count every 100 ms across restart",
+      "recognize upgrade-required UI for actual legacy bundle",
+      "assert generation hidden and manual upload available",
+      "exercise five revocations during real MDX worker"
+    ],
+    "documentation": {
+      "localLinksChecked": 62,
+      "missing": [],
+      "newNativeSectionAnchorsChecked": true
+    }
+  },
+  "installer": {
+    "compilerFound": false,
+    "compilerChecks": [
+      "PATH ISCC",
+      "Program Files (x86)/Inno Setup 6/ISCC.exe",
+      "Program Files/Inno Setup 6/ISCC.exe",
+      "LocalAppData/Programs/Inno Setup 6/ISCC.exe"
+    ],
+    "compiled": false,
+    "signed": false,
+    "installation": "NOT_EXECUTED",
+    "uninstall": "NOT_EXECUTED",
+    "upgradeRollback": "NOT_EXECUTED",
+    "cleanWindows": "NOT_EXECUTED"
+  },
+  "limitations": [
+    "development Windows machine, not clean Windows",
+    "native lifecycle repeated here only with Chromium; no new packaged Chrome/Edge claim",
+    "DPAPI recovery in same Windows account, no cross-Windows-account decryption test",
+    "backend HTTP listener stopped/restarted, Node process and PC not restarted",
+    "synthetic playback progress observed, no musical quality assessment",
+    "process observation sampled at 100 ms, not a kernel process trace"
+  ],
+  "externalEvidenceHashes": {
+    "preflight.json": {
+      "size": 638,
+      "sha256": "ef92f6497f2a071bb7887b1014f039f5276b10d7393e7fca9f865132943f4305"
+    },
+    "postflight.json": {
+      "size": 452,
+      "sha256": "f68b542606183cec84655fad125e634db57f19f8f89b0ea4df7287abd2a64089"
+    },
+    "bundle-check.json": {
+      "size": 2494,
+      "sha256": "219c8f136a95eb6b0baacd56ecd833f12da9658b356703fcada4c0a36eccdb0b"
+    },
+    "bundle-check.log": {
+      "size": 837,
+      "sha256": "c6479b4e6f03e23d3b4a4bc890882b5a25895682e0d5e8fb2ebc8db05eff1dcf"
+    },
+    "python-tests.log": {
+      "size": 10524,
+      "sha256": "c63bdc1d6ae891f39ec11e4648c71e6ef6ccc721dbd4f4e8393140358f483942"
+    },
+    "npm-test.log": {
+      "size": 12871,
+      "sha256": "a3014e4a792784baaf2e9038b95fb0c4c6363f6d0c865a22283fd772b53cc547"
+    },
+    "npm-build.log": {
+      "size": 879,
+      "sha256": "b0db4e3a8359130ef1fdda56377cd2ab4d4afe04edc3fcc39f6ec6927d9dc7a0"
+    },
+    "browser-source.log": {
+      "size": 3943,
+      "sha256": "67600c2d08e1cc0c317417c86c3efd96c47fdbc3229f57c6feb38dd0c0b456ef"
+    },
+    "lifecycle.log": {
+      "size": 843,
+      "sha256": "c47fad8df760cc1e16c0d0f29c1d4e0bb617bd73a95e5a9ad612d439e15d7b39"
+    },
+    "recovery.log": {
+      "size": 880,
+      "sha256": "afb17d4f225c9063f692528edd71ab79addc4b8627abe1681e3faf8fa081f3ab"
+    },
+    "revocations.log": {
+      "size": 875,
+      "sha256": "38ac825a76bfc22879f175bc879510cdf060d0b480c28e8f07ee617c05084c13"
+    },
+    "legacy.log": {
+      "size": 814,
+      "sha256": "c92777a91672838e507824ff15f04a61bf402dc433a8cbe6d935f0f214739cd0"
+    },
+    "legacy-before-harness-fix.log": {
+      "size": 3286,
+      "sha256": "c1c856cc5c2c0d965adb13b83c324ee3179bba9530be70e356b88938efcb49a1"
+    },
+    "durable-bundle-chromium.json": {
+      "size": 1569,
+      "sha256": "c14649b6898c0aebd8c69ddfc298843d054e98faff7fa26830b1080ea57f0762"
+    },
+    "bundle-durable-recovery.json": {
+      "size": 981,
+      "sha256": "2a42f68342d94653401778be022c401850c287bd297509f3942419138ad34a8a"
+    },
+    "bundle-durable-revocations.json": {
+      "size": 1683,
+      "sha256": "86a7231332194874939fdeec962c9758279b480f586fbde3c4ace5a6f04344c7"
+    },
+    "bundle-legacy.json": {
+      "size": 317,
+      "sha256": "c87901fa9b0b5f4e717d16d29a92dde36c2c4eda42f80fd48402170439a8582f"
+    },
+    "run.ps1": {
+      "size": 1993,
+      "sha256": "e868a4e1e3fc31cac90bfb8abcd47eb94b62f1131e0796b258e4b20ab2087478"
+    },
+    "preflight.py": {
+      "size": 1633,
+      "sha256": "21f95e05a4e6783a54b138c4bddd0ec1159afd596fccdb078b2ee6885289af52"
+    },
+    "postflight.py": {
+      "size": 1601,
+      "sha256": "c8fd7b6880b0fa194b33838d4ea89fe6699cc06ad5cecd1b50e06a3f7257e1f3"
+    },
+    "docs-link-check.json": {
+      "size": 94,
+      "sha256": "02f3eb9a8e2156ec494ad4401983ddc7c8e3350df8cdf8b758a09e45ee06fc65"
+    }
+  },
+  "historicalReportsModified": false,
+  "historicalReportHashes": {
+    "companion/audio/benchmarks/browser-mdx-2026-10-22.json": "b82c717e6241ecc109b7eb0a5dd540ff1df12b3e436bbe74ed2cee1e89834aa7",
+    "companion/audio/benchmarks/browser-persistence-2026-10-22.json": "06fd0b698fa00c65dce7809575cf4d64958c6610426b3323e3031c01dd8017aa",
+    "companion/audio/benchmarks/browser-preview-2026-10-22.json": "647c07b9f89eeaeda260712f8d0e187d8e48fcb09ece37f1d5f45a32eec554e8",
+    "companion/audio/benchmarks/bundle-notices-2026-10-22.json": "f92cdde5a0fcee0020bea318fc4809d175ac43fadc0c2e721425bc061a843400",
+    "companion/audio/benchmarks/cpu-2026-10-22.json": "fd1da88bba564f3eaf58e8588ef6051faaca28939e604b89bd8a33dd7a8675c0",
+    "companion/audio/benchmarks/durable-jobs-2026-10-23.json": "e2849718ec85e429e529fc4c66b831883859fc95dc1d782bee05342b3e836975",
+    "companion/audio/benchmarks/full-input-smoke-2026-10-22.json": "1600c0ea2270e9918d7824e87873cd1717638a4a4c12e0c882f1117220c6f664",
+    "companion/audio/benchmarks/music-full-mdx-2026-10-22.json": "cb53d267bc813f3a5cb4ba0b797cb16217212a5dd635791ce8008fb632567f97",
+    "companion/audio/benchmarks/music-full-roformer-2026-10-22.json": "e74fb450c5d0f91532b2638d608feec3203c9e1e997c54935dd757f7f895487f",
+    "companion/audio/benchmarks/package-durable-development-2026-10-23.json": "fdca3f9922fd865086d7c71a719bda7611e7f8ed713e9482c6854e1780090aa2",
+    "companion/audio/benchmarks/package-license-review-2026-10-23.json": "977511522dde6a52d8303a056ea20b0b5918cd0674fcf4e260d083ca0c42fe20",
+    "companion/audio/benchmarks/package-local-2026-10-23.json": "90151ded1fb3c7a995a4530d6a870e3bd184f2444a7d2385d953c6eb9fc6ab79"
+  },
+  "downloads": false,
+  "authorContact": false,
+  "publicationOrDistribution": false,
+  "newMusicalListeningOrModelComparison": false,
+  "open": [
+    "mdx-exact-hash-rights",
+    "ffmpeg-complete-corresponding-source-build-scripts-patches-linked-library-notices",
+    "embedded-native-dependency-notices",
+    "four-system32-runtime-redistribution-inputs-and-rights",
+    "application-license-and-attributions",
+    "installer-signatures-upgrade-rollback-clean-windows"
+  ]
+}

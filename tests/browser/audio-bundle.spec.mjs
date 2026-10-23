@@ -35,10 +35,10 @@ async function pairNative() {
   return linked;
 }
 
-async function source(api) {
+async function source(api, seconds = 12) {
   await api.request('/workspace');
   await api.request('/songs', { method: 'POST', body: { id: 'generated', title: 'Sintetico bundle', artist: 'Fixture', lyrics: 'Parole' } });
-  const input = wav(12);
+  const input = wav(seconds);
   const uploaded = await fetch(origin + '/api/songs/generated/audio/original', { method: 'PUT', body: input,
     headers: { Cookie: api.cookie, Origin: origin, 'X-CSRF-Token': api.csrf, 'If-Match': api.etag, 'Content-Type': 'audio/wav' } });
   expect(uploaded.status).toBe(200); await uploaded.body.cancel();
@@ -95,16 +95,19 @@ test('bundle: backend realmente assente, risultato completo DPAPI, riavvio e sol
     expect(delegateBytes.includes(Buffer.from(created.delegate))).toBe(false);
     const resultHash = hash(await readFile(join(directory, 'result.mp3')));
     expect(resultHash).toBe(manifest.result.sha256);
+    expect((await companion.command('snapshot')).inferenceWorkersObserved).toBe(1);
     await companion.close(); companion = null;
     // Stesso filesystem, nuovo processo del vero EXE, ancora senza backend.
     companion = await startCompanion('bundle', { workRoot });
     expect((await companion.command('snapshot')).workerProcesses).toBe(0);
+    expect((await companion.command('snapshot')).inferenceWorkersObserved).toBe(0);
     expect(hash(await readFile(join(directory, 'result.mp3')))).toBe(resultHash);
     await listen();
     await expect.poll(() => backend.db.prepare('SELECT state FROM audio_jobs WHERE id=?').get(created.job.id).state,
       { timeout: 45000 }).toBe('ready');
     await expect.poll(async () => (await companion.command('snapshot')).pendingResults).toBe(0);
     expect((await companion.command('snapshot')).workerProcesses).toBe(0);
+    expect((await companion.command('snapshot')).inferenceWorkersObserved).toBe(0);
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.instrumental).toBeUndefined();
     const draft = (await api.request(`/audio-jobs/${created.job.id}`)).data;
     expect(draft.result.sha256).toBe(resultHash);
@@ -112,35 +115,55 @@ test('bundle: backend realmente assente, risultato completo DPAPI, riavvio e sol
       supervisorProcessRestarted: true, resultHash, encryptedDelegateBytes: delegateBytes.length,
       plaintextDelegateAbsent: true, dpapiDecryptionRequiredForSuccessfulRecovery: true,
       resumedInference: false, recoveredWorkerProcesses: 0, backendDraftState: draft.state,
+      recoveredInferenceWorkersObserved: 0, processSamplingIntervalSeconds: 0.1,
       nativeTransportMocked: false, result: draft.result }, testInfo);
   } finally { await companion?.close(); await stop(); await backend.close(); }
 });
 
-test('bundle: revoca del lavoro e logout durante MDX arrestano i figli senza consegna', async ({}, testInfo) => {
-  test.skip(!enabled, 'Bundle e cache MDX da indicare esplicitamente.'); test.setTimeout(240000);
+test('bundle: revoche native, account e logout durante MDX arrestano i figli senza consegna', async ({}, testInfo) => {
+  test.skip(!enabled, 'Bundle e cache MDX da indicare esplicitamente.'); test.setTimeout(360000);
   const backend = await testBackend(), server = createServer(backend.handler);
   let companion;
   try {
     await new Promise((resolve, reject) => { server.once('error', reject); server.listen(3000, '127.0.0.1', resolve); });
-    const api = apiSession(origin); await api.login(); const input = await source(api);
+    const admin = apiSession(origin); await admin.login();
+    const api = apiSession(origin); await api.login('user@example.test'); const input = await source(api, 60);
     companion = await startCompanion('bundle'); const linked = await pairNative();
     const results = [];
-    for (const action of ['cancel', 'logout']) {
+    for (const action of ['native', 'cancel', 'revoke-sessions', 'disable', 'logout']) {
+      // Ogni caso avvia un nuovo trasferimento: il lease non viene rinnovato durante il worker.
+      const heartbeat = await local('/v1/link/heartbeat', {}, linked.token);
+      expect(heartbeat.ok).toBe(true); await heartbeat.body.cancel();
       const created = await start(api, linked, input);
       await expect.poll(async () => {
         const response = await local(`/v1/jobs/${created.nativeId}`, undefined, linked.token, 'GET');
         expect(response.ok).toBe(true); return (await response.json()).phase;
       }, { timeout: 30000 }).toBe('separate');
       expect((await companion.command('snapshot')).workerProcesses).toBeGreaterThan(0);
-      const response = action === 'cancel'
-        ? await api.request(`/audio-jobs/${created.job.id}`, { method: 'DELETE' })
-        : await api.request('/auth/logout', { method: 'POST', body: {} });
-      expect(response.status).toBe(200);
+      if (action === 'native') {
+        console.log(`BUNDLE NATIVO: premere Revoca lavoro ${created.nativeId.slice(0, 6)} durante MDX nella finestra.`);
+      } else {
+        const response = action === 'cancel'
+          ? await api.request(`/audio-jobs/${created.job.id}`, { method: 'DELETE' })
+          : action === 'revoke-sessions'
+            ? await admin.request(`/admin/users/${backend.ordinary.id}/revoke-sessions`, { method: 'POST', body: {} })
+            : action === 'disable'
+              ? await admin.request(`/admin/users/${backend.ordinary.id}`, { method: 'PATCH', body: { active: false } })
+              : await api.request('/auth/logout', { method: 'POST', body: {} });
+        expect(response.status).toBe(200);
+      }
       await expect.poll(async () => (await companion.command('snapshot')).workerProcesses, { timeout: 20000 }).toBe(0);
       await expect.poll(async () => (await companion.command('snapshot')).temporaryFiles).toBe(0);
       await expect.poll(async () => (await companion.command('snapshot')).pendingResults).toBe(0);
-      expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.instrumental).toBeUndefined();
-      results.push({ action, workerProcesses: 0, pendingResults: 0, generatedAsset: false });
+      await expect.poll(() => backend.db.prepare('SELECT state FROM audio_jobs WHERE id=?').get(created.job.id).state).toBe('cancelled');
+      const job = backend.db.prepare('SELECT state, storage_key FROM audio_jobs WHERE id=?').get(created.job.id);
+      expect(job.state).toBe('cancelled');
+      expect(job.storage_key).toBeNull();
+      expect(readWorkspace(backend.db, backend.ordinary.id).songs[0].audio.instrumental).toBeUndefined();
+      results.push({ action, workerPhaseObserved: 'separate', workerProcessesBefore: true,
+        workerProcesses: 0, pendingResults: 0, temporaryFiles: 0, backendState: job.state, generatedAsset: false });
+      if (action === 'disable') expect((await admin.request(`/admin/users/${backend.ordinary.id}`, { method: 'PATCH', body: { active: true } })).status).toBe(200);
+      if (['revoke-sessions', 'disable'].includes(action)) expect((await api.login('user@example.test')).status).toBe(200);
     }
     await evidence('bundle-durable-revocations', { nativeApproval: true, nativeTransportMocked: false, cases: results }, testInfo);
   } finally { await companion?.close(); await new Promise(resolve => server.close(resolve)); await backend.close(); }
@@ -159,8 +182,8 @@ test('bundle storico 0.3.0: aggiornamento richiesto, nessun lavoro persistente, 
     expect(response.status).toBe(200); await response.body.cancel();
     companion = await startCompanion('legacy-bundle');
     await page.goto('/'); await login(page); await openSongAudio(page); await requestPair(page, companion);
-    await page.locator('[data-companion-generate]').click();
     await expect(page.locator('[data-companion-status]')).toContainText('Aggiorna VocalSheet Audio alla versione 0.4.0');
+    await expect(page.locator('[data-companion-generate]')).toBeHidden();
     expect(backend.db.prepare('SELECT COUNT(*) AS count FROM audio_jobs').get().count).toBe(0);
     await page.getByRole('tab', { name: 'File salvati', exact: true }).click();
     await page.locator('[data-audio-file="instrumental"]').setInputFiles({ name: 'base-manuale.wav', mimeType: 'audio/wav', buffer: wav(0.5) });

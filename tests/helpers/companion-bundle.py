@@ -9,6 +9,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 import psutil
@@ -48,10 +49,28 @@ def main():
         if not verified_model(target, model):
             raise ValueError('Copia MDX non integra.')
         profile = root / 'profile'
-        profile.mkdir()
+        profile.mkdir(exist_ok=True)
         process = subprocess.Popen([str(bundle / 'VocalSheet Audio.exe'), '--root', str(root / 'runtime')],
                                    cwd=profile, env=child_environment(profile), stdin=subprocess.DEVNULL,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        observed_workers = set()
+        observing = threading.Event()
+
+        def observe_workers():
+            while not observing.is_set():
+                try:
+                    for child in psutil.Process(process.pid).children(recursive=True):
+                        try:
+                            if '--worker' in child.cmdline():
+                                observed_workers.add(child.pid)
+                        except psutil.NoSuchProcess:
+                            pass
+                except psutil.NoSuchProcess:
+                    return
+                observing.wait(0.1)
+
+        observer = threading.Thread(target=observe_workers, daemon=True)
+        observer.start()
         try:
             deadline = time.monotonic() + 20
             while True:
@@ -82,11 +101,14 @@ def main():
                 print(json.dumps({'temporaryFiles': sum(1 for folder in ('runs', 'browser-runs')
                       for path in (root / 'runtime' / folder).rglob('*') if path.is_file()),
                       'pendingResults': sum(1 for path in (root / 'runtime/deliveries').glob('*/result.mp3') if path.is_file()),
-                      'workerProcesses': len(owner.children(recursive=True))}), flush=True)
+                      'workerProcesses': len(owner.children(recursive=True)),
+                      'inferenceWorkersObserved': len(observed_workers)}), flush=True)
             # Il test richiede la vera chiusura nativa, non equivale a terminate().
             if process.wait(timeout=30) != 0:
                 raise RuntimeError('Chiusura nativa non riuscita.')
         finally:
+            observing.set()
+            observer.join(timeout=2)
             if process.poll() is None:
                 owned = psutil.Process(process.pid)
                 children = owned.children(recursive=True)

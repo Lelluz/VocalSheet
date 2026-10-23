@@ -65,7 +65,7 @@ export async function requestPair(page, companion, operation = 'approve') {
   const code = (await page.locator('[data-companion-status]').innerText()).match(/codice (\d{6})/)[1];
   if (companion.native) {
     console.log(`BUNDLE NATIVO: confrontare origine ${new URL(page.url()).origin} e codice ${code}, poi Approva nella finestra.`);
-    await expect(page.locator('[data-companion-status]')).toContainText('Componente collegato', { timeout: 60000 });
+    await expect(page.locator('[data-companion-status]')).toContainText(/Componente collegato|Aggiorna VocalSheet Audio alla versione 0\.4\.0/, { timeout: 60000 });
     return;
   }
   const before = await companion.command('snapshot');
