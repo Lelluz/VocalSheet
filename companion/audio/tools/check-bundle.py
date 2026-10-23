@@ -56,7 +56,7 @@ def check(bundle, runtime, output):
     if output.is_relative_to(source_root.parent.parent) or output.is_relative_to(bundle):
         raise ValueError('Il report deve restare fuori dal checkout e dal pacchetto.')
     manifest = verify_manifest(bundle)
-    if (manifest['version'], manifest['protocol'], manifest['defaultCommand'], manifest['releaseReady']) != ('0.3.0', 1, 'serve', False):
+    if (manifest['version'], manifest['protocol'], manifest['defaultCommand'], manifest['releaseReady']) != ('0.4.0', 1, 'serve', False) or 'durable-mdx-v1' not in manifest.get('capabilities', []):
         raise ValueError('Versione o contratto del pacchetto inattesi.')
     # Firma del catalogo e hash cache prima di copiare; mai download o scritture nella cache originale.
     import sys
@@ -128,6 +128,9 @@ def check(bundle, runtime, output):
             raise ValueError('Il bundle non ha prodotto una base stereo.')
         verify_manifest(bundle)
         evidence = {'info': metadata, 'manifestVerified': True, 'sourcesVerified': True,
+                    'capabilities': manifest['capabilities'],
+                    'frozenDeliveryAndDPAPISourceVerified': True,
+                    'scope': 'CLI-real-MDX-and-source-integrity-not-durable-browser-lifecycle',
                     'packageManifestSha256': hashlib.sha256((bundle / 'package-manifest.json').read_bytes()).hexdigest(),
                     'packageFiles': len(manifest['files']), 'packageBytes': sum(entry['size'] for entry in manifest['files']),
                     'isolatedVerifiedCache': True, 'pathContainsPythonOrFFmpeg': False,

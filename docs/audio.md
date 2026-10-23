@@ -150,6 +150,8 @@ Al riavvio del backend il prefisso ricevuto confermato dal DB è autoritativo: b
 
 DPAPI, recupero del solo risultato completo, restrizioni di rete del supervisore e worker invariato sono descritti nel [protocollo](../companion/audio/protocol.md#consegna-autonoma--fase-5-bis). Prove simulate e inferenza/browser reali sono separati nel [benchmark](../companion/audio/benchmark.md#continuità-e-consegna-autonoma--fase-5-bis).
 
+Il [bundle di sviluppo 0.4.0](../companion/audio/benchmark.md#bundle-040-dopo-la-fase-5-bis) usa lo stesso contratto: il collaudo sul vero EXE passa dalla presa in carico e dal backend sull'origine ammessa, senza mantenere heartbeat artificiali o aggiungere endpoint di test. Il vecchio collaudo del risultato effimero non costituisce prova della consegna autonoma. Installer e Windows pulito restano distinti e NON ESEGUITI.
+
 ### Persistenza MDX — incremento fase 4
 
 In **Impostazioni → VocalSheet Audio**, dopo l'abbinamento, scegli un brano con traccia originale salvata e premi **Genera dalla traccia salvata**. Il browser legge `/api/audio/:id` con cookie di sessione e Range esatti da massimo 64 KiB, verifica SHA-256 incrementale e trasferisce i byte al componente senza credenziali applicative. ID/hash dell'originale restano in memoria nel controller. La generazione non modifica revisione o brano. Non viene raccolto l'intero audio in ArrayBuffer, Blob o base64.

@@ -5,9 +5,11 @@ import { once } from 'node:events';
 
 export async function startCompanion(mode = 'success', { workRoot } = {}) {
   // Nessun pip/download. Runtime già preparato; copie e lavori sempre temporanei.
-  const args = mode === 'bundle'
-    ? ['-I', 'tests/helpers/companion-bundle.py', process.env.VOCALSHEET_AUDIO_BUNDLE, process.env.VOCALSHEET_AUDIO_TEST_RUNTIME]
+  const native = mode === 'bundle' || mode === 'legacy-bundle';
+  const args = native
+    ? ['-I', 'tests/helpers/companion-bundle.py', mode === 'bundle' ? process.env.VOCALSHEET_AUDIO_BUNDLE : process.env.VOCALSHEET_AUDIO_LEGACY_BUNDLE, process.env.VOCALSHEET_AUDIO_TEST_RUNTIME]
     : ['-I', 'tests/helpers/companion-service.py', mode];
+  if (mode === 'legacy-bundle') args.push('--legacy');
   if (mode === 'real') args.push(process.env.VOCALSHEET_AUDIO_TEST_RUNTIME);
   if (workRoot) args.push('--work-root', workRoot);
   const child = spawn(process.env.VOCALSHEET_AUDIO_PYTHON || 'python', args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
@@ -17,17 +19,17 @@ export async function startCompanion(mode = 'success', { workRoot } = {}) {
   const queued = [], waiters = [];
   lines.on('line', line => { const value = JSON.parse(line); if (waiters.length) waiters.shift()(value); else queued.push(value); });
   const next = () => queued.length ? Promise.resolve(queued.shift()) : new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`Avvio/risposta del componente non riuscito: ${output}`)), mode === 'bundle' ? 25000 : 8000);
+    const timer = setTimeout(() => reject(new Error(`Avvio/risposta del componente non riuscito: ${output}`)), native ? 25000 : 8000);
     waiters.push(value => { clearTimeout(timer); resolve(value); });
   });
   try {
     expect(await next()).toEqual({ ready: true });
   } catch (error) { child.stdin.end(); throw error; }
   return {
-    native: mode === 'bundle',
+    native,
     command: (operation, extra = {}) => { child.stdin.write(JSON.stringify({ operation, ...extra }) + '\n'); return next(); },
     close: async () => {
-      if (mode === 'bundle') console.log('BUNDLE NATIVO: chiudere la finestra VocalSheet Audio entro 30 secondi.');
+      if (native) console.log('BUNDLE NATIVO: chiudere la finestra VocalSheet Audio entro 30 secondi.');
       const exited = once(child, 'exit'); child.stdin.end();
       let timer;
       try {
@@ -60,7 +62,7 @@ export async function requestPair(page, companion, operation = 'approve') {
   await expect(page.locator('[data-companion-status]')).toContainText('Confronta il codice');
   const code = (await page.locator('[data-companion-status]').innerText()).match(/codice (\d{6})/)[1];
   if (companion.native) {
-    console.log(`BUNDLE NATIVO: confrontare origine http://127.0.0.1:5173 e codice ${code}, poi Approva nella finestra.`);
+    console.log(`BUNDLE NATIVO: confrontare origine ${new URL(page.url()).origin} e codice ${code}, poi Approva nella finestra.`);
     await expect(page.locator('[data-companion-status]')).toContainText('Componente collegato', { timeout: 60000 });
     return;
   }

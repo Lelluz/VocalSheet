@@ -55,6 +55,34 @@ class BundleIntegrityTests(unittest.TestCase):
 
 
 class BuildNoticesTests(unittest.TestCase):
+    def test_partial_ffmpeg_source_is_hash_pinned_and_never_claims_complete_correspondence(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            archive = directory / 'source.tar.gz'
+            archive.write_bytes(b'altered-source')
+            bundle = directory / 'bundle'
+            bundle.mkdir()
+            with self.assertRaises(RuntimeError):
+                tool.collect_ffmpeg_source(bundle, archive)
+            self.assertEqual(list(bundle.iterdir()), [])
+            record = {**tool.FFMPEG_SOURCE, **tool.file_record(archive, directory)}
+            with patch.object(tool, 'FFMPEG_SOURCE', record):
+                tool.collect_ffmpeg_source(bundle, archive)
+            review = json.loads((bundle / 'licenses/source/source-review.json').read_text())
+            self.assertFalse(review['source']['completeCorrespondingSourceForPackagedBinary'])
+            self.assertFalse(review['releaseReady'])
+
+    def test_build_does_not_search_ambient_path_or_inherit_personal_tool_configuration(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with patch.dict(tool.os.environ, {'SystemRoot': 'C:/Windows', 'PATH': 'C:/ambient-tools',
+                                             'PYTHONPATH': 'C:/personal-code', 'HTTP_PROXY': 'private-proxy',
+                                             'IMAGEIO_FFMPEG_EXE': 'ambient-codec'}, clear=True):
+                environment = tool.build_environment(Path(temporary))
+            self.assertNotIn('ambient', environment['PATH'])
+            for key in ('PYTHONPATH', 'HTTP_PROXY', 'IMAGEIO_FFMPEG_EXE'):
+                self.assertNotIn(key, environment)
+            self.assertTrue(Path(environment['USERPROFILE']).is_relative_to(temporary))
+
     def test_supplements_require_exact_version_and_fail_before_copying_if_tampered(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)

@@ -2,8 +2,7 @@ import { test, expect } from '@playwright/test';
 import { attachBackend, login } from './backend.mjs';
 import { wav } from '../helpers/audio.mjs';
 import { createHash } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { writeFile } from 'node:fs/promises';
 import { apiSession } from '../helpers/database.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 import { youtubeFixture } from '../helpers/youtube.mjs';
@@ -256,20 +255,12 @@ for (const reason of ['source', 'revoke', 'logout']) test(`anteprima invalidata 
   } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); await companion.close(); }
 });
 
-for (const mode of ['persist', 'real', 'bundle']) test(`base persistente (${mode}): originale salvato → MDX → commit → backup senza originale → ascolto`, async ({ page, context, browser }, testInfo) => {
+for (const mode of ['persist', 'real']) test(`base persistente (${mode}): originale salvato → MDX → commit → backup senza originale → ascolto`, async ({ page, context, browser }, testInfo) => {
   test.skip(mode === 'real' && !process.env.VOCALSHEET_AUDIO_TEST_RUNTIME, 'Inferenza reale esplicita, cache verificata già presente.');
-  test.skip(mode === 'bundle' && !(process.env.VOCALSHEET_AUDIO_BUNDLE && process.env.VOCALSHEET_AUDIO_TEST_RUNTIME), 'Bundle nativo e cache da indicare esplicitamente; approvazione e chiusura nella finestra reale.');
-  test.setTimeout(mode === 'bundle' ? 180000 : 120000);
+  test.setTimeout(120000);
   const companion = await startCompanion(mode), backend = await attachBackend(context);
   if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
-    let nativeResult;
-    page.on('response', async response => {
-      if (mode === 'bundle' && /\/v1\/jobs\/[^/]+$/.test(response.url()) && response.request().method() === 'GET') {
-        const status = await response.json().catch(() => ({}));
-        if (status.phase === 'ready') nativeResult = status.result;
-      }
-    });
     await context.route('https://**/*', route => route.abort());
     const api = apiSession(backend.origin); await api.login(); await api.request('/workspace');
     await api.request('/songs', { method: 'POST', body: { id: 'generated', title: 'Tono sintetico', artist: 'Fixture', lyrics: 'Parole conservate' } });
@@ -293,7 +284,6 @@ for (const mode of ['persist', 'real', 'bundle']) test(`base persistente (${mode
     await page.locator('[data-companion-generate]').focus(); await page.keyboard.press('Enter');
     await expect(page.locator('[data-companion-persist]')).toBeVisible({ timeout: 60000 });
     expect(readWorkspace(backend.db, backend.admin.id).songs[0]).toEqual(before);
-    if (mode === 'bundle') await expect.poll(() => nativeResult).toBeTruthy();
     const result = (await api.request('/audio-jobs')).data.jobs[0].result;
     await page.locator('[data-companion-preview]').focus(); await page.keyboard.press('Enter');
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length)).toBeGreaterThan(0);
@@ -339,8 +329,7 @@ for (const mode of ['persist', 'real', 'bundle']) test(`base persistente (${mode
     const report = { browser: browser.version(), mode, sourceHash: before.audio.original.hash,
       result, generatedAsset: restored.audio.instrumental, restoredWithoutOriginal: true, chunkLengths, rangeLengths,
       temporaryPreview: { singleAudioElement: true, mediaSource: true, noAutoplay: true, played: true, releasedOnDiscard: true },
-      packagedRuntimeTest: mode === 'bundle', cleanWindowsTest: false,
-      ...(mode === 'bundle' ? { nativeApproval: true, packageManifestSha256: createHash('sha256').update(await readFile(join(process.env.VOCALSHEET_AUDIO_BUNDLE, 'package-manifest.json'))).digest('hex') } : {}) };
+      packagedRuntimeTest: false, cleanWindowsTest: false };
     await writeFile(`test-results/companion-persistence-${mode}-${process.env.VOCALSHEET_TEST_BROWSER || 'chromium'}.json`, JSON.stringify(report, null, 2) + '\n');
     await testInfo.attach('persistenza', { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
   } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); await companion.close(); }

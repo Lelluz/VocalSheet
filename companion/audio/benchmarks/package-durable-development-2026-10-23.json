@@ -1,0 +1,346 @@
+{
+  "date": "2026-10-23",
+  "reportVersion": 1,
+  "sourceBase": "12379d0343ad1397322477fde684b0816f38eed7",
+  "commitParent": "6a8799f731863ebad494d5376ce3389d64f3eb44",
+  "componentVersion": "0.4.0",
+  "protocol": 1,
+  "capability": "durable-mdx-v1",
+  "releaseReady": false,
+  "externalEvidenceRoot": "%TEMP%/vocalsheet-audio-package-040-8bc8de1764484e509d751f8288d69230",
+  "artifact": {
+    "path": "%TEMP%/vocalsheet-audio-package-040-8bc8de1764484e509d751f8288d69230/package-final/dist/VocalSheetAudioProbe",
+    "kind": "local-development-folder-not-installer",
+    "filesExcludingManifest": 4785,
+    "bytesExcludingManifest": 948357747,
+    "hashes": {
+      "package-manifest.json": {
+        "size": 902974,
+        "sha256": "933428e9c93b018105100df49f6b4e8df7d13ca7e00294c92e85446bdba82537"
+      },
+      "VocalSheet Audio.exe": {
+        "size": 56111311,
+        "sha256": "8eaa4ea708c6f48e981d16cddfc35c0e7f6ea9a6a8493f78cc153e2699127163"
+      },
+      "VocalSheet Audio Probe.exe": {
+        "size": 56115407,
+        "sha256": "c8e7d828f9da8d91b676ff475f9ab2b386abd8b91d4d7549ee1e784d82cfca9d"
+      },
+      "build-inputs.json": {
+        "size": 5028,
+        "sha256": "03d1fceeb5f3e87e2034cc2b738d6c08919e8c5044a4c4e0192e8fa1ed5ce5ba"
+      },
+      "native-inputs.json": {
+        "size": 133025,
+        "sha256": "e433ab00290a0896767fc85b3335b943e63545d43dfcd331caab4d9fc917131e"
+      },
+      "packaged-binaries.json": {
+        "size": 54197,
+        "sha256": "822a0c1ed813b0257bdf866dd4ace783fd17d4141b227a4c8a0b513e51e65482"
+      },
+      "license-review.json": {
+        "size": 779,
+        "sha256": "e8984b1e43e748335d27c274a451d87b5c1525fb43426aa9950d9d25278d12c7"
+      },
+      "dependency-inventory.json": {
+        "size": 169359,
+        "sha256": "571a001b201fbc778f3e388c9c29ce3d0fe5a5c3acfeb6f565565a15549cf2df"
+      },
+      "binary-inventory.json": {
+        "size": 1462,
+        "sha256": "00b79ecf7f4334a15dbee6531874a4459bc9b5b2ea42ee513426507753df068a"
+      },
+      "build-environment.json": {
+        "size": 266,
+        "sha256": "6054bbf10389f3b42847ece048519b2767652da290af5498073dbc8bf0364ec7"
+      },
+      "requirements-win-cpu.lock": {
+        "size": 1371,
+        "sha256": "9cc4ea4ca358076c82c9e135568a96b12c19300ae031918f56e631aa284c53a6"
+      },
+      "component-version.iss": {
+        "size": 34,
+        "sha256": "df01c905c841c1515783410fddc45eefe58b9e860823b4e34ffdc91fca76d7a8"
+      },
+      "licenses/source/FFmpeg-b08d7969c550a804a59511c7b83f2dd8cc0499b8.tar.gz": {
+        "size": 15900622,
+        "sha256": "02fa6d9827da3b6786e4df821218cc036db2b4481e7f48267c2dcda695633afc"
+      }
+    }
+  },
+  "materials": {
+    "environmentDistributions": 73,
+    "nativeFiles": 283,
+    "originCounts": {
+      "ambient-build-path": 4,
+      "generated-by-pyinstaller": 2,
+      "installed-distribution": 247,
+      "python-installation": 30
+    },
+    "licenseReferences": 270,
+    "materialReferencesIncludingMetadata": 344,
+    "environmentWithoutLicenseFiles": [
+      {
+        "name": "Cython",
+        "version": "3.3.0"
+      },
+      {
+        "name": "flatbuffers",
+        "version": "25.12.19"
+      },
+      {
+        "name": "samplerate",
+        "version": "0.1.0"
+      }
+    ],
+    "withoutLicenseFiles": [],
+    "upstreamNoticesVerified": 10,
+    "FFmpegSourceIncluded": true,
+    "FFmpegCorrespondingSourceComplete": false,
+    "remainingAmbientInputs": [
+      {
+        "source": "%SystemRoot%/System32/MSVCP140_1.dll",
+        "size": 35952,
+        "sha256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d",
+        "fileVersion": "14.44.35211.0",
+        "company": "Microsoft Corporation",
+        "signatureStatus": "Valid",
+        "signer": "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "redistributionRightsVerified": false
+      },
+      {
+        "source": "%SystemRoot%/System32/MSVCP140_ATOMIC_WAIT.dll",
+        "size": 50304,
+        "sha256": "640b2aefced484d0368eea5bdd06addd0658a3a70a49256e560d6923b404a479",
+        "fileVersion": "14.44.35211.0",
+        "company": "Microsoft Corporation",
+        "signatureStatus": "Valid",
+        "signer": "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "redistributionRightsVerified": false
+      },
+      {
+        "source": "%SystemRoot%/System32/VCOMP140.DLL",
+        "size": 193152,
+        "sha256": "55aba23cdcd6484fbb06f4155b8ca75adfce7a881f10afd0c49457165e677164",
+        "fileVersion": "14.44.35211.0",
+        "company": "Microsoft Corporation",
+        "signatureStatus": "Valid",
+        "signer": "CN=Microsoft Windows Software Compatibility Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "redistributionRightsVerified": false
+      },
+      {
+        "source": "%SystemRoot%/System32/msvcp140.dll",
+        "size": 557728,
+        "sha256": "0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9",
+        "fileVersion": "14.44.35211.0",
+        "company": "Microsoft Corporation",
+        "signatureStatus": "Valid",
+        "signer": "CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+        "redistributionRightsVerified": false
+      }
+    ]
+  },
+  "cliBundleCheck": {
+    "info": {
+      "component": "vocalsheet-audio-probe",
+      "version": "0.4.0",
+      "platform": "Windows",
+      "architecture": "AMD64",
+      "python": "3.13.1",
+      "frozen": true,
+      "device": "CPU",
+      "protocol": 1,
+      "defaultCommand": "serve",
+      "releaseReady": false,
+      "models": {
+        "mdx-karaoke": {
+          "label": "UVR MDX Karaoke 2 \u2014 candidato",
+          "downloadBytes": 52786726,
+          "licenseStatus": "Da verificare sui pesi originali prima della distribuzione"
+        },
+        "bs-roformer": {
+          "label": "BS RoFormer ViperX 317 \u2014 candidato",
+          "downloadBytes": 639333094,
+          "licenseStatus": "Licenza dei pesi non esplicitata: candidato di ricerca, distribuzione bloccata"
+        }
+      }
+    },
+    "manifestVerified": true,
+    "sourcesVerified": true,
+    "capabilities": [
+      "file-echo",
+      "mdx-jobs",
+      "durable-mdx-v1"
+    ],
+    "frozenDeliveryAndDPAPISourceVerified": true,
+    "scope": "CLI-real-MDX-and-source-integrity-not-durable-browser-lifecycle",
+    "packageManifestSha256": "933428e9c93b018105100df49f6b4e8df7d13ca7e00294c92e85446bdba82537",
+    "packageFiles": 4785,
+    "packageBytes": 948357747,
+    "isolatedVerifiedCache": true,
+    "pathContainsPythonOrFFmpeg": false,
+    "cacheRejectedWithoutConsent": [
+      "missing",
+      "corrupt"
+    ],
+    "cleanWindowsVM": false,
+    "installerTested": false,
+    "result": {
+      "phase": "ready",
+      "result": {
+        "size": 33480,
+        "hash": "59913b94726fa6156046667b7de01a3e626373336ea74721941eb6b3f71b820a",
+        "mime": "audio/mpeg",
+        "duration": 1.0,
+        "channels": 2,
+        "sampleRate": 44100
+      },
+      "source": {
+        "size": 176444,
+        "hash": "fb212272860f4985c6e8fe246c6ca684cda7b252f0e16d7dbbae5ecfb65939b0",
+        "duration": 1.0
+      },
+      "derivation": {
+        "componentVersion": "0.4.0",
+        "engineVersion": "0.47.1",
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1"
+      },
+      "timing": {
+        "modelLoadSeconds": 2.0102693000080762,
+        "inferenceSeconds": 7.5277413000003435,
+        "workerSeconds": 11.753833700000541
+      },
+      "measurement": {
+        "wallSeconds": 12.949631700001191,
+        "peakTreeRSSBytes": 2218180608,
+        "peakTemporaryBytes": 564302,
+        "samplingIntervalSeconds": 0.1,
+        "device": "CPU",
+        "memoryLimitBytes": 8589934592
+      }
+    }
+  },
+  "verification": {
+    "python": {
+      "passed": 59,
+      "command": "python -m unittest discover -s tests -v",
+      "cwd": "companion/audio"
+    },
+    "node": {
+      "passed": 102,
+      "command": "npm test"
+    },
+    "viteBuild": true,
+    "browserSourceAndFixtures": {
+      "passed": 33,
+      "skipped": 4,
+      "command": "npm run test:extension (existing MDX runtime explicit, no bundle opt-in)",
+      "skippedCases": [
+        "bundle recovery",
+        "bundle revocations",
+        "legacy bundle compatibility",
+        "durable bundle browser lifecycle"
+      ],
+      "scope": "source-real-MDX-and-fixture-suites-not-packaged-durable-lifecycle"
+    },
+    "nativeDurableBrowserLifecycle": {
+      "status": "NOT_EXECUTED"
+    },
+    "nativeBackendOutageRestartDPAPI": {
+      "status": "NOT_EXECUTED"
+    },
+    "nativeRevocations": {
+      "status": "NOT_EXECUTED"
+    },
+    "legacyCompatibility": {
+      "status": "INTERRUPTED_NOT_PASSED",
+      "reason": "Computer Use stopped by user physical Escape before native approval; harness subsequently timed out waiting for normal window close",
+      "ownedTestProcessCleanedUp": true
+    },
+    "documentationRelativeLinksCheckedBeforeFinalEvidence": 171,
+    "intermediateFailures": [
+      "first isolated build missing home; corrected using dedicated temporary profile",
+      "unittest invoked from repository root could not import modules; rerun from companion/audio passed"
+    ],
+    "newMusicalListeningOrModelComparison": false,
+    "cleanWindows": false
+  },
+  "installer": {
+    "compilerFound": false,
+    "compilerChecks": [
+      "PATH ISCC",
+      "Program Files (x86)/Inno Setup 6/ISCC.exe",
+      "Program Files/Inno Setup 6/ISCC.exe",
+      "LocalAppData/Programs/Inno Setup 6/ISCC.exe"
+    ],
+    "compiled": false,
+    "signed": false,
+    "installationTested": false,
+    "uninstallTested": false,
+    "upgradeRollbackTested": false,
+    "cleanWindowsTested": false
+  },
+  "externalEvidenceHashes": {
+    "build-final.log": {
+      "size": 32112,
+      "sha256": "94b80079f434680e780ff7e1fa8929477b2583e31bd025086ba2099a8d1ff52d"
+    },
+    "python-tests-final-59.log": {
+      "size": 10524,
+      "sha256": "ecb27cec7cc33709d69352c97c28f61eb795b98bd50c2a410cdaf2265cd787ff"
+    },
+    "npm-test.log": {
+      "size": 11606,
+      "sha256": "5f408ff699110b68f0e2dd3af3454036a01bfb84bdd69d729132febb78387faa"
+    },
+    "npm-build.log": {
+      "size": 701,
+      "sha256": "6bc715356dacc0ba766eff3707c37139f7ccee3f6aaffe604e2d28e10e3ad0ba"
+    },
+    "browser-source.log": {
+      "size": 5961,
+      "sha256": "27d468da132a47dce8f5dd614c5efd9280ffc4c52204fcbbb0901e11f3153165"
+    },
+    "browser-legacy.log": {
+      "size": 2797,
+      "sha256": "c2a70f63b4a6a6b8e599e386fc2ee35c80ff4628792724e1cbea04887f29de69"
+    },
+    "bundle-check-final-040.json": {
+      "size": 2495,
+      "sha256": "ef8e1126979c45ffc208b87e7aaf85dcbca09dbad6cbb1e5eab64244c6777dc3"
+    },
+    "bundle-check-final-040.log": {
+      "size": 816,
+      "sha256": "ed38fb9266adf0c1e5effa249edd0f296f69a2ecba5bf0f60cc0df653350e492"
+    },
+    "reconciliation-final-040.json": {
+      "size": 150819,
+      "sha256": "07c55711deedc4cdfde7fb2bd15d725b3bd99abddae68ac1dad3183e2a006c63"
+    },
+    "materials-verification.json": {
+      "size": 671,
+      "sha256": "3776cf5e735ed510004cf3d651d78a624108ab609853c9d308e77208d763d77e"
+    },
+    "system32-inputs.json": {
+      "size": 1784,
+      "sha256": "5be77bf427dc176bb87f80993aa65ca3926666195fc01e63ca4bb14182bd9a3c"
+    }
+  },
+  "historicalReportsModified": false,
+  "downloads": false,
+  "authorContact": false,
+  "publicationOrDistribution": false,
+  "open": [
+    "native-bundle-browser-closed-delivery-preview-save-backup-restore",
+    "native-bundle-backend-outage-restart-DPAPI-and-revocations",
+    "actual-legacy-executable-compatibility",
+    "mdx-exact-hash-rights",
+    "ffmpeg-complete-corresponding-source-build-scripts-patches-linked-library-notices",
+    "embedded-native-dependency-notices",
+    "four-system32-runtime-redistribution-inputs-and-rights",
+    "application-license-and-attributions",
+    "installer-signatures-upgrade-rollback-clean-windows"
+  ]
+}

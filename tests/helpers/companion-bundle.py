@@ -1,6 +1,7 @@
 """Harness esterno: avvia il vero bundle, senza automatizzare approvazione o chiusura Tk."""
 
 import http.client
+import argparse
 import json
 from pathlib import Path
 import shutil
@@ -18,7 +19,13 @@ from vocalsheet_audio.process import child_environment
 
 
 def main():
-    bundle, runtime = (Path(value).resolve() for value in sys.argv[1:])
+    parser = argparse.ArgumentParser()
+    parser.add_argument('bundle', type=Path)
+    parser.add_argument('runtime', type=Path)
+    parser.add_argument('--work-root', type=Path)
+    parser.add_argument('--legacy', action='store_true', help='Solo collaudo esplicito del bundle storico 0.3.0')
+    args = parser.parse_args()
+    bundle, runtime = args.bundle.resolve(), args.runtime.resolve()
     model = load_catalog()['models']['mdx-karaoke']
     cached = runtime / 'models/mdx-karaoke'
     if not verified_model(cached, model):
@@ -29,8 +36,13 @@ def main():
             raise RuntimeError('Porta 47831 occupata: non adotto o termino altri servizi.')
     with tempfile.TemporaryDirectory(prefix='vocalsheet-native-bundle-') as temporary:
         root = Path(temporary)
+        if args.work_root:
+            root = args.work_root.resolve()
+            if not root.is_relative_to(Path(tempfile.gettempdir()).resolve()) or root.is_symlink() or root.is_junction():
+                raise ValueError('Root di test non temporanea.')
+            root.mkdir(parents=True, exist_ok=True)
         target = root / 'runtime/models/mdx-karaoke'
-        target.mkdir(parents=True)
+        target.mkdir(parents=True, exist_ok=True)
         for asset in model['files']:
             shutil.copyfile(cached / asset['name'], target / asset['name'])
         if not verified_model(target, model):
@@ -54,7 +66,9 @@ def main():
                         connection.request('GET', '/v1/info', headers={'Origin': 'http://127.0.0.1:5173'})
                         response = connection.getresponse()
                         info = json.loads(response.read())
-                        if response.status == 200 and info.get('windowReady') and info.get('version') == '0.3.0' and info.get('protocol') == 1:
+                        expected = '0.3.0' if args.legacy else '0.4.0'
+                        durable = 'durable-mdx-v1' in info.get('capabilities', [])
+                        if response.status == 200 and info.get('windowReady') and info.get('version') == expected and info.get('protocol') == 1 and durable != args.legacy:
                             break
                     finally:
                         connection.close()
@@ -64,8 +78,11 @@ def main():
                 command = json.loads(line)
                 if command['operation'] != 'snapshot':
                     raise ValueError('Solo snapshot del filesystem temporaneo, nessun comando Tk.')
+                owner = psutil.Process(process.pid)
                 print(json.dumps({'temporaryFiles': sum(1 for folder in ('runs', 'browser-runs')
-                      for path in (root / 'runtime' / folder).rglob('*') if path.is_file())}), flush=True)
+                      for path in (root / 'runtime' / folder).rglob('*') if path.is_file()),
+                      'pendingResults': sum(1 for path in (root / 'runtime/deliveries').glob('*/result.mp3') if path.is_file()),
+                      'workerProcesses': len(owner.children(recursive=True))}), flush=True)
             # Il test richiede la vera chiusura nativa, non equivale a terminate().
             if process.wait(timeout=30) != 0:
                 raise RuntimeError('Chiusura nativa non riuscita.')

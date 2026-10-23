@@ -12,9 +12,10 @@ import { readWorkspace, openDatabase } from '../../server/db.mjs';
 import { appApi } from '../../server/app-api.mjs';
 import { createAudioStorage } from '../../server/audio-storage.mjs';
 
-for (const mode of ['durable-slow', 'real']) test(`lavoro autonomo (${mode}): reload, browser completamente chiuso, recupero e salvataggio`, async ({}, testInfo) => {
-  test.skip(mode === 'real' && !process.env.VOCALSHEET_AUDIO_TEST_RUNTIME, 'Cache MDX verificata richiesta esplicitamente, nessun download.');
-  test.setTimeout(180000);
+for (const mode of ['durable-slow', 'real', 'bundle']) test(`lavoro autonomo (${mode}): reload, browser completamente chiuso, recupero e salvataggio`, async ({}, testInfo) => {
+  test.skip(mode !== 'durable-slow' && !process.env.VOCALSHEET_AUDIO_TEST_RUNTIME, 'Cache MDX verificata richiesta esplicitamente, nessun download.');
+  test.skip(mode === 'bundle' && !process.env.VOCALSHEET_AUDIO_BUNDLE, 'Bundle esplicito con approvazione nativa.');
+  test.setTimeout(240000);
   // Real same-origin server on the allowed, fixed port. No browser API forwarding or native transport mocks.
   const backend = await testBackend(), profile = await mkdtemp(join(tmpdir(), 'vocalsheet-durable-browser-'));
   const companion = await startCompanion(mode);
@@ -41,7 +42,7 @@ for (const mode of ['durable-slow', 'real']) test(`lavoro autonomo (${mode}): re
     await new Promise((resolve, reject) => { application.once('error', reject); application.listen(3000, '127.0.0.1', resolve); });
     const api = apiSession('http://127.0.0.1:3000'); await api.login(); await api.request('/workspace');
     await api.request('/songs', { method: 'POST', body: { id: 'generated', title: 'Tono sintetico autonomo', artist: 'Fixture', lyrics: 'Parole' } });
-    const upload = await fetch('http://127.0.0.1:3000/api/songs/generated/audio/original', { method: 'PUT', body: wav(mode === 'real' ? 12 : 1),
+    const upload = await fetch('http://127.0.0.1:3000/api/songs/generated/audio/original', { method: 'PUT', body: wav(mode === 'durable-slow' ? 1 : 12),
       headers: { Cookie: api.cookie, Origin: 'http://127.0.0.1:3000', 'X-CSRF-Token': api.csrf, 'If-Match': api.etag, 'Content-Type': 'audio/wav' } });
     expect(upload.status).toBe(200); await upload.body.cancel();
     let page = await launch(); await page.goto('/'); await login(page); await openSongAudio(page); await requestPair(page, companion);
@@ -71,7 +72,7 @@ for (const mode of ['durable-slow', 'real']) test(`lavoro autonomo (${mode}): re
     expect(browserRequests).toBe(countWhenClosed);
     await expect.poll(() => backend.db.prepare('SELECT state FROM audio_jobs WHERE id=?').get(job.id).state,
       { timeout: 60000, intervals: [500] }).toBe('ready');
-    expect((await companion.command('snapshot')).linked).toHaveLength(0);
+    if (!companion.native) expect((await companion.command('snapshot')).linked).toHaveLength(0);
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.instrumental).toBeUndefined();
     const closedBrowserSeconds = (Date.now() - closedAt) / 1000;
     page = await launch(); await page.goto('/');
@@ -93,10 +94,11 @@ for (const mode of ['durable-slow', 'real']) test(`lavoro autonomo (${mode}): re
     expect(readWorkspace(backend.db, backend.ordinary.id).songs[0].audio.instrumental).toEqual(saved);
     const report = { componentVersion: '0.4.0', capability: 'durable-mdx-v1', browser: context.browser().version(), channel: process.env.VOCALSHEET_TEST_BROWSER || 'chromium', mode,
       sourceHash: JSON.parse(job.source).hash, result: saved, closedBrowserSeconds, closedBrowserMinimumSeconds: mode === 'durable-slow' ? 20 : 50, requestsWhileBrowserClosed: 0,
-      backendNativeTransportMocked: false, pairingApprovedByTkHarness: true, recoveredWithoutPairing: true, previewPlayed: true,
+      backendNativeTransportMocked: false, pairingApprovedByTkHarness: !companion.native, nativeApproval: companion.native, recoveredWithoutPairing: true, previewPlayed: true,
       backupRestore: true, temporaryProfile: true, nativeWindowsAppSwitchObserved: Boolean(background), background,
       backgroundPageNetworkLossSimulated: Boolean(background), backgroundSeconds: background ? 50 : 0,
-      packagedRuntimeTest: false, cleanWindowsTest: false, releaseReady: false };
+      packagedRuntimeTest: companion.native, cleanWindowsTest: false, releaseReady: false,
+      ...(companion.native ? { packageManifestSha256: createHash('sha256').update(await readFile(join(process.env.VOCALSHEET_AUDIO_BUNDLE, 'package-manifest.json'))).digest('hex') } : {}) };
     await writeFile(`test-results/durable-${mode}-${process.env.VOCALSHEET_TEST_BROWSER || 'chromium'}.json`, JSON.stringify(report, null, 2) + '\n');
     await testInfo.attach('continuità', { body: JSON.stringify(report, null, 2), contentType: 'application/json' });
   } finally {
