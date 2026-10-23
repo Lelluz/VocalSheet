@@ -72,6 +72,15 @@ let selectedTab = 'preview';
 let stageMode = false;
 let sidebarOpen = false;
 let searchTerm = '';
+let adminAccounts = [];
+let adminQuery = '';
+let adminStatus = 'all';
+let adminRole = 'all';
+let adminPage = 0;
+let adminLoading = false;
+let adminError = '';
+let adminRequest = 0;
+const ADMIN_PAGE_SIZE = 20;
 let setlistsQuery = '';
 let setlistsSort = 'name-asc';
 let setlistsPage = 0;
@@ -206,21 +215,21 @@ function render() {
     <aside class="sidebar ${sidebarOpen ? 'is-open' : ''}" aria-label="Navigazione principale">
       <a class="brand" href="#" data-action="home" aria-label="VocalSheet, pagina iniziale"><span class="brand-mark">${icon('audio-lines')}</span><span>Vocal<span class="brand-light">Sheet</span><small>YOUR MUSIC. IN ORDER.</small></span></a>
       <div class="nav-section-label">WORKSPACE</div>
-      <button class="nav-item ${view !== 'library' ? 'active' : ''}" data-action="view-setlist">${icon('list-music')}<span>Le mie scalette</span><span class="nav-count">${state.setlists.length}</span></button>
+      <button class="nav-item ${['setlist', 'setlists'].includes(view) ? 'active' : ''}" data-action="view-setlist">${icon('list-music')}<span>Le mie scalette</span><span class="nav-count">${state.setlists.length}</span></button>
       <button class="nav-item ${view === 'library' ? 'active' : ''}" data-action="view-library">${icon('library')}<span>Libreria brani</span><span class="nav-count">${state.songs.length}</span></button>
       <div class="nav-section-label setlist-label"><span>LE TUE SCALETTE</span><button class="icon-button" data-action="new-setlist" title="Nuova scaletta">${icon('plus')}</button></div>
       <div class="setlist-navigation">${shortcuts.map(s => `<button class="setlist-nav ${s.id === state.activeSetId && view === 'setlist' ? 'selected' : ''}" data-action="select-setlist" data-id="${escape(s.id)}"><span class="setlist-dot"></span><span>${escape(s.name)}</span><small>${s.songIds.length}</small></button>`).join('')}</div>
       ${state.setlists.length > 5 ? '<button class="new-setlist-button" data-action="view-setlist">Tutte le scalette</button>' : ''}
       <button class="new-setlist-button" data-action="new-setlist">${icon('plus')} Nuova scaletta</button>
       <div class="sidebar-bottom">
-      ${user.role === 'admin' ? '<button class="nav-item" data-action="admin-users">Gestione utenti</button>' : ''}<button class="nav-item" data-action="logout">Esci</button><button class="nav-item settings-nav" data-action="settings">${icon('settings-2')}<span>Impostazioni</span></button>
+      ${user.role === 'admin' ? `<button class="nav-item ${view === 'admin' ? 'active' : ''}" data-action="admin-users" ${view === 'admin' ? 'aria-current="page"' : ''}>${icon('settings-2')}<span>Amministrazione</span></button>` : ''}<button class="nav-item" data-action="logout">Esci</button><button class="nav-item settings-nav" data-action="settings">${icon('settings-2')}<span>Impostazioni</span></button>
       </div>
     </aside>
     <div class="sidebar-backdrop ${sidebarOpen ? 'visible' : ''}" data-action="toggle-sidebar"></div>
     <main class="main">
-      <header class="topbar"><div class="topbar-context"><button class="icon-button mobile-menu" data-action="toggle-sidebar" title="Apri navigazione">${icon('menu')}</button><nav class="breadcrumbs" aria-label="Percorso di navigazione">${view === 'library' ? '<strong aria-current="page">Libreria brani</strong>' : view === 'setlist' ? `<button data-action="view-setlist">Le mie scalette</button>${icon('chevron-right')}<strong aria-current="page" title="${escape(current.name)}">${escape(current.name)}</strong>` : '<strong aria-current="page">Le mie scalette</strong>'}</nav></div><div class="topbar-right">${themeButton()}<button class="help-button" data-action="help" title="Guida a VocalSheet">${icon('circle-help')}</button><button class="avatar" data-action="settings" aria-label="${escape(user.name)}, impostazioni personali" title="${escape(user.name)} · Impostazioni personali">${escape(user.name.trim().charAt(0).toLocaleUpperCase('it'))}</button></div></header>
+      <header class="topbar"><div class="topbar-context"><button class="icon-button mobile-menu" data-action="toggle-sidebar" title="Apri navigazione">${icon('menu')}</button><nav class="breadcrumbs" aria-label="Percorso di navigazione">${view === 'admin' ? '<span>Amministrazione</span>' + icon('chevron-right') + '<strong aria-current="page">Utenti</strong>' : view === 'library' ? '<strong aria-current="page">Libreria brani</strong>' : view === 'setlist' ? `<button data-action="view-setlist">Le mie scalette</button>${icon('chevron-right')}<strong aria-current="page" title="${escape(current.name)}">${escape(current.name)}</strong>` : '<strong aria-current="page">Le mie scalette</strong>'}</nav></div><div class="topbar-right">${themeButton()}<button class="help-button" data-action="help" title="Guida a VocalSheet">${icon('circle-help')}</button><button class="avatar" data-action="settings" aria-label="${escape(user.name)}, impostazioni personali" title="${escape(user.name)} · Impostazioni personali">${escape(user.name.trim().charAt(0).toLocaleUpperCase('it'))}</button></div></header>
       <div id="save-banner" class="save-banner"></div><div id="audio-jobs-status" class="audio-jobs-status" aria-label="Generazioni audio" aria-live="polite"></div><div class="page-content">
-      ${view === 'library' ? renderLibrary() : view === 'setlists' ? renderSetlists() : `
+      ${view === 'admin' ? renderAdmin() : view === 'library' ? renderLibrary() : view === 'setlists' ? renderSetlists() : `
         <div class="page-heading"><div><div class="title-row"><h1>${escape(current?.name || 'La tua prossima scaletta')}</h1>${current ? `<button class="icon-button title-menu" data-action="setlist-menu" title="Gestisci scaletta">${icon('more-horizontal')}</button>` : ''}</div></div><div class="heading-actions"><button class="button secondary" data-action="print" ${!pages.length ? 'disabled' : ''}>${icon('printer')}<span>Stampa</span></button><button class="button primary" data-action="export" ${!pages.length ? 'disabled' : ''}>${icon('file-down')} Esporta PDF ${icon('chevron-down', 'small-icon')}</button></div></div>
         <div class="studio-layout ${selectedTab === 'reader' ? 'reader-layout' : ''}">
           <div class="setlist-meta"><span>${icon('music-2')}<strong>${songs.length}</strong> brani</span><span>${icon('clock-3')}<strong>${Math.floor(totalDuration / 60)}</strong> min ${totalDuration % 60 ? `${totalDuration % 60} sec` : ''}</span><span id="save-status" ${!pendingSaves && !saveError ? 'hidden' : ''}>${saveLabel()}</span></div>
@@ -236,6 +245,7 @@ function render() {
   attachDragAndDrop();
   paintSaveStatus();
   paintAudioJobs();
+  if (view === 'admin') bindAdmin();
 }
 
 function renderSetlists() {
@@ -1031,6 +1041,7 @@ function clearAccount() {
   state = createInitialState(); pendingSaves = 0; saveError = null; cachedAttachments = [];
   musixmatchResults = []; musixmatchConnection = { installed: false, tabOpen: false };
   connectionCheck = null; currentPage = 0; pages = []; searchTerm = ''; view = 'setlist';
+  adminAccounts = []; adminQuery = ''; adminStatus = 'all'; adminRole = 'all'; adminPage = 0; adminLoading = false; adminError = ''; adminRequest++;
   setlistsQuery = ''; setlistsSort = 'name-asc'; setlistsPage = 0;
   selectedTab = 'preview'; stageMode = false; sidebarOpen = false; dragFrom = null;
   for (const url of downloadUrls) URL.revokeObjectURL(url);
@@ -1075,40 +1086,144 @@ function renderAccess(changePassword = false) {
 }
 
 function showTemporaryPassword(password) {
-  openModal('Password temporanea', 'Mostrata una sola volta. Consegnala all’utente tramite un canale esterno.', `<label>Password temporanea<input readonly value="${escape(password)}" autocomplete="off" /></label><p>Al primo accesso sarà obbligatorio cambiarla.</p><div class="modal-actions"><button class="button primary" data-action="admin-users">Torna agli utenti</button></div>`);
+  openModal('Password temporanea', 'Mostrata una sola volta. Consegnala all’utente tramite un canale esterno.', `<label>Password temporanea<input readonly value="${escape(password)}" autocomplete="off" /></label><p>Al primo accesso sarà obbligatorio cambiarla.</p><div class="modal-actions"><button class="button primary" data-action="close-modal">Torna agli utenti</button></div>`);
 }
 
-async function adminUsers(query = '') {
-  if (typeof query !== 'string') query = '';
+function adminDate(value) {
+  return value ? new Intl.DateTimeFormat('it-IT', { dateStyle: 'medium' }).format(new Date(value)) : 'Mai effettuato';
+}
+
+function renderAdmin() {
+  const active = adminAccounts.filter(account => account.active).length;
+  return `<section class="admin-page" aria-labelledby="admin-title">
+    <div class="page-heading"><div><span class="eyebrow">AMMINISTRAZIONE LOCALE</span><h1 id="admin-title" tabindex="-1">Gestione utenti</h1><p>Un posto per ogni persona. Gestisci gli accessi al tuo studio.</p></div><button class="button primary" data-action="admin-create">${icon('plus')} Nuovo utente</button></div>
+    <div class="admin-overview" aria-label="Riepilogo account"><div><span>Account totali</span><strong>${adminLoading ? '—' : adminAccounts.length}</strong></div><div><span>Attivi</span><strong>${adminLoading ? '—' : active}</strong></div><div><span>Disabilitati</span><strong>${adminLoading ? '—' : adminAccounts.length - active}</strong></div></div>
+    <section class="admin-directory" aria-label="Elenco utenti"><div class="admin-toolbar"><div class="song-search">${icon('search')}<input id="admin-search" type="search" aria-label="Cerca utenti per nome o email" placeholder="Cerca per nome o email…" value="${escape(adminQuery)}" /></div><label>Stato<select id="admin-status"><option value="all">Tutti gli stati</option><option value="active" ${adminStatus === 'active' ? 'selected' : ''}>Attivi</option><option value="disabled" ${adminStatus === 'disabled' ? 'selected' : ''}>Disabilitati</option></select></label><label>Ruolo<select id="admin-role"><option value="all">Tutti i ruoli</option><option value="admin" ${adminRole === 'admin' ? 'selected' : ''}>Amministratori</option><option value="user" ${adminRole === 'user' ? 'selected' : ''}>Utenti</option></select></label><button class="text-button" data-action="admin-clear">Azzera filtri</button><button class="icon-button" data-action="admin-refresh" aria-label="Aggiorna elenco utenti" ${adminLoading ? 'disabled' : ''}>${icon('refresh-cw')}</button></div><div id="admin-results" aria-busy="${adminLoading}">${renderAdminResults()}</div></section>
+    <p class="admin-privacy">${icon('info')} Ogni libreria resta privata. L’amministrazione gestisce gli account, senza accedere ai contenuti degli altri utenti.</p></section>`;
+}
+
+function renderAdminResults() {
+  if (adminLoading) return '<p class="admin-empty" role="status">Caricamento degli utenti…</p>';
+  if (adminError) return `<div class="admin-empty"><p role="alert">${escape(adminError)}</p><button class="button secondary" data-action="admin-refresh">Riprova</button></div>`;
+  const query = adminQuery.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it');
+  const accounts = adminAccounts.filter(account => `${account.name} ${account.email}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it').includes(query) && (adminStatus === 'all' || account.active === (adminStatus === 'active')) && (adminRole === 'all' || account.role === adminRole)).sort((a, b) => a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }) || a.email.localeCompare(b.email));
+  adminPage = Math.max(0, Math.min(adminPage, Math.ceil(accounts.length / ADMIN_PAGE_SIZE) - 1));
+  if (!accounts.length) return '<div class="admin-empty"><h2>Nessun utente trovato</h2><p>Prova un altro nome oppure modifica i filtri.</p></div>';
+  return `<table class="admin-table"><caption class="sr-only">Account dello studio</caption><thead><tr><th scope="col">Utente</th><th scope="col">Ruolo</th><th scope="col">Stato</th><th scope="col">Ultimo accesso</th><th scope="col"><span class="sr-only">Azioni</span></th></tr></thead><tbody>${accounts.slice(adminPage * ADMIN_PAGE_SIZE, (adminPage + 1) * ADMIN_PAGE_SIZE).map(account => `<tr><td><div class="admin-identity"><span class="admin-initial" aria-hidden="true">${escape(account.name.trim().charAt(0).toLocaleUpperCase('it'))}</span><div><strong>${escape(account.name)}${account.id === user.id ? '<small class="admin-self">Tu</small>' : ''}</strong><span>${escape(account.email)}</span></div></div></td><td data-label="Ruolo">${account.role === 'admin' ? 'Amministratore' : 'Utente'}</td><td data-label="Stato"><span class="admin-badge ${account.active ? 'is-active' : ''}">${account.active ? 'Attivo' : 'Disabilitato'}</span></td><td data-label="Ultimo accesso">${escape(adminDate(account.lastLogin))}</td><td><button class="button secondary" data-action="admin-account" data-id="${escape(account.id)}" aria-label="Gestisci ${escape(account.name)}">Gestisci ${icon('chevron-right')}</button></td></tr>`).join('')}</tbody></table><div class="admin-pagination"><span role="status">${adminPage * ADMIN_PAGE_SIZE + 1}–${Math.min((adminPage + 1) * ADMIN_PAGE_SIZE, accounts.length)} di ${accounts.length} utenti</span><div><button class="icon-button" data-action="admin-prev" aria-label="Pagina utenti precedente" ${adminPage === 0 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>Pagina ${adminPage + 1} di ${Math.ceil(accounts.length / ADMIN_PAGE_SIZE)}</span><button class="icon-button" data-action="admin-next" aria-label="Pagina utenti successiva" ${(adminPage + 1) * ADMIN_PAGE_SIZE >= accounts.length ? 'disabled' : ''}>${icon('chevron-right')}</button></div></div>`;
+}
+
+function paintAdminResults() {
+  const root = $('#admin-results');
+  if (!root) return;
+  root.innerHTML = renderAdminResults();
+  refreshIcons();
+}
+
+function bindAdmin() {
+  $('#admin-search').addEventListener('input', event => { adminQuery = event.target.value; adminPage = 0; paintAdminResults(); });
+  $('#admin-status').addEventListener('change', event => { adminStatus = event.target.value; adminPage = 0; paintAdminResults(); });
+  $('#admin-role').addEventListener('change', event => { adminRole = event.target.value; adminPage = 0; paintAdminResults(); });
+}
+
+function renderAdminPreservingFocus() {
+  const focused = document.activeElement;
+  const id = focused?.id;
+  const action = focused?.dataset.action;
+  const start = focused?.selectionStart;
+  const end = focused?.selectionEnd;
+  render();
+  const target = id ? document.getElementById(id) : action ? $(`[data-action="${action}"]`) : null;
+  if (target && !target.disabled) {
+    target.focus({ preventScroll: true });
+    if (typeof start === 'number') target.setSelectionRange(start, end);
+  }
+}
+
+async function refreshAdmin() {
+  if (user?.role !== 'admin') return;
+  const generation = sessionGeneration;
+  const request = ++adminRequest;
+  adminLoading = true; adminError = '';
+  if (view === 'admin') renderAdminPreservingFocus();
   try {
-    const { users } = await api.request(`/admin/users?q=${encodeURIComponent(query)}`);
-    openModal('Gestione utenti', 'Gestisci gli account. Ogni libreria resta privata.', `<form id="user-search"><label>Cerca per nome o email<input name="query" value="${escape(query)}" /></label><button class="button secondary" type="submit">Cerca</button></form><div class="admin-users">${users.map(account => `<article class="admin-user"><div><strong>${escape(account.name)}</strong><p>${escape(account.email)} · ${account.role === 'admin' ? 'Amministratore' : 'Utente'} · ${account.active ? 'Attivo' : 'Disabilitato'}</p><small>Creato: ${escape(account.createdAt?.slice(0, 10))} · Ultimo accesso: ${escape(account.lastLogin?.slice(0, 10) || 'mai')}</small></div><div class="settings-buttons"><button class="button secondary" data-user-op="rename" data-id="${escape(account.id)}">Modifica nome</button><button class="button secondary" data-user-op="${account.active ? 'disable' : 'enable'}" data-id="${escape(account.id)}">${account.active ? 'Disabilita' : 'Riattiva'}</button><button class="text-button" data-user-op="reset-password" data-id="${escape(account.id)}">Reset password</button><button class="text-button" data-user-op="revoke-sessions" data-id="${escape(account.id)}">Revoca sessioni</button></div></article>`).join('')}</div><h3>Crea account ordinario</h3><form id="create-user-form"><div class="form-row"><label>Nome<input name="name" required maxlength="100" /></label><label>Email<input name="email" type="email" required maxlength="254" /></label></div><button class="button primary" type="submit">Crea utente</button><p class="inline-error" role="alert" id="admin-error"></p></form>`, { wide: true });
-    $('#user-search').addEventListener('submit', event => { event.preventDefault(); adminUsers(new FormData(event.target).get('query')); });
-    $('#create-user-form').addEventListener('submit', async event => {
-      event.preventDefault(); const button = $('button', event.target); button.disabled = true;
-      try { const result = await api.request('/admin/users', { method: 'POST', body: Object.fromEntries(new FormData(event.target)) }); showTemporaryPassword(result.temporaryPassword); }
-      catch (error) { if ($('#admin-error')) $('#admin-error').textContent = error.message; if (button.isConnected) button.disabled = false; }
-    });
-    $$('[data-user-op]').forEach(button => button.addEventListener('click', () => {
-      const account = users.find(account => account.id === button.dataset.id); const operation = button.dataset.userOp;
-      if (operation === 'rename') {
-        openModal('Modifica nome', account.email, `<form id="rename-user"><label>Nome<input name="name" required maxlength="100" value="${escape(account.name)}" /></label><button class="button primary" type="submit">Salva nome</button><p id="rename-error" role="alert"></p></form>`);
-        $('#rename-user').addEventListener('submit', async event => {
-          event.preventDefault();
-          try { await api.request(`/admin/users/${account.id}`, { method: 'PATCH', body: { name: new FormData(event.target).get('name') } }); await adminUsers(query); }
-          catch (error) { if ($('#rename-error')) $('#rename-error').textContent = error.message; }
-        });
-      } else confirmDialog('Confermare l’operazione?', `${account.email}: ${button.textContent}. I dati musicali saranno conservati.`, async () => {
+    const result = await api.request('/admin/users');
+    if (generation !== sessionGeneration || request !== adminRequest) return;
+    adminAccounts = result.users;
+  } catch (error) {
+    if (generation !== sessionGeneration || request !== adminRequest) return;
+    adminError = error.message;
+  } finally {
+    if (generation === sessionGeneration && request === adminRequest) {
+      adminLoading = false;
+      if (view === 'admin') renderAdminPreservingFocus();
+    }
+  }
+}
+
+async function adminUsers() {
+  if (user?.role !== 'admin') return;
+  closeModal(); sidebarOpen = false; stageMode = false; view = 'admin';
+  const loading = refreshAdmin();
+  $('#admin-title')?.focus();
+  await loading;
+}
+
+function createAdminUser() {
+  openModal('Nuovo utente', 'Crea un account ordinario con libreria e scalette private.', `<form id="create-user-form"><label>Nome<input name="name" autocomplete="name" required maxlength="100" /></label><label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" /></label><p class="field-hint">La password temporanea sarà mostrata una sola volta. L’utente dovrà cambiarla al primo accesso.</p><p class="inline-error" role="alert" id="admin-error"></p><div class="modal-actions"><button class="button secondary" type="button" data-action="close-modal">Annulla</button><button class="button primary" type="submit">Crea utente</button></div></form>`);
+  $('#create-user-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    const form = event.target; const button = $('[type="submit"]', form); button.disabled = true;
+    const generation = sessionGeneration;
+    try {
+      const result = await api.request('/admin/users', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+      if (generation !== sessionGeneration) return;
+      await refreshAdmin();
+      if (generation !== sessionGeneration) return;
+      $('[data-action="admin-create"]')?.focus();
+      showTemporaryPassword(result.temporaryPassword);
+    } catch (error) { if (form.isConnected) { $('#admin-error').textContent = error.message; button.disabled = false; } }
+  });
+}
+
+function manageAdminAccount(id) {
+  const account = adminAccounts.find(account => account.id === id);
+  if (!account) return;
+  openModal(account.name, account.email, `<p class="admin-account-meta">${account.role === 'admin' ? 'Amministratore' : 'Utente'} · ${account.active ? 'Attivo' : 'Disabilitato'}<br>Creato il ${escape(adminDate(account.createdAt))}</p><div class="action-list"><button data-user-op="rename">${icon('pencil')} Modifica nome</button><button data-user-op="reset-password">${icon('refresh-cw')} Reset password</button><button data-user-op="revoke-sessions">${icon('monitor')} Revoca sessioni</button><button data-user-op="${account.active ? 'disable' : 'enable'}">${icon(account.active ? 'x' : 'check')} ${account.active ? 'Disabilita account' : 'Riattiva account'}</button></div><p class="field-hint">Le operazioni sull’account conservano brani, audio e scalette.${account.id === user.id ? ' Stai gestendo il tuo account: reset, revoca e disabilitazione terminano anche questa sessione.' : ''}</p>`);
+  $$('[data-user-op]').forEach(button => button.addEventListener('click', () => {
+    const operation = button.dataset.userOp;
+    if (operation === 'rename') {
+      openModal('Modifica nome', account.email, `<form id="rename-user"><label>Nome<input name="name" required maxlength="100" value="${escape(account.name)}" /></label><button class="button primary" type="submit">Salva nome</button><p id="rename-error" role="alert"></p></form>`);
+      $('#rename-user').addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.target; const submit = $('[type="submit"]', form); submit.disabled = true;
+        const generation = sessionGeneration;
         try {
-          const result = await api.request(`/admin/users/${account.id}${['reset-password','revoke-sessions'].includes(operation) ? '/' + operation : ''}`, {
-            method: ['disable','enable'].includes(operation) ? 'PATCH' : 'POST', body: ['disable','enable'].includes(operation) ? { active: operation === 'enable' } : {},
-          });
-          if (account.id === user?.id && ['reset-password', 'revoke-sessions', 'disable'].includes(operation)) clearAccount();
-          if (result.temporaryPassword) showTemporaryPassword(result.temporaryPassword); else if (user) await adminUsers(query);
-        } catch (error) { toast(error.message, 'error'); }
-      }, 'Conferma');
-    }));
-  } catch (error) { toast(error.message, 'error'); }
+          const name = new FormData(form).get('name');
+          await api.request(`/admin/users/${account.id}`, { method: 'PATCH', body: { name } });
+          if (generation !== sessionGeneration) return;
+          if (account.id === user.id) user.name = name;
+          closeModal(); await refreshAdmin();
+          if (generation !== sessionGeneration) return;
+          $(`[data-action="admin-account"][data-id="${account.id}"]`)?.focus();
+          toast('Nome aggiornato');
+        } catch (error) { if (form.isConnected) { $('#rename-error').textContent = error.message; submit.disabled = false; } }
+      });
+    } else confirmDialog(button.textContent.trim() + '?', `${account.email}. I dati musicali saranno conservati.${['reset-password', 'revoke-sessions', 'disable'].includes(operation) ? ' Le sessioni attive saranno terminate.' : ''}`, async () => {
+      const generation = sessionGeneration;
+      try {
+        const result = await api.request(`/admin/users/${account.id}${['reset-password', 'revoke-sessions'].includes(operation) ? '/' + operation : ''}`, { method: ['disable', 'enable'].includes(operation) ? 'PATCH' : 'POST', body: ['disable', 'enable'].includes(operation) ? { active: operation === 'enable' } : {} });
+        if (generation !== sessionGeneration) return;
+        if (account.id === user.id && ['reset-password', 'revoke-sessions', 'disable'].includes(operation)) clearAccount();
+        else {
+          await refreshAdmin();
+          if (generation !== sessionGeneration) return;
+          $(`[data-action="admin-account"][data-id="${account.id}"]`)?.focus();
+        }
+        if (result.temporaryPassword) showTemporaryPassword(result.temporaryPassword);
+        else if (user) toast('Account aggiornato');
+      } catch (error) { toast(error.message, 'error'); }
+    }, 'Conferma');
+  }));
 }
 
 function downloadJSON(value, name) {
@@ -1217,6 +1332,12 @@ const actions = {
   'toggle-theme': () => setTheme(isDarkTheme() ? 'light' : 'dark'),
   logout: logout,
   'admin-users': adminUsers,
+  'admin-refresh': refreshAdmin,
+  'admin-create': createAdminUser,
+  'admin-account': el => manageAdminAccount(el.dataset.id),
+  'admin-clear': () => { adminQuery = ''; adminStatus = 'all'; adminRole = 'all'; adminPage = 0; render(); $('#admin-search').focus(); },
+  'admin-prev': () => { adminPage--; paintAdminResults(); $(`[data-action="${adminPage === 0 ? 'admin-next' : 'admin-prev'}"]`)?.focus(); },
+  'admin-next': () => { adminPage++; paintAdminResults(); const next = $('[data-action="admin-next"]'); (next?.disabled ? $('[data-action="admin-prev"]') : next)?.focus(); },
   'change-password': () => {
     if (pendingSaves || saveError) return toast('Completa il salvataggio o conserva la copia di emergenza e ricarica prima di cambiare password.', 'error');
     closeModal(); renderAccess(true);
@@ -1315,7 +1436,7 @@ document.addEventListener('change', event => {
   if (event.target.id === 'setlists-sort') { setlistsSort = event.target.value; setlistsPage = 0; paintSetlistsResults(); }
 });
 document.addEventListener('keydown', event => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.body.classList.contains('modal-open')) { event.preventDefault(); $('#setlists-search, #setlist-search, #library-search')?.focus(); }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.body.classList.contains('modal-open')) { event.preventDefault(); $('#setlists-search, #setlist-search, #library-search, #admin-search')?.focus(); }
   if (!document.body.classList.contains('modal-open') && event.key === 'Escape' && activeAudioEditor) { event.preventDefault(); closeAudioPanel(); return; }
   if (document.body.classList.contains('modal-open') || document.activeElement?.closest('.audio-player, .audio-panel') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
   if (event.key === 'Escape' && stageMode) { stageMode = false; selectedTab = 'preview'; render(); }

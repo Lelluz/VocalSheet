@@ -11,8 +11,12 @@ test('login, admin create, forced password change, keyboard focus and narrow scr
     await page.screenshot({ path: 'test-results/accesso.png', fullPage: true, animations: 'disabled' });
     await login(page);
     await page.locator('[data-action="admin-users"]').click();
-    await expect(page.locator('.modal-header h2')).toHaveText('Gestione utenti');
+    await expect(page.locator('#admin-title')).toHaveText('Gestione utenti');
+    await expect(page.locator('#admin-title')).toBeFocused();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.admin-table tbody tr')).toHaveCount(2);
     await page.screenshot({ path: 'test-results/gestione-utenti.png', fullPage: true, animations: 'disabled' });
+    await page.locator('[data-action="admin-create"]').click();
     await page.locator('#create-user-form [name="name"]').fill('Cantante prova');
     await page.locator('#create-user-form [name="email"]').fill('cantante@example.test');
     await page.locator('#create-user-form button[type="submit"]').click();
@@ -21,7 +25,8 @@ test('login, admin create, forced password change, keyboard focus and narrow scr
     expect(temporary.length).toBeGreaterThanOrEqual(24);
     await page.keyboard.press('Escape');
     await expect(page.locator('#modal-root')).toBeEmpty();
-    await expect(page.locator('[data-action="admin-users"]')).toBeFocused();
+    await expect(page.locator('[data-action="admin-create"]')).toBeFocused();
+    await expect(page.locator('.admin-table tbody tr')).toHaveCount(3);
     await page.locator('[data-action="logout"]').click();
     await expect(page.locator('#access-form [name="email"]')).toBeVisible();
     await page.locator('#access-form [name="email"]').fill('cantante@example.test');

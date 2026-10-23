@@ -91,10 +91,72 @@
 .save-banner { padding: 16px 28px; background: #fff0de; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .save-banner span { flex: 1 1 260px; }
 .save-banner button { text-decoration: underline; padding: 8px; }
-.admin-users { display: grid; gap: 16px; margin: 24px 0; }
-.admin-user { padding: 16px 0; border-bottom: 1px solid #e9dfd4; overflow-wrap: anywhere; }
-.admin-user p { margin: 8px 0; }
-.admin-user .settings-buttons { margin-top: 12px; flex-wrap: wrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* Dedicated administration view; table becomes account cards on narrow screens. */
+.admin-page { max-width: 1280px; margin: 0 auto; }
+.admin-page .page-heading { align-items: center; }
+.admin-page .eyebrow { display: block; margin-bottom: 10px; }
+.admin-overview { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 28px 0; }
+.admin-overview > div { padding: 20px 24px; background: var(--theme-surface); border: 1px solid var(--theme-line); border-radius: 9px; }
+.admin-overview span { display: block; font-size: 12px; color: var(--muted); }
+.admin-overview strong { display: block; margin-top: 10px; font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.admin-directory { background: var(--theme-surface); border: 1px solid var(--theme-line); border-radius: 9px; overflow: hidden; }
+.admin-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 20px; border-bottom: 1px solid var(--theme-line); }
+.admin-toolbar .song-search { flex: 1 1 240px; min-width: 0; margin: 0; }
+.admin-toolbar label { display: grid; gap: 6px; color: var(--muted); font-size: 11px; }
+.admin-toolbar select { padding: 8px 10px; border: 1px solid var(--theme-line); border-radius: 5px; background: var(--theme-input); color: var(--theme-text); font: inherit; font-size: 12px; }
+.admin-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
+.admin-table th { padding: 14px 20px; background: var(--theme-raised); color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .5px; text-transform: uppercase; }
+.admin-table td { padding: 18px 20px; border-bottom: 1px solid var(--theme-line); }
+.admin-table tbody tr:hover { background: var(--theme-raised); }
+.admin-table td:first-child { width: 40%; }
+.admin-table td:last-child { text-align: right; }
+.admin-table .button { min-height: 36px; padding: 7px 10px; font-size: 11px; }
+.admin-table .button .icon { width: 14px; height: 14px; }
+.admin-identity { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.admin-initial { display: grid; place-items: center; flex: 0 0 38px; height: 38px; border-radius: 50%; background: var(--theme-raised); color: var(--accent); font-size: 15px; }
+.admin-identity > div { min-width: 0; overflow-wrap: anywhere; }
+.admin-identity strong { display: block; font-size: 13px; line-height: 1.6; }
+.admin-identity > div > span { display: block; margin-top: 3px; color: var(--muted); font-size: 11px; }
+.admin-self { margin-left: 8px; color: var(--muted); font-size: 10px; font-weight: 400; }
+.admin-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border: 1px solid var(--theme-line); border-radius: 20px; font-size: 10px; white-space: nowrap; color: var(--muted); }
+.admin-badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.admin-badge.is-active { color: var(--theme-text); background: var(--theme-raised); }
+.admin-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; font-size: 11px; color: var(--muted); }
+.admin-pagination > div { display: flex; align-items: center; gap: 10px; }
+.admin-pagination .icon-button { width: 36px; height: 36px; }
+.admin-empty { padding: 48px 24px; text-align: center; color: var(--muted); font-size: 13px; }
+.admin-empty h2 { font-size: 18px; color: var(--theme-text); }
+.admin-empty p { margin: 12px 0 20px; }
+.admin-privacy { display: flex; gap: 8px; align-items: flex-start; margin-top: 20px; color: var(--muted); font-size: 11px; line-height: 1.7; }
+.admin-privacy .icon { width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; }
+.admin-account-meta { color: var(--muted); font-size: 12px; line-height: 1.8; margin-bottom: 20px; }
+@media (max-width: 1100px) {
+  .admin-table th, .admin-table td { padding: 14px 12px; }
+}
+@media (max-width: 760px) {
+  .admin-overview { gap: 8px; margin: 22px 0; }
+  .admin-overview > div { padding: 14px 12px; }
+  .admin-overview span { font-size: 10px; }
+  .admin-overview strong { font-size: 25px; }
+  .admin-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; }
+  .admin-toolbar .song-search { grid-column: 1 / -1; }
+  .admin-toolbar > .text-button { justify-self: start; }
+  .admin-toolbar > .icon-button { justify-self: end; }
+  .admin-toolbar label { flex: 1; min-width: 0; }
+  .admin-toolbar select { width: 100%; }
+  .admin-table, .admin-table tbody, .admin-table tr, .admin-table td { display: block; }
+  .admin-table thead { display: none; }
+  .admin-table tr { padding: 18px 16px; border-bottom: 1px solid var(--theme-line); }
+  .admin-table td { padding: 6px 0; border: 0; }
+  .admin-table td:first-child { width: auto; padding-bottom: 12px; }
+  .admin-table td[data-label] { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .admin-table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: 11px; }
+  .admin-table td:last-child { padding-top: 12px; }
+  .admin-table td:last-child .button { width: 100%; justify-content: space-between; min-height: 40px; }
+  .admin-pagination { flex-wrap: wrap; padding: 14px 16px; }
+  .admin-pagination > div { margin-left: auto; }
+}
 @media (max-width: 520px) { .access-card { padding: 22px; } .save-banner { padding: 12px; } }
 @media print { .access-page, .save-banner { display: none !important; } }
 

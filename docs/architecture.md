@@ -59,7 +59,7 @@ La vista transitoria `setlists` è l’elenco aperto da **Le mie scalette** e da
 
 ## Accesso e API
 
-Non ci sono registrazione pubblica o endpoint di bootstrap. `admin:init` crea il primo admin, `admin:recover` recupera un admin esistente; la password è richiesta nel terminale e nascosta. L’admin può creare utenti ordinari, rinominare, disabilitare/riattivare, resettare password e revocare sessioni. Non accede ai workspace altrui. L’ultimo admin attivo è protetto.
+Non ci sono registrazione pubblica o endpoint di bootstrap. `admin:init` crea il primo admin, `admin:recover` recupera un admin esistente; la password è richiesta nel terminale e nascosta. L’admin può creare utenti ordinari, rinominare, disabilitare/riattivare, resettare password e revocare sessioni. Non accede ai workspace altrui. L’ultimo admin attivo è protetto. La vista transitoria `admin`, aperta da **Amministrazione**, conserva in memoria ricerca, filtri per ruolo/stato e pagina da 20 account ordinati per nome. Carica gli account da `/admin/users`; tabella desktop e schede mobile condividono le stesse azioni, aperte da **Gestisci**. Creazione, modifica nome, conferme e password temporanea usano le modali esistenti. Nessuna nuova rotta HTML, preferenza persistente o modifica ai contratti API; logout azzera elenco/filtri e invalida le risposte pendenti.
 
 Password: scrypt `N=131072`, `r=8`, `p=1`, salt casuale, chiave di 64 byte, maxmem 192 MiB, massimo due derivazioni attive e otto in coda. Sono accettati 12–1024 caratteri senza troncamento. Il benchmark dei test misura la macchina corrente; i tempi sotto concorrenza non sono una soglia garantita. Il login usa errori generici e finestre di 15 minuti: 10 tentativi per email normalizzata e 30 per indirizzo, nel singolo processo.
 
