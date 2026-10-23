@@ -16,7 +16,7 @@ Con l'ambiente già installato, dalla radice del checkout:
 
 `$audioDev` indica la directory esterna del proprio ambiente; quello precedente è `%TEMP%/vocalsheet-audio-development`. `--root` sceglie cache e temporanei del componente, mai DB/media dell'app. Senza `--root` usa la directory privata del laboratorio. L'avvio non scarica modelli né avvia inferenze: apre **VocalSheet Audio — collegamenti locali** e HTTP su **127.0.0.1:47831**. Una porta occupata causa errore visibile senza fermare processi altrui. Chiudere la finestra arresta il calcolo e pulisce i suoi temporanei; i risultati completi già conservati possono riprendere la sola consegna, come descritto nella fase 5-bis.
 
-1. Apri VocalSheet su `http://127.0.0.1:5173`, `:4173` o `:3000`, accedi e apri **Impostazioni → VocalSheet Audio**.
+1. Apri VocalSheet su `http://127.0.0.1:5173`, `:4173` o `:3000`, accedi e apri **Impostazioni → Audio locale**.
 2. Premi **Collega VocalSheet Audio**. Nella finestra nativa confronta origine esatta e codice di sei cifre e premi **Approva**; **Rifiuta** scarta la richiesta. Scade dopo 60 secondi.
 3. Scegli un file di prova da 1 byte a 1 MiB. Il browser lo scambia in blocchi da 64 KiB, verifica tutti i byte restituiti e scarta il temporaneo. Non viene generata o salvata una base.
 4. **Scollega questa scheda** rimuove il collegamento corrente, conservando i lavori autonomi accettati; **Revoca** nella finestra locale revoca il collegamento selezionato. La UI riceve la revoca al prossimo heartbeat (10 secondi) o richiesta. File e token non sono recuperabili da un altro collegamento.

@@ -321,7 +321,7 @@ function changePage(direction) {
 function openModal(title, subtitle, content, options = {}) {
   closeModal();
   const previousFocus = document.activeElement;
-  $('#modal-root').innerHTML = `<div class="modal-backdrop"><section class="modal ${options.wide ? 'wide-modal' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-header"><div><span class="eyebrow">VOCALSHEET STUDIO</span><h2 id="modal-title">${escape(title)}</h2>${subtitle ? `<p>${escape(subtitle)}</p>` : ''}</div><button class="icon-button close-modal" data-action="close-modal" title="Chiudi finestra">${icon('x')}</button></header><div class="modal-content">${content}</div></section></div>`;
+  $('#modal-root').innerHTML = `<div class="modal-backdrop"><section class="modal ${options.wide ? 'wide-modal' : ''} ${options.settings ? 'settings-modal' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title"><header class="modal-header"><div><span class="eyebrow">VOCALSHEET STUDIO</span><h2 id="modal-title">${escape(title)}</h2>${subtitle ? `<p>${escape(subtitle)}</p>` : ''}</div><button class="icon-button close-modal" data-action="close-modal" title="Chiudi finestra">${icon('x')}</button></header><div class="modal-content">${content}</div></section></div>`;
   document.body.classList.add('modal-open');
   refreshIcons();
   const keydown = event => {
@@ -338,7 +338,7 @@ function openModal(title, subtitle, content, options = {}) {
   const modal = $('.modal', $('#modal-root'));
   requestAnimationFrame(() => {
     if (!modal.isConnected || modal.contains(document.activeElement)) return;
-    const focusTarget = $('input, textarea, select', modal) || $('.close-modal', modal); focusTarget?.focus();
+    const focusTarget = (options.initialFocus && $(options.initialFocus, modal)) || $('input, textarea, select', modal) || $('.close-modal', modal); focusTarget?.focus();
   });
 }
 
@@ -919,8 +919,23 @@ function emergencyCopy() {
   toast(excludedAudio.length || pendingAudio.length ? 'Copia dei testi scaricata. Gli audio non sono inclusi; usa il backup completo per conservarli.' : missing.length ? `Copia dei testi scaricata. Cover non disponibili: ${missing.join(', ')}.` : 'Copia di emergenza scaricata', excludedAudio.length || pendingAudio.length || missing.length ? 'error' : 'success');
 }
 
-function settingsModal() {
-  openModal('Il tuo piccolo studio.', 'Musica e scalette restano sul tuo dispositivo.', `<div class="settings-section"><p>${escape(user.email)}</p><button class="button secondary" data-action="change-password">Cambia password</button></div><div class="settings-section"><h3>${icon('sun')} Aspetto</h3><label class="theme-setting" for="theme-select">Tema dell’interfaccia<select id="theme-select" name="theme">${[['system', 'Sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([value, label]) => `<option value="${value}" ${state.settings.theme === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><p>Con Sistema il tema segue le preferenze del dispositivo. I fogli A4 restano bianchi anche con il tema scuro.</p></div><div class="settings-section"><h3>${icon('monitor')} Dati e salvataggio</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Esporta un backup per trasferirle su un altro dispositivo.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div><div class="settings-section"><h3>${icon('audio-lines')} Musixmatch</h3>${musixmatchControls()}<p>La ricerca usa la tua scheda Musixmatch. Non serve una chiave API e non devi copiare cookie.</p><p class="muted">La disponibilità dei testi dipende dal sito. Se il testo non è disponibile, puoi inserirlo manualmente.</p></div><div class="settings-section"><h3>${icon('sliders-horizontal')} Leggibilità e impaginazione</h3><p>Scegli carattere, dimensione e numero di colonne per tutti i tuoi fogli.</p><button class="button secondary" data-action="layout">Personalizza i fogli A4 ${icon('arrow-up-right')}</button></div>${audioCompanionSettingsHTML()}<input type="file" id="import-file" accept=".vsb,application/vnd.vocalsheet.backup,application/json,.json" hidden />`);
+function settingsModal(category = 'appearance') {
+  const categories = [
+    { id: 'appearance', title: 'Aspetto', icon: 'sun', group: 'Preferenze', description: 'Scegli come visualizzare il tuo studio.',
+      content: `<div class="settings-section"><h3>Tema dell’interfaccia</h3><label class="theme-setting" for="theme-select">Tema<select id="theme-select" name="theme">${[['system', 'Sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([value, label]) => `<option value="${value}" ${state.settings.theme === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><p>Con Sistema il tema segue le preferenze del dispositivo. I fogli A4 restano bianchi anche con il tema scuro.</p></div>` },
+    { id: 'paper', title: 'Fogli A4', icon: 'sliders-horizontal', group: 'Preferenze', description: 'Prepara testi leggibili, dalla prova al palco.',
+      content: `<div class="settings-section"><h3>Leggibilità e impaginazione</h3><p>Scegli carattere, dimensione e numero di colonne per tutti i tuoi fogli. Le stesse impostazioni si applicano ad anteprima, stampa e PDF.</p><button class="button secondary" data-action="layout">Personalizza i fogli A4 ${icon('arrow-up-right')}</button></div>` },
+    { id: 'musixmatch', title: 'Musixmatch', icon: 'audio-lines', group: 'Collegamenti', description: 'Gestisci il collegamento per cercare e importare i testi.',
+      content: `<div class="settings-section"><h3>Estensione del browser</h3>${musixmatchControls()}<p>La ricerca usa la tua scheda Musixmatch. Non serve una chiave API e non devi copiare cookie.</p><p class="muted">La disponibilità dei testi dipende dal sito. Se il testo non è disponibile, puoi inserirlo manualmente.</p></div>` },
+    { id: 'audio', title: 'Audio locale', icon: 'mic-2', group: 'Collegamenti', description: 'Collega il componente locale e gestisci la generazione delle basi.',
+      content: audioCompanionSettingsHTML() },
+    { id: 'backup', title: 'Dati e backup', icon: 'folder-open', group: 'Il tuo studio', description: 'Conserva una copia della tua musica e delle tue scalette.',
+      content: `<div class="settings-section"><h3>Backup del tuo account</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Esporta un backup per trasferirle su un altro dispositivo.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div>` },
+    { id: 'account', title: 'Account', icon: 'settings-2', group: 'Il tuo studio', description: 'Gestisci l’accesso al tuo studio personale.',
+      content: `<div class="settings-section"><h3>Il tuo profilo</h3><dl class="settings-profile"><div><dt>Nome</dt><dd>${escape(user.name)}</dd></div><div><dt>Email</dt><dd>${escape(user.email)}</dd></div></dl><button class="button secondary" data-action="change-password">Cambia password</button></div>` },
+  ];
+  const selected = categories.some(item => item.id === category) ? category : 'appearance';
+  openModal('Impostazioni', 'Personalizza il tuo studio, una sezione alla volta.', `<div class="settings-layout"><nav class="settings-sidebar" aria-label="Categorie delle impostazioni">${categories.map((item, index) => `${item.group !== categories[index - 1]?.group ? `<p class="settings-group">${escape(item.group)}</p>` : ''}<button type="button" class="settings-category" data-action="settings-category" data-category="${item.id}" aria-controls="settings-panel-${item.id}" ${item.id === selected ? 'aria-current="page"' : ''}>${icon(item.icon)}<span>${escape(item.title)}</span>${icon('chevron-right')}</button>`).join('')}</nav><div class="settings-panels">${categories.map(item => `<section class="settings-panel" id="settings-panel-${item.id}" aria-labelledby="settings-heading-${item.id}" ${item.id === selected ? '' : 'hidden'}><header class="settings-panel-heading"><h3 id="settings-heading-${item.id}">${escape(item.title)}</h3><p>${escape(item.description)}</p></header>${item.content}</section>`).join('')}</div></div><input type="file" id="import-file" accept=".vsb,application/vnd.vocalsheet.backup,application/json,.json" hidden />`, { settings: true, initialFocus: '.settings-category[aria-current="page"]' });
   const unbindCompanion = bindAudioCompanionSettings($('[data-companion-settings]', $('#modal-root')), audioCompanion, { api, songs: () => state.songs, mutate: mutateAudio,
     preview: (resource, song) => audioPlayer.previewGenerated(resource, song) });
   const cleanup = modalCleanup;
@@ -966,7 +981,7 @@ const actions = {
     audioCompanion.selectJob(el.dataset.id);
     const songId = audioCompanion.state.jobSource?.songId;
     if (songById(songId)) openAudioPanel(songId, el);
-    else settingsModal();
+    else settingsModal('audio');
   },
   'song-audio': el => openAudioPanel(el.dataset.id, el),
   'close-audio-panel': () => closeAudioPanel(),
@@ -1019,7 +1034,15 @@ const actions = {
   stage: () => { if (!pages.length) return toast('Aggiungi un brano alla scaletta per aprire il palco.', 'error'); stageMode = !stageMode; selectedTab = stageMode ? 'reader' : 'preview'; view = 'setlist'; render(); },
   export: () => exportModal(),
   print: () => exportModal(true),
-  settings: settingsModal,
+  settings: () => settingsModal(),
+  'settings-category': el => {
+    for (const button of $$('.settings-category', $('#modal-root'))) {
+      if (button === el) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    }
+    for (const panel of $$('.settings-panel', $('#modal-root'))) panel.hidden = panel.id !== `settings-panel-${el.dataset.category}`;
+    $('.settings-panels', $('#modal-root')).scrollTop = 0;
+  },
   'connect-musixmatch': connectMusixmatch,
   'check-musixmatch': refreshMusixmatchStatus,
   'install-musixmatch': installMusixmatchModal,

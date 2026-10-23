@@ -154,7 +154,7 @@ Il [bundle di sviluppo 0.4.0](../companion/audio/benchmark.md#bundle-040-dopo-la
 
 ### Persistenza MDX — incremento fase 4
 
-In **Impostazioni → VocalSheet Audio**, dopo l'abbinamento, scegli un brano con traccia originale salvata e premi **Genera dalla traccia salvata**. Il browser legge `/api/audio/:id` con cookie di sessione e Range esatti da massimo 64 KiB, verifica SHA-256 incrementale e trasferisce i byte al componente senza credenziali applicative. ID/hash dell'originale restano in memoria nel controller. La generazione non modifica revisione o brano. Non viene raccolto l'intero audio in ArrayBuffer, Blob o base64.
+In **Impostazioni → Audio locale**, dopo l'abbinamento, scegli un brano con traccia originale salvata e premi **Genera dalla traccia salvata**. Il browser legge `/api/audio/:id` con cookie di sessione e Range esatti da massimo 64 KiB, verifica SHA-256 incrementale e trasferisce i byte al componente senza credenziali applicative. ID/hash dell'originale restano in memoria nel controller. La generazione non modifica revisione o brano. Non viene raccolto l'intero audio in ArrayBuffer, Blob o base64.
 
 Solo **Salva base nel brano**, con conferma della sostituzione se esiste una base, avvia le API dedicate, serializzate con `WorkspaceSaver`:
 

@@ -47,6 +47,7 @@ export async function startCompanion(mode = 'success', { workRoot } = {}) {
 
 export async function openSettings(page) {
   await page.locator('.topbar [data-action="settings"]').click();
+  await page.getByRole('button', { name: 'Audio locale', exact: true }).click();
   await expect(page.locator('[data-companion-status]')).toBeVisible();
 }
 

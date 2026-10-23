@@ -128,6 +128,7 @@ test('real unpacked extension connects, handles login/expiry and imports data wi
     await expect(app.locator('.search-result')).toHaveCount(1);
     await app.reload();
     await app.locator('[data-action="settings"]').first().click();
+    await app.getByRole('button', { name: 'Musixmatch', exact: true }).click();
     await expect(app.locator('[data-musixmatch-status]')).toHaveText('Scheda Musixmatch collegata');
     await site.close();
     await app.locator('[data-action="check-musixmatch"]').click();
