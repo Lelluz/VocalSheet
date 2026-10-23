@@ -227,4 +227,6 @@ SoundTouchJS 2.1.1/MPL-2.0 elabora blocchi sul thread audio, senza decodifica in
 
 Le misure acquisiscono l’uscita reale su toni sintetici, con soglie di frequenza, durata, buffer e costo dichiarate nel contratto. Non certificano qualità su voce, armonie o percussioni; l’utente la verifica nell’interfaccia senza mettere a disposizione file personali. Compatibilità dei browser, anteprime CORS, MediaSource e build sono verificate separatamente dai servizi dei provider e dalla separazione MDX.
 
+Il rework UI mantiene il pitch sulla riga del selettore audio a icone. Il salvataggio e i futuri metadati dell’associazione hanno un pannello dedicato, aperto dalle card della scaletta e da PITCH nel player. Audio del brano resta direttamente in libreria ed è nel menu Opzioni delle scalette. Il pannello può salvare senza avviare l’audio; la prova corrente viene adottata soltanto se brano e scaletta coincidono. Schema e contratti API restano quelli della migrazione 006.
+
 **Riferimenti:** [contratto e misure](audio.md#cambio-di-tonalità-nel-player), [motore](../src/audio-pitch.js), [processore](../src/audio-pitch-processor.js), [regressioni](../tests/pitch.test.mjs), [browser](../tests/browser/pitch.spec.mjs).

@@ -1,4 +1,4 @@
-import { createElement, Play, Pause, Volume2, VolumeX, X, ChevronDown } from 'lucide';
+import { createElement, Play, Pause, Volume2, VolumeX, X, ChevronDown, Mic2, Music2 } from 'lucide';
 import { GeneratedAudioPreview } from './audio-generated-preview.js';
 import { AudioPitch } from './audio-pitch.js';
 import { pitchOffset } from './model.js';
@@ -51,7 +51,9 @@ export class AudioPlayer {
     const copy = document.createElement('div'); copy.className = 'audio-player-copy'; copy.append(this.title, this.artist);
     const track = document.createElement('div'); track.className = 'audio-player-track'; track.append(this.cover, copy);
     this.label = document.createElement('label'); this.label.className = 'audio-player-version';
-    this.select = document.createElement('select'); this.select.setAttribute('aria-label', 'Versione audio'); this.label.append(this.select, playerIcon(ChevronDown));
+    this.select = document.createElement('select'); this.select.setAttribute('aria-label', 'Versione audio');
+    this.versionIcon = document.createElement('span'); this.versionIcon.className = 'audio-player-version-icon';
+    this.label.append(this.versionIcon, this.select, playerIcon(ChevronDown));
     this.error = document.createElement('span'); this.error.setAttribute('role', 'alert');
     this.pitchControls = document.createElement('div'); this.pitchControls.className = 'audio-player-pitch';
     const button = (label, text, action) => {
@@ -61,15 +63,19 @@ export class AudioPlayer {
     this.pitchDown = button('Abbassa di un semitono', '−', () => this.changePitch(this.pitchValue - 1));
     this.pitchUp = button('Alza di un semitono', '+', () => this.changePitch(this.pitchValue + 1));
     this.pitchLabel = document.createElement('output'); this.pitchLabel.setAttribute('aria-live', 'polite');
-    this.pitchOriginal = button('Ripristina originale', 'Ripristina originale', () => this.changePitch(0));
-    this.pitchSave = button('Salva nella scaletta', 'Salva nella scaletta', () => this.savePitch());
-    this.pitchStatus = document.createElement('span'); this.pitchStatus.className = 'audio-player-pitch-status'; this.pitchStatus.setAttribute('role', 'status');
-    this.pitchControls.append(this.pitchDown, this.pitchLabel, this.pitchUp, this.pitchOriginal, this.pitchSave, this.pitchStatus);
+    this.pitchOriginal = button('Ripristina originale', '', () => this.changePitch(0));
+    this.pitchOriginal.className = 'audio-player-pitch-value'; this.pitchOriginal.append(this.pitchLabel);
+    this.pitchHeading = button('Impostazioni brano nella scaletta', 'PITCH', () => this.onOpenSetlistSettings?.(this.songId, this.setlistId));
+    this.pitchHeading.className = 'audio-player-pitch-heading';
+    this.pitchStatus = document.createElement('span'); this.pitchStatus.className = 'visually-hidden'; this.pitchStatus.setAttribute('role', 'status');
+    this.pitchControls.setAttribute('role', 'group'); this.pitchControls.setAttribute('aria-label', 'Tonalità audio in semitoni');
+    this.pitchControls.append(this.pitchHeading, this.pitchDown, this.pitchOriginal, this.pitchUp, this.pitchStatus);
     this.updatePitch();
     const close = document.createElement('button'); close.type = 'button'; close.className = 'icon-button audio-player-close'; close.append(playerIcon(X)); close.setAttribute('aria-label', 'Chiudi player'); close.title = 'Chiudi player';
     close.addEventListener('click', () => { const id = this.songId; this.reset(); this.onClose?.(id); });
-    this.root.append(this.toggle, timeline, volume, track, this.label, close, this.pitchControls, this.error, this.audio); document.body.append(this.root);
-    this.select.addEventListener('change', () => this.setAsset(this.assets[this.select.value]));
+    const controls = document.createElement('div'); controls.className = 'audio-player-controls'; controls.append(this.label, this.pitchControls);
+    this.root.append(this.toggle, timeline, volume, track, controls, close, this.error, this.audio); document.body.append(this.root);
+    this.select.addEventListener('change', () => { this.setAsset(this.assets[this.select.value]); this.updateVersion(); });
     for (const event of ['play', 'pause', 'ended', 'emptied']) this.audio.addEventListener(event, () => this.updatePlayback());
     for (const event of ['timeupdate', 'durationchange', 'loadedmetadata', 'emptied']) this.audio.addEventListener(event, () => this.updateProgress());
     this.audio.addEventListener('volumechange', () => this.updateVolume());
@@ -192,7 +198,12 @@ export class AudioPlayer {
       this.roles = roles.join(',');
     }
     this.select.value = roles.includes(role) ? role : !changed && roles.includes(previous) ? previous : roles[0] || '';
-    this.setAsset(this.assets[this.select.value]); this.updateProgress();
+    this.setAsset(this.assets[this.select.value]); this.updateVersion(); this.updateProgress();
+  }
+  updateVersion() {
+    const original = this.select.value === 'original';
+    this.versionIcon.replaceChildren(playerIcon(original ? Mic2 : Music2));
+    this.label.title = `${original ? 'Con voce' : 'Base senza voce'} · Cambia versione audio`;
   }
   show() { this.root.hidden = false; document.body.classList.add('has-audio-player'); }
   async play() {
@@ -207,7 +218,7 @@ export class AudioPlayer {
     } catch (error) {
       if (generation !== this.playGeneration || error.name === 'AbortError') return;
       this.audio.pause();
-      this.error.textContent = this.pitchValue ? 'Impossibile applicare la tonalità richiesta. Premi Ripristina originale per ascoltare a 0 semitoni.' : 'Impossibile avviare l’audio. Verifica formato, connessione e accesso oppure usa Riproduci.';
+      this.error.textContent = this.pitchValue ? 'Impossibile applicare la tonalità richiesta. Premi il numero del pitch per tornare a 0 e ascoltare l’originale.' : 'Impossibile avviare l’audio. Verifica formato, connessione e accesso oppure usa Riproduci.';
     } finally {
       if (generation === this.playGeneration) { this.starting = false; this.updatePlayback(); }
     }
@@ -217,26 +228,30 @@ export class AudioPlayer {
     const key = song ? `${kind}/${song.id}/${context?.id || ''}` : '';
     if (key === this.contextKey && !force) return;
     if (this.assetId) this.audio.pause();
-    this.playGeneration++; this.starting = false; this.contextGeneration = (this.contextGeneration || 0) + 1;
+    this.playGeneration++; this.starting = false;
     this.pitch.reset(); this.contextKey = key;
     this.setlistId = context?.id || null; this.setlistName = context?.name || '';
     this.pitchValue = context?.pitch || 0; this.savedPitch = this.pitchValue;
-    this.pitchPending = false; this.pitchMessage = ''; this.updatePitch();
+    this.updatePitch();
   }
   updatePitch() {
-    this.pitchLabel.textContent = this.pitchValue === 0 ? '0 · Originale' : `${this.pitchValue > 0 ? '+' : '−'}${Math.abs(this.pitchValue)} ${Math.abs(this.pitchValue) === 1 ? 'semitono' : 'semitoni'}`;
+    const value = this.pitchValue > 0 ? `+${this.pitchValue}` : this.pitchValue < 0 ? `−${Math.abs(this.pitchValue)}` : '0';
+    this.pitchLabel.textContent = value;
+    this.pitchLabel.setAttribute('aria-label', `${value} semitoni`);
     this.pitchDown.disabled = this.pitchValue <= -12; this.pitchUp.disabled = this.pitchValue >= 12;
     this.pitchOriginal.disabled = this.pitchValue === 0;
-    this.pitchSave.hidden = !this.setlistId || this.pitchValue === this.savedPitch && !this.pitchPending;
-    this.pitchSave.disabled = Boolean(this.pitchPending);
+    this.pitchOriginal.title = `${value} semitoni · Premi per ripristinare l’originale`;
+    this.pitchHeading.disabled = !this.setlistId;
+    this.pitchControls.classList.toggle('is-modified', Boolean(this.setlistId && this.pitchValue !== this.savedPitch));
     const saved = this.savedPitch > 0 ? `+${this.savedPitch}` : String(this.savedPitch);
     this.pitchStatus.textContent = this.setlistId
-      ? `${this.setlistName} · ${this.pitchPending ? 'Salvataggio in corso…' : this.pitchMessage || `Confermato: ${saved} semitoni${this.pitchValue !== this.savedPitch ? ' · prova non salvata' : ''}`}`
+      ? `${this.setlistName} · Confermato: ${saved} semitoni${this.pitchValue !== this.savedPitch ? ' · prova non salvata' : ''}`
       : 'Prova temporanea';
+    this.pitchHeading.title = `${this.pitchStatus.textContent}${this.setlistId ? ' · Apri le impostazioni nella scaletta per salvare' : ' · Variazione in semitoni'}`;
   }
   async changePitch(value) {
     if (!Number.isInteger(value) || value < -12 || value > 12) return;
-    this.pitchValue = value; this.pitchMessage = ''; this.updatePitch();
+    this.pitchValue = value; this.updatePitch(); this.onPitchChange?.(value);
     const generation = ++this.playGeneration;
     this.starting = false; this.updatePlayback();
     this.error.textContent = '';
@@ -248,20 +263,6 @@ export class AudioPlayer {
       this.audio.pause(); this.error.textContent = error.message;
     }
   }
-  async savePitch() {
-    if (!this.setlistId || this.pitchPending || !this.onSavePitch) return;
-    const generation = this.contextGeneration, value = this.pitchValue;
-    this.pitchPending = true; this.pitchMessage = ''; this.updatePitch();
-    try {
-      await this.onSavePitch({ setlistId: this.setlistId, songId: this.songId, pitch: value });
-      if (generation !== this.contextGeneration) return;
-      this.savedPitch = value; this.pitchMessage = this.pitchValue === value ? 'Salvato' : '';
-    } catch (error) {
-      if (generation === this.contextGeneration) this.pitchMessage = error.message;
-    } finally {
-      if (generation === this.contextGeneration) { this.pitchPending = false; this.updatePitch(); }
-    }
-  }
   refresh(songs, setlists = [], confirmed = setlists) {
     if (!this.songId) return;
     const song = songs.find(item => item.id === this.songId);
@@ -271,7 +272,6 @@ export class AudioPlayer {
       if (!set) return this.reset();
       this.setlistName = set.name;
       const saved = pitchOffset(confirmed.find(item => item.id === this.setlistId), this.songId);
-      if (saved !== this.savedPitch) this.pitchMessage = '';
       this.savedPitch = saved;
       this.updatePitch();
     }

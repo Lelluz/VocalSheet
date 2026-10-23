@@ -1,7 +1,7 @@
 import './style.css';
 import { icon, refreshIcons } from './icons.js';
 import { createInitialState } from './data.js';
-import { isDatabaseBackup, BACKUP_LIMIT, moveSong, parsePageRange, formatDuration, musixmatchSongLocation, musixmatchSongUpdate, pitchOffset } from './model.js';
+import { isDatabaseBackup, BACKUP_LIMIT, moveSong, parsePageRange, formatDuration, musixmatchSongLocation, musixmatchSongUpdate, pitchOffset, isPitchSemitones } from './model.js';
 import { PAPER, paginateSong } from './pagination.js';
 import { extensionRequest } from './musixmatch-client.js';
 import { ApiClient, WorkspaceSaver } from './api-client.js';
@@ -28,6 +28,7 @@ const audioPanelRoot = document.createElement('div');
 audioPanelRoot.id = 'audio-panel-root'; document.body.append(audioPanelRoot);
 audioPlayer.onClose = id => $(`[data-action="play-song"][data-id="${id}"]`)?.focus();
 let activeSongDraftId = null;
+let setlistItemDraft = null;
 let state = createInitialState();
 const systemTheme = window.matchMedia?.('(prefers-color-scheme: dark)');
 const isDarkTheme = () => state.settings.theme === 'dark' || state.settings.theme !== 'light' && Boolean(systemTheme?.matches);
@@ -182,6 +183,7 @@ function render() {
   recalculatePages();
   audioCompanion.reconcileSongs(state.songs);
   audioPlayer.refresh(state.songs, state.setlists, saver?.confirmed.setlists || state.setlists);
+  paintSetlistItemSettings();
   if (activeAudioSongId && !songById(activeAudioSongId)) closeAudioPanel(false);
   if (activeAudioSongId) {
     $('#audio-panel-title').textContent = songById(activeAudioSongId).title;
@@ -228,9 +230,9 @@ function render() {
   $$('.cover').forEach(img => img.addEventListener('error', () => { img.src = '/covers/fallback.svg'; }, { once: true }));
 }
 
-function songAudioButtons(song) {
+function songAudioButtons(song, includeEditor = true) {
   const available = Boolean(song.audio?.original || song.audio?.instrumental);
-  return `<button class="icon-button card-play" data-action="play-song" data-id="${escape(song.id)}" aria-label="Riproduci ${escape(song.title)}" title="${available ? 'Riproduci ' + escape(song.title) : 'Carica un audio dal pulsante Audio'}" ${available ? '' : 'disabled'}>${icon('play')}</button><button class="icon-button" data-action="song-audio" data-id="${escape(song.id)}" aria-label="Audio di ${escape(song.title)}" title="Audio di ${escape(song.title)}">${icon('audio-lines')}</button>`;
+  return `<button class="icon-button card-play" data-action="play-song" data-id="${escape(song.id)}" aria-label="Riproduci ${escape(song.title)}" title="${available ? 'Riproduci ' + escape(song.title) : includeEditor ? 'Carica un audio dal pulsante Audio' : 'Carica un audio da Opzioni → Audio del brano'}" ${available ? '' : 'disabled'}>${icon('play')}</button>${includeEditor ? `<button class="icon-button" data-action="song-audio" data-id="${escape(song.id)}" aria-label="Audio di ${escape(song.title)}" title="Audio di ${escape(song.title)}">${icon('audio-lines')}</button>` : ''}`;
 }
 
 function renderSongList() {
@@ -240,7 +242,7 @@ function renderSongList() {
   return filtered.map(song => {
     const index = songs.indexOf(song);
     const count = pages.filter(p => p.songId === song.id).length;
-    return `<article class="song-card ${song.id === state.selectedSongId ? 'selected' : ''}" draggable="true" data-song-id="${escape(song.id)}"><button class="drag-handle" title="Riordina con i pulsanti nel menu brano" tabindex="-1">${icon('grip-vertical')}</button><span class="song-number">${String(index + 1).padStart(2, '0')}</span><button class="song-card-main" data-action="select-song" data-id="${escape(song.id)}">${cover(song)}<span class="song-info"><strong>${escape(song.title)}</strong><span>${escape(song.artist)}</span><small><span>${escape(song.key || '—')}</span><span>·</span>${song.duration ? formatDuration(song.duration) : '—'}<span>·</span>${count} ${count === 1 ? 'pagina' : 'pagine'}</small></span></button><div class="song-card-actions">${songAudioButtons(song)}<button class="song-more icon-button" data-action="song-menu" data-id="${escape(song.id)}" title="Opzioni per ${escape(song.title)}">${song.id === state.selectedSongId ? icon('more-horizontal') : icon('more-horizontal')}</button></div></article>`;
+    return `<article class="song-card ${song.id === state.selectedSongId ? 'selected' : ''}" draggable="true" data-song-id="${escape(song.id)}"><button class="drag-handle" title="Riordina con i pulsanti nel menu brano" tabindex="-1">${icon('grip-vertical')}</button><span class="song-number">${String(index + 1).padStart(2, '0')}</span><button class="song-card-main" data-action="select-song" data-id="${escape(song.id)}">${cover(song)}<span class="song-info"><strong>${escape(song.title)}</strong><span>${escape(song.artist)}</span><small><span>${escape(song.key || '—')}</span><span>·</span>${song.duration ? formatDuration(song.duration) : '—'}<span>·</span>${count} ${count === 1 ? 'pagina' : 'pagine'}</small></span></button><div class="song-card-actions">${songAudioButtons(song, false)}<button class="icon-button setlist-item-settings ${pitchOffset(setlist(), song.id) ? 'has-pitch' : ''}" data-action="setlist-item-settings" data-id="${escape(song.id)}" data-setlist-id="${escape(state.activeSetId)}" aria-label="Impostazioni di ${escape(song.title)} nella scaletta" title="Impostazioni nella scaletta${pitchOffset(setlist(), song.id) ? ' · Pitch ' + pitchOffset(setlist(), song.id) : ''}">${icon('sliders-horizontal')}</button><button class="song-more icon-button" data-action="song-menu" data-id="${escape(song.id)}" title="Opzioni per ${escape(song.title)}">${song.id === state.selectedSongId ? icon('more-horizontal') : icon('more-horizontal')}</button></div></article>`;
   }).join('');
 }
 
@@ -346,6 +348,7 @@ function openModal(title, subtitle, content, options = {}) {
 function closeModal() {
   if (committingMusixmatch) return;
   activeSongDraftId = null;
+  setlistItemDraft = null;
   modalCleanup?.(); modalCleanup = null;
   $('#modal-root').innerHTML = '';
   document.body.classList.remove('modal-open');
@@ -381,7 +384,65 @@ function setlistMenu() {
 function songMenu(id) {
   const song = songById(id); if (!song) return;
   const index = setlist().songIds.indexOf(id);
-  openModal(song.title, song.artist, `<div class="action-list"><button data-action="edit-song" data-id="${escape(id)}">${icon('pencil')}<span>Modifica brano<small>Testo, tonalità e note per il live</small></span>${icon('chevron-right')}</button>${musixmatchSongLocation(song) ? `<button data-action="sync-musixmatch" data-id="${escape(id)}">${icon('refresh-cw')}<span>Sincronizza con Musixmatch<small>Controlla e aggiorna il brano originale</small></span></button>` : ''}<button data-action="move-up" data-id="${escape(id)}" ${index === 0 ? 'disabled' : ''}>${icon('arrow-up')}<span>Sposta verso l’alto</span></button><button data-action="move-down" data-id="${escape(id)}" ${index === setlist().songIds.length - 1 ? 'disabled' : ''}>${icon('arrow-down')}<span>Sposta verso il basso</span></button><button class="danger-text" data-action="remove-song" data-id="${escape(id)}">${icon('trash-2')}<span>Rimuovi dalla scaletta<small>Il brano rimarrà nella libreria</small></span></button></div>`);
+  openModal(song.title, song.artist, `<div class="action-list"><button data-action="edit-song" data-id="${escape(id)}">${icon('pencil')}<span>Modifica brano<small>Testo, tonalità e note per il live</small></span>${icon('chevron-right')}</button><button data-action="song-audio" data-id="${escape(id)}">${icon('audio-lines')}<span>Audio del brano<small>Traccia con voce, base e allegati condivisi</small></span>${icon('chevron-right')}</button>${musixmatchSongLocation(song) ? `<button data-action="sync-musixmatch" data-id="${escape(id)}">${icon('refresh-cw')}<span>Sincronizza con Musixmatch<small>Controlla e aggiorna il brano originale</small></span></button>` : ''}<button data-action="move-up" data-id="${escape(id)}" ${index === 0 ? 'disabled' : ''}>${icon('arrow-up')}<span>Sposta verso l’alto</span></button><button data-action="move-down" data-id="${escape(id)}" ${index === setlist().songIds.length - 1 ? 'disabled' : ''}>${icon('arrow-down')}<span>Sposta verso il basso</span></button><button class="danger-text" data-action="remove-song" data-id="${escape(id)}">${icon('trash-2')}<span>Rimuovi dalla scaletta<small>Il brano rimarrà nella libreria</small></span></button></div>`);
+}
+
+function paintSetlistItemSettings() {
+  const draft = setlistItemDraft, form = $('#setlist-item-form');
+  if (!draft || !form) return;
+  const target = state.setlists.find(set => set.id === draft.setlistId && set.songIds.includes(draft.songId));
+  const saved = pitchOffset(saver?.confirmed.setlists.find(set => set.id === draft.setlistId), draft.songId);
+  const input = $('#setlist-item-pitch');
+  const valid = input.value !== '' && isPitchSemitones(Number(input.value));
+  input.disabled = draft.saving || !target;
+  $('#setlist-item-reset').disabled = draft.saving || !target || input.value === '0';
+  $('#setlist-item-save').disabled = draft.saving || !target || !valid || Number(input.value) === saved;
+  $('#setlist-item-saved').textContent = `Salvato in ${target?.name || 'questa scaletta'}: ${saved > 0 ? '+' : ''}${saved} ${Math.abs(saved) === 1 ? 'semitono' : 'semitoni'}`;
+  $('#setlist-item-status').textContent = !target ? 'Il brano non appartiene più a questa scaletta.'
+    : draft.saving ? 'Salvataggio in corso…' : draft.error || (valid && Number(input.value) !== saved ? 'Variazione non salvata.' : '');
+}
+
+function openSetlistItemSettings(songId, setlistId) {
+  const target = state.setlists.find(set => set.id === setlistId && set.songIds.includes(songId)), song = songById(songId);
+  if (!target || !song) return toast('Il brano non appartiene più a questa scaletta.', 'error');
+  const listening = () => audioPlayer.songId === songId && audioPlayer.setlistId === setlistId;
+  const value = listening() ? audioPlayer.pitchValue : pitchOffset(saver?.confirmed.setlists.find(set => set.id === setlistId), songId);
+  const fromPlayer = document.activeElement === audioPlayer.pitchHeading;
+  closeAudioPanel(false);
+  openModal('Impostazioni nella scaletta', `${song.title} · ${target.name}`, `<form id="setlist-item-form"><section class="setlist-item-section" aria-labelledby="setlist-item-audio-title"><h3 id="setlist-item-audio-title">Tonalità audio</h3><p>La variazione vale solo per questo brano in “${escape(target.name)}”, sia con voce sia con base. Due semitoni equivalgono a un tono.</p><label for="setlist-item-pitch">Variazione in semitoni</label><div class="setlist-item-pitch-row"><input id="setlist-item-pitch" type="number" min="-12" max="12" step="1" required value="${value}" aria-describedby="setlist-item-hint setlist-item-saved" /><button type="button" class="text-button" id="setlist-item-reset">Ripristina originale</button></div><p id="setlist-item-hint">Da −12 a +12 · 0 = originale. Se il brano è nel player con questa scaletta, la prova cambia subito.</p><p id="setlist-item-saved"></p><p id="setlist-item-status" role="status" aria-live="polite"></p></section><div class="modal-actions"><button type="button" class="button secondary" data-action="close-modal">Chiudi</button><button type="submit" class="button primary" id="setlist-item-save">${icon('check')} Salva nella scaletta</button></div></form>`, { initialFocus: '#setlist-item-pitch' });
+  const draft = { songId, setlistId, pitch: value, saving: false, error: '' }; setlistItemDraft = draft;
+  const input = $('#setlist-item-pitch'), form = $('#setlist-item-form');
+  const change = () => {
+    draft.error = '';
+    if (input.value !== '' && isPitchSemitones(Number(input.value))) {
+      draft.pitch = Number(input.value);
+      if (listening()) void audioPlayer.changePitch(draft.pitch);
+    }
+    paintSetlistItemSettings();
+  };
+  input.addEventListener('input', change);
+  $('#setlist-item-reset').addEventListener('click', () => { input.value = '0'; change(); });
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (draft.saving || !form.reportValidity()) return;
+    const destination = state.setlists.find(set => set.id === setlistId && set.songIds.includes(songId));
+    if (!destination) return paintSetlistItemSettings();
+    const pitch = Number(input.value); if (!isPitchSemitones(pitch)) return;
+    const generation = sessionGeneration;
+    draft.saving = true; draft.error = ''; paintSetlistItemSettings();
+    destination.pitchOffsets = { ...destination.pitchOffsets, [songId]: pitch };
+    if (!pitch) delete destination.pitchOffsets[songId];
+    const saved = await persist();
+    if (generation !== sessionGeneration) return;
+    draft.saving = false;
+    if (saved) {
+      const current = setlistItemDraft === draft;
+      if (current) closeModal();
+      render(); toast('Impostazioni salvate nella scaletta');
+      if (current) (fromPlayer ? audioPlayer.pitchHeading : $(`[data-action="setlist-item-settings"][data-id="${songId}"][data-setlist-id="${setlistId}"]`))?.focus();
+    } else { draft.error = saveError?.message || 'Salvataggio non riuscito.'; paintSetlistItemSettings(); }
+  });
+  paintSetlistItemSettings();
 }
 
 function songEditor(id, addToSet = false) {
@@ -413,7 +474,7 @@ function closeAudioPanel(restoreFocus = true) {
   activeAudioEditor?.dispose(); activeAudioEditor = null; activeAudioSongId = null;
   activeAudioSetlistId = null;
   audioPanelRoot.replaceChildren();
-  if (restoreFocus) (audioPanelTrigger?.isConnected ? audioPanelTrigger : $(`[data-action="song-audio"][data-id="${id}"]`))?.focus();
+  if (restoreFocus) (audioPanelTrigger?.isConnected ? audioPanelTrigger : $(`[data-action="song-audio"][data-id="${id}"]`) || $(`[data-action="song-menu"][data-id="${id}"]`))?.focus();
   audioPanelTrigger = null;
 }
 
@@ -442,13 +503,12 @@ function playSongAudio(song, role, setlistId = view === 'setlist' ? state.active
   return audioPlayer.playSong(song, role, target ? { id: target.id, name: target.name, pitch: pitchOffset(confirmed, song.id) } : null);
 }
 
-audioPlayer.onSavePitch = async ({ setlistId, songId, pitch }) => {
-  const target = state.setlists.find(set => set.id === setlistId && set.songIds.includes(songId));
-  if (!target) throw new Error('Il brano non appartiene più alla scaletta di ascolto.');
-  target.pitchOffsets = { ...target.pitchOffsets, [songId]: pitch };
-  if (!pitch) delete target.pitchOffsets[songId];
-  if (!await persist()) throw saveError || new Error('Salvataggio non riuscito.');
-  render();
+audioPlayer.onOpenSetlistSettings = (songId, setlistId) => openSetlistItemSettings(songId, setlistId);
+audioPlayer.onPitchChange = value => {
+  if (!setlistItemDraft || setlistItemDraft.saving || audioPlayer.songId !== setlistItemDraft.songId || audioPlayer.setlistId !== setlistItemDraft.setlistId) return;
+  setlistItemDraft.pitch = value;
+  const input = $('#setlist-item-pitch'); if (input) input.value = value;
+  paintSetlistItemSettings();
 };
 
 async function mutateAudio(operation) {
@@ -1000,6 +1060,7 @@ const actions = {
     else settingsModal('audio');
   },
   'song-audio': el => openAudioPanel(el.dataset.id, el),
+  'setlist-item-settings': el => openSetlistItemSettings(el.dataset.id, el.dataset.setlistId),
   'close-audio-panel': () => closeAudioPanel(),
   'play-song': el => playSongAudio(songById(el.dataset.id)),
   'toggle-theme': () => setTheme(isDarkTheme() ? 'light' : 'dark'),

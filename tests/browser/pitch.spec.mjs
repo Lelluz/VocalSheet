@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { attachBackend, login } from './backend.mjs';
+import { attachBackend, login, openSetlistAudio } from './backend.mjs';
 import { apiSession } from '../helpers/database.mjs';
 import { wav, mp3 } from '../helpers/audio.mjs';
 import { readWorkspace } from '../../server/db.mjs';
@@ -108,7 +108,7 @@ test('player pitch belongs to the launching setlist, persists explicitly and kee
     await page.goto('/'); await login(page);
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
     const audio = page.locator('.audio-player audio'), controls = page.locator('.audio-player-pitch');
-    await expect(controls.locator('output')).toHaveText('−2 semitoni');
+    await expect(controls.locator('output')).toHaveText('−2');
     await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
     const outputFrequency = () => page.evaluate(() => {
       const output = window.__pitchOutput, ctx = output.context;
@@ -124,18 +124,22 @@ test('player pitch belongs to the launching setlist, persists explicitly and kee
     await audio.evaluate(element => { window.__pitchAudio = element; });
     const before = await audio.evaluate(element => element.currentTime);
     await page.getByRole('button', { name: 'Abbassa di un semitono' }).focus(); await page.keyboard.press('Enter');
-    await expect(controls.locator('output')).toHaveText('−3 semitoni');
+    await expect(controls.locator('output')).toHaveText('−3');
     await expect.poll(outputFrequency).toBeCloseTo(440 * 2 ** (-3 / 12), 0);
     expect(await audio.evaluate(element => element.currentTime)).toBeGreaterThanOrEqual(before);
     expect(readWorkspace(backend.db, backend.admin.id).setlists[0].pitchOffsets.pitch).toBe(-2);
     await page.locator('[data-action="view-library"]').click();
     await expect(controls).toContainText('Concerto');
+    await page.getByRole('button', { name: 'Impostazioni brano nella scaletta', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('Concerto');
+    await expect(page.getByLabel('Variazione in semitoni', { exact: true })).toHaveValue('-3');
     await page.getByRole('button', { name: 'Salva nella scaletta', exact: true }).click();
-    await expect(controls).toContainText('Salvato');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(controls).toContainText('Confermato: -3');
     expect(readWorkspace(backend.db, backend.admin.id).setlists.map(set => set.pitchOffsets.pitch)).toEqual([-3, 1]);
     await page.locator('[aria-label="Versione audio"]').selectOption('instrumental');
     expect(await audio.evaluate(element => element.paused)).toBe(true);
-    await expect(controls.locator('output')).toHaveText('−3 semitoni');
+    await expect(controls.locator('output')).toHaveText('−3');
     await page.getByRole('button', { name: 'Riproduci', exact: true }).click();
     await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
     await expect.poll(outputFrequency).toBeCloseTo(440 * 2 ** (-3 / 12), 0);
@@ -143,24 +147,27 @@ test('player pitch belongs to the launching setlist, persists explicitly and kee
     await expect.poll(() => audio.evaluate(element => element.currentTime)).toBeGreaterThanOrEqual(4);
     await expect.poll(outputFrequency).toBeCloseTo(440 * 2 ** (-3 / 12), 0);
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
-    await expect(controls.locator('output')).toHaveText('0 · Originale');
+    await expect(controls.locator('output')).toHaveText('0');
     await expect(controls).toContainText('Prova temporanea');
     await expect.poll(outputFrequency).toBeCloseTo(440, 0);
     await expect(page.getByRole('button', { name: 'Salva nella scaletta', exact: true })).toBeHidden();
     await page.getByRole('button', { name: 'Alza di un semitono' }).click();
     await page.locator('[data-action="view-setlist"]').click();
-    await expect(controls.locator('output')).toHaveText('+1 semitono');
+    await expect(controls.locator('output')).toHaveText('+1');
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
-    await expect(controls.locator('output')).toHaveText('−3 semitoni');
+    await expect(controls.locator('output')).toHaveText('−3');
     await page.getByRole('button', { name: 'Alza di un semitono' }).click();
     await page.locator('[data-action="tab-reader"]').click();
-    await expect(controls.locator('output')).toHaveText('−2 semitoni');
+    await expect(controls.locator('output')).toHaveText('−2');
     // Concurrent write: UI must retain the trial and keep the committed value visible.
     await client.request('/workspace');
     await client.request('/setlists/concert', { method: 'PATCH', body: { description: 'Altra scheda' } });
+    await page.getByRole('button', { name: 'Impostazioni brano nella scaletta', exact: true }).click();
     await page.getByRole('button', { name: 'Salva nella scaletta', exact: true }).click();
-    await expect(controls).toContainText('ricarica');
-    await expect(controls.locator('output')).toHaveText('−2 semitoni');
+    await expect(page.locator('#setlist-item-status')).toContainText('ricarica');
+    await expect(page.getByLabel('Variazione in semitoni', { exact: true })).toHaveValue('-2');
+    await page.keyboard.press('Escape');
+    await expect(controls.locator('output')).toHaveText('−2');
     expect(readWorkspace(backend.db, backend.admin.id).setlists[0].pitchOffsets.pitch).toBe(-3);
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -190,7 +197,66 @@ test('unsupported pitch blocks saved transposition until original is explicitly 
     expect(readWorkspace(backend.db, backend.admin.id).setlists[0].pitchOffsets.pitch).toBe(12);
     await page.getByRole('button', { name: 'Chiudi player' }).click();
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
-    await expect(page.locator('.audio-player-pitch output')).toHaveText('+12 semitoni');
+    await expect(page.locator('.audio-player-pitch output')).toHaveText('+12');
+  } finally { await context.close(); await backend.close(); }
+});
+
+test('compact pitch stays beside the version picker and item settings stay scoped to the setlist', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    await seed(backend);
+    await page.goto('/'); await login(page);
+    const settings = page.locator('.song-card [data-action="setlist-item-settings"][data-id="pitch"]');
+    await expect(page.locator('.song-card [data-action="song-audio"]')).toHaveCount(0);
+    await settings.focus(); await page.keyboard.press('Enter');
+    const input = page.getByLabel('Variazione in semitoni', { exact: true });
+    await expect(input).toBeFocused(); await expect(input).toHaveValue('-2');
+    await input.fill('-4');
+    await page.getByRole('button', { name: 'Salva nella scaletta', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0); await expect(settings).toBeFocused();
+    expect(readWorkspace(backend.db, backend.admin.id).setlists.map(set => set.pitchOffsets.pitch)).toEqual([-4, 1]);
+    await expect(page.locator('.audio-player')).toBeHidden();
+    await page.locator('[data-action="play-song"][data-id="pitch"]').click();
+    const controls = page.locator('.audio-player-pitch'); await expect(controls.locator('output')).toHaveText('−4');
+    for (const width of [1280, 760, 390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const layout = await page.evaluate(() => {
+        const player = document.querySelector('.audio-player').getBoundingClientRect();
+        const version = document.querySelector('.audio-player-version').getBoundingClientRect();
+        const pitch = document.querySelector('.audio-player-pitch').getBoundingClientRect();
+        return { height: player.height, pitchWidth: pitch.width, versionWidth: version.width,
+          aligned: Math.abs(version.top + version.height / 2 - pitch.top - pitch.height / 2),
+          viewport: innerWidth, width: document.documentElement.scrollWidth, gap: pitch.left - version.right };
+      });
+      expect(layout.height).toBeLessThanOrEqual(width > 760 ? 80 : 114);
+      expect(layout.pitchWidth).toBeLessThanOrEqual(76); expect(layout.versionWidth).toBeLessThanOrEqual(40);
+      expect(layout.aligned).toBeLessThan(2); expect(layout.gap).toBeGreaterThanOrEqual(0);
+      expect(layout.width).toBeLessThanOrEqual(layout.viewport);
+      if ([1280, 390].includes(width)) await page.screenshot({ path: `test-results/pitch-compact-${width}.png`, animations: 'disabled' });
+    }
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await page.getByRole('button', { name: 'Alza di un semitono' }).click();
+    await expect(controls).toHaveClass(/is-modified/);
+    await settings.click(); await expect(input).toHaveValue('-3');
+    await input.fill('1.5'); await expect(page.getByRole('button', { name: 'Salva nella scaletta', exact: true })).toBeDisabled();
+    await input.fill('-1'); await page.keyboard.press('Escape');
+    expect(readWorkspace(backend.db, backend.admin.id).setlists[0].pitchOffsets.pitch).toBe(-4);
+    await page.locator('[data-action="select-setlist"][data-id="rehearsal"]').click();
+    await settings.click(); await expect(input).toHaveValue('1');
+    await page.screenshot({ path: 'test-results/setlist-item-settings.png', animations: 'disabled' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const panel = await page.getByRole('dialog').boundingBox();
+    expect(panel.x).toBeGreaterThanOrEqual(0); expect(panel.x + panel.width).toBeLessThanOrEqual(390);
+    await page.screenshot({ path: 'test-results/setlist-item-settings-mobile.png', animations: 'disabled' });
+    await page.setViewportSize({ width: 1280, height: 844 });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-action="song-menu"][data-id="pitch"]').click();
+    const menu = page.getByRole('dialog').locator('.action-list > button');
+    await expect(menu.nth(0)).toContainText('Modifica brano'); await expect(menu.nth(1)).toContainText('Audio del brano');
+    await page.keyboard.press('Escape');
+    await page.locator('[data-action="view-library"]').click();
+    await expect(page.locator('.library-card [data-action="setlist-item-settings"]')).toHaveCount(0);
+    await expect(page.locator('.library-card [data-action="song-audio"]')).toHaveCount(1);
   } finally { await context.close(); await backend.close(); }
 });
 
@@ -203,17 +269,17 @@ test('setlist selection and audio panel preserve the origin; removal stops the a
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
     await page.getByRole('button', { name: 'Abbassa di un semitono' }).click();
     await page.locator('[data-action="select-setlist"][data-id="rehearsal"]').click();
-    await expect(controls).toContainText('Concerto'); await expect(controls.locator('output')).toHaveText('−3 semitoni');
+    await expect(controls).toContainText('Concerto'); await expect(controls.locator('output')).toHaveText('−3');
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
-    await expect(controls).toContainText('Prove'); await expect(controls.locator('output')).toHaveText('+1 semitono');
-    await page.locator('[data-action="song-audio"][data-id="pitch"]').click();
+    await expect(controls).toContainText('Prove'); await expect(controls.locator('output')).toHaveText('+1');
+    await openSetlistAudio(page, 'pitch');
     await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-audio-preview="original"]').click();
     await expect(controls).toContainText('Prove');
     await page.locator('[data-action="close-audio-panel"]').click();
     await page.locator('[data-action="song-audio"][data-id="pitch"]').click();
     await page.locator('[data-audio-preview="original"]').click();
-    await expect(controls).toContainText('Prova temporanea'); await expect(controls.locator('output')).toHaveText('0 · Originale');
+    await expect(controls).toContainText('Prova temporanea'); await expect(controls.locator('output')).toHaveText('0');
     await page.locator('[data-action="close-audio-panel"]').click();
     await page.locator('[data-action="view-setlist"]').click();
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
@@ -225,7 +291,7 @@ test('setlist selection and audio panel preserve the origin; removal stops the a
     await page.locator('[data-action="add-library-song"][data-id="pitch"]').click();
     await page.locator('[data-action="view-setlist"]').click();
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
-    await expect(controls).toContainText('Prove'); await expect(controls.locator('output')).toHaveText('0 · Originale');
+    await expect(controls).toContainText('Prove'); await expect(controls.locator('output')).toHaveText('0');
     expect(readWorkspace(backend.db, backend.admin.id).setlists.find(set => set.id === 'concert').pitchOffsets.pitch).toBe(-2);
   } finally { await context.close(); await backend.close(); }
 });
@@ -326,7 +392,7 @@ test('production server serves the local worklet and authenticated audio with sa
     await page.goto('http://127.0.0.1:3000'); await login(page);
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
     await expect.poll(() => page.locator('.audio-player audio').evaluate(audio => audio.paused)).toBe(false);
-    await expect(page.locator('.audio-player-pitch output')).toHaveText('−2 semitoni');
+    await expect(page.locator('.audio-player-pitch output')).toHaveText('−2');
     expect(modules.length).toBeGreaterThanOrEqual(1);
     for (const module of modules) { expect(module.status()).toBe(200); expect(module.headers()['content-type']).toBe('text/javascript'); expect(new URL(module.url()).origin).toBe('http://127.0.0.1:3000'); }
     // Worklet fetches are not reported/intercepted by every Playwright browser.
@@ -336,8 +402,10 @@ test('production server serves the local worklet and authenticated audio with sa
     expect(processor.status()).toBe(200); expect(processor.headers()['content-type']).toBe('text/javascript');
     expect(await processor.text()).toContain('vocalsheet-pitch');
     await page.getByRole('button', { name: 'Alza di un semitono' }).click();
+    await page.getByRole('button', { name: 'Impostazioni brano nella scaletta', exact: true }).click();
     await page.getByRole('button', { name: 'Salva nella scaletta', exact: true }).click();
-    await expect(page.locator('.audio-player-pitch')).toContainText('Salvato');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.locator('.audio-player-pitch')).toContainText('Confermato: -1');
     expect(readWorkspace(backend.db, backend.admin.id).setlists[0].pitchOffsets.pitch).toBe(-1);
   } finally {
     await context.close();

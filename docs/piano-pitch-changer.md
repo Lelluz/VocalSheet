@@ -115,7 +115,7 @@ La rimozione dalla scaletta elimina il relativo valore; riaggiungere il brano pa
 
 ## Fase 4 — Controlli e coordinamento dell'interfaccia
 
-Aggiungere alla barra del player pulsanti `−` e `+`, valore leggibile come **−2 semitoni**, comando **Ripristina originale** e **Salva nella scaletta** quando esiste un contesto valido modificato. Mostrare la scaletta di destinazione e distinguere valore in ascolto, valore confermato e salvataggio pendente.
+Rework richiesto dopo la prima implementazione: nella barra del player, accanto alla versione a icone, controllo compatto con etichetta **PITCH**, pulsanti `−` e `+` e numero centrale; il numero ripristina l’originale. Nessuna riga aggiuntiva per il pitch. **Salva nella scaletta** vive nel pannello dei metadati del brano nella scaletta, aperto dall’icona dedicata sulla card o da PITCH nel player. Nel pannello mostrare destinazione, valore confermato e salvataggio pendente; la prova nel player resta transitoria fino alla conferma. Audio del brano resta nel menu Opzioni della scaletta sotto Modifica brano, e direttamente nelle card della libreria.
 
 In [main.js](../src/main.js) passare il contesto dai diversi punti di avvio, compreso il pannello Audio. Usare convenzioni di azioni, persistenza e icone già presenti. Integrare il contesto nell'aggiornamento del player: un render o una selezione conservata non deve sovrascrivere la prova temporanea né lasciare applicata la variazione di una scaletta diversa.
 

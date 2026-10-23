@@ -1,6 +1,6 @@
 import { isPitchSemitones } from './model.js';
 
-const unavailable = () => new Error('Cambio di tonalità non disponibile in questo browser. Premi Ripristina originale per ascoltare a 0 semitoni.');
+const unavailable = () => new Error('Cambio di tonalità non disponibile in questo browser. Premi il numero del pitch per tornare a 0 e ascoltare l’originale.');
 const superseded = () => new DOMException('Riproduzione cambiata.', 'AbortError');
 
 export class AudioPitch {

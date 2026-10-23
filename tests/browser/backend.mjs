@@ -23,3 +23,8 @@ export async function login(page, email = 'admin@example.test', value = password
   await page.locator('#access-form button[type="submit"]').click();
   await page.locator('[data-action="view-library"]').waitFor();
 }
+
+export async function openSetlistAudio(page, id) {
+  await page.locator(`[data-action="song-menu"][data-id="${id}"]`).click();
+  await page.getByRole('dialog').locator(`[data-action="song-audio"][data-id="${id}"]`).click();
+}
