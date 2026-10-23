@@ -56,7 +56,7 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   const submit = async selector => { document.querySelector(selector).dispatchEvent(new win.Event('submit', {bubbles:true,cancelable:true})); await settled(); };
   const input = (selector, value) => { const el = document.querySelector(selector); el.value = value; el.dispatchEvent(new win.Event('input', {bubbles:true})); };
   const saved = () => readWorkspace(backend.db, backend.admin.id);
-  assert.equal(document.querySelector('h1').textContent, 'La tua prossima scaletta');
+  assert.equal(document.querySelector('h1').textContent, 'Le mie scalette');
   assert.equal(document.querySelectorAll('.song-card').length, 0);
   assert.equal(document.querySelectorAll('.paper').length, 0);
   assert.equal(saved().setlists.length, 0);
@@ -143,6 +143,8 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   input('#library-search', 'Sofia');
   assert.equal(document.querySelectorAll('.library-card').length, 1);
   await click('[data-action="view-setlist"]');
+  assert.equal(document.querySelector('h1').textContent, 'Le mie scalette');
+  await click('.setlists-entry');
   assert.equal(document.querySelector('h1').textContent, 'Concerto di prova');
 
   await click('[data-action="stage"]');

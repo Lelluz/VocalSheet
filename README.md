@@ -164,6 +164,8 @@ Il servizio usa solo `127.0.0.1:47831` e ammette esattamente le origini HTTP `12
 
 ## Funzionalità
 
+**Le mie scalette** apre l’elenco con ricerca per nome e descrizione, ordinamento per nome (A–Z/Z–A) o numero di brani e pagine da 20 risultati. La barra laterale mantiene fino a cinque collegamenti rapidi, includendo la scaletta attiva. Aprendo una scaletta, il percorso nell’header diventa **Le mie scalette → Nome scaletta**: premi **Le mie scalette** per tornare all’elenco conservando ricerca, ordinamento e pagina nella sessione corrente. Ricerca e ordinamento non modificano i dati salvati o l’ordine dei brani. All’accesso viene riaperta la scaletta attiva, se presente.
+
 - Tema chiaro o scuro, con pulsante rapido nella barra superiore e scelta **Sistema / Chiaro / Scuro** in **Impostazioni → Aspetto**. La preferenza è privata per account e salvata in SQLite; di default segue il dispositivo. All’accesso si usa il tema di sistema. I fogli A4 restano bianchi in anteprima, stampa e PDF.
 - Creazione, modifica, duplicazione ed eliminazione delle scalette, con nome e descrizione facoltativa.
 - Libreria locale con ricerca per titolo, artista e album; creazione e modifica dei brani.

@@ -72,6 +72,10 @@ let selectedTab = 'preview';
 let stageMode = false;
 let sidebarOpen = false;
 let searchTerm = '';
+let setlistsQuery = '';
+let setlistsSort = 'name-asc';
+let setlistsPage = 0;
+const SETLISTS_PAGE_SIZE = 20;
 let musixmatchConnection = { installed: false, tabOpen: false };
 let connectionCheck;
 let toastTimer;
@@ -181,7 +185,9 @@ function render() {
   resizeObserver?.disconnect();
   applyTheme();
   if (!user || user.mustChangePassword) return renderAccess();
-  recalculatePages();
+  const current = setlist();
+  if (view === 'setlist' && !current) view = 'setlists';
+  if (view === 'setlist') recalculatePages();
   audioCompanion.reconcileSongs(state.songs);
   audioPlayer.refresh(state.songs, state.setlists, saver?.confirmed.setlists || state.setlists);
   paintSetlistItemSettings();
@@ -191,7 +197,8 @@ function render() {
     $('.audio-panel-header p').textContent = songById(activeAudioSongId).artist;
     activeAudioEditor?.refresh();
   }
-  const current = setlist();
+  const shortcuts = state.setlists.slice(0, 5);
+  if (current && !shortcuts.includes(current)) shortcuts[shortcuts.length - 1] = current;
   const songs = setSongs();
   const totalDuration = Math.round(songs.reduce((sum, song) => sum + songDuration(song), 0));
   document.body.classList.toggle('stage-mode', stageMode);
@@ -199,10 +206,11 @@ function render() {
     <aside class="sidebar ${sidebarOpen ? 'is-open' : ''}" aria-label="Navigazione principale">
       <a class="brand" href="#" data-action="home" aria-label="VocalSheet, pagina iniziale"><span class="brand-mark">${icon('audio-lines')}</span><span>Vocal<span class="brand-light">Sheet</span><small>YOUR MUSIC. IN ORDER.</small></span></a>
       <div class="nav-section-label">WORKSPACE</div>
-      <button class="nav-item ${view === 'setlist' ? 'active' : ''}" data-action="view-setlist">${icon('list-music')}<span>Le mie scalette</span><span class="nav-count">${state.setlists.length}</span></button>
+      <button class="nav-item ${view !== 'library' ? 'active' : ''}" data-action="view-setlist">${icon('list-music')}<span>Le mie scalette</span><span class="nav-count">${state.setlists.length}</span></button>
       <button class="nav-item ${view === 'library' ? 'active' : ''}" data-action="view-library">${icon('library')}<span>Libreria brani</span><span class="nav-count">${state.songs.length}</span></button>
       <div class="nav-section-label setlist-label"><span>LE TUE SCALETTE</span><button class="icon-button" data-action="new-setlist" title="Nuova scaletta">${icon('plus')}</button></div>
-      <div class="setlist-navigation">${state.setlists.map(s => `<button class="setlist-nav ${s.id === state.activeSetId && view === 'setlist' ? 'selected' : ''}" data-action="select-setlist" data-id="${escape(s.id)}"><span class="setlist-dot"></span><span>${escape(s.name)}</span><small>${s.songIds.length}</small></button>`).join('')}</div>
+      <div class="setlist-navigation">${shortcuts.map(s => `<button class="setlist-nav ${s.id === state.activeSetId && view === 'setlist' ? 'selected' : ''}" data-action="select-setlist" data-id="${escape(s.id)}"><span class="setlist-dot"></span><span>${escape(s.name)}</span><small>${s.songIds.length}</small></button>`).join('')}</div>
+      ${state.setlists.length > 5 ? '<button class="new-setlist-button" data-action="view-setlist">Tutte le scalette</button>' : ''}
       <button class="new-setlist-button" data-action="new-setlist">${icon('plus')} Nuova scaletta</button>
       <div class="sidebar-bottom">
       ${user.role === 'admin' ? '<button class="nav-item" data-action="admin-users">Gestione utenti</button>' : ''}<button class="nav-item" data-action="logout">Esci</button><button class="nav-item settings-nav" data-action="settings">${icon('settings-2')}<span>Impostazioni</span></button>
@@ -210,9 +218,9 @@ function render() {
     </aside>
     <div class="sidebar-backdrop ${sidebarOpen ? 'visible' : ''}" data-action="toggle-sidebar"></div>
     <main class="main">
-      <header class="topbar"><div class="topbar-context"><button class="icon-button mobile-menu" data-action="toggle-sidebar" title="Apri navigazione">${icon('menu')}</button><strong>${view === 'library' ? 'Libreria brani' : 'Le mie scalette'}</strong></div><div class="topbar-right">${themeButton()}<button class="help-button" data-action="help" title="Guida a VocalSheet">${icon('circle-help')}</button><button class="avatar" data-action="settings" aria-label="${escape(user.name)}, impostazioni personali" title="${escape(user.name)} · Impostazioni personali">${escape(user.name.trim().charAt(0).toLocaleUpperCase('it'))}</button></div></header>
+      <header class="topbar"><div class="topbar-context"><button class="icon-button mobile-menu" data-action="toggle-sidebar" title="Apri navigazione">${icon('menu')}</button><nav class="breadcrumbs" aria-label="Percorso di navigazione">${view === 'library' ? '<strong aria-current="page">Libreria brani</strong>' : view === 'setlist' ? `<button data-action="view-setlist">Le mie scalette</button>${icon('chevron-right')}<strong aria-current="page" title="${escape(current.name)}">${escape(current.name)}</strong>` : '<strong aria-current="page">Le mie scalette</strong>'}</nav></div><div class="topbar-right">${themeButton()}<button class="help-button" data-action="help" title="Guida a VocalSheet">${icon('circle-help')}</button><button class="avatar" data-action="settings" aria-label="${escape(user.name)}, impostazioni personali" title="${escape(user.name)} · Impostazioni personali">${escape(user.name.trim().charAt(0).toLocaleUpperCase('it'))}</button></div></header>
       <div id="save-banner" class="save-banner"></div><div id="audio-jobs-status" class="audio-jobs-status" aria-label="Generazioni audio" aria-live="polite"></div><div class="page-content">
-      ${view === 'library' ? renderLibrary() : `
+      ${view === 'library' ? renderLibrary() : view === 'setlists' ? renderSetlists() : `
         <div class="page-heading"><div><div class="title-row"><h1>${escape(current?.name || 'La tua prossima scaletta')}</h1>${current ? `<button class="icon-button title-menu" data-action="setlist-menu" title="Gestisci scaletta">${icon('more-horizontal')}</button>` : ''}</div></div><div class="heading-actions"><button class="button secondary" data-action="print" ${!pages.length ? 'disabled' : ''}>${icon('printer')}<span>Stampa</span></button><button class="button primary" data-action="export" ${!pages.length ? 'disabled' : ''}>${icon('file-down')} Esporta PDF ${icon('chevron-down', 'small-icon')}</button></div></div>
         <div class="studio-layout ${selectedTab === 'reader' ? 'reader-layout' : ''}">
           <div class="setlist-meta"><span>${icon('music-2')}<strong>${songs.length}</strong> brani</span><span>${icon('clock-3')}<strong>${Math.floor(totalDuration / 60)}</strong> min ${totalDuration % 60 ? `${totalDuration % 60} sec` : ''}</span><span id="save-status" ${!pendingSaves && !saveError ? 'hidden' : ''}>${saveLabel()}</span></div>
@@ -229,6 +237,41 @@ function render() {
   paintSaveStatus();
   paintAudioJobs();
   $$('.cover').forEach(img => img.addEventListener('error', () => { img.src = '/covers/fallback.svg'; }, { once: true }));
+}
+
+function renderSetlists() {
+  return `<div class="page-heading"><div><h1 tabindex="-1">Le mie scalette</h1><p>Ogni live, al posto giusto. Trova la scaletta da preparare.</p></div><button class="button primary" data-action="new-setlist">${icon('plus')} Nuova scaletta</button></div>
+    <section class="setlists-browser" aria-label="Elenco delle scalette"><div class="setlists-toolbar"><div class="song-search">${icon('search')}<input id="setlists-search" type="search" placeholder="Cerca per nome o descrizione…" aria-label="Cerca scalette" value="${escape(setlistsQuery)}" /></div><label class="setlists-sort">Ordina per<select id="setlists-sort">${[['name-asc', 'Nome: A–Z'], ['name-desc', 'Nome: Z–A'], ['songs-desc', 'Più brani'], ['songs-asc', 'Meno brani']].map(([value, label]) => `<option value="${value}" ${setlistsSort === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div><div id="setlists-results">${renderSetlistsResults()}</div></section>`;
+}
+
+function renderSetlistsResults() {
+  const normalize = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('it');
+  const query = normalize(setlistsQuery.trim());
+  const collator = new Intl.Collator('it', { numeric: true, sensitivity: 'base' });
+  const filtered = state.setlists.filter(item => normalize(`${item.name} ${item.description || ''}`).includes(query)).sort((a, b) => {
+    const nameOrder = collator.compare(a.name, b.name);
+    if (setlistsSort === 'songs-desc') return b.songIds.length - a.songIds.length || nameOrder;
+    if (setlistsSort === 'songs-asc') return a.songIds.length - b.songIds.length || nameOrder;
+    return setlistsSort === 'name-desc' ? -nameOrder : nameOrder;
+  });
+  const pageCount = Math.max(1, Math.ceil(filtered.length / SETLISTS_PAGE_SIZE));
+  setlistsPage = Math.max(0, Math.min(setlistsPage, pageCount - 1));
+  const start = setlistsPage * SETLISTS_PAGE_SIZE;
+  return `<p class="setlists-count" role="status">${filtered.length ? `${start + 1}–${Math.min(start + SETLISTS_PAGE_SIZE, filtered.length)} di ${filtered.length} ${filtered.length === 1 ? 'scaletta' : 'scalette'}` : '0 scalette'}</p>${filtered.length ? `<ul class="setlists-list">${filtered.slice(start, start + SETLISTS_PAGE_SIZE).map(item => `<li><button class="setlists-entry" data-action="select-setlist" data-id="${escape(item.id)}"><span class="setlists-entry-icon">${icon('list-music')}</span><span class="setlists-entry-copy"><strong>${escape(item.name)}</strong>${item.description ? `<span>${escape(item.description)}</span>` : ''}</span><span class="setlists-entry-count">${item.songIds.length} ${item.songIds.length === 1 ? 'brano' : 'brani'}</span>${icon('chevron-right')}</button></li>`).join('')}</ul>` : `<div class="empty-list">${icon('list-music')}<h3>${state.setlists.length ? 'Nessuna scaletta trovata' : 'Il tuo prossimo live parte da qui'}</h3><p>${state.setlists.length ? 'Prova con un altro nome o una descrizione.' : 'Crea la tua prima scaletta e scegli i brani.'}</p>${state.setlists.length ? '<button class="button secondary" data-action="clear-setlists-search">Cancella ricerca</button>' : '<button class="button primary" data-action="new-setlist">Crea una scaletta</button>'}</div>`}${pageCount > 1 ? `<nav class="setlists-pagination" aria-label="Pagine delle scalette"><button class="button secondary" data-action="setlists-prev" ${setlistsPage === 0 ? 'disabled' : ''}>${icon('chevron-left')} Precedente</button><span>Pagina ${setlistsPage + 1} di ${pageCount}</span><button class="button secondary" data-action="setlists-next" ${setlistsPage === pageCount - 1 ? 'disabled' : ''}>Successiva ${icon('chevron-right')}</button></nav>` : ''}`;
+}
+
+function paintSetlistsResults(focusResults = false) {
+  $('#setlists-results').innerHTML = renderSetlistsResults();
+  refreshIcons();
+  if (focusResults) {
+    const count = $('.setlists-count');
+    count.tabIndex = -1; count.focus();
+  }
+}
+
+function showSetlists() {
+  view = 'setlists'; sidebarOpen = false; render();
+  $('.page-heading h1')?.focus();
 }
 
 function songAudioButtons(song, includeEditor = true) {
@@ -941,6 +984,7 @@ function clearAccount() {
   state = createInitialState(); pendingSaves = 0; saveError = null; cachedAttachments = [];
   musixmatchResults = []; musixmatchConnection = { installed: false, tabOpen: false };
   connectionCheck = null; currentPage = 0; pages = []; searchTerm = ''; view = 'setlist';
+  setlistsQuery = ''; setlistsSort = 'name-asc'; setlistsPage = 0;
   selectedTab = 'preview'; stageMode = false; sidebarOpen = false; dragFrom = null;
   for (const url of downloadUrls) URL.revokeObjectURL(url);
   downloadUrls.clear();
@@ -1140,16 +1184,19 @@ const actions = {
     saver.error = null; saveError = null;
     if (await persist()) { closeModal(); render(); toast('Brano salvato senza cover'); }
   },
-  home: () => { view = 'setlist'; searchTerm = ''; render(); },
-  'view-setlist': () => { view = 'setlist'; searchTerm = ''; sidebarOpen = false; render(); },
+  home: showSetlists,
+  'view-setlist': showSetlists,
+  'clear-setlists-search': () => { setlistsQuery = ''; setlistsPage = 0; $('#setlists-search').value = ''; paintSetlistsResults(); $('#setlists-search').focus(); },
+  'setlists-prev': () => { setlistsPage--; paintSetlistsResults(true); },
+  'setlists-next': () => { setlistsPage++; paintSetlistsResults(true); },
   'view-library': () => { view = 'library'; searchTerm = ''; sidebarOpen = false; render(); },
   'toggle-sidebar': () => { sidebarOpen = !sidebarOpen; render(); },
-  'select-setlist': el => { state.activeSetId = el.dataset.id; state.selectedSongId = setlist()?.songIds[0] || null; if (audioPlayer.songId && audioPlayer.songId !== state.selectedSongId) audioPlayer.reset(); currentPage = 0; view = 'setlist'; sidebarOpen = false; searchTerm = ''; persist(); render(); },
+  'select-setlist': el => { state.activeSetId = el.dataset.id; state.selectedSongId = setlist()?.songIds[0] || null; if (audioPlayer.songId && audioPlayer.songId !== state.selectedSongId) audioPlayer.reset(); currentPage = 0; view = 'setlist'; sidebarOpen = false; searchTerm = ''; persist(); render(); $('.page-heading h1')?.setAttribute('tabindex', '-1'); $('.page-heading h1')?.focus(); },
   'new-setlist': () => setlistEditor(true),
   'edit-setlist': () => setlistEditor(),
   'setlist-menu': setlistMenu,
   'duplicate-setlist': async () => { const original = setlist(); const copy = { ...structuredClone(original), id: uid('set'), name: `${original.name} (copia)` }; state.setlists.push(copy); state.activeSetId = copy.id; currentPage = 0; if (!await persist()) return; closeModal(); render(); toast('Scaletta duplicata'); },
-  'delete-setlist': () => { const current = setlist(); confirmDialog('Eliminare questa scaletta?', `“${current.name}” verrà eliminata. I suoi brani resteranno nella libreria.`, async () => { state.setlists = state.setlists.filter(s => s.id !== current.id); audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); state.activeSetId = state.setlists[0]?.id || null; state.selectedSongId = setlist()?.songIds[0] || null; currentPage = 0; if (!await persist()) return; render(); toast('Scaletta eliminata'); }); },
+  'delete-setlist': () => { const current = setlist(); confirmDialog('Eliminare questa scaletta?', `“${current.name}” verrà eliminata. I suoi brani resteranno nella libreria.`, async () => { state.setlists = state.setlists.filter(s => s.id !== current.id); audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); state.activeSetId = state.setlists[0]?.id || null; state.selectedSongId = setlist()?.songIds[0] || null; currentPage = 0; if (!await persist()) return; showSetlists(); toast('Scaletta eliminata'); }); },
   'select-song': el => selectSong(el.dataset.id),
   'song-menu': el => songMenu(el.dataset.id),
   'edit-song': el => songEditor(el.dataset.id),
@@ -1212,18 +1259,22 @@ document.addEventListener('click', event => {
   if (event.target.classList.contains('modal-backdrop')) closeModal();
 });
 document.addEventListener('input', event => {
+  if (event.target.id === 'setlists-search') { setlistsQuery = event.target.value; setlistsPage = 0; paintSetlistsResults(); }
   if (event.target.id === 'setlist-search') { searchTerm = event.target.value; $('#song-list').innerHTML = renderSongList(); refreshIcons(); attachDragAndDrop(); }
   if (event.target.id === 'library-search') {
     const start = event.target.selectionStart; searchTerm = event.target.value; render(); const input = $('#library-search'); input.focus(); input.setSelectionRange(start, start);
   }
 });
+document.addEventListener('change', event => {
+  if (event.target.id === 'setlists-sort') { setlistsSort = event.target.value; setlistsPage = 0; paintSetlistsResults(); }
+});
 document.addEventListener('keydown', event => {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.body.classList.contains('modal-open')) { event.preventDefault(); $('#setlist-search, #library-search')?.focus(); }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.body.classList.contains('modal-open')) { event.preventDefault(); $('#setlists-search, #setlist-search, #library-search')?.focus(); }
   if (!document.body.classList.contains('modal-open') && event.key === 'Escape' && activeAudioEditor) { event.preventDefault(); closeAudioPanel(); return; }
   if (document.body.classList.contains('modal-open') || document.activeElement?.closest('.audio-player, .audio-panel') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
   if (event.key === 'Escape' && stageMode) { stageMode = false; selectedTab = 'preview'; render(); }
-  if ((stageMode || selectedTab === 'reader') && ['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); changePage(1); }
-  if ((stageMode || selectedTab === 'reader') && ['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); changePage(-1); }
+  if (view === 'setlist' && (stageMode || selectedTab === 'reader') && ['ArrowRight', 'PageDown', ' '].includes(event.key)) { event.preventDefault(); changePage(1); }
+  if (view === 'setlist' && (stageMode || selectedTab === 'reader') && ['ArrowLeft', 'PageUp'].includes(event.key)) { event.preventDefault(); changePage(-1); }
 });
 window.addEventListener('afterprint', () => { $('#print-root').innerHTML = ''; });
 document.addEventListener('error', event => { if (event.target instanceof HTMLImageElement && !event.target.src.endsWith('/covers/fallback.svg')) event.target.src = '/covers/fallback.svg'; }, true);

@@ -154,6 +154,7 @@ test('player pitch belongs to the launching setlist, persists explicitly and kee
     await page.getByRole('button', { name: 'Alza di un semitono' }).click();
     await page.locator('[data-action="view-setlist"]').click();
     await expect(controls.locator('output')).toHaveText('+1');
+    await page.locator('.setlists-entry[data-id="concert"]').click();
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
     await expect(controls.locator('output')).toHaveText('−3');
     await page.getByRole('button', { name: 'Alza di un semitono' }).click();
@@ -282,6 +283,7 @@ test('setlist selection and audio panel preserve the origin; removal stops the a
     await expect(controls).toContainText('Prova temporanea'); await expect(controls.locator('output')).toHaveText('0');
     await page.locator('[data-action="close-audio-panel"]').click();
     await page.locator('[data-action="view-setlist"]').click();
+    await page.locator('.setlists-entry[data-id="rehearsal"]').click();
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
     await page.locator('[data-action="song-menu"][data-id="pitch"]').click();
     await page.locator('[data-action="remove-song"][data-id="pitch"]').click();
@@ -289,7 +291,10 @@ test('setlist selection and audio panel preserve the origin; removal stops the a
     expect(readWorkspace(backend.db, backend.admin.id).setlists.find(set => set.id === 'rehearsal').pitchOffsets).toBeUndefined();
     await page.locator('[data-action="view-library"]').click();
     await page.locator('[data-action="add-library-song"][data-id="pitch"]').click();
+    await page.getByRole('checkbox', { name: 'Prove 0 brani' }).check();
+    await page.locator('#add-to-setlists-form button[type="submit"]').click();
     await page.locator('[data-action="view-setlist"]').click();
+    await page.locator('.setlists-entry[data-id="rehearsal"]').click();
     await page.locator('[data-action="play-song"][data-id="pitch"]').click();
     await expect(controls).toContainText('Prove'); await expect(controls.locator('output')).toHaveText('0');
     expect(readWorkspace(backend.db, backend.admin.id).setlists.find(set => set.id === 'concert').pitchOffsets.pitch).toBe(-2);

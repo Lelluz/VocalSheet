@@ -315,6 +315,7 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     await expect(page.locator('.audio-player')).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.locator('[data-action="view-setlist"]').click();
+    await page.locator('.setlists-entry[data-id="live"]').click();
     await page.locator('[data-action="stage"]').first().click();
     await expect(page.locator('.audio-player')).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
