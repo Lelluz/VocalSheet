@@ -46,7 +46,7 @@ L’indicatore **Salvataggio in corso** compare soltanto durante una scrittura e
 
 ## Impostazioni
 
-La finestra **Impostazioni** dispone di una barra laterale con cinque categorie: **Aspetto**, **Musixmatch**, **Audio locale**, **Dati e backup** e **Account**. Su schermi stretti le categorie compaiono sopra al contenuto. I comandi di backup si trovano in **Dati e backup**; il componente VocalSheet Audio in **Audio locale**.
+La finestra **Impostazioni** dispone di una barra laterale con cinque categorie: **Aspetto**, **Musixmatch**, **Audio locale**, **Dati e backup** e **Account**. Su schermi stretti le categorie compaiono sopra al contenuto. I comandi di backup si trovano in **Dati e backup**; il componente VocalSheet Audio in **Audio locale**. Da **Account → Cambia password**, **Torna alle impostazioni** annulla il cambio volontario senza uscire dall’account. Il cambio della password temporanea al primo accesso resta obbligatorio.
 
 **Una pagina fatta per te** si apre dai comandi **Impostazioni di impaginazione** o **A4 verticale** nell’anteprima della scaletta e modifica soltanto la scaletta selezionata: carattere, dimensione, colonne e visibilità delle note restano indipendenti fra live. Le nuove scalette partono da 17 px, DM Sans, una colonna e note visibili; una duplicazione copia anche impaginazione, note e pitch. Il tema resta una preferenza generale dell’account.
 

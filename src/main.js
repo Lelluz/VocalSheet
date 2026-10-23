@@ -1091,12 +1091,13 @@ function renderAccess(changePassword = false) {
   resizeObserver?.disconnect();
   applyTheme();
   const change = Boolean(user?.mustChangePassword || changePassword);
-  $('#app').innerHTML = `<main class="access-page"><section class="access-card"><div class="brand">VocalSheet</div><h1>${change ? 'Scegli la tua password' : 'Accedi al tuo studio'}</h1><p>${change ? 'Usa da 12 a 1024 caratteri. La password temporanea va cambiata prima di aprire lo studio.' : 'Libreria e scalette private, nel database locale.'}</p><form id="access-form">${change ? '' : '<label>Email<input name="email" type="email" autocomplete="username" required maxlength="254" /></label>'}<label>${change ? 'Password attuale o temporanea' : 'Password'}<input name="password" type="password" autocomplete="current-password" required maxlength="1024" /></label>${change ? '<label>Nuova password<input name="newPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="1024" /></label><label>Ripeti la nuova password<input name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="1024" /></label>' : ''}<p id="access-error" class="inline-error" role="alert"></p><button class="button primary" type="submit">${change ? 'Cambia password' : 'Accedi'}</button>${user ? '<button class="button secondary" type="button" data-action="logout">Esci</button>' : ''}</form>${change ? '' : '<p class="muted">Gli account sono creati dall’amministratore. Primo avvio: esegui <code>npm run admin:init</code> nel terminale del progetto.</p>'}</section></main>`;
+  $('#app').innerHTML = `<main class="access-page"><section class="access-card"><div class="brand">VocalSheet</div><h1>${change ? 'Scegli la tua password' : 'Accedi al tuo studio'}</h1><p>${change ? `Usa da 12 a 1024 caratteri. ${user?.mustChangePassword ? 'La password temporanea va cambiata prima di aprire lo studio.' : 'Puoi tornare alle impostazioni senza modificarla.'}` : 'Libreria e scalette private, nel database locale.'}</p><form id="access-form">${change ? '' : '<label>Email<input name="email" type="email" autocomplete="username" required maxlength="254" /></label>'}<label>${change ? 'Password attuale o temporanea' : 'Password'}<input name="password" type="password" autocomplete="current-password" required maxlength="1024" /></label>${change ? '<label>Nuova password<input name="newPassword" type="password" autocomplete="new-password" required minlength="12" maxlength="1024" /></label><label>Ripeti la nuova password<input name="confirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="1024" /></label>' : ''}<p id="access-error" class="inline-error" role="alert"></p><button class="button primary" type="submit">${change ? 'Cambia password' : 'Accedi'}</button>${change && !user?.mustChangePassword ? '<button class="button secondary" type="button" data-action="cancel-password-change">Torna alle impostazioni</button>' : ''}${user ? '<button class="button secondary" type="button" data-action="logout">Esci</button>' : ''}</form>${change ? '' : '<p class="muted">Gli account sono creati dall’amministratore. Primo avvio: esegui <code>npm run admin:init</code> nel terminale del progetto.</p>'}</section></main>`;
   $('#access-form').addEventListener('submit', async event => {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.target));
     const button = $('button[type="submit"]', event.target); const errorEl = $('#access-error');
-    button.disabled = true; errorEl.textContent = '';
+    const cancelButton = $('[data-action="cancel-password-change"]', event.target);
+    button.disabled = true; if (cancelButton) cancelButton.disabled = true; errorEl.textContent = '';
     try {
       if (change && form.newPassword !== form.confirmation) throw new Error('Le nuove password non coincidono.');
       const result = await api.request(change ? '/auth/change-password' : '/auth/login', {
@@ -1104,7 +1105,7 @@ function renderAccess(changePassword = false) {
       });
       user = result.user;
       if (user.mustChangePassword) renderAccess(); else await loadWorkspace();
-    } catch (error) { if (errorEl.isConnected) { errorEl.textContent = error.message; button.disabled = false; } }
+    } catch (error) { if (errorEl.isConnected) { errorEl.textContent = error.message; button.disabled = false; if (cancelButton) cancelButton.disabled = false; } }
   });
   refreshIcons(); requestAnimationFrame(() => $('#access-form input')?.focus());
 }
@@ -1374,6 +1375,11 @@ const actions = {
   'admin-clear': () => { adminQuery = ''; adminStatus = 'all'; adminRole = 'all'; adminPage = 0; render(); $('#admin-search').focus(); },
   'admin-prev': () => { adminPage--; paintAdminResults(); $(`[data-action="${adminPage === 0 ? 'admin-next' : 'admin-prev'}"]`)?.focus(); },
   'admin-next': () => { adminPage++; paintAdminResults(); const next = $('[data-action="admin-next"]'); (next?.disabled ? $('[data-action="admin-prev"]') : next)?.focus(); },
+  'cancel-password-change': () => {
+    if (!user || user.mustChangePassword) return;
+    render(); $('.avatar')?.focus(); settingsModal('account');
+    $('[data-action="change-password"]', $('#modal-root'))?.focus();
+  },
   'change-password': () => {
     if (pendingSaves || saveError) return toast('Completa il salvataggio o conserva la copia di emergenza e ricarica prima di cambiare password.', 'error');
     closeModal(); renderAccess(true);

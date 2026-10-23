@@ -84,3 +84,32 @@ test('settings categories preserve controls, support keyboard navigation and fit
     await expect(layoutTrigger).toBeFocused();
   } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); }
 });
+
+test('voluntary password change returns to account settings without logging out', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    await page.goto('/');
+    await login(page);
+    for (const width of [1280, 360]) {
+      await page.setViewportSize({ width, height: 740 });
+      await page.locator('.avatar').click();
+      const dialog = page.getByRole('dialog', { name: 'Impostazioni', exact: true });
+      await dialog.getByRole('button', { name: 'Account', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Cambia password', exact: true }).click();
+      await expect(page.locator('#access-form [name="password"]')).toBeFocused();
+      await page.locator('#access-form [name="newPassword"]').fill('Ripensamento123');
+      const back = page.getByRole('button', { name: 'Torna alle impostazioni', exact: true });
+      await expect(back).toBeInViewport();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+      await back.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog.getByRole('heading', { name: 'Account', exact: true })).toBeVisible();
+      await expect(dialog.getByRole('button', { name: 'Cambia password', exact: true })).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.avatar')).toBeFocused();
+      await expect(page.locator('#access-form')).toHaveCount(0);
+    }
+    await page.reload();
+    await expect(page.locator('.avatar')).toBeVisible();
+  } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); }
+});
