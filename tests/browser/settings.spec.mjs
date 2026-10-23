@@ -18,6 +18,9 @@ test('settings categories preserve controls, support keyboard navigation and fit
     const dialog = page.getByRole('dialog', { name: 'Impostazioni', exact: true });
     const category = name => dialog.getByRole('button', { name, exact: true });
     await expect(category('Aspetto')).toBeFocused();
+    await expect(dialog.locator('.settings-category')).toHaveCount(5);
+    await expect(category('Fogli A4')).toHaveCount(0);
+    await expect(dialog.locator('[data-action="layout"]')).toHaveCount(0);
     expect((await dialog.boundingBox()).width).toBeGreaterThan(900);
     await expect(dialog.locator('.settings-panel:visible')).toHaveCount(1);
     await page.locator('#theme-select').selectOption('dark');
@@ -56,7 +59,7 @@ test('settings categories preserve controls, support keyboard navigation and fit
 
     await page.setViewportSize({ width: 360, height: 740 });
     await trigger.click();
-    for (const name of ['Aspetto', 'Fogli A4', 'Musixmatch', 'Audio locale', 'Dati e backup', 'Account']) {
+    for (const name of ['Aspetto', 'Musixmatch', 'Audio locale', 'Dati e backup', 'Account']) {
       await category(name).click();
       await expect(dialog.getByRole('heading', { name, exact: true })).toBeVisible();
       expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -70,11 +73,14 @@ test('settings categories preserve controls, support keyboard navigation and fit
     await page.locator('#theme-select').selectOption('light');
     await expect.poll(() => readWorkspace(backend.db, backend.admin.id).settings.theme).toBe('light');
     await page.screenshot({ path: 'test-results/impostazioni-mobile-chiaro.png', animations: 'disabled' });
-    await category('Fogli A4').click();
-    await category('Personalizza i fogli A4 della scaletta').click();
+    await page.keyboard.press('Escape');
+    await expect(trigger).toBeFocused();
+    const layoutTrigger = page.getByRole('button', { name: 'Impostazioni di impaginazione', exact: true });
+    await layoutTrigger.focus();
+    await page.keyboard.press('Enter');
     await expect(page.locator('#layout-form')).toBeVisible();
     await expect(page.locator('#layout-form [name="fontSize"]')).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(trigger).toBeFocused();
+    await expect(layoutTrigger).toBeFocused();
   } finally { await context.unrouteAll({ behavior: 'wait' }); await backend.close(); }
 });
