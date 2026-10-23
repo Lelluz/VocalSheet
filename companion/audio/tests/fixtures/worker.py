@@ -36,12 +36,15 @@ elif mode == 'memory':
     value = bytearray(256 * 1024 ** 2)
     time.sleep(120)
 else:
+    if mode == 'durable-slow':
+        status({'phase': 'separate'})
+        time.sleep(65)
     if mode == 'finish-race':
         status({'phase': 'convert', 'pid': os.getpid()})
         while not (work / 'finish').is_file():
             time.sleep(0.01)
     duration = 75 if mode == 'preview' else 1
-    value = (bytes([255, 251, 208, 0]) + bytes(831)) * (2871 if mode == 'preview' else 39) if mode in ('persist', 'preview') else b'fixture-result'
+    value = (bytes([255, 251, 208, 0]) + bytes(831)) * (2871 if mode == 'preview' else 39) if mode in ('persist', 'preview', 'durable-slow') else b'fixture-result'
     (work / 'result.mp3').write_bytes(value)
     status({'phase': 'ready', 'result': {'hash': hashlib.sha256(value).hexdigest(), 'size': len(value),
             'duration': duration, 'channels': 2, 'sampleRate': 44100}})

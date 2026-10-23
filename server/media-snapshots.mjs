@@ -21,7 +21,10 @@ export async function snapshotInstallation(db, storage, destination) {
   const copied = []; let snapshot;
   try {
     await db.backup(destination); copied.push(destination); chmodSync(destination, 0o600);
-    snapshot = new Database(destination, { readonly: true });
+    snapshot = new Database(destination);
+    if (snapshot.prepare("SELECT 1 FROM sqlite_master WHERE name='audio_jobs'").get()) {
+      snapshot.prepare("UPDATE audio_jobs SET state='interrupted',delegate_hash='',storage_key=NULL,staging_key=NULL,size=0,updated=?").run(Date.now());
+    }
     const assets = assetsIn(snapshot);
     if (assets.length) {
       mkdirSync(sidecar, { mode: 0o700 });

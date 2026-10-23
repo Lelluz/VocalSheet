@@ -34,6 +34,7 @@ export function validateBackup(value) {
 }
 
 export function restoreBackup(db, userId, validated) {
+  db.prepare("UPDATE audio_jobs SET state='interrupted',delegate_hash='',storage_key=NULL,staging_key=NULL,size=0,updated=? WHERE user_id=?").run(Date.now(), userId);
   db.prepare('DELETE FROM setlists WHERE user_id=?').run(userId);
   db.prepare('DELETE FROM songs WHERE user_id=?').run(userId);
   db.prepare('DELETE FROM audio_assets WHERE user_id=?').run(userId);

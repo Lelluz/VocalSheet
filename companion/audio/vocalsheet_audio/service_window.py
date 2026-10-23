@@ -36,13 +36,40 @@ def open_service_window(root=None):
         ttk.Label(frame, text='Collegamenti attivi').pack(anchor='w')
         links = ttk.Frame(frame)
         links.pack(fill='x', pady=8)
-        ttk.Label(frame, wraplength=420, text='Revocare arresta il worker e poi elimina sorgente e risultato. Chiudere questa finestra '
-                  'revoca tutto e arresta il servizio. I token non sono salvati su disco.').pack(anchor='w', pady=12)
+        ttk.Label(frame, text='Lavori autonomi').pack(anchor='w')
+        autonomous = ttk.Frame(frame)
+        autonomous.pack(fill='x', pady=8)
+        ttk.Label(frame, wraplength=420, text='Scollegare la scheda non interrompe i lavori presi in carico. '
+                  'Revoca lavoro arresta il calcolo; logout e revoche account sono controllati direttamente nel backend. '
+                  'Chiudere questa finestra interrompe il calcolo. Solo i risultati completi conservati possono riprendere la consegna '
+                  '(entro 24 ore e la scadenza della delega). Le deleghe su disco sono protette con DPAPI Windows.').pack(anchor='w', pady=12)
         last_snapshot = None
+        last_jobs = None
+
+        def revoke_job(key):
+            with state.lock:
+                job = state.jobs.items.get(key)
+                if job:
+                    state.jobs.cancel(job, discard=False)
+                elif state.jobs.delivery:
+                    state.jobs.delivery.revoked.add(key)
 
         def poll():
-            nonlocal last_snapshot
+            nonlocal last_snapshot, last_jobs
             snapshot = state.snapshot()
+            with state.lock:
+                jobs = [(job['id'], job['phase']) for job in state.jobs.items.values() if job.get('detached')]
+                if state.jobs.delivery:
+                    jobs += list(state.jobs.delivery.pending.copy().items())
+            if jobs != last_jobs:
+                last_jobs = jobs
+                for widget in autonomous.winfo_children():
+                    widget.destroy()
+                for key, phase in jobs:
+                    row = ttk.Frame(autonomous)
+                    row.pack(fill='x')
+                    ttk.Label(row, text=f'{key[:6]} · {phase}').pack(side='left')
+                    ttk.Button(row, text=f'Revoca lavoro {key[:6]}', command=lambda k=key: revoke_job(k)).pack(side='right')
             if snapshot != last_snapshot:
                 last_snapshot = snapshot
                 for container in (pending, links):
@@ -67,6 +94,8 @@ def open_service_window(root=None):
                 window.after_idle(lambda: window.minsize(460, max(400, frame.winfo_reqheight())))
             window.after(200, poll)
 
+        from .delivery import Delivery
+        state.jobs.delivery = Delivery(state.jobs)
         state.ready = True
         task = threading.Thread(target=server.serve_forever, name='audio-loopback')
         task.start()

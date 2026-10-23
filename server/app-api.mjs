@@ -6,13 +6,14 @@ import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, se
 import { downloadCover, storeCover } from './covers.mjs';
 import { exportBackup, checkBackupBudget, validateBackup, restoreBackup } from './backups.mjs';
 import { apiHandler } from './api.mjs';
-import { createAudioStorage, storeAudio, streamAudio, inspectAudio } from './audio-storage.mjs';
+import { createAudioStorage, storeAudio, streamAudio, inspectAudio, replacedAudioBytes } from './audio-storage.mjs';
 import { exportArchive, receiveArchive, restoreArchive } from './audio-backups.mjs';
 import { searchDeezer } from './deezer.mjs';
 import { acquireDeezer, deezerConfigured } from './deezer-download.mjs';
 import { youtubeMusic } from './youtube-music.mjs';
 import { createReadStream } from 'node:fs';
 import { generatedUploads } from './generated-audio.mjs';
+import { audioJobs } from './audio-jobs.mjs';
 
 const songFields = ['id','title','artist','lyrics','album','duration','key','bpm','notes','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
 const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, ['deezer', 'youtubeMusic'].includes(key) && song[key]
@@ -34,11 +35,12 @@ async function readJson(req, limit) {
 }
 
 export function appApi({ db = openDatabase(), fetchCover = downloadCover, storage = createAudioStorage(), findDeezer = searchDeezer,
-  downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
+  downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, audioJobOrigins, diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
   const limitLogin = loginLimiter(); const diagnosticApi = apiHandler();
   const searches = new Map();
   storage.reconcile(db);
   const generated = generatedUploads(db, storage);
+  const jobs = audioJobs(db, storage, audioJobOrigins);
   const handler = async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -47,6 +49,11 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
     try {
       const path = new URL(req.url, 'http://127.0.0.1').pathname.replace(/^\/api(?=\/)/, '');
       const method = req.method;
+      if (path.startsWith('/audio-jobs/native/')) {
+        const timeout = setTimeout(() => req.destroy(), 8000);
+        try { return await jobs.handleNative(req, res, path, json, readJson); }
+        finally { clearTimeout(timeout); }
+      }
       const writing = !['GET', 'HEAD'].includes(method);
       if (writing) checkOrigin(req);
       if (path === '/auth/login' && method === 'POST') {
@@ -139,6 +146,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
       const revision = () => db.prepare('SELECT revision FROM users WHERE id=?').get(userId).revision;
       const assertRevision = () => { if (req.headers['if-match'] !== `"${revision()}"`) throw fail(412, 'REVISION_CONFLICT', 'Lo studio è cambiato in un’altra scheda. Conserva la tua copia e ricarica prima di riprovare.'); };
       const workspaceResponse = () => { res.setHeader('ETag', `"${revision()}"`); return json({ workspace: readWorkspace(db, userId) }); };
+      if (await jobs.handleBrowser(req, res, path, session, json, readJson, authorized, assertRevision, workspaceResponse)) return;
       if (path === '/workspace' && method === 'GET') return db.transaction(workspaceResponse)();
       if (path === '/audio/usage' && method === 'GET') return json({ used: storage.usage(db, userId), limits: storage.limits });
       const deezerStatus = () => ({ acquisitionAvailable: session.role === 'admin' && hasDeezer(),
@@ -226,7 +234,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
           db.transaction(() => {
             check();
             const previous = db.prepare("SELECT a.* FROM audio_assets a JOIN song_audio s ON a.user_id=s.user_id AND a.id=s.asset_id WHERE s.user_id=? AND s.song_id=? AND s.role='instrumental'").get(userId, upload.songId);
-            const replacedSize = previous && db.prepare('SELECT count(*) AS n FROM song_audio WHERE user_id=? AND asset_id=?').get(userId, previous.id).n === 1 ? previous.size : 0;
+            const replacedSize = replacedAudioBytes(db, userId, previous);
             if (storage.usage(db, userId) - replacedSize + asset.size > storage.limits.quota) throw fail(413, 'AUDIO_QUOTA', 'Quota audio esaurita. La base precedente è conservata.');
             const id = storeAudio(db, storage, userId, { ...asset, source: 'generated', provenance: upload.provenance });
             db.prepare("INSERT INTO song_audio VALUES (?,?,?,?) ON CONFLICT(user_id,song_id,role) DO UPDATE SET asset_id=excluded.asset_id").run(userId, upload.songId, 'instrumental', id);
@@ -271,7 +279,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
             if (isDeezer && current.role !== 'admin') throw fail(403, 'DEEZER_ACCESS', 'Download riservato agli amministratori locali.');
             const song = readWorkspace(db, userId).songs.find(item => item.id === downloadSong[1]); if (!song) throw notFound();
             const previous = song.audio?.original;
-            const replacedSize = previous && db.prepare('SELECT count(*) AS n FROM song_audio WHERE user_id=? AND asset_id=?').get(userId, previous.id).n === 1 ? previous.size : 0;
+            const replacedSize = replacedAudioBytes(db, userId, previous);
             if (storage.usage(db, userId) - replacedSize + acquired.asset.size > storage.limits.quota) throw fail(413, 'AUDIO_QUOTA', 'Quota audio esaurita. Rimuovi un allegato prima di scaricare altri file.');
             const id = storeAudio(db, storage, userId, acquired.asset);
             db.prepare('INSERT INTO song_audio VALUES (?,?,?,?) ON CONFLICT(user_id,song_id,role) DO UPDATE SET asset_id=excluded.asset_id').run(userId, song.id, 'original', id);
@@ -301,7 +309,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
             authorized(); assertRevision();
             if (!db.prepare('SELECT 1 FROM songs WHERE user_id=? AND id=?').get(userId, audioRole[1])) throw notFound();
             const previous = db.prepare('SELECT a.* FROM audio_assets a JOIN song_audio s ON a.user_id=s.user_id AND a.id=s.asset_id WHERE s.user_id=? AND song_id=? AND role=?').get(userId, audioRole[1], audioRole[2]);
-            const replacedSize = previous && db.prepare('SELECT count(*) AS n FROM song_audio WHERE user_id=? AND asset_id=?').get(userId, previous.id).n === 1 ? previous.size : 0;
+            const replacedSize = replacedAudioBytes(db, userId, previous);
             if (asset && storage.usage(db, userId) - replacedSize + asset.size > storage.limits.quota) throw fail(413, 'AUDIO_QUOTA', 'Quota audio esaurita. Rimuovi un allegato prima di caricare altri file.');
             if (asset) {
               const id = storeAudio(db, storage, userId, asset);
@@ -417,6 +425,6 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
       json({ ...(audioOperation ? { rejected: !audioCommitted } : {}), error: { code: error.code && error.status ? error.code : 'SERVER_ERROR', message: error.status ? error.message : 'Salvataggio non riuscito. I dati confermati restano nel database.' } }, error.status || 500);
     }
   };
-  handler.close = () => { generated.close(); db.close(); }; handler.db = db;
+  handler.close = () => { jobs.close(); generated.close(); db.close(); }; handler.db = db;
   return handler;
 }

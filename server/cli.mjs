@@ -41,7 +41,14 @@ try {
     const staging = target + '.restore';
     if (existsSync(staging)) throw new Error('Esiste già un file temporaneo di ripristino. Verificalo prima di continuare.');
     const undoMedia = await restoreInstallationMedia(db, source, createAudioStorage());
-    try { await db.backup(staging); renameSync(staging, target); } catch (error) { rmSync(staging, { force: true }); undoMedia(); throw error; }
+    try {
+      await db.backup(staging);
+      const restored = new Database(staging);
+      try {
+        if (restored.prepare("SELECT 1 FROM sqlite_master WHERE name='audio_jobs'").get()) restored.prepare("UPDATE audio_jobs SET state='interrupted',delegate_hash='',storage_key=NULL,staging_key=NULL,size=0,updated=?").run(Date.now());
+      } finally { restored.close(); }
+      renameSync(staging, target);
+    } catch (error) { rmSync(staging, { force: true }); undoMedia(); throw error; }
     console.log('Database e audio ripristinati. Puoi riavviare il server.');
   } else {
     db = openDatabase();

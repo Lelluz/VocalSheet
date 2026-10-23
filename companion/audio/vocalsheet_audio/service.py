@@ -53,6 +53,8 @@ class ServiceState:
         self.jobs = Jobs(self, root=root, runner=runner)
 
     def sweep(self):
+        if self.ready and self.jobs.delivery:
+            self.jobs.delivery.recover()
         now = self.clock()
         for key, pair in list(self.pairings.items()):
             if now >= pair['deadline']:
@@ -141,11 +143,15 @@ class ServiceState:
                 self.jobs.revoke(key)
 
     def close(self):
+        if self.jobs.delivery:
+            self.jobs.delivery.close()
         with self.lock:
             self.ready = False
             self.pairings.clear()
             for key in list(self.links):
                 self.revoke(key)
+            for job in list(self.jobs.items.values()):
+                self.jobs.cancel(job)
             threads = [job['thread'] for job in self.jobs.items.values() if job['thread']]
         self.jobs.wait_closed(threads)
 
@@ -310,7 +316,7 @@ class LocalHandler(BaseHTTPRequestHandler):
                 if self.command == 'PUT':
                     data = self.body(CHUNK, 'application/octet-stream')
                 else:
-                    fields = ['size'] if self.path == '/v1/transfers' else ['size', 'format', 'sha256'] if self.path == '/v1/jobs' else []
+                    fields = ['size'] if self.path == '/v1/transfers' else ['size', 'format', 'sha256'] if self.path == '/v1/jobs' else ['size', 'format', 'sha256', 'delegation'] if self.path == '/v1/durable-jobs' else []
                     data = self.json_body(fields)
             with state.lock:
                 state.sweep()
@@ -326,7 +332,7 @@ class LocalHandler(BaseHTTPRequestHandler):
     def dispatch(self, state, data):
         method, path, origin = self.command, self.path, self.origin
         if method == 'GET' and path == '/v1/info':
-            return 200, {'component': 'vocalsheet-audio', 'version': VERSION, 'protocol': 1, 'capabilities': ['file-echo', 'mdx-jobs'],
+            return 200, {'component': 'vocalsheet-audio', 'version': VERSION, 'protocol': 1, 'capabilities': ['file-echo', 'mdx-jobs', 'durable-mdx-v1'],
                          'maxFileBytes': MAX_FILE, 'chunkBytes': CHUNK, 'windowReady': state.ready,
                          'maxSourceBytes': 100 * 1024 ** 2, 'maxAudioSeconds': 300, 'maxResultBytes': 32 * 1024 ** 2}, None
         if method == 'POST' and path == '/v1/pairings':
@@ -348,6 +354,8 @@ class LocalHandler(BaseHTTPRequestHandler):
             return 200, {'status': 'linked'}, None
         if path == '/v1/jobs' and method == 'POST':
             return 201, state.jobs.create(key, data), None
+        if path == '/v1/durable-jobs' and method == 'POST':
+            return 201, state.jobs.durable_create(key, data, origin), None
         job_match = re.fullmatch(f'/v1/jobs/({OPAQUE})(?:/(start|result|chunks/([0-9]{{1,4}})))?', path)
         if job_match:
             job = state.jobs.get(key, job_match[1])

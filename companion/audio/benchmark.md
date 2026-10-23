@@ -271,3 +271,45 @@ Alle 48 DLL sono associate anche le risorse versione lette separatamente con `(G
 | Installer / firma / upgrade, rollback, disinstallazione / Windows pulito | **NON ESEGUITI** |
 
 La fase 6 rimane aperta. Prossimi punti verificabili: conferma applicabile all'hash MDX; completamento del dossier sorgenti/avvisi FFmpeg; verifica o sostituzione con input controllati dei runtime nativi provenienti dal PATH, senza attribuirne le licenze dal nome; licenza e attribuzioni applicative. Installer soltanto con un compilatore esplicitamente disponibile; collaudo reale nell'ambiente dedicato resta distinto. Nessuna pubblicazione o contatto con autori.
+
+## Continuità e consegna autonoma — fase 5-bis
+
+Implementazione locale del 23 ottobre 2026, partenza pulita da `ec88e958af5773740bf65dcbb162b1fc23306826`. Sorgente **0.4.0/protocollo 1**, capacità `durable-mdx-v1`. Migrazione 005, lavori/deleghe e bozze private nel backend, presa in carico idempotente dopo hash/input completi, supervisore indipendente dalla scheda e recupero nell’account. Il worker MDX/CPU e i suoi budget restano invariati. La causa del singolo episodio segnalato dall’utente passando fra applicazioni **non è stata riprodotta né attribuita con certezza**; il nuovo percorso elimina la dipendenza dal lease dopo l’accettazione.
+
+Venv precedente `%TEMP%/vocalsheet-audio-development/venv`, Python **3.13.1**, 73 versioni confrontate col lock, catalogo/cache MDX e codec privato verificati prima dell’uso. Inferenze soltanto su toni sintetici, copie temporanee della cache firmata e profili/DB/media temporanei; nessun nuovo modello, download, ascolto musicale, provider reale o dato personale. Gli artefatti di prova di questa sessione sono conservati in `%TEMP%/vocalsheet-audio-phase5bis-54390b64d31b495a8e69c8856f85866e`; il [report anonimo nuovo](benchmarks/durable-jobs-2026-10-23.json) contiene versioni, hash e limiti. I report storici del pacchetto e della revisione licenze non sono modificati.
+
+| Verifica | Esito effettivo |
+| --- | --- |
+| Python `-m unittest discover -s tests -v`, da `companion/audio` | **57/57** |
+| `npm test` | **102/102** |
+| `npm run build` | Riuscita, solo `dist/` locale |
+| `npm run test:extension` con runtime MDX esistente esplicito | **32 passati / 1 saltato** (opt-in bundle storico); successiva prova mirata di recupero processo **1/1** |
+| Chromium **156.0.8078.4** | Background/minimizzazione, reload, chiusura completa, consegna, recupero, anteprima e salvataggio/backup: worker di fixture e MDX reale |
+| Chrome **156.0.8078.47** | Stessi due percorsi mirati, **2/2** |
+| Edge **155.0.4283.62** | Stessi due percorsi mirati, **2/2** |
+| Recupero di un risultato completo | Backend HTTP indisponibile, supervisore chiuso e riavviato come nuovo processo, API/storage/SQLite riaperti e backend riavviato: sola consegna, nessuna nuova inferenza |
+| Bundle 0.4.0, installer, firma, Windows pulito, upgrade/rollback | **NON ESEGUITI**; nessuna ricostruzione del bundle in questo incremento |
+
+I nuovi test browser usano un vero backend sulla porta fissa **127.0.0.1:3000**, senza inoltro delle API o mock del trasporto nativo. Vite su 5173 è stato identificato come questo checkout e riusato solo per la suite esistente, che inoltra le proprie API a backend temporanei. I nuovi browser vengono aperti con profili dedicati e poi chiusi completamente, riaprendo lo stesso profilo temporaneo per recuperare l’account. Non vengono disabilitate le protezioni o la limitazione dei timer in background: i flag Playwright che la disabilitano sono esclusi. L’approvazione avviene attraverso veri pulsanti Tk azionati dall’harness stdin esterno, senza endpoint privilegiati nel programma.
+
+**Prova di background:** worker di fixture mantenuto in elaborazione per 65 secondi. La finestra del browser temporaneo viene realmente minimizzata tramite Win32 e il processo della finestra Tk viene verificato in primo piano. Per oltre 50 secondi la rete della pagina è disattivata dal contesto di test: questa interruzione è **simulata**, mentre minimizzazione e cambio applicazione sono **osservati su Windows**. Il collegamento scade oltre il vecchio lease di 45 secondi; il lavoro continua. Dopo reload il browser viene chiuso completamente prima del completamento, senza richieste della pagina per almeno altri 20 secondi. Il supervisore consegna e la bozza è recuperata, ascoltata e salvata, poi ripristinata in un altro account temporaneo. Non è una prova che il browser sospenda spontaneamente ogni richiesta per effetto della sola minimizzazione.
+
+**MDX reale:** originale sintetico di dodici secondi, presa in carico osservata, reload e chiusura completa del browser per almeno 50 secondi senza richieste della pagina. Il componente consegna direttamente, senza mantenere il collegamento. Alla riapertura: indicatore fuori dal pannello, ascolto MP3 MediaSource senza autoplay, salvataggio esplicito e backup/ripristino verificati nei tre browser. Gli hash e i metadati anonimi sono nel report. Non sono nuove valutazioni musicali né misure prestazionali o a cache fredda.
+
+**Recupero dopo indisponibilità:** un worker di fixture produce un MP3 completo; il backend reale risponde inizialmente 503 alla consegna. Verificata la copia completa locale, viene chiuso il processo del supervisore e fermato HTTP/SQLite. Il supervisore viene riavviato dalla stessa root temporanea, ancora con backend assente; API, storage e SQLite vengono riaperti da zero nello stesso processo Node del test. Al ritorno del backend compare una sola bozza `ready`, con zero processi worker sul supervisore riavviato e nessuna associazione automatica al brano. Questa è una prova di riavvio del processo Python e dello stato/server Node, non di riavvio del PC o dell’intero processo Node.
+
+Le regressioni Node/Python coprono separatamente: deleghe errate/revocate/scadute, sessione originaria non rinnovata, account disabilitato e altri proprietari; duplicazione del claim/start; risposte perse dopo blocchi/finalizzazione; offset/hash e riavvio del backend con coda non confermata; quote inclusive di base precedente/ricezioni/bozze; quattro risultati e rifiuto del quinto; scadenze e conservazione del file confermato; rollback SQL, sorgente sostituita/brano eliminato; snapshot/restore senza deleghe riattivabili; DPAPI reale e assenza di token in chiaro; revoca durante il Runner, processi figli e cancellazione; rifiuto di destinazioni ostili/redirect; risultato completo ripreso senza inferenza e calcolo incompleto marcato interrotto; logout durante l’ultima scrittura del download e blocco del commit incerto; componente precedente senza capacità persistente. Gli errori del filesystem e le scadenze sono prove controllate, non un disco fisicamente pieno o un’attesa reale di 24 ore. Non sono iniettati crash di alimentazione in ogni singola istruzione.
+
+Durante lo sviluppo sono fallite inizialmente l’identificazione/focalizzazione della finestra del nuovo harness Windows e una suite Python avviata in parallelo al browser sulla stessa porta fissa. Corretto l’harness e rieseguite le suite in serie: nessun cambio automatico di porta, aumento del lease o processo estraneo fermato. I soli processi arrestati forzatamente appartenevano all’harness di test bloccato. Questi fallimenti intermedi non sono inclusi fra gli esiti positivi finali.
+
+Per riprodurre dal checkout, con il venv già preparato, eseguire le suite **in serie**. Dopo `npm run build`:
+
+```powershell
+$env:VOCALSHEET_AUDIO_PYTHON = "$env:TEMP/vocalsheet-audio-development/venv/Scripts/python.exe"
+$env:VOCALSHEET_AUDIO_TEST_RUNTIME = "$env:TEMP/vocalsheet-audio-development/runtime"
+npm run test:extension
+$env:VOCALSHEET_TEST_BROWSER = 'chrome' # poi 'msedge', in una seconda esecuzione
+npm run test:extension -- audio-jobs.spec.mjs
+```
+
+Controllare le porte 3000/47831 prima delle prove; nessun test deve fermare un server altrui. I test reali verificano/copiano una cache esistente e non scaricano nulla. Il bundle storico 0.3.0 rimane effimero; `releaseReady` resta **false** e i blocchi di licenza/distribuzione della fase 6 restano aperti. Per provare il sorgente aggiornato riavviare prima il server Node/Vite (API e migrazione nuove), poi avviare `entry.py --root ... serve` con il venv e la root già documentati; non usare il vecchio EXE come prova della fase 5-bis.

@@ -119,6 +119,37 @@ Gli snapshot amministrativi sono il file SQLite e, quando contiene audio, la dir
 
 ## Verifica
 
+### Lavori persistenti e bozze — fase 5-bis
+
+Il percorso corrente dal brano usa **0.4.0/protocollo 1**, capacità `durable-mdx-v1`; le sezioni delle fasi 4–5 sotto documentano il percorso storico mediato dal browser. Le prove da file delle impostazioni conservano il protocollo effimero. I componenti precedenti ricevono un messaggio di aggiornamento e non abilitano la generazione persistente; l’upload manuale rimane disponibile.
+
+La migrazione `005-audio-jobs.sql` aggiunge `audio_jobs`, con chiave proprietario/ID e identità storica della sorgente JSON senza cascata da brani o asset. Il proprietario deriva dalla sessione. Stati: `transfer`, `accepted`, `processing`, `delivery`, `receiving`, `ready`, `saved`, `cancelled`, `interrupted`, `error`, `expired`; `phase` distingue gli avanzamenti MDX. Gli aggiornamenti tecnici non modificano la revisione del workspace. Lavori e bozze sono recuperati dallo stesso account, senza segreti nello storage browser, con indicatore fuori dal pannello e notifica interna quando viene osservato il completamento. Uno stato non aggiornato mostra l’ultima osservazione, senza dichiarare fallimento per un backend assente.
+
+| Rotta browser (prefisso `/api`) | Contratto |
+| --- | --- |
+| `POST /audio-jobs` | Sessione, Origin e CSRF; JSON esatto `{songId,id}` con UUID scelto dal browser per riconciliare una risposta persa. Fotografa originale e titolo/artista, prenota pin della sorgente fino all’accettazione (massimo cinque minuti). Restituisce 201 `{job,delegate}`; token casuale 256 bit, solo hash nel DB. Una creazione già registrata riceve 409 e non genera nuove deleghe. |
+| `GET /audio-jobs`, `GET /audio-jobs/:id` | Elenco o stato privato, inclusi sorgente storica, ultimo aggiornamento, scadenze, ricevuta di consegna e `savedAsset`. Nessuna delega nella lettura. |
+| `DELETE /audio-jobs/:id` | Sessione, Origin, CSRF; annulla/scarta il lavoro e invalida la delega; operazione occupata: 409. Non rimuove una base già confermata. |
+| `GET/HEAD /audio-jobs/:id/result` | Bozza pronta del proprietario, `no-store`, Range autenticati; medesimo streaming degli asset. L’anteprima e il download richiedono solo blocchi da 64 KiB, senza Blob dell’intero file. |
+| `POST /audio-jobs/:id/commit` | Sessione corrente, Origin, CSRF, `If-Match`; JSON `{replace:boolean}`. Verifica sorgente attuale e hash dei byte, quota e budget backup. Se esiste una base, richiede `replace:true` dopo conferma UI. Associazione `instrumental`, provenienza, ricevuta `savedAsset` e revisione sono atomiche. Un secondo commit riceve 409; una risposta persa si risolve leggendo stato/workspace dopo ricaricamento, senza ripetizione automatica. |
+
+Il supervisore usa esclusivamente `Authorization: Bearer <delega>` verso `/api/audio-jobs/native/:id`: nessun cookie, Origin, CSRF o credenziale generale. La delega non consente lettura di sorgenti/libreria o commit del ruolo. Le rotte browser mantengono i controlli precedenti. Destinazione fissata alla stessa origine locale ammessa del collegamento; Host deve corrispondere. La delega scade al massimo 24 ore dalla creazione e comunque entro validità della sessione originaria (compreso il limite inattivo fotografato); ogni richiesta ricontrolla sessione e account senza aggiornarne `last_seen`.
+
+| Rotta nativa (suffisso) | Contratto |
+| --- | --- |
+| `GET` sul lavoro | Stato e offset/hash dell’ultimo blocco confermato; prima operazione di ogni ripresa dopo errore. |
+| `POST /accept` | `{claim,sourceHash,componentVersion}`; claim del componente legato al lavoro. Solo dopo copia/hash completi. Accettazione ripetuta dello stesso claim idempotente, claim diverso rifiutato. Libera il pin dell’originale. |
+| `POST /status` | `{phase}` fra prepare/copy/separate/convert/delivery/error/interrupted/cancelled. Il supervisore controlla l’autorizzazione circa ogni cinque secondi durante l’inferenza; errori di rete non estendono le scadenze. |
+| `POST /result` | `{size,sha256}`, massimo 32 MiB o limite file se minore. Prenota la dimensione nella quota senza scontare la base precedente, controlla spazio libero per ricezione e verifica. Ripetizione identica restituisce la stessa ricezione/bozza, metadati diversi rifiutati. |
+| `PUT /chunks/:index` | Binario da 64 KiB salvo ultimo; indice sequenziale. Fsync prima della ricevuta DB, `received`, `lastHash` e `chunkHash`. Byte identici ripetuti non si accodano; altri byte/salti rifiutati. Timeout richiesta otto secondi. |
+| `POST /complete` | `{}`; hash integrale, validatore MP3 MPEG-1 Layer III stereo 44,1 kHz/256 kbit/s, durata entro 301 secondi e scarto massimo tre secondi dalla sorgente. Rename prima della transazione che conferma la bozza; ripetizione restituisce la stessa bozza senza nuovo addebito o associazione. |
+
+Un solo lavoro attivo per account e un posto di upload/inferenza per componente; quattro risultati in attesa per account/istanza. Presa in carico entro cinque minuti, calcolo massimo trenta minuti. La copia completa sul PC resta entro la delega (mai oltre 24 ore dal completamento); la bozza nel backend dura **24 ore dalla ricezione**. Ricezioni e bozze contano nella quota, anche dopo cancellazione/sostituzione del brano sorgente. Al commit il file immutabile della bozza diventa l’asset confermato senza doppio addebito; finché il file è anche una bozza non scaduta resta incluso nel conteggio. Lo scarto/scadenza libera la quota, con eliminazione fisica differita come gli altri orfani e pin durante le letture/copie.
+
+Al riavvio del backend il prefisso ricevuto confermato dal DB è autoritativo: byte extra non confermati vengono troncati; una ricezione mancante torna a `delivery` e può ricominciare da zero con gli stessi metadati. Una bozza confermata mancante diventa `interrupted`. I file pronti e le ricezioni vive sono protetti dalla riconciliazione dello storage. Nessuna transazione o pin sorgente dura per tutta l’inferenza. I backup `.vsb` v2 continuano a includere solo asset confermati e provenienza; JSON v1 ancora importabile. Restore workspace e snapshot amministrativi invalidano tutte le deleghe coinvolte e interrompono i lavori, senza riattivare riferimenti a bozze escluse. Gli snapshot prodotti dalla CLI non conservano hash di deleghe utilizzabili; il restore CLI li invalida anche se riceve uno snapshot precedente.
+
+DPAPI, recupero del solo risultato completo, restrizioni di rete del supervisore e worker invariato sono descritti nel [protocollo](../companion/audio/protocol.md#consegna-autonoma--fase-5-bis). Prove simulate e inferenza/browser reali sono separati nel [benchmark](../companion/audio/benchmark.md#continuità-e-consegna-autonoma--fase-5-bis).
+
 ### Persistenza MDX — incremento fase 4
 
 In **Impostazioni → VocalSheet Audio**, dopo l'abbinamento, scegli un brano con traccia originale salvata e premi **Genera dalla traccia salvata**. Il browser legge `/api/audio/:id` con cookie di sessione e Range esatti da massimo 64 KiB, verifica SHA-256 incrementale e trasferisce i byte al componente senza credenziali applicative. ID/hash dell'originale restano in memoria nel controller. La generazione non modifica revisione o brano. Non viene raccolto l'intero audio in ArrayBuffer, Blob o base64.

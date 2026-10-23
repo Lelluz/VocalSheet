@@ -1,7 +1,4 @@
 import { test, expect } from '@playwright/test';
-import { spawn } from 'node:child_process';
-import { createInterface } from 'node:readline';
-import { once } from 'node:events';
 import { attachBackend, login } from './backend.mjs';
 import { wav } from '../helpers/audio.mjs';
 import { createHash } from 'node:crypto';
@@ -11,66 +8,12 @@ import { apiSession } from '../helpers/database.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 import { youtubeFixture } from '../helpers/youtube.mjs';
 
-async function startCompanion(mode = 'success') {
-  // Nessun pip/download. Runtime già preparato; copie e lavori sempre temporanei.
-  const args = mode === 'bundle'
-    ? ['-I', 'tests/helpers/companion-bundle.py', process.env.VOCALSHEET_AUDIO_BUNDLE, process.env.VOCALSHEET_AUDIO_TEST_RUNTIME]
-    : ['-I', 'tests/helpers/companion-service.py', mode];
-  if (mode === 'real') args.push(process.env.VOCALSHEET_AUDIO_TEST_RUNTIME);
-  const child = spawn(process.env.VOCALSHEET_AUDIO_PYTHON || 'python', args, { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
-  const lines = createInterface({ input: child.stdout });
-  let output = ''; child.stderr.on('data', bytes => { output += bytes.toString(); });
-  child.on('error', error => { output += error.message; });
-  const queued = [], waiters = [];
-  lines.on('line', line => { const value = JSON.parse(line); if (waiters.length) waiters.shift()(value); else queued.push(value); });
-  const next = () => queued.length ? Promise.resolve(queued.shift()) : new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error(`Avvio/risposta del componente non riuscito: ${output}`)), mode === 'bundle' ? 25000 : 8000);
-    waiters.push(value => { clearTimeout(timer); resolve(value); });
-  });
-  try {
-    expect(await next()).toEqual({ ready: true });
-  } catch (error) { child.stdin.end(); throw error; }
-  return {
-    native: mode === 'bundle',
-    command: (operation, extra = {}) => { child.stdin.write(JSON.stringify({ operation, ...extra }) + '\n'); return next(); },
-    close: async () => {
-      if (mode === 'bundle') console.log('BUNDLE NATIVO: chiudere la finestra VocalSheet Audio entro 30 secondi.');
-      const exited = once(child, 'exit'); child.stdin.end();
-      const [code] = await exited; lines.close();
-      expect(code, output).toBe(0);
-    },
-  };
-}
-
-async function openSettings(page) {
-  await page.locator('.topbar [data-action="settings"]').click();
-  await expect(page.locator('[data-companion-status]')).toBeVisible();
-}
-
-async function openSongAudio(page, id = 'generated') {
-  if (await page.locator('.audio-panel').count()) await page.locator('[data-action="close-audio-panel"]').click();
-  await page.locator('[data-action="view-library"]').click();
-  await page.locator(`[data-action="song-audio"][data-id="${id}"]`).click();
-  await expect(page.locator('.audio-panel [data-companion-status]')).toBeVisible();
-}
-
-async function requestPair(page, companion, operation = 'approve') {
-  await page.locator('[data-companion-connect]').click();
-  await expect(page.locator('[data-companion-status]')).toContainText('Confronta il codice');
-  const code = (await page.locator('[data-companion-status]').innerText()).match(/codice (\d{6})/)[1];
-  if (companion.native) {
-    console.log(`BUNDLE NATIVO: confrontare origine http://127.0.0.1:5173 e codice ${code}, poi Approva nella finestra.`);
-    await expect(page.locator('[data-companion-status]')).toContainText('Componente collegato', { timeout: 60000 });
-    return;
-  }
-  const before = await companion.command('snapshot');
-  expect(before.pending.some(pair => pair[2] === code)).toBe(true);
-  await companion.command(operation, { code });
-}
+import { startCompanion, openSettings, openSongAudio, requestPair } from './companion-harness.mjs';
 
 test('browser → Python: approvazione esplicita, file a blocchi, riapertura, revoca e layout stretto', async ({ page, context }) => {
   const companion = await startCompanion();
   const backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     await context.route('https://**/*', route => route.abort());
     const sizes = [], credentials = [];
@@ -104,6 +47,7 @@ test('browser → Python: approvazione esplicita, file a blocchi, riapertura, re
 test('rifiuto e annullamento, collegamenti isolati e revoca locale', async ({ page, context }) => {
   const companion = await startCompanion();
   const backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     await context.route('https://**/*', route => route.abort());
     await page.goto('/'); await login(page); await openSettings(page);
@@ -131,6 +75,7 @@ test('rifiuto e annullamento, collegamenti isolati e revoca locale', async ({ pa
 test('reload dimentica il token; logout revoca il nuovo collegamento', async ({ page, context }) => {
   const companion = await startCompanion();
   const backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     await context.route('https://**/*', route => route.abort());
     await page.goto('/'); await login(page); await openSettings(page);
@@ -152,6 +97,7 @@ test('reload dimentica il token; logout revoca il nuovo collegamento', async ({ 
 test('sito ostile bloccato da Origin/CORS; errore di permesso/rete e versione incompatibile', async ({ page, context }) => {
   const companion = await startCompanion();
   const backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     await context.route('https://**/*', route => route.abort());
     await context.route('http://evil.test/**', route => route.fulfill({ contentType: 'text/html', body: '<p>Sito di fixture ostile</p>' }));
@@ -222,6 +168,7 @@ test('pannello senza componente: accesso negato/incompatibilità simulati lascia
 
 test('anteprima lunga di fixture: finestra limitata, unico player, cambio brano, riapertura e scarto', async ({ page, context }) => {
   const companion = await startCompanion('preview'), backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     await storedSong(backend, 75);
     await storedSong(backend, 1, 'other', 'Altro <brano>');
@@ -280,6 +227,7 @@ test('anteprima lunga di fixture: finestra limitata, unico player, cambio brano,
 
 for (const reason of ['source', 'revoke', 'logout']) test(`anteprima invalidata da ${reason}: stop, risorse liberate e nessuna associazione automatica`, async ({ page, context }) => {
   const companion = await startCompanion('persist'), backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     await storedSong(backend);
     await page.goto('/'); await login(page); await openSongAudio(page); await requestPair(page, companion);
@@ -297,7 +245,9 @@ for (const reason of ['source', 'revoke', 'logout']) test(`anteprima invalidata 
       await expect(page.locator('[data-companion-persist]')).toBeDisabled();
     } else if (reason === 'revoke') {
       await companion.command('revoke');
-      await expect(page.locator('[data-companion-connect]')).toBeVisible({ timeout: 15000 });
+      // A received backend draft and its preview are independent of the old paired link.
+      await expect(page.locator('[data-companion-save]')).toBeEnabled();
+      await page.locator('[data-companion-cancel]').click();
     } else { await page.keyboard.press('Escape'); await page.locator('[data-action="logout"]').click(); await expect(page.locator('#access-form')).toBeVisible(); }
     await expect(page.locator('.audio-player')).toBeHidden();
     expect(await page.locator('audio').getAttribute('src')).toBeNull();
@@ -311,6 +261,7 @@ for (const mode of ['persist', 'real', 'bundle']) test(`base persistente (${mode
   test.skip(mode === 'bundle' && !(process.env.VOCALSHEET_AUDIO_BUNDLE && process.env.VOCALSHEET_AUDIO_TEST_RUNTIME), 'Bundle nativo e cache da indicare esplicitamente; approvazione e chiusura nella finestra reale.');
   test.setTimeout(mode === 'bundle' ? 180000 : 120000);
   const companion = await startCompanion(mode), backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     let nativeResult;
     page.on('response', async response => {
@@ -343,7 +294,7 @@ for (const mode of ['persist', 'real', 'bundle']) test(`base persistente (${mode
     await expect(page.locator('[data-companion-persist]')).toBeVisible({ timeout: 60000 });
     expect(readWorkspace(backend.db, backend.admin.id).songs[0]).toEqual(before);
     if (mode === 'bundle') await expect.poll(() => nativeResult).toBeTruthy();
-    const result = mode === 'bundle' ? nativeResult : (await companion.command('snapshot')).jobs[0].result;
+    const result = (await api.request('/audio-jobs')).data.jobs[0].result;
     await page.locator('[data-companion-preview]').focus(); await page.keyboard.press('Enter');
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length)).toBeGreaterThan(0);
     expect(await page.locator('audio').evaluate(audio => audio.paused)).toBe(true);
@@ -363,8 +314,8 @@ for (const mode of ['persist', 'real', 'bundle']) test(`base persistente (${mode
     const saved = readWorkspace(backend.db, backend.admin.id).songs[0];
     expect(saved.audio.original).toEqual(before.audio.original);
     expect(saved.audio.instrumental).toMatchObject({ source: 'generated', hash: result.sha256, size: result.size,
-      provenance: { sourceAssetId: before.audio.original.id, sourceHash: before.audio.original.hash, componentVersion: '0.3.0' } });
-    expect(chunkLengths.length).toBeGreaterThan(0); expect(chunkLengths.every(length => length <= 65536)).toBe(true);
+      provenance: { sourceAssetId: before.audio.original.id, sourceHash: before.audio.original.hash, componentVersion: '0.4.0' } });
+    expect(chunkLengths.length).toBe(0); // Direct supervisor delivery, no browser upload of the result. expect(chunkLengths.every(length => length <= 65536)).toBe(true);
     expect(rangeLengths.length).toBeGreaterThan(0);
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -397,6 +348,7 @@ for (const mode of ['persist', 'real', 'bundle']) test(`base persistente (${mode
 
 for (const failure of ['conflict', 'uncertain']) test(`base temporanea conservata dopo ${failure}, nessun salvataggio ripetuto automaticamente`, async ({ page, context }) => {
   const companion = await startCompanion('persist'), backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     const api = apiSession(backend.origin); await api.login(); await api.request('/workspace');
     await api.request('/songs', { method: 'POST', body: { id: 'generated', title: 'Tono', artist: 'Fixture', lyrics: 'Parole' } });
@@ -408,7 +360,7 @@ for (const failure of ['conflict', 'uncertain']) test(`base temporanea conservat
     await expect(page.locator('[data-companion-persist]')).toBeVisible();
     let commits = 0;
     if (failure === 'conflict') await api.request('/songs/generated', { method: 'PATCH', body: { title: 'Titolo nuovo' } });
-    else await context.route('**/api/audio/generated/*/commit', async route => {
+    else await context.route('**/api/audio-jobs/*/commit', async route => {
       commits++;
       const request = route.request(), headers = { ...request.headers(), origin: backend.origin }; delete headers.host;
       const response = await route.fetch({ url: backend.origin + new URL(request.url()).pathname, headers });
@@ -416,7 +368,7 @@ for (const failure of ['conflict', 'uncertain']) test(`base temporanea conservat
     });
     await page.locator('[data-companion-persist]').click();
     await expect(page.locator('[data-companion-download-status]')).toContainText(failure === 'conflict' ? 'altra scheda' : 'Esito del salvataggio incerto');
-    expect((await companion.command('snapshot')).jobs[0].phase).toBe('ready');
+    expect((await api.request('/audio-jobs')).data.jobs[0].state).toBe(failure === 'uncertain' ? 'saved' : 'ready');
     if (failure === 'uncertain') {
       await expect(page.locator('[data-companion-persist]')).toBeDisabled(); expect(commits).toBe(1);
       await page.keyboard.press('Escape'); await openSongAudio(page);
@@ -432,6 +384,7 @@ for (const failure of ['conflict', 'uncertain']) test(`base temporanea conservat
 
 test('lavoro MDX di fixture: stato riapribile, download a flusso verificato e scarto a 390 px', async ({ page, context }) => {
   const companion = await startCompanion(); const backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     await context.route('https://**/*', route => route.abort());
     await page.goto('/'); await login(page); await openSettings(page); await requestPair(page, companion);
@@ -457,6 +410,7 @@ test('lavoro MDX di fixture: stato riapribile, download a flusso verificato e sc
 
 test('worker di fixture: annullamento, revoca nativa e logout arrestano il lavoro e puliscono i file', async ({ page, context }) => {
   const companion = await startCompanion('cancel'); const backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     await context.route('https://**/*', route => route.abort());
     await page.goto('/'); await login(page); await openSettings(page); await requestPair(page, companion);
@@ -484,6 +438,7 @@ test('MDX reale: browser → servizio → worker, rifiuto input invalidi, MP3 in
   test.skip(!process.env.VOCALSHEET_AUDIO_TEST_RUNTIME, 'Inferenza esplicita: richiede cache MDX già verificata; nessun download.');
   test.setTimeout(150000);
   const companion = await startCompanion('real'); const backend = await attachBackend(context);
+  if (!companion.native) await companion.command('backend', { origin: backend.origin });
   try {
     await context.route('https://**/*', route => route.abort());
     await page.goto('/'); await login(page); await openSettings(page); await requestPair(page, companion);
@@ -532,7 +487,7 @@ test('MDX reale: browser → servizio → worker, rifiuto input invalidi, MP3 in
     await expect.poll(async () => (await companion.command('snapshot')).active).toBe(false);
     await expect.poll(async () => (await companion.command('snapshot')).workerProcesses).toBe(0);
     await expect.poll(async () => (await companion.command('snapshot')).temporaryFiles).toBe(0);
-    const report = { componentVersion: '0.3.0', protocol: 1, browser: browser.version(), fixture: 'PCM mono 8 kHz, tono 440 Hz, tre secondi',
+    const report = { componentVersion: '0.4.0', protocol: 1, browser: browser.version(), fixture: 'PCM mono 8 kHz, tono 440 Hz, tre secondi',
       inputBytes: input.length, inputSha256: createHash('sha256').update(input).digest('hex'), wallSeconds,
       result, decodedByBrowserSeconds: playable, rejected: bad.map(item => item.code), cleanupVerified: true,
       syntheticRealInference: true, realRevocationDuringInference: true, workerProcessesAfterRevocation: 0,

@@ -43,10 +43,10 @@ export class ApiClient {
       throw Object.assign(new Error('Connessione interrotta durante il download. Ricarica lo studio prima di riprovare: l’esito è incerto.'), { code: 'NETWORK' });
     } finally { await reader?.cancel().catch(() => {}); reader?.releaseLock(); }
   }
-  async audioRange(asset, start, end, signal) {
+  async audioRange(asset, start, end, signal, path = `/audio/${encodeURIComponent(asset.id)}`) {
     if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end <= start || end - start > 65536 || end > asset.size) throw new Error('Intervallo della sorgente fuori limite.');
     const generation = this.generation;
-    const response = await fetch(`/api/audio/${encodeURIComponent(asset.id)}`, { credentials: 'same-origin', cache: 'no-store',
+    const response = await fetch(`/api${path}`, { credentials: 'same-origin', cache: 'no-store',
       signal: signal ? AbortSignal.any([this.controller.signal, signal]) : this.controller.signal,
       headers: { Range: `bytes=${start}-${end - 1}` } });
     if (generation !== this.generation || signal?.aborted) { await response.body?.cancel(); throw new DOMException('Sessione cambiata.', 'AbortError'); }

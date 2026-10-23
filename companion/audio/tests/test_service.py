@@ -9,6 +9,8 @@ import socket
 import threading
 import tkinter as tk
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from vocalsheet_audio.service import (CHUNK, HOST, LEASE_SECONDS, LINK_SECONDS, MAX_FILE, ORIGINS,
@@ -83,7 +85,7 @@ class ServiceTests(unittest.TestCase):
     def test_identification_host_origin_cookie_and_preflight(self):
         for origin in ORIGINS:
             status, headers, info = self.request('/v1/info', origin=origin)
-            self.assertEqual((status, info['protocol'], info['capabilities']), (200, 1, ['file-echo', 'mdx-jobs']))
+            self.assertEqual((status, info['protocol'], info['capabilities']), (200, 1, ['file-echo', 'mdx-jobs', 'durable-mdx-v1']))
             self.assertEqual(headers['Access-Control-Allow-Origin'], origin)
             self.assertNotIn('Access-Control-Allow-Credentials', headers)
         for origin in (None, 'null', 'https://evil.test', 'http://localhost:5173', ORIGIN + '/', ORIGIN + '.evil.test'):
@@ -242,8 +244,12 @@ class ServiceTests(unittest.TestCase):
 
 @unittest.skipUnless(os.name == 'nt', 'Finestra Windows')
 class ServiceWindowTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+
     def tearDown(self):
         gc.collect()
+        self.temporary.cleanup()
 
     def test_occupied_port_shows_error_without_opening_another_listener(self):
         owner = LocalServer(ServiceState())
@@ -258,7 +264,7 @@ class ServiceWindowTests(unittest.TestCase):
             owner.server_close()
 
     def test_real_tk_buttons_approve_reject_revoke_and_close(self):
-        state = ServiceState()
+        state = ServiceState(root=Path(self.temporary.name))
         window = tk.Tk()
         window.withdraw()
         errors = []

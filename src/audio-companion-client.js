@@ -21,6 +21,7 @@ export class AudioCompanionClient {
   #jobRequests = new Set();
   #jobTimer = null;
   #jobsAvailable = false;
+  #durableAvailable = false;
   #previews = new Set();
   #saveController = null;
   state = { status: 'disconnected', message: 'Componente non collegato.' };
@@ -100,6 +101,7 @@ export class AudioCompanionClient {
       if (!info.windowReady) throw new Error('Apri la finestra locale di VocalSheet Audio prima di abbinare.');
       this.#jobsAvailable = info.capabilities.includes('mdx-jobs') && info.maxSourceBytes === COMPANION_SOURCE_BYTES
         && info.maxAudioSeconds === 300 && info.maxResultBytes === COMPANION_RESULT_BYTES;
+      this.#durableAvailable = this.#jobsAvailable && info.capabilities.includes('durable-mdx-v1');
       this.#pair = await this.#request('/v1/pairings', { method: 'POST', body: {} });
       if (!/^[A-Za-z0-9_-]{32}$/.test(this.#pair.id) || !/^[A-Za-z0-9_-]{43}$/.test(this.#pair.secret) || !/^\d{6}$/.test(this.#pair.code)) {
         throw new Error('Risposta di abbinamento non valida.');
@@ -123,7 +125,7 @@ export class AudioCompanionClient {
       }
       if (result.status !== 'linked' || !/^[A-Za-z0-9_-]{43}$/.test(result.token)) throw new Error('Risposta di collegamento non valida.');
       this.#token = result.token; this.#pair = null;
-      this.#paint({ status: 'linked', code: null, jobsAvailable: this.#jobsAvailable, message: 'Componente collegato. Puoi provare lo scambio file o una separazione MDX temporanea.' });
+      this.#paint({ status: 'linked', code: null, jobsAvailable: this.#jobsAvailable, durableAvailable: this.#durableAvailable, message: 'Componente collegato. Puoi provare lo scambio file o una separazione MDX temporanea.' });
       this.#heartbeat(generation);
     } catch (error) { if (generation === this.#generation) this.#fail(error); }
   }
@@ -174,6 +176,14 @@ export class AudioCompanionClient {
       read: (start, end) => api.audioRange(asset, start, end, controller.signal) });
   }
 
+  async handoff(api, song, created) {
+    if (!this.#durableAvailable) throw new Error('Aggiorna VocalSheet Audio alla versione 0.4.0 con capacità durable-mdx-v1.');
+    const asset = song.audio.original, controller = new AbortController();
+    await this.generateSource({ size: asset.size, format: asset.mime === 'audio/mpeg' ? 'mp3' : 'wav', hash: asset.hash, controller,
+      delegation: { id: created.job.id, token: created.delegate, expires: created.job.expires, acceptUntil: created.job.acceptUntil },
+      read: (start, end) => api.audioRange(asset, start, end, controller.signal) });
+  }
+
   async generateSource(file) {
     if (!this.#token || this.#busy || this.#job || !this.#jobsAvailable) return;
     const format = file.format;
@@ -194,7 +204,8 @@ export class AudioCompanionClient {
       }
       const sourceHash = hash.hex();
       if (file.hash && sourceHash !== file.hash) throw new Error('Hash della sorgente salvata non corrispondente.');
-      const created = await request('/v1/jobs', { method: 'POST', body: { size: file.size, format, sha256: sourceHash } });
+      const created = await request(file.delegation ? '/v1/durable-jobs' : '/v1/jobs', { method: 'POST', body: { size: file.size, format, sha256: sourceHash,
+        ...(file.delegation ? { delegation: file.delegation } : {}) } });
       if (!/^[A-Za-z0-9_-]{32}$/.test(created.id) || created.chunkBytes !== COMPANION_CHUNK_BYTES) throw new Error('Lavoro non valido.');
       this.#job = created.id;
       for (let start = 0, index = 0; start < file.size; start += COMPANION_CHUNK_BYTES, index++) {
@@ -206,6 +217,11 @@ export class AudioCompanionClient {
         this.#paint({ message: `Trasferimento sorgente: ${Math.round(result.received / file.size * 100)}%.` });
       }
       await request(`/v1/jobs/${created.id}/start`, { method: 'POST', body: {} });
+      if (file.delegation) {
+        this.#clearJob(); this.#busy = false;
+        this.#paint({ status: 'linked', job: null, message: 'Input inviato. Verifica della presa in carico nel backend…' });
+        return;
+      }
       this.#pollJob(generation);
     } catch (error) {
       if (generation === this.#jobGeneration) {

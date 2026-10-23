@@ -233,3 +233,8 @@
   .studio-layout { grid-template-rows: auto; }
   .studio-layout > .preview-panel { grid-column: 1; grid-row: auto; }
 }
+/* Lavori recuperabili: visibili in libreria/scalette, esclusi dai fogli. */
+.audio-jobs-status { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px; }
+.audio-jobs-status:has(button) { padding-top: 8px; padding-bottom: 8px; }
+.audio-jobs-status button { text-align: left; overflow-wrap: anywhere; }
+@media print { .audio-jobs-status { display: none; } }

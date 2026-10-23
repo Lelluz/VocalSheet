@@ -2,7 +2,7 @@ export const audioCompanionSettingsHTML = (panel = false) => `<div class="settin
   <h3>${panel ? 'Genera una base con MDX' : 'VocalSheet Audio'}</h3>
   <p>Solo MDX su CPU: originale salvato entro cinque minuti e 100 MiB; MP3 stereo 44,1 kHz / 256 kbit/s. Elaborazione fino a trenta minuti. Almeno 868 MiB liberi per sorgente e temporanei, oltre al modello.</p>
   <p>La base può contenere residui vocali, fruscii o strumenti attenuati. Ascoltala prima di salvarla.</p>
-  <details><summary>Come collegare il componente locale</summary><p>Avvia VocalSheet Audio sullo stesso PC, premi Collega e approva nella finestra locale confrontando origine e codice. Consenti l’accesso alla rete locale nel browser se richiesto. L’upload manuale resta sempre disponibile.</p><p>Serve il sorgente 0.3.0 con capacità MDX e cache verificata. I vecchi bundle 0.1.0 non sono compatibili. Per avvio e installazione esplicita del modello segui <code>companion/audio/README.md</code> nel checkout locale; nessun download parte automaticamente.</p></details>
+  <details><summary>Come collegare il componente locale</summary><p>Avvia VocalSheet Audio sullo stesso PC, premi Collega e approva nella finestra locale confrontando origine e codice. Consenti l’accesso alla rete locale nel browser se richiesto. L’upload manuale resta sempre disponibile.</p><p>Per la continuità serve la versione 0.4.0 con capacità durable-mdx-v1 e cache verificata. I componenti precedenti conservano soltanto le prove temporanee. Per avvio e installazione esplicita del modello segui <code>companion/audio/README.md</code> nel checkout locale; nessun download parte automaticamente.</p></details>
   <p data-companion-identity></p><p data-companion-source-status role="status"></p>
   <p data-companion-status role="status" aria-live="polite"></p>
   <div class="settings-buttons"><button type="button" class="button secondary" data-companion-connect>Collega VocalSheet Audio</button><button type="button" class="button secondary" data-companion-disconnect hidden>Revoca collegamento audio</button></div>
@@ -14,7 +14,7 @@ export const audioCompanionSettingsHTML = (panel = false) => `<div class="settin
   <button type="button" class="button primary" data-companion-persist hidden>Salva base nel brano</button>
   <div class="settings-buttons"><button type="button" class="button secondary" data-companion-save hidden>Scarica base temporanea</button><button type="button" class="button secondary" data-companion-cancel hidden>Annulla e scarta lavoro</button></div>
   <p data-companion-download-status role="status" aria-live="polite"></p>
-  <p class="muted">L’anteprima non parte automaticamente e usa una finestra audio limitata; premi Riproduci nel player. Per riascoltare dall’inizio riapri l’anteprima. Il risultato scade cinque minuti dal completamento e richiede il collegamento attivo. Chiudere il pannello conserva il lavoro; ricaricare la scheda lo perde.</p>
+  <p class="muted">L’anteprima usa una finestra audio limitata e non parte automaticamente. Attendi “Generazione avviata: puoi chiudere la pagina”: fino ad allora serve la scheda. Dopo la presa in carico lascia aperto il componente Windows; la sospensione del PC può sospendere il calcolo. La bozza nel backend dura 24 ore dalla ricezione ed è esclusa dal backup finché non salvi la base. La copia completa sul PC attende la consegna entro 24 ore e la scadenza della delega; chiudere il componente interrompe il calcolo, senza checkpoint. Logout e revoca della sessione invalidano la delega. Le prove da file nelle impostazioni restano effimere (cinque minuti, scheda collegata).</p>
 </div>`;
 
 export function bindAudioCompanionSettings(root, client, { api, songs = () => [], mutate, songId, preview, busy = () => false } = {}) {
@@ -42,12 +42,12 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     $('[data-companion-status]').textContent = `${state.version ? `Versione ${state.version} · ` : ''}${state.message}`;
     $('[data-companion-connect]').hidden = state.status !== 'disconnected';
     $('[data-companion-disconnect]').hidden = state.status === 'disconnected';
-    $('[data-companion-disconnect]').textContent = state.status === 'pairing' || state.status === 'connecting' ? 'Annulla abbinamento audio' : 'Revoca collegamento audio';
+    $('[data-companion-disconnect]').textContent = state.status === 'pairing' || state.status === 'connecting' ? 'Annulla abbinamento audio' : 'Scollega questa scheda';
     if ($('[data-companion-file-label]')) $('[data-companion-file-label]').hidden = !['linked', 'transfer'].includes(state.status);
     if ($('[data-companion-file]')) $('[data-companion-file]').disabled = state.status !== 'linked';
     if ($('[data-companion-source-label]')) $('[data-companion-source-label]').hidden = !state.jobsAvailable || !['linked', 'job'].includes(state.status);
     if ($('[data-companion-source]')) $('[data-companion-source]').disabled = state.status !== 'linked';
-    $('[data-companion-stored]').hidden = !api || !state.jobsAvailable || !['linked', 'job'].includes(state.status);
+    $('[data-companion-stored]').hidden = !api || !(state.durableAvailable ?? state.jobsAvailable) || !['linked', 'job'].includes(state.status);
     $('[data-companion-generate]').disabled = state.status !== 'linked' || !sourceValid || busy();
     if (select) { select.disabled = state.status !== 'linked'; if (state.status === 'job' && source) select.value = source.songId; }
     $('[data-companion-preview]').hidden = !ready || !ownJob || !preview;
@@ -58,7 +58,7 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     $('[data-companion-save]').hidden = !ready;
     $('[data-companion-cancel]').textContent = ready ? 'Scarta risultato temporaneo' : 'Annulla e scarta lavoro';
     $('[data-companion-save]').disabled = downloading;
-    if (state.status === 'linked' && !state.jobsAvailable) $('[data-companion-status]').textContent = 'Componente incompatibile con la generazione MDX. Aggiorna al sorgente 0.3.0; puoi usare l’upload manuale.';
+    if (state.status === 'linked' && (!state.jobsAvailable || state.durableAvailable === false)) $('[data-companion-status]').textContent = 'Aggiorna VocalSheet Audio alla versione 0.4.0 per generare dal brano con continuità. Le prove temporanee e l’upload manuale restano disponibili.';
     if (state.status !== 'job') $('[data-companion-download-status]').textContent = '';
     if (state.saveMessage !== lastSaveMessage) {
       lastSaveMessage = state.saveMessage;
@@ -99,7 +99,7 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     const status = $('[data-companion-download-status]');
     status.textContent = 'Salvataggio della base in corso…';
     try {
-      await mutate(() => client.saveGenerated(api));
+      await mutate(() => client.saveGenerated(api, Boolean(song.audio?.instrumental)));
       if (client.state.job?.id === id) status.textContent = 'Base salvata nel brano.';
     } catch (error) {
       if (client.state.job?.id === id) status.textContent = client.state.saveUncertain

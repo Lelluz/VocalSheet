@@ -7,7 +7,7 @@ import { extensionRequest } from './musixmatch-client.js';
 import { ApiClient, WorkspaceSaver } from './api-client.js';
 import { AudioPlayer } from './audio-player.js';
 import { audioEditorHTML, bindAudioEditor } from './audio-editor.js';
-import { AudioCompanionClient } from './audio-companion-client.js';
+import { RecoverableAudioCompanion } from './audio-jobs-client.js';
 import { audioCompanionSettingsHTML, bindAudioCompanionSettings } from './audio-companion-settings.js';
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -17,9 +17,9 @@ const uid = prefix => `${prefix}-${crypto.randomUUID()}`;
 const safeCover = url => /^https:\/\//.test(url || '') || (/^\/covers\/[a-z]+\.svg$/.test(url || '') || /^\/api\/covers\/[a-zA-Z0-9_-]+$/.test(url || '')) ? url : '/covers/fallback.svg';
 const api = new ApiClient();
 const audioPlayer = new AudioPlayer(document);
-const audioCompanion = new AudioCompanionClient();
-api.onUnauthorized = () => { audioPlayer.reset(); void audioCompanion.disconnect(); };
-window.addEventListener('pagehide', () => { void audioCompanion.disconnect(); });
+const audioCompanion = new RecoverableAudioCompanion();
+api.onUnauthorized = () => { audioPlayer.reset(); void audioCompanion.forget(); };
+window.addEventListener('pagehide', () => { void audioCompanion.forget(); });
 let activeAudioEditor = null;
 let activeAudioSongId = null;
 let audioPanelTrigger = null;
@@ -111,6 +111,25 @@ function paintSaveStatus() {
   if (feedback) { if (saveError) feedback.innerHTML = banner?.innerHTML || escape(saveError.message); else feedback.remove(); }
 }
 
+function paintAudioJobs() {
+  const root = $('#audio-jobs-status');
+  if (!root) return;
+  const jobs = audioCompanion.jobs.filter(job => !['expired', 'cancelled'].includes(job.state));
+  const focusedJob = root.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+  root.replaceChildren();
+  for (const job of jobs) {
+    const button = document.createElement('button');
+    button.className = 'text-button'; button.dataset.action = 'open-audio-job'; button.dataset.id = job.id;
+    const labels = { transfer: 'Trasferimento iniziale', accepted: 'Generazione avviata', processing: 'Generazione in corso', delivery: 'Consegna in attesa', receiving: 'Ricezione bozza', ready: 'Pronta da ascoltare e salvare', saved: 'Base salvata', interrupted: 'Generazione interrotta', error: 'Generazione non riuscita' };
+    button.textContent = `${job.source.title} · ${labels[job.state] || job.state}`;
+    root.append(button);
+  }
+  if (focusedJob) [...root.children].find(button => button.dataset.id === focusedJob)?.focus({ preventScroll: true });
+  audioCompanion.reconcileSongs(state.songs);
+}
+audioCompanion.onJobs = paintAudioJobs;
+audioCompanion.onReady = job => toast(`Base per «${job.source.title}» pronta da ascoltare e salvare.`);
+
 async function persist() {
   if (!user || !saver) return false;
   if (saveError && [400, 413].includes(saveError.status)) { saver.error = null; saveError = null; }
@@ -189,7 +208,7 @@ function render() {
     <div class="sidebar-backdrop ${sidebarOpen ? 'visible' : ''}" data-action="toggle-sidebar"></div>
     <main class="main">
       <header class="topbar"><div class="breadcrumb"><button class="icon-button mobile-menu" data-action="toggle-sidebar" title="Apri navigazione">${icon('menu')}</button><span>Il mio spazio</span>${icon('chevron-right')}<strong>${view === 'library' ? 'Libreria brani' : 'Le mie scalette'}</strong></div><div class="topbar-right">${themeButton()}<button class="help-button" data-action="help" title="Guida a VocalSheet">${icon('circle-help')}</button><button class="avatar" data-action="settings" title="Impostazioni personali">A</button></div></header>
-      <div id="save-banner" class="save-banner"></div><div class="page-content">
+      <div id="save-banner" class="save-banner"></div><div id="audio-jobs-status" class="audio-jobs-status" aria-label="Generazioni audio" aria-live="polite"></div><div class="page-content">
       ${view === 'library' ? renderLibrary() : `
         <div class="page-heading"><div><div class="eyebrow">LA TUA PROSSIMA BELLA SERATA</div><div class="title-row"><h1>${escape(current?.name || 'La tua prossima scaletta')}</h1>${current ? `<button class="icon-button title-menu" data-action="setlist-menu" title="Gestisci scaletta">${icon('more-horizontal')}</button>` : ''}</div><p>${escape(current?.description || 'Un palco, una voce. Tutto comincia dal primo brano.')}</p></div><div class="heading-actions"><button class="button secondary" data-action="print" ${!pages.length ? 'disabled' : ''}>${icon('printer')}<span>Stampa</span></button><button class="button primary" data-action="export" ${!pages.length ? 'disabled' : ''}>${icon('file-down')} Esporta PDF ${icon('chevron-down', 'small-icon')}</button></div></div>
         <div class="studio-layout ${selectedTab === 'reader' ? 'reader-layout' : ''}">
@@ -205,6 +224,7 @@ function render() {
   refreshIcons();
   attachDragAndDrop();
   paintSaveStatus();
+  paintAudioJobs();
   $$('.cover').forEach(img => img.addEventListener('error', () => { img.src = '/covers/fallback.svg'; }, { once: true }));
 }
 
@@ -772,10 +792,11 @@ async function loadWorkspace() {
   saver = new WorkspaceSaver(api, state); saveError = null;
   pendingSaves = 0; saveSequence = 0; currentPage = 0;
   closeModal(); render();
+  void audioCompanion.recover(api);
 }
 
 function clearAccount() {
-  void audioCompanion.disconnect();
+  void audioCompanion.forget();
   closeAudioPanel(false);
   audioPlayer.reset();
   sessionGeneration++; api.reset(); user = null; saver = null;
@@ -942,6 +963,12 @@ function settingsModal() {
 }
 
 const actions = {
+  'open-audio-job': el => {
+    audioCompanion.selectJob(el.dataset.id);
+    const songId = audioCompanion.state.jobSource?.songId;
+    if (songById(songId)) openAudioPanel(songId, el);
+    else settingsModal();
+  },
   'song-audio': el => openAudioPanel(el.dataset.id, el),
   'close-audio-panel': () => closeAudioPanel(),
   'play-song': el => playSongAudio(songById(el.dataset.id)),

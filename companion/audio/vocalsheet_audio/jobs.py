@@ -6,6 +6,7 @@ import re
 import secrets
 import shutil
 import threading
+import time
 
 from .catalog import AudioError, digest, private_directory, private_root
 from .process import Runner
@@ -26,6 +27,28 @@ class Jobs:
         self.items = {}
         self.active = None
         self.timeout = TIMEOUT
+        self.delivery = None
+
+    def durable_create(self, owner, data, origin):
+        from .delivery import Delivery
+        if self.delivery is None:
+            self.delivery = Delivery(self)
+        delegation = data['delegation']
+        for job in self.items.values():
+            if job.get('delegation', {}).get('id') == delegation.get('id'):
+                if job['owner'] != owner or job['delegation']['token'] != delegation.get('token'):
+                    reject(409, 'JOB_EXISTS', 'Lavoro già preso in carico.')
+                return {'id': job['id'], 'chunkBytes': CHUNK}
+        if len(list(self.delivery.root.iterdir())) >= 4:
+            reject(409, 'RESULT_LIMIT', 'Consegna o scarta i risultati locali in attesa (massimo quattro).')
+        created = self.create(owner, data)
+        job = self.items[created['id']]
+        try:
+            self.delivery.attach(job, delegation, origin)
+        except Exception:
+            self.cancel(job)
+            raise
+        return created
 
     def create(self, owner, data):
         if (type(data['size']) is not int or not 0 < data['size'] <= MAX_INPUT
@@ -34,7 +57,7 @@ class Jobs:
             reject(413, 'INPUT', 'Scegli un MP3 o WAV entro 100 MiB e cinque minuti, con hash SHA-256.')
         if self.active:
             reject(409, 'BUSY', 'Un lavoro è già attivo. Annullalo o attendi il completamento.')
-        if any(j['owner'] == owner for j in self.items.values()):
+        if any(j['owner'] == owner and not j.get('detached') for j in self.items.values()):
             reject(409, 'JOB_EXISTS', 'Scarta prima il lavoro precedente.')
         root = self.root or private_root()
         runs = private_directory(root / 'browser-runs')
@@ -89,6 +112,8 @@ class Jobs:
         return {'received': job['received'], 'sha256': hashlib.sha256(data).hexdigest()}
 
     def start(self, job):
+        if job.get('delegation') and job['phase'] != 'upload':
+            return self.status(job)
         if job['phase'] != 'upload' or job['received'] != job['size']:
             reject(409, 'INCOMPLETE', 'Trasferimento incompleto o lavoro già avviato.')
         if job['hasher'].hexdigest() != job['sha256']:
@@ -117,7 +142,14 @@ class Jobs:
                 if not job['cancel'].is_set() and event.get('phase') in ('copy', 'prepare', 'separate', 'convert'):
                     job['phase'] = event['phase']
         result, error = None, None
+        monitored = threading.Event()
+        monitor = None
         try:
+            if job.get('delegation'):
+                self.delivery.accept(job)
+                job['deadline'] = self.state.clock() + self.timeout
+                monitor = threading.Thread(target=self.delivery.monitor, args=(job, monitored), name='audio-authorization')
+                monitor.start()
             report = self.runner.run(job['source'], job['output'], 'mdx-karaoke', cancel=job['cancel'],
                                      progress=progress, timeout=self.timeout, max_seconds=APPLICATION_SECONDS,
                                      source_hash=job['sha256'])
@@ -130,10 +162,36 @@ class Jobs:
             result = {'size': size, 'sha256': metadata['hash'], 'mime': 'audio/mpeg',
                       'duration': metadata['duration'], 'channels': 2, 'sampleRate': 44100}
         except Exception as failure:
+            from .delivery import Revoked
+            if isinstance(failure, Revoked):
+                job['cancel'].set()
             # I dettagli del motore/log possono contenere percorsi: non esporli al browser.
             error = {'code': failure.code if isinstance(failure, AudioError) else 'ENGINE',
                      'message': 'Elaborazione non riuscita. Controlla modello, formato, durata e risorse locali.'}
         finally:
+            monitored.set()
+            if monitor:
+                monitor.join()
+            if job.get('delegation'):
+                try:
+                    if result and not job['cancel'].is_set():
+                        self.delivery.complete(job, result)
+                    else:
+                        try:
+                            phase = 'interrupted' if self.delivery.stopping.is_set() else 'cancelled' if job['cancel'].is_set() else 'error'
+                            job['backend'].request('/status', {'phase': phase})
+                            self.delivery.remove(job['delegation']['id'])
+                        except Exception as failure:
+                            from .delivery import Revoked
+                            if isinstance(failure, Revoked):
+                                self.delivery.remove(job['delegation']['id'])
+                            else:
+                                phase = 'interrupted' if self.delivery.stopping.is_set() else 'cancelled' if job['cancel'].is_set() else 'error'
+                                manifest = self.delivery.record(job, phase)
+                                self.delivery.spawn(manifest, job['backend'])
+                            # Offline: an interrupted manifest is reconciled on the next launch.
+                except Exception:
+                    error = {'code': 'DELIVERY', 'message': 'Impossibile conservare il risultato completo sul PC.'}
             # Runner ritorna solo dopo la terminazione dell'intero Job Object e la propria pulizia.
             with self.state.lock:
                 if job['cancel'].is_set():
@@ -146,8 +204,10 @@ class Jobs:
                     job['phase'], job['error'] = 'error', error
                 else:
                     job['source'].unlink()
-                    job['phase'], job['result'] = 'ready', result
-                job['deadline'] = self.state.clock() + RESULT_SECONDS
+                    job['phase'], job['result'] = ('delivered' if job.get('deliveryDone') else 'delivery' if job.get('delegation') else 'ready'), result
+                    if job.get('delegation'):
+                        self.cleanup(job)
+                job['deadline'] = self.state.clock() + (86400 if job.get('delegation') else RESULT_SECONDS)
                 job['running'] = False
                 if self.active is job:
                     self.active = None
@@ -178,12 +238,19 @@ class Jobs:
 
     def revoke(self, owner):
         for job in list(self.items.values()):
-            if job['owner'] == owner:
+            if job['owner'] == owner and not job.get('detached'):
                 self.cancel(job)
 
     def sweep(self):
         now = self.state.clock()
         for job in list(self.items.values()):
+            if job.get('detached'):
+                if self.state.clock() >= job['deadline'] and job['running']:
+                    job['timedOut'] = True
+                    self.cancel(job, discard=False)
+                elif not job['running'] and (job.get('deliveryDone') or job['phase'] in ('delivered', 'cancelled', 'error') or time.time() * 1000 >= job['delegation']['expires']):
+                    self.cancel(job)
+                continue
             if now >= job['deadline']:
                 if job['running']:
                     if job['phase'] != 'cancelling':

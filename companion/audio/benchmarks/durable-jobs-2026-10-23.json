@@ -1,0 +1,234 @@
+{
+  "date": "2026-10-23",
+  "sourceBase": "ec88e958af5773740bf65dcbb162b1fc23306826",
+  "componentVersion": "0.4.0",
+  "protocol": 1,
+  "capability": "durable-mdx-v1",
+  "releaseReady": false,
+  "verification": {
+    "python": {
+      "passed": 57,
+      "command": "python -m unittest discover -s tests -v"
+    },
+    "node": {
+      "passed": 102,
+      "command": "npm test"
+    },
+    "build": {
+      "passed": true,
+      "command": "npm run build"
+    },
+    "browserFull": {
+      "passed": 32,
+      "skipped": 1,
+      "skip": "historical bundle opt-in not requested",
+      "command": "npm run test:extension (explicit existing MDX runtime)"
+    },
+    "additionalProcessRecovery": true,
+    "chromeAndEdgeBackgroundAndRealClosedBrowser": true
+  },
+  "developmentEnvironment": {
+    "python": "3.13.1",
+    "lockPinsVerified": 73,
+    "mdxCacheSignatureAndHashesVerified": true,
+    "privateFFmpegVerified": true,
+    "downloads": false
+  },
+  "samples": [
+    {
+      "browser": "156.0.8078.47",
+      "channel": "chrome",
+      "mode": "durable-slow",
+      "sourceHash": "edd43e0d74e06e3f704f90065d6537afcd3db9bd1532a68d3677df92a0a38a4c",
+      "result": {
+        "size": 32565,
+        "hash": "8e1821e2a254978a0cafd2ac70e54f053d5918efea66703f282983c9d69c7cd7",
+        "duration": 1.0187755102040812,
+        "mime": "audio/mpeg",
+        "source": "generated"
+      },
+      "provenance": {
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1",
+        "componentVersion": "0.4.0"
+      },
+      "closedBrowserMinimumSeconds": 20,
+      "requestsWhileBrowserClosed": 0,
+      "nativeWindowsAppSwitchObserved": true,
+      "backgroundPageNetworkLossSimulated": true,
+      "backgroundSeconds": 50,
+      "pairingApprovedByTkHarness": true,
+      "backendNativeTransportMocked": false,
+      "previewPlayed": true,
+      "backupRestore": true
+    },
+    {
+      "browser": "156.0.8078.4",
+      "channel": "chromium",
+      "mode": "durable-slow",
+      "sourceHash": "edd43e0d74e06e3f704f90065d6537afcd3db9bd1532a68d3677df92a0a38a4c",
+      "result": {
+        "size": 32565,
+        "hash": "8e1821e2a254978a0cafd2ac70e54f053d5918efea66703f282983c9d69c7cd7",
+        "duration": 1.0187755102040812,
+        "mime": "audio/mpeg",
+        "source": "generated"
+      },
+      "provenance": {
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1",
+        "componentVersion": "0.4.0"
+      },
+      "closedBrowserMinimumSeconds": 20,
+      "requestsWhileBrowserClosed": 0,
+      "nativeWindowsAppSwitchObserved": true,
+      "backgroundPageNetworkLossSimulated": true,
+      "backgroundSeconds": 50,
+      "pairingApprovedByTkHarness": true,
+      "backendNativeTransportMocked": false,
+      "previewPlayed": true,
+      "backupRestore": true
+    },
+    {
+      "browser": "155.0.4283.62",
+      "channel": "msedge",
+      "mode": "durable-slow",
+      "sourceHash": "edd43e0d74e06e3f704f90065d6537afcd3db9bd1532a68d3677df92a0a38a4c",
+      "result": {
+        "size": 32565,
+        "hash": "8e1821e2a254978a0cafd2ac70e54f053d5918efea66703f282983c9d69c7cd7",
+        "duration": 1.0187755102040812,
+        "mime": "audio/mpeg",
+        "source": "generated"
+      },
+      "provenance": {
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1",
+        "componentVersion": "0.4.0"
+      },
+      "closedBrowserMinimumSeconds": 20,
+      "requestsWhileBrowserClosed": 0,
+      "nativeWindowsAppSwitchObserved": true,
+      "backgroundPageNetworkLossSimulated": true,
+      "backgroundSeconds": 50,
+      "pairingApprovedByTkHarness": true,
+      "backendNativeTransportMocked": false,
+      "previewPlayed": true,
+      "backupRestore": true
+    },
+    {
+      "browser": "156.0.8078.47",
+      "channel": "chrome",
+      "mode": "real",
+      "sourceHash": "e65fcd57d46ab37aaff6e6a78d18bda43e7b8752516d3e1a6caf3eb496ee466e",
+      "result": {
+        "size": 385402,
+        "hash": "7d2258b25cfb0c56a4b6db363dfc9d1a925518325947f47725d779c90e077adc",
+        "duration": 12.042448979591926,
+        "mime": "audio/mpeg",
+        "source": "generated"
+      },
+      "provenance": {
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1",
+        "componentVersion": "0.4.0"
+      },
+      "closedBrowserMinimumSeconds": 50,
+      "requestsWhileBrowserClosed": 0,
+      "nativeWindowsAppSwitchObserved": false,
+      "backgroundPageNetworkLossSimulated": false,
+      "backgroundSeconds": 0,
+      "pairingApprovedByTkHarness": true,
+      "backendNativeTransportMocked": false,
+      "previewPlayed": true,
+      "backupRestore": true
+    },
+    {
+      "browser": "156.0.8078.4",
+      "channel": "chromium",
+      "mode": "real",
+      "sourceHash": "e65fcd57d46ab37aaff6e6a78d18bda43e7b8752516d3e1a6caf3eb496ee466e",
+      "result": {
+        "size": 385402,
+        "hash": "7d2258b25cfb0c56a4b6db363dfc9d1a925518325947f47725d779c90e077adc",
+        "duration": 12.042448979591926,
+        "mime": "audio/mpeg",
+        "source": "generated"
+      },
+      "provenance": {
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1",
+        "componentVersion": "0.4.0"
+      },
+      "closedBrowserMinimumSeconds": 50,
+      "requestsWhileBrowserClosed": 0,
+      "nativeWindowsAppSwitchObserved": false,
+      "backgroundPageNetworkLossSimulated": false,
+      "backgroundSeconds": 0,
+      "pairingApprovedByTkHarness": true,
+      "backendNativeTransportMocked": false,
+      "previewPlayed": true,
+      "backupRestore": true
+    },
+    {
+      "browser": "155.0.4283.62",
+      "channel": "msedge",
+      "mode": "real",
+      "sourceHash": "e65fcd57d46ab37aaff6e6a78d18bda43e7b8752516d3e1a6caf3eb496ee466e",
+      "result": {
+        "size": 385402,
+        "hash": "7d2258b25cfb0c56a4b6db363dfc9d1a925518325947f47725d779c90e077adc",
+        "duration": 12.042448979591926,
+        "mime": "audio/mpeg",
+        "source": "generated"
+      },
+      "provenance": {
+        "model": "mdx-karaoke",
+        "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+        "profile": "cpu-fp32-mp3-256k-v1",
+        "componentVersion": "0.4.0"
+      },
+      "closedBrowserMinimumSeconds": 50,
+      "requestsWhileBrowserClosed": 0,
+      "nativeWindowsAppSwitchObserved": false,
+      "backgroundPageNetworkLossSimulated": false,
+      "backgroundSeconds": 0,
+      "pairingApprovedByTkHarness": true,
+      "backendNativeTransportMocked": false,
+      "previewPlayed": true,
+      "backupRestore": true
+    }
+  ],
+  "processRecovery": {
+    "componentVersion": "0.4.0",
+    "fixtureWorker": true,
+    "backendNativeTransportMocked": false,
+    "initialDeliveryHttp503": true,
+    "supervisorProcessRestarted": true,
+    "backendProcessStateReopened": true,
+    "recoveredWorkerProcesses": 0,
+    "resultDeliveredOnce": true,
+    "draftState": "ready",
+    "inferenceResumed": false,
+    "privateTemporaryRoot": true,
+    "releaseReady": false
+  },
+  "limitations": [
+    "Source tests, no rebuilt executable or installer",
+    "Native pairing approved through external Tk harness",
+    "Page network loss simulated; Windows minimization and foreground native application observed",
+    "Reported closure intervals are verified lower bounds; raw reports created before reopen-time accounting correction",
+    "Process recovery uses a fixture worker; Node HTTP/API/storage/SQLite state reopened in the same test process",
+    "No inference checkpoint or automatic inference restart",
+    "No 24 hour wall-clock soak; deadlines exercised through fixtures and stored timestamps",
+    "No physical disk-full or power-loss fault injection; bounds and SQL/fs failure fixtures remain distinct",
+    "Original user-reported episode not reproduced or causally attributed",
+    "No musical listening or model comparison",
+    "No clean Windows, signatures, upgrade/rollback or distribution approval"
+  ]
+}

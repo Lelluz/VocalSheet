@@ -95,7 +95,10 @@ export function createAudioStorage(directory = mediaPath(), limits = audioLimits
   for (const path of [root, join(root, 'audio'), join(root, 'temporary')]) mkdirSync(path, { recursive: true, mode: 0o700 });
   const active = new Map();
   const filePath = key => { if (!/^[a-f0-9-]{36}$/.test(key)) throw invalid(); return join(root, 'audio', key); };
-  const usage = (db, userId) => db.prepare('SELECT coalesce(sum(size),0) AS bytes FROM audio_assets WHERE user_id=? AND id IN (SELECT asset_id FROM song_audio WHERE user_id=?)').get(userId, userId).bytes;
+  const usage = (db, userId) => db.prepare(`SELECT coalesce(sum(size),0) AS bytes FROM (
+    SELECT storage_key,size FROM audio_assets WHERE user_id=? AND id IN (SELECT asset_id FROM song_audio WHERE user_id=?)
+    UNION SELECT coalesce(storage_key,staging_key),size FROM audio_jobs WHERE user_id=? AND state IN ('receiving','ready','saved')
+  )`).get(userId, userId, userId).bytes;
   return { root, limits, filePath, usage,
     bind(db) {
       const id = db.prepare('SELECT id FROM installation').get().id;
@@ -144,9 +147,11 @@ export function createAudioStorage(directory = mediaPath(), limits = audioLimits
       this.bind(db);
       // Delayed deletion keeps failed replacements recoverable and concurrent exports/snapshots readable.
       const referenced = new Set(db.prepare('SELECT storage_key FROM audio_assets WHERE id IN (SELECT asset_id FROM song_audio WHERE user_id=audio_assets.user_id)').all().map(row => row.storage_key));
+      for (const row of db.prepare("SELECT storage_key FROM audio_jobs WHERE state IN ('ready','saved') AND draft_until>?").all(now)) referenced.add(row.storage_key);
+      const staging = new Set(db.prepare("SELECT staging_key FROM audio_jobs WHERE state='receiving' AND expires>?").all(now).map(row => row.staging_key));
       for (const row of db.prepare('SELECT storage_key FROM media_pins WHERE expires_at>?').all(now)) referenced.add(row.storage_key);
       for (const subdir of ['audio', 'temporary']) for (const key of readdirSync(join(root, subdir))) {
-        if (!/^[a-f0-9-]{36}$/.test(key) || subdir === 'audio' && referenced.has(key)) continue;
+        if (!/^[a-f0-9-]{36}$/.test(key) || subdir === 'audio' && referenced.has(key) || subdir === 'temporary' && staging.has(key)) continue;
         const path = join(root, subdir, key);
         if (statSync(path).mtimeMs < now - 7 * 86400000) unlinkSync(path);
       }
@@ -159,6 +164,13 @@ export function createAudioStorage(directory = mediaPath(), limits = audioLimits
 export function audioMetadata(row) {
   return { id: row.id, name: row.name, mime: row.mime, size: row.size, hash: row.hash, duration: row.duration, source: row.source, createdAt: row.created_at,
     ...(row.provenance ? { provenance: JSON.parse(row.provenance) } : {}) };
+}
+
+export function replacedAudioBytes(db, userId, asset) {
+  if (!asset || db.prepare('SELECT count(*) AS n FROM song_audio WHERE user_id=? AND asset_id=?').get(userId, asset.id).n !== 1) return 0;
+  // A confirmed file may still be retained as a private draft after the role is replaced.
+  return db.prepare(`SELECT 1 FROM audio_jobs WHERE user_id=? AND state IN ('ready','saved')
+    AND storage_key=(SELECT storage_key FROM audio_assets WHERE user_id=? AND id=?)`).get(userId, userId, asset.id) ? 0 : asset.size;
 }
 
 export function storeAudio(db, storage, userId, asset, id = randomUUID()) {
