@@ -496,3 +496,50 @@
 .cover-editor-preview { display: flex; justify-content: center; margin-bottom: 20px; }
 .cover-editor-preview > .cover { width: 150px; height: 150px; border-radius: 12px; object-fit: cover; }
 .paper .cover-placeholder { background: #efe8e4; color: #877468; print-color-adjust: exact; }
+
+/* Movimento solo su schermo: nessuna attesa nelle azioni o modifica ai fogli. */
+@media screen {
+  :root {
+    --motion-fast: 160ms;
+    --motion-panel: 260ms;
+    --motion-ease: cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .navigation-enter { animation: navigation-enter var(--motion-panel) var(--motion-ease); }
+  .page-enter { animation: fade-in var(--motion-fast) ease-out; }
+  .modal-backdrop { animation: fade-in 180ms ease-out; }
+  .modal { animation: surface-enter var(--motion-panel) var(--motion-ease); }
+  .audio-panel { animation: panel-enter var(--motion-panel) var(--motion-ease); }
+  .settings-panel:not([hidden]), #add-song-content { animation: navigation-enter 200ms var(--motion-ease); }
+
+  .nav-item, .setlist-nav, .workspace-tab, .settings-category, .setlists-entry {
+    transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
+  }
+  .setlists-entry > .icon:last-child { transition: translate var(--motion-fast) var(--motion-ease); }
+  .setlists-entry:is(:hover, :focus-visible) > .icon:last-child { translate: 3px 0; }
+
+  @keyframes navigation-enter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes surface-enter {
+    from { opacity: 0; transform: translateY(12px) scale(.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes panel-enter {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@media screen and (max-width: 800px) {
+  .sidebar { visibility: hidden; transition: transform var(--motion-panel) var(--motion-ease), visibility var(--motion-panel); }
+  .sidebar.is-open { visibility: visible; }
+  .sidebar-backdrop, .sidebar-backdrop.visible {
+    display: block; position: fixed; inset: 0; z-index: 19;
+    background: #32241c4a; backdrop-filter: blur(2px);
+    transition: opacity var(--motion-panel) ease, visibility var(--motion-panel);
+  }
+  .sidebar-backdrop { opacity: 0; visibility: hidden; pointer-events: none; }
+  .sidebar-backdrop.visible { opacity: 1; visibility: visible; pointer-events: auto; }
+}

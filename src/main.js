@@ -191,6 +191,8 @@ function recalculatePages() {
 const cover = (song, cls = '') => coverHTML(song, cls, escape);
 
 function render() {
+  const previousViewKey = $('.page-content')?.dataset.viewKey;
+  const previousPageKey = $('#paper-holder')?.dataset.pageKey;
   resizeObserver?.disconnect();
   applyTheme();
   if (!user || user.mustChangePassword) return renderAccess();
@@ -212,7 +214,7 @@ function render() {
   const totalDuration = Math.round(songs.reduce((sum, song) => sum + songDuration(song), 0));
   document.body.classList.toggle('stage-mode', stageMode);
   $('#app').innerHTML = `
-    <aside class="sidebar ${sidebarOpen ? 'is-open' : ''}" aria-label="Navigazione principale">
+    <aside id="workspace-navigation" class="sidebar ${sidebarOpen ? 'is-open' : ''}" aria-label="Navigazione principale">
       <a class="brand" href="#" data-action="home" aria-label="VocalSheet, pagina iniziale"><span class="brand-mark">${icon('audio-lines')}</span><span>Vocal<span class="brand-light">Sheet</span><small>YOUR MUSIC. IN ORDER.</small></span></a>
       <div class="nav-section-label">WORKSPACE</div>
       <button class="nav-item ${['setlist', 'setlists'].includes(view) ? 'active' : ''}" data-action="view-setlist">${icon('list-music')}<span>Le mie scalette</span><span class="nav-count">${state.setlists.length}</span></button>
@@ -240,12 +242,34 @@ function render() {
       </div>
     </main>
     ${stageMode ? `<div class="stage-controls"><span>${icon('mic-2')} Modalità palco</span><button class="button secondary" data-action="prev-page" ${currentPage <= 0 ? 'disabled' : ''}>${icon('chevron-left')} Precedente</button><strong>${currentPage + 1} / ${pages.length}</strong><button class="button secondary" data-action="next-page" ${currentPage >= pages.length - 1 ? 'disabled' : ''}>Successiva ${icon('chevron-right')}</button><button class="button primary" data-action="stage">${icon('minimize-2')} Esci <kbd>Esc</kbd></button></div>` : ''}`;
-  if (view === 'setlist') renderPaper();
+  const viewKey = JSON.stringify([view, view === 'setlist' ? state.activeSetId : null, view === 'setlist' ? selectedTab : null, stageMode]);
+  const content = $('.page-content');
+  content.dataset.viewKey = viewKey;
+  if (previousViewKey !== viewKey && !stageMode) content.classList.add('navigation-enter');
+  if (view === 'setlist') {
+    renderPaper();
+    const holder = $('#paper-holder');
+    holder.dataset.pageKey = JSON.stringify([state.activeSetId, currentPage]);
+    if (previousViewKey === viewKey && previousPageKey !== holder.dataset.pageKey && !stageMode) holder.classList.add('page-enter');
+  }
+  const menu = $('[data-action="toggle-sidebar"].mobile-menu');
+  menu.setAttribute('aria-controls', 'workspace-navigation');
+  menu.setAttribute('aria-expanded', String(sidebarOpen));
   refreshIcons();
   attachDragAndDrop();
   paintSaveStatus();
   paintAudioJobs();
   if (view === 'admin') bindAdmin();
+}
+
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  $('.sidebar').classList.toggle('is-open', sidebarOpen);
+  $('.sidebar-backdrop').classList.toggle('visible', sidebarOpen);
+  const trigger = $('.mobile-menu');
+  trigger.setAttribute('aria-expanded', String(sidebarOpen));
+  if (sidebarOpen) ($('.sidebar .nav-item.active') || $('.sidebar .nav-item'))?.focus({ preventScroll: true });
+  else trigger.focus({ preventScroll: true });
 }
 
 function renderSetlists() {
@@ -1368,7 +1392,7 @@ const actions = {
   'setlists-prev': () => { setlistsPage--; paintSetlistsResults(true); },
   'setlists-next': () => { setlistsPage++; paintSetlistsResults(true); },
   'view-library': () => { view = 'library'; searchTerm = ''; sidebarOpen = false; render(); },
-  'toggle-sidebar': () => { sidebarOpen = !sidebarOpen; render(); },
+  'toggle-sidebar': toggleSidebar,
   'select-setlist': el => { state.activeSetId = el.dataset.id; state.selectedSongId = setlist()?.songIds[0] || null; if (audioPlayer.songId && audioPlayer.songId !== state.selectedSongId) audioPlayer.reset(); currentPage = 0; view = 'setlist'; sidebarOpen = false; searchTerm = ''; persist(); render(); $('.page-heading h1')?.setAttribute('tabindex', '-1'); $('.page-heading h1')?.focus(); },
   'new-setlist': () => setlistEditor(true),
   'edit-setlist': () => setlistEditor(),
@@ -1448,6 +1472,7 @@ document.addEventListener('change', event => {
   if (event.target.id === 'setlists-sort') { setlistsSort = event.target.value; setlistsPage = 0; paintSetlistsResults(); }
 });
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && sidebarOpen && !document.body.classList.contains('modal-open')) { event.preventDefault(); toggleSidebar(); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.body.classList.contains('modal-open')) { event.preventDefault(); $('#setlists-search, #setlist-search, #library-search, #admin-search')?.focus(); }
   if (!document.body.classList.contains('modal-open') && event.key === 'Escape' && activeAudioEditor) { event.preventDefault(); closeAudioPanel(); return; }
   if (document.body.classList.contains('modal-open') || document.activeElement?.closest('.audio-player, .audio-panel') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)) return;
