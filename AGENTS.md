@@ -29,6 +29,7 @@ Il codice e `package.json` descrivono il comportamento effettivo. Se trovi discr
 - Per verifiche che scrivono dati, usa fixture e profili browser temporanei. Non svuotare LocalStorage e non importare backup di prova nel profilo personale.
 - Se una porta è occupata, verifica quale processo la usa; non fermare processi sconosciuti e non cambiare automaticamente porta o hostname. L'origine determina i cookie di sessione; il workspace dipende da `VOCALSHEET_DB`.
 - A fine lavoro riporta risultato, verifiche eseguite e limiti rimasti. Distingui le prove simulate da una verifica sul sito Musixmatch reale.
+Infine fai un commit automatico (senza push) secondo le convenzioni concordate.
 
 ## Commit
 
