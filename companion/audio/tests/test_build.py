@@ -13,6 +13,9 @@ from tools import build as tool
 spec = importlib.util.spec_from_file_location('check_bundle', Path(tool.__file__).with_name('check-bundle.py'))
 checker = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(checker)
+audit_spec = importlib.util.spec_from_file_location('reconcile_bundle', Path(tool.__file__).with_name('reconcile-bundle.py'))
+auditor = importlib.util.module_from_spec(audit_spec)
+audit_spec.loader.exec_module(auditor)
 
 
 class BundleIntegrityTests(unittest.TestCase):
@@ -52,6 +55,37 @@ class BundleIntegrityTests(unittest.TestCase):
 
 
 class BuildNoticesTests(unittest.TestCase):
+    def test_supplements_require_exact_version_and_fail_before_copying_if_tampered(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            notices = directory / 'notices'
+            notices.mkdir()
+            notice = notices / 'COPYING'
+            notice.write_bytes(b'upstream notice\r\n')
+            source = {**tool.file_record(notice, notices), 'component': 'fixture', 'version': '1',
+                      'kind': 'notice', 'url': 'https://example.invalid/immutable/COPYING'}
+            (notices / 'sources.json').write_text(json.dumps({'files': [source]}), encoding='utf-8')
+            distributions = [SimpleNamespace(metadata={'Name': 'fixture'}, version='2', files=[], read_text=lambda name: None)]
+            with patch.object(tool, 'NOTICES_ROOT', notices), \
+                    patch.object(tool.metadata, 'distributions', return_value=distributions):
+                bundle = directory / 'bundle'
+                bundle.mkdir()
+                tool.collect_licenses(bundle)
+                inventory = json.loads((bundle / 'dependency-inventory.json').read_text())
+                self.assertEqual(inventory[0]['licenseFiles'], [])
+                distributions[0].version = '1'
+                matching = directory / 'matching'
+                matching.mkdir()
+                tool.collect_licenses(matching)
+                inventory = json.loads((matching / 'dependency-inventory.json').read_text())
+                self.assertEqual(inventory[0]['licenseFiles'], ['licenses/upstream/COPYING'])
+                notice.write_bytes(b'altered')
+                failed = directory / 'failed'
+                failed.mkdir()
+                with self.assertRaises(RuntimeError):
+                    tool.collect_licenses(failed)
+                self.assertEqual(list(failed.iterdir()), [])
+
     def test_notices_with_both_spellings_are_preserved_and_missing_ones_remain_visible(self):
         with tempfile.TemporaryDirectory() as temporary:
             directory = Path(temporary)
@@ -122,6 +156,33 @@ class BuildNoticesTests(unittest.TestCase):
                     tool.collect_runtime_notices(bundle)
                 run.assert_not_called()
             self.assertFalse((bundle / 'binary-inventory.json').exists())
+
+
+class NativeProvenanceTests(unittest.TestCase):
+    def test_byte_match_does_not_grant_rights_or_hide_ambient_dlls_and_ambiguous_owners(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            source = directory / 'external.dll'
+            source.write_bytes(b'native fixture')
+            item = {**tool.file_record(source, directory), 'path': '_internal/external.dll'}
+            entries = [('external.dll', str(source), 'BINARY')]
+            build_dir = directory / 'build'
+            runtime = directory / 'runtime'
+            manifest = {'files': [item]}
+            rows = auditor.reconcile_native(directory, manifest, entries, {}, build_dir, runtime)
+            self.assertEqual(rows[0]['origin']['kind'], 'ambient-build-path')
+            self.assertFalse(rows[0]['origin']['redistributionRightsVerified'])
+            self.assertNotIn(str(directory), json.dumps(rows))
+            owners = {source.resolve(): [{'name': 'one', 'version': '1'}, {'name': 'two', 'version': '2'}]}
+            rows = auditor.reconcile_native(directory, manifest, entries, owners, build_dir, runtime)
+            self.assertEqual(len(rows[0]['origin']['owners']), 2)
+            with self.assertRaisesRegex(ValueError, 'duplicata'):
+                auditor.reconcile_native(directory, manifest, entries * 2, {}, build_dir, runtime)
+            with self.assertRaisesRegex(ValueError, 'non corrispondono'):
+                auditor.reconcile_native(directory, manifest, [], {}, build_dir, runtime)
+            source.write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, 'diversa'):
+                auditor.reconcile_native(directory, manifest, entries, {}, build_dir, runtime)
 
 
 if __name__ == '__main__':

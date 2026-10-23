@@ -1,0 +1,5 @@
+# Conserva i byte upstream: i relativi SHA-256 includono le terminazioni originali.
+* -text
+# Il README Gyan originale contiene spazi finali e righe vuote da non alterare.
+FFmpeg-7.1/Gyan-README.txt -whitespace
+sources.json whitespace=cr-at-eol

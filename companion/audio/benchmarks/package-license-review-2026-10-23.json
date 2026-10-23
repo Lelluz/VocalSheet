@@ -1,0 +1,6044 @@
+{
+  "reportVersion": 1,
+  "releaseReady": false,
+  "scope": "native-byte-provenance-and-python-module-presence-not-license-clearance",
+  "limitations": [
+    "TOC provenance is local build evidence, not an authenticated upstream source claim",
+    "PYZ presence checks module names and TOC paths, not upstream Python source identity",
+    "No detection of statically embedded dependencies or code in other data archives",
+    "No inclusion evidence does not establish absence of embedded code",
+    "Matching installed files does not authenticate the original wheel or grant rights"
+  ],
+  "packageManifestSha256": "60c53b2c98dcf6b5d28cd2856da28dd699af64a5705aa4eb2331ee21d64b4991",
+  "manifestVerified": true,
+  "tocEvidence": [
+    {
+      "name": "COLLECT-00.toc",
+      "size": 916195,
+      "sha256": "eaca6c0d8f522060a7383014a37dc660bd73fc8063b25910ad28806bd0912783"
+    },
+    {
+      "name": "PYZ-00.toc",
+      "size": 1315295,
+      "sha256": "234303f433886bb1e192f0f88995ef0b763d3883a0a40994b16f97e8b7a6f8e2"
+    }
+  ],
+  "frozenArchives": [
+    {
+      "path": "VocalSheet Audio.exe",
+      "moduleCount": 6726,
+      "moduleNamesMatchTOC": true
+    },
+    {
+      "path": "VocalSheet Audio Probe.exe",
+      "moduleCount": 6726,
+      "moduleNamesMatchTOC": true
+    }
+  ],
+  "nativeFileCount": 325,
+  "originCounts": {
+    "ambient-build-path": 48,
+    "generated-by-pyinstaller": 2,
+    "installed-distribution": 247,
+    "python-installation": 28
+  },
+  "distributions": [
+    {
+      "name": "absl-py",
+      "version": "2.5.1",
+      "nativeFiles": 0,
+      "pyzModules": 12,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "altgraph",
+      "version": "0.17.5",
+      "nativeFiles": 0,
+      "pyzModules": 0,
+      "inclusionEvidence": "not-observed-as-standalone-native-or-pyz-module",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "audio-separator",
+      "version": "0.47.1",
+      "nativeFiles": 0,
+      "pyzModules": 71,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "audioop-lts",
+      "version": "0.2.2",
+      "nativeFiles": 1,
+      "pyzModules": 1,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "audioread",
+      "version": "3.1.0",
+      "nativeFiles": 0,
+      "pyzModules": 8,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "beartype",
+      "version": "0.18.5",
+      "nativeFiles": 0,
+      "pyzModules": 252,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.19",
+      "nativeFiles": 0,
+      "pyzModules": 2,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.1",
+      "nativeFiles": 1,
+      "pyzModules": 16,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.5.2",
+      "nativeFiles": 2,
+      "pyzModules": 7,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "cloudpickle",
+      "version": "3.1.2",
+      "nativeFiles": 0,
+      "pyzModules": 3,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "nativeFiles": 0,
+      "pyzModules": 6,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "cryptography",
+      "version": "50.0.2",
+      "nativeFiles": 1,
+      "pyzModules": 53,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 3
+    },
+    {
+      "name": "Cython",
+      "version": "3.3.0",
+      "nativeFiles": 17,
+      "pyzModules": 64,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 0
+    },
+    {
+      "name": "decorator",
+      "version": "5.3.1",
+      "nativeFiles": 0,
+      "pyzModules": 1,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "diffq-fixed",
+      "version": "0.2.4",
+      "nativeFiles": 1,
+      "pyzModules": 8,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "einops",
+      "version": "0.8.2",
+      "nativeFiles": 0,
+      "pyzModules": 13,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "filelock",
+      "version": "4.2.4",
+      "nativeFiles": 0,
+      "pyzModules": 23,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "flatbuffers",
+      "version": "25.12.19",
+      "nativeFiles": 0,
+      "pyzModules": 0,
+      "inclusionEvidence": "not-observed-as-standalone-native-or-pyz-module",
+      "licenseFilesInAuditedBundle": 0
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "nativeFiles": 0,
+      "pyzModules": 50,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "idna",
+      "version": "3.20",
+      "nativeFiles": 0,
+      "pyzModules": 6,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "imageio-ffmpeg",
+      "version": "0.6.0",
+      "nativeFiles": 1,
+      "pyzModules": 6,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "Jinja2",
+      "version": "3.1.6",
+      "nativeFiles": 0,
+      "pyzModules": 23,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "joblib",
+      "version": "1.6.0",
+      "nativeFiles": 0,
+      "pyzModules": 43,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "julius",
+      "version": "0.2.8",
+      "nativeFiles": 0,
+      "pyzModules": 8,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "lazy-loader",
+      "version": "0.6",
+      "nativeFiles": 0,
+      "pyzModules": 1,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "librosa",
+      "version": "1.0.0",
+      "nativeFiles": 0,
+      "pyzModules": 35,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "llvmlite",
+      "version": "0.50.0",
+      "nativeFiles": 2,
+      "pyzModules": 30,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 2
+    },
+    {
+      "name": "MarkupSafe",
+      "version": "3.0.4",
+      "nativeFiles": 1,
+      "pyzModules": 2,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "ml_collections",
+      "version": "1.1.0",
+      "nativeFiles": 0,
+      "pyzModules": 3,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "ml_dtypes",
+      "version": "0.6.0",
+      "nativeFiles": 1,
+      "pyzModules": 3,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 2
+    },
+    {
+      "name": "mpmath",
+      "version": "1.3.0",
+      "nativeFiles": 0,
+      "pyzModules": 53,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "msgpack",
+      "version": "1.2.3",
+      "nativeFiles": 1,
+      "pyzModules": 4,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "narwhals",
+      "version": "2.27.1",
+      "nativeFiles": 0,
+      "pyzModules": 154,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "networkx",
+      "version": "3.7",
+      "nativeFiles": 0,
+      "pyzModules": 286,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "numba",
+      "version": "0.68.0",
+      "nativeFiles": 13,
+      "pyzModules": 307,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 2
+    },
+    {
+      "name": "numpy",
+      "version": "2.5.4",
+      "nativeFiles": 15,
+      "pyzModules": 141,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 20
+    },
+    {
+      "name": "onnx-weekly",
+      "version": "1.24.0.dev20261019",
+      "nativeFiles": 1,
+      "pyzModules": 267,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 2
+    },
+    {
+      "name": "onnx2torch-py313",
+      "version": "1.6.0",
+      "nativeFiles": 0,
+      "pyzModules": 73,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "onnxruntime",
+      "version": "1.31.0",
+      "nativeFiles": 3,
+      "pyzModules": 11,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 2
+    },
+    {
+      "name": "packaging",
+      "version": "26.3",
+      "nativeFiles": 0,
+      "pyzModules": 16,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 3
+    },
+    {
+      "name": "pefile",
+      "version": "2024.8.26",
+      "nativeFiles": 0,
+      "pyzModules": 0,
+      "inclusionEvidence": "not-observed-as-standalone-native-or-pyz-module",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "nativeFiles": 6,
+      "pyzModules": 82,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "pip",
+      "version": "26.2.2",
+      "nativeFiles": 0,
+      "pyzModules": 0,
+      "inclusionEvidence": "not-observed-as-standalone-native-or-pyz-module",
+      "licenseFilesInAuditedBundle": 41
+    },
+    {
+      "name": "platformdirs",
+      "version": "4.13.5",
+      "nativeFiles": 0,
+      "pyzModules": 9,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "pooch",
+      "version": "1.9.0",
+      "nativeFiles": 0,
+      "pyzModules": 8,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "protobuf",
+      "version": "7.36.2",
+      "nativeFiles": 1,
+      "pyzModules": 33,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "psutil",
+      "version": "7.2.2",
+      "nativeFiles": 1,
+      "pyzModules": 4,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "pycparser",
+      "version": "3.11",
+      "nativeFiles": 0,
+      "pyzModules": 5,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "pydub",
+      "version": "0.25.1",
+      "nativeFiles": 0,
+      "pyzModules": 7,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "pyinstaller",
+      "version": "6.22.0",
+      "nativeFiles": 0,
+      "pyzModules": 0,
+      "inclusionEvidence": "not-observed-as-standalone-native-or-pyz-module",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "pyinstaller-hooks-contrib",
+      "version": "2026.9",
+      "nativeFiles": 0,
+      "pyzModules": 0,
+      "inclusionEvidence": "not-observed-as-standalone-native-or-pyz-module",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "pywin32-ctypes",
+      "version": "0.2.3",
+      "nativeFiles": 0,
+      "pyzModules": 0,
+      "inclusionEvidence": "not-observed-as-standalone-native-or-pyz-module",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "PyYAML",
+      "version": "6.0.3",
+      "nativeFiles": 1,
+      "pyzModules": 17,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "nativeFiles": 0,
+      "pyzModules": 18,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 2
+    },
+    {
+      "name": "resampy",
+      "version": "0.4.3",
+      "nativeFiles": 0,
+      "pyzModules": 0,
+      "inclusionEvidence": "not-observed-as-standalone-native-or-pyz-module",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "rotary-embedding-torch",
+      "version": "0.6.5",
+      "nativeFiles": 0,
+      "pyzModules": 2,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "samplerate",
+      "version": "0.1.0",
+      "nativeFiles": 0,
+      "pyzModules": 0,
+      "inclusionEvidence": "not-observed-as-standalone-native-or-pyz-module",
+      "licenseFilesInAuditedBundle": 0
+    },
+    {
+      "name": "scikit-learn",
+      "version": "1.9.1",
+      "nativeFiles": 61,
+      "pyzModules": 261,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 3
+    },
+    {
+      "name": "scipy",
+      "version": "1.18.1",
+      "nativeFiles": 96,
+      "pyzModules": 537,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 5
+    },
+    {
+      "name": "setuptools",
+      "version": "84.2.1",
+      "nativeFiles": 0,
+      "pyzModules": 130,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 17
+    },
+    {
+      "name": "six",
+      "version": "1.17.0",
+      "nativeFiles": 0,
+      "pyzModules": 1,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "soundfile",
+      "version": "0.14.0",
+      "nativeFiles": 1,
+      "pyzModules": 3,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 3
+    },
+    {
+      "name": "soxr",
+      "version": "1.1.0",
+      "nativeFiles": 1,
+      "pyzModules": 2,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 4
+    },
+    {
+      "name": "standard-aifc",
+      "version": "3.13.0",
+      "nativeFiles": 0,
+      "pyzModules": 1,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "standard-chunk",
+      "version": "3.13.0",
+      "nativeFiles": 0,
+      "pyzModules": 1,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "standard-sunau",
+      "version": "3.13.0",
+      "nativeFiles": 0,
+      "pyzModules": 1,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "sympy",
+      "version": "1.14.0",
+      "nativeFiles": 0,
+      "pyzModules": 573,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 2
+    },
+    {
+      "name": "threadpoolctl",
+      "version": "3.7.0",
+      "nativeFiles": 0,
+      "pyzModules": 1,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "torch",
+      "version": "2.14.1",
+      "nativeFiles": 11,
+      "pyzModules": 2403,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 99
+    },
+    {
+      "name": "torchvision",
+      "version": "0.29.1",
+      "nativeFiles": 7,
+      "pyzModules": 178,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.1",
+      "nativeFiles": 0,
+      "pyzModules": 12,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "nativeFiles": 0,
+      "pyzModules": 1,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.0",
+      "nativeFiles": 0,
+      "pyzModules": 36,
+      "inclusionEvidence": "native-bytes-or-pyz-name-and-toc",
+      "licenseFilesInAuditedBundle": 1
+    }
+  ],
+  "nativeFiles": [
+    {
+      "path": "VocalSheet Audio Probe.exe",
+      "size": 56099629,
+      "sha256": "ad2e5b8676f8edf0f5b6696d85f713eaa318f2271d7fe8a88128919ffa6dba04",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "generated-by-pyinstaller",
+        "file": "VocalSheet Audio Probe.exe"
+      }
+    },
+    {
+      "path": "VocalSheet Audio.exe",
+      "size": 56095533,
+      "sha256": "b8db797334d5f510379c7dbcad6a3607a8050ca42d9a10afa442b12eddcea428",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "generated-by-pyinstaller",
+        "file": "VocalSheet Audio.exe"
+      }
+    },
+    {
+      "path": "_internal/Cython/Compiler/Code.cp313-win_amd64.pyd",
+      "size": 848896,
+      "sha256": "27565810d2954950abaafacc00eff1e01aeb73534aea2207eaacaf3ae815a226",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Compiler/Code.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Compiler/FlowControl.cp313-win_amd64.pyd",
+      "size": 365568,
+      "sha256": "7187e0f5ef19e490afad630bb72e885911e65a9100055bb3ea923e37e4386159",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Compiler/FlowControl.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Compiler/FusedNode.cp313-win_amd64.pyd",
+      "size": 241664,
+      "sha256": "c2c42c84d5dda1d9ca02feae38c54cda8bc9f6c4c71a09eb4ce250db9fd0f0d3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Compiler/FusedNode.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Compiler/LineTable.cp313-win_amd64.pyd",
+      "size": 29184,
+      "sha256": "698e0adbda2e7d536f3164585e8cd5342a169928b18780d71d4ec9f4833d09b7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Compiler/LineTable.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Compiler/Parsing.cp313-win_amd64.pyd",
+      "size": 507392,
+      "sha256": "0aa3464196e2f155e21cb6dc0097170c37ef44257722138c23e0b7c2a0108b4f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Compiler/Parsing.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Compiler/Scanning.cp313-win_amd64.pyd",
+      "size": 198144,
+      "sha256": "33556a2f76d4c2bc8de8e77f58e512aac1df51e58195e95bbf8e5879ef5ebf18",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Compiler/Scanning.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Compiler/StringEncoding.cp313-win_amd64.pyd",
+      "size": 83456,
+      "sha256": "2badfd46a168a6d14b2b3bf74719aca1653f58a41ea33d5bc42a0227545d76c9",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Compiler/StringEncoding.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Compiler/Visitor.cp313-win_amd64.pyd",
+      "size": 182784,
+      "sha256": "057cf469b30e33eecf01cd174f02f855b0e389f1dea6d2787ed89bd5769c1781",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Compiler/Visitor.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/LZSS.cp313-win_amd64.pyd",
+      "size": 50176,
+      "sha256": "7f6b93e1abae615526acaed0541a1b1dfdc3b78d53e4ae537da0e40386dee9ca",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/LZSS.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Plex/Actions.cp313-win_amd64.pyd",
+      "size": 35840,
+      "sha256": "d136a9cb2b93034b4c4d2e38fa06d1f68c629c5c8dd40111bc84eeb0fb2a1943",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Plex/Actions.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Plex/DFA.cp313-win_amd64.pyd",
+      "size": 48128,
+      "sha256": "885ce9eda0308200c920775aa6284e6f7ea7693c931c3bdd14468adc9bf19b7c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Plex/DFA.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Plex/Machines.cp313-win_amd64.pyd",
+      "size": 82944,
+      "sha256": "a72f663ced626efb1d92a78bd8d839e7084ac431d3d8d2490098911cd621a3f6",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Plex/Machines.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Plex/Scanners.cp313-win_amd64.pyd",
+      "size": 64512,
+      "sha256": "1405c104ca35621515597a9b6373d8615ed3cb79e44b4186e43a24c8abd8f4dd",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Plex/Scanners.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Plex/Transitions.cp313-win_amd64.pyd",
+      "size": 64512,
+      "sha256": "3eb3ba2e1635dfbeb45a4ba8d63966ab567cbfdf413381b7eba66f18b822c6d7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Plex/Transitions.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/StringIOTree.cp313-win_amd64.pyd",
+      "size": 40448,
+      "sha256": "007fad9b6d1809ee9a014f402236700e5defc2c5d3433129dacf5f5a70ac6e5c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/StringIOTree.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Tempita/_tempita.cp313-win_amd64.pyd",
+      "size": 281600,
+      "sha256": "8291a2ae257892da2d1f49b5d9d0aacf43d326711b45eef3ef8bfa69aee6fc8d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Tempita/_tempita.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/Cython/Utils.cp313-win_amd64.pyd",
+      "size": 189952,
+      "sha256": "feca59a2f7ee71d11cb0e097823d6964192912adc49be086d3ed27a2fc87d0b5",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "Cython",
+            "version": "3.3.0",
+            "file": "Cython/Utils.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/MSVCP140_1.dll",
+      "size": 35944,
+      "sha256": "a65249861238e1c18b84ae5d112617c438d83a76b67eddc170ad82dbc2338665",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "msvcp140_1.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "14.42.34433.0",
+          "productVersion": "14.42.34433.0",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Visual Studio\u00ae",
+          "originalFilename": "msvcp140_1.dll"
+        }
+      }
+    },
+    {
+      "path": "_internal/MSVCP140_ATOMIC_WAIT.dll",
+      "size": 50256,
+      "sha256": "fbf41e4b53f51bbf73fee37b6120103fea6b7d5ae29916f8ef50c50cfdedeead",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "msvcp140_atomic_wait.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "14.42.34433.0",
+          "productVersion": "14.42.34433.0",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Visual Studio\u00ae",
+          "originalFilename": "msvcp140_atomic_wait.dll"
+        }
+      }
+    },
+    {
+      "path": "_internal/PIL/_avif.cp313-win_amd64.pyd",
+      "size": 7890944,
+      "sha256": "6c6e5d33db5ecd8a28252103c97ac7867d376371875b6baa609947d8e778022a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "pillow",
+            "version": "13.0.0",
+            "file": "PIL/_avif.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/PIL/_imaging.cp313-win_amd64.pyd",
+      "size": 2662400,
+      "sha256": "832167d2ecd950dc2382a9866e346d5886262bc8790bbf24613f56ad19d52f82",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "pillow",
+            "version": "13.0.0",
+            "file": "PIL/_imaging.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/PIL/_imagingcms.cp313-win_amd64.pyd",
+      "size": 275456,
+      "sha256": "4ab7b14029ea0a6bdb7f94b069ad3399d53fd192aaeed7460fbabba61d065b76",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "pillow",
+            "version": "13.0.0",
+            "file": "PIL/_imagingcms.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/PIL/_imagingft.cp313-win_amd64.pyd",
+      "size": 2250752,
+      "sha256": "91f0a8e145163803637620517bad32ad5cb551d8a4dc02c3309811af24dbcbcc",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "pillow",
+            "version": "13.0.0",
+            "file": "PIL/_imagingft.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/PIL/_imagingtk.cp313-win_amd64.pyd",
+      "size": 14336,
+      "sha256": "a7af2e099caae412470919646d5d1cf36566fbed697c4cd44e926029dd2c4ccf",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "pillow",
+            "version": "13.0.0",
+            "file": "PIL/_imagingtk.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/PIL/_webp.cp313-win_amd64.pyd",
+      "size": 415744,
+      "sha256": "77ec2f34c0a33151c7b020dfc987163678e1e3428508117ca8cbc68dfb2af2b1",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "pillow",
+            "version": "13.0.0",
+            "file": "PIL/_webp.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/VCOMP140.DLL",
+      "size": 192104,
+      "sha256": "036b9b3f7ece8dfd48aeccd77113721c5305043aaa9c64d1e72812252727aa7c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "vcomp140.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "14.42.34433.0",
+          "productVersion": "14.42.34433.0",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Visual Studio\u00ae",
+          "originalFilename": "VCOMP140.DLL"
+        }
+      }
+    },
+    {
+      "path": "_internal/VCRUNTIME140_THREADS.dll",
+      "size": 38504,
+      "sha256": "326110c8c5cac836cfed1643304cb6bdc4a8737a7a535d6b1eff4d63878aef9d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "vcruntime140_threads.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "14.42.34433.0",
+          "productVersion": "14.42.34433.0",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Visual Studio\u00ae",
+          "originalFilename": "vcruntime140_threads.dll"
+        }
+      }
+    },
+    {
+      "path": "_internal/_asyncio.pyd",
+      "size": 73072,
+      "sha256": "4c6d6690e91974804c1eaf77827ea63882711689baff0718a246796ff40b2a23",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_asyncio.pyd"
+      }
+    },
+    {
+      "path": "_internal/_bz2.pyd",
+      "size": 85496,
+      "sha256": "55894b2b98d01f37b9a8cf4daf926d0161ff23c2fb31c56f9dbbac3a61932712",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_bz2.pyd"
+      }
+    },
+    {
+      "path": "_internal/_cffi_backend.cp313-win_amd64.pyd",
+      "size": 180736,
+      "sha256": "21b7160d4a6da9590794fdb38718982060b5c92d56fb0e441fc8b62ee789be8d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "cffi",
+            "version": "2.1.1",
+            "file": "_cffi_backend.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/_ctypes.pyd",
+      "size": 132600,
+      "sha256": "5c4c489ac052795c27af063c96bc4db5ab250144d4839050cfa9bb3836b87c32",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_ctypes.pyd"
+      }
+    },
+    {
+      "path": "_internal/_decimal.pyd",
+      "size": 280808,
+      "sha256": "040f361f63204b55c17a100c260c7ddfadd00866cc055fbd641b83a6747547d5",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_decimal.pyd"
+      }
+    },
+    {
+      "path": "_internal/_elementtree.pyd",
+      "size": 135912,
+      "sha256": "ce0991afd99c15f3c07388eabee461b39bd2738f2cb1df4bebfc330a32c5b5a9",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_elementtree.pyd"
+      }
+    },
+    {
+      "path": "_internal/_hashlib.pyd",
+      "size": 65528,
+      "sha256": "78223aef72777efc93c739f5308a3fc5de28b7d10e6975b8947552a62592772b",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_hashlib.pyd"
+      }
+    },
+    {
+      "path": "_internal/_lzma.pyd",
+      "size": 159224,
+      "sha256": "e44dea262a24df69fd9b50b08d09ae6f8b051137ce0834640c977091a6f9fca8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_lzma.pyd"
+      }
+    },
+    {
+      "path": "_internal/_multiprocessing.pyd",
+      "size": 36856,
+      "sha256": "9da721822a592f8c4e9a96ebaa4517c45768d7737582e0e5b933066f453a2e5e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_multiprocessing.pyd"
+      }
+    },
+    {
+      "path": "_internal/_overlapped.pyd",
+      "size": 56824,
+      "sha256": "c8a0e2c0d7f82cedb839d2c0b827cf139113faa4aba05f2345c80e2cf3335b8a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_overlapped.pyd"
+      }
+    },
+    {
+      "path": "_internal/_queue.pyd",
+      "size": 35696,
+      "sha256": "73cade82ee139459fe5841e5631274fc9caf7f579418b613f278125435653539",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_queue.pyd"
+      }
+    },
+    {
+      "path": "_internal/_socket.pyd",
+      "size": 84984,
+      "sha256": "62d0493ced6ca33e2fd8141649dd9889c23b2e9afc5fdf56edb4f888c88fb823",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_socket.pyd"
+      }
+    },
+    {
+      "path": "_internal/_soundfile_data/libsndfile_x64.dll",
+      "size": 2364416,
+      "sha256": "22518c16f9d13eda5ae5adf999c4740d7d16cc2d6b178b36dd4ac2f759a38559",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "soundfile",
+            "version": "0.14.0",
+            "file": "_soundfile_data/libsndfile_x64.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/_sqlite3.pyd",
+      "size": 129528,
+      "sha256": "c2161b71db9ce8c518d65e8a36c9ec67cd6d039ff732203b8adbe2c7ea883f6d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_sqlite3.pyd"
+      }
+    },
+    {
+      "path": "_internal/_ssl.pyd",
+      "size": 183152,
+      "sha256": "e94f0195363c5c9babfc4c17ec6fb1aa8bbabf59e377db66ce6a79c4c58bbd07",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_ssl.pyd"
+      }
+    },
+    {
+      "path": "_internal/_tkinter.pyd",
+      "size": 68464,
+      "sha256": "f34a80dc8435934c410b621a354ea88801d41d1089b0f3128e60aac170b083ad",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_tkinter.pyd"
+      }
+    },
+    {
+      "path": "_internal/_uuid.pyd",
+      "size": 28016,
+      "sha256": "cde836ef0bde1c15c1c3750de54b50d2285864c512abbfc9e2c94f0ff5aa5ca2",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_uuid.pyd"
+      }
+    },
+    {
+      "path": "_internal/_wmi.pyd",
+      "size": 40304,
+      "sha256": "afad80f9e62a57814779cf3e48352b583c1a0697b11a23cc9db3f4e43f7f8664",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/_wmi.pyd"
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-console-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "e756f6970905657cf73ecb3f57bae55a67be29afa75ae4d16046b0f7229708eb",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-console-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-datetime-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "4e08856ff5203592c27f943f5586d2214b7c5dacde1b1ef75c2316590ab788c9",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-datetime-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-debug-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "e83d5e5eb772070999f34a214ebffcf0a6068ebc1c4b4f1991188448f323808d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-debug-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-errorhandling-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "45afaf08d1cd7e43ac5ded47ed5fd708b86e835a9470c81e8130ed6955b84db8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-errorhandling-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-fibers-l1-1-0.dll",
+      "size": 22072,
+      "sha256": "83ecd4fc05c5603621ab687657b8862175025c9910f8dc1b23135d2350dd9219",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-fibers-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-file-l1-1-0.dll",
+      "size": 26192,
+      "sha256": "f73000652ca7ca7468ca6134663c99cbaf7bd97740bdbdd5d1e1e23ccfd5db75",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-file-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-file-l1-2-0.dll",
+      "size": 22096,
+      "sha256": "b153ff5d667c8297776f21c5f440cff28c3e3a5b1f748fd4700306e1fb283ed8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-file-l1-2-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-file-l2-1-0.dll",
+      "size": 20960,
+      "sha256": "f957a4c261506484b53534a9be8931c02ec1a349b3f431a858f8215cecfec3f7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-file-l2-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.22000.194 (WinBuild.160101.0800)",
+          "productVersion": "10.0.22000.194",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-handle-l1-1-0.dll",
+      "size": 22056,
+      "sha256": "2783b85d98f4a92faf67a94fc04e9c2f6786627949984828d14deab1682bbe3f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-handle-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-heap-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "6d14b49e8e21de08b9fa778f15c259dbd4feb9b54eb628d69bd50e5c86aa65a5",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-heap-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-interlocked-l1-1-0.dll",
+      "size": 22056,
+      "sha256": "22cf7040d9cb3dc79d941a6bbe4cebd5beaa1355d6e424843e6970404281e61e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-interlocked-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-libraryloader-l1-1-0.dll",
+      "size": 22072,
+      "sha256": "425e4ebee71347295e36776d415611d451e2a51b451df57da23ed8f8fb4664e8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-libraryloader-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-localization-l1-2-0.dll",
+      "size": 22056,
+      "sha256": "e4011458af1397e26d0b233cbb2fa661faa6dae7b7a9541e9311c8af1ecb5e48",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-localization-l1-2-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-memory-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "9c5ea7a7e943c65da3aeff4da33b47fc4a3becea2f7a0b6aa2b632cd6d8b4632",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-memory-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-namedpipe-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "245cf5d5abc866d5ce327c4a1524ae3954ccfc9a7284c817fa15962695e6b6fa",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-namedpipe-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-processenvironment-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "3add350dcd79c64a98e47adf733f26c9fdf47df097b060f04f067cdaf32e99cc",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-processenvironment-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-processthreads-l1-1-0.dll",
+      "size": 22072,
+      "sha256": "42f88e44e488a74af796e8c2a2548879764a40e554f35d1deb8eaff5def09e20",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-processthreads-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-processthreads-l1-1-1.dll",
+      "size": 22080,
+      "sha256": "5c566535a9ac607fa99a665ab246ffb78767995dde86c4a9a5c518dd22b76e56",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-processthreads-l1-1-1.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-profile-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "cac8fb2938ed80bd7eed42e3c68dead6cb41c30cfb567f23085986422f1a2747",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-profile-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-rtlsupport-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "02fd3b0adf86967b6fc133797c12fa9ee8d0cf64778b5ca937b56e86ac726343",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-rtlsupport-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-string-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "c9103f6afdd8a6fea734da372911b0a3b018a84e00675a9355ea6f091e641781",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-string-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-synch-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "882edcaa7b39dc9e330d1b3dcb2a770be2404d6358d76cf4cf5e52231bedac60",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-synch-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-synch-l1-2-0.dll",
+      "size": 22096,
+      "sha256": "2d04920e410d81e3a044a76724a23cf892b23a5b382fb079abd6f689199c7428",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-synch-l1-2-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-sysinfo-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "e92ce06aa782a4e50a5bc95da5ac5ded0dc3da7e1152078002a12367aa7cc1af",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-sysinfo-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-timezone-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "bd4e40b2f5d0f60feceeb7622166e1a61fb34ac2cd5484e1d9826c7cffa3029c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-timezone-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-core-util-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "edd387b01cb9d85a44e27e656e5ea6898b8e9604682db29cb87ee3236f3a1d9f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-core-util-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-conio-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "bf651fcd0f10dc528caa3168abd6ea528458c78aaa75b93b3c615d5a18567192",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-conio-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-convert-l1-1-0.dll",
+      "size": 26192,
+      "sha256": "1f818ccd44865c7c91c1ee5df7d21dc17840601d7470c0d1a486c5874304edd2",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-convert-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-environment-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "b84f44a882b2caa6d0bc3c01e8d012e881324b800fd39e2728fecdc65315a245",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-environment-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-filesystem-l1-1-0.dll",
+      "size": 22056,
+      "sha256": "d9fc17ce5dd5aecac0dca2d9a17a20271a13f68cd6cfa89163d72904a72f6b8a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-heap-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "d7fab15f2d1298a11822ce5c7756da2eab1112bd3561b22db6b25a5a8acafad6",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-heap-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-locale-l1-1-0.dll",
+      "size": 22096,
+      "sha256": "31fc3b5665c3bb2006496b5cbb0e5667b186263a867dbe5a760a996305f4f514",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-locale-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-math-l1-1-0.dll",
+      "size": 30272,
+      "sha256": "98e8728908f2872819728e709291529bac39751dec7d01c03a175c4688b9c233",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-math-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-private-l1-1-0.dll",
+      "size": 75320,
+      "sha256": "c6dd4d812b5132a5b4e56598dabd5a76b8495b8a3f4b47ce16c6365c0e87436c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-private-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-process-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "a7433b9f8965f914da00dda4ede62d4db69f561a548cbc8d312293d0917a33c7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-process-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-runtime-l1-1-0.dll",
+      "size": 26168,
+      "sha256": "1d7d6e883472eb5ddafe383adbaa5f8ed7b9d6267e7ade971bbff47ec4b47935",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-runtime-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-stdio-l1-1-0.dll",
+      "size": 26192,
+      "sha256": "1516552690d6a38d65a8016d889f2ce1515649be6a45ef82cbed08a73690a7b4",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-stdio-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-string-l1-1-0.dll",
+      "size": 26176,
+      "sha256": "9636be82c51d61dd990504d786fac0d51d41f73d22700a18d4fbbfcf6da5dff5",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-string-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-time-l1-1-0.dll",
+      "size": 22056,
+      "sha256": "554b506ca648507f10eeb5bae124ff91594f5fdd81d33b0171334be7ad5c7816",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-time-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/api-ms-win-crt-utility-l1-1-0.dll",
+      "size": 22080,
+      "sha256": "a7f53b76e7ea837f45bdb8712a864fb0c427c5eb863d155a72b422b96417ea10",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "api-ms-win-crt-utility-l1-1-0.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.26100.3916 (WinBuild.160101.0800)",
+          "productVersion": "10.0.26100.3916",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "apisetstub"
+        }
+      }
+    },
+    {
+      "path": "_internal/audioop/_audioop.pyd",
+      "size": 49152,
+      "sha256": "c9f875e7f6eb8ca8c9dddcf8f875e330f1b831b8ac042cfdb838fb2ae6cd40ef",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "audioop-lts",
+            "version": "0.2.2",
+            "file": "audioop/_audioop.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/charset_normalizer/cd.cp313-win_amd64.pyd",
+      "size": 115200,
+      "sha256": "9cccc0b9eb9f514f25cf21d9a8f09948506978ffa19d80ccd6be8df9a9890095",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "charset-normalizer",
+            "version": "3.5.2",
+            "file": "charset_normalizer/cd.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/charset_normalizer/md.cp313-win_amd64.pyd",
+      "size": 206336,
+      "sha256": "b484d0fc3d09e52a4974f4aebfc8f79cc5e4f38e375d76402b93905f03f803b1",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "charset-normalizer",
+            "version": "3.5.2",
+            "file": "charset_normalizer/md.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/cryptography/hazmat/bindings/_rust.pyd",
+      "size": 9897472,
+      "sha256": "1d4332a447cab13dec8e3a533ad579e0e562b79e40822c931f33769758fc7156",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "cryptography",
+            "version": "50.0.2",
+            "file": "cryptography/hazmat/bindings/_rust.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/diffq/bitpack.cp313-win_amd64.pyd",
+      "size": 168448,
+      "sha256": "805ace98f56a1684dd95d2bd3a109fdddfd42fb96c2f39048afb73740f191ad8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "diffq-fixed",
+            "version": "0.2.4",
+            "file": "diffq/bitpack.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/google/_upb/_message.pyd",
+      "size": 745134,
+      "sha256": "58a206771b73f129d45dd2cda625bd4f7d6347b5f2d6dd76b4dbf4d2c6e3ac59",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "protobuf",
+            "version": "7.36.2",
+            "file": "google/_upb/_message.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v7.1.exe",
+      "size": 87638016,
+      "sha256": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "imageio-ffmpeg",
+            "version": "0.6.0",
+            "file": "imageio_ffmpeg/binaries/ffmpeg-win-x86_64-v7.1.exe"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/libcrypto-3.dll",
+      "size": 5232408,
+      "sha256": "4e5d5d20d6d31e72ab341c81e97b89e514326c4c861b48638243bdf0918cfa43",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/libcrypto-3.dll"
+      }
+    },
+    {
+      "path": "_internal/libffi-8.dll",
+      "size": 39696,
+      "sha256": "eff52743773eb550fcc6ce3efc37c85724502233b6b002a35496d828bd7b280a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/libffi-8.dll"
+      }
+    },
+    {
+      "path": "_internal/libssl-3.dll",
+      "size": 792856,
+      "sha256": "2e4d35b681a172d3298caf7dc670451be7a8ba27c26446efc67470742497a950",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/libssl-3.dll"
+      }
+    },
+    {
+      "path": "_internal/llvmlite.libs/msvcp140-8f141b4454fa78db34bc1f28c571b4da.dll",
+      "size": 557648,
+      "sha256": "8f141b4454fa78db34bc1f28c571b4da0e00cd2c43f7ad0e282f313036826aae",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "llvmlite",
+            "version": "0.50.0",
+            "file": "llvmlite.libs/msvcp140-8f141b4454fa78db34bc1f28c571b4da.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/llvmlite/binding/llvmlite.dll",
+      "size": 120369664,
+      "sha256": "3dbb62c44af49e645fb6979d8c9b8e16509a1f0a4da105d7bdd6e153e5f7005a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "llvmlite",
+            "version": "0.50.0",
+            "file": "llvmlite/binding/llvmlite.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/markupsafe/_speedups.cp313-win_amd64.pyd",
+      "size": 11776,
+      "sha256": "bf15134d91924abcbd58664d7aa2a33549e31be7ff96d2397d9025737f6a7e26",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "MarkupSafe",
+            "version": "3.0.4",
+            "file": "markupsafe/_speedups.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/ml_dtypes/_ml_dtypes_ext.cp313-win_amd64.pyd",
+      "size": 1038848,
+      "sha256": "c8c86ba6f19fe8c3e66aa4cb45ada448c9bb269c2b620a5b5e949914ecdbb0b0",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "ml_dtypes",
+            "version": "0.6.0",
+            "file": "ml_dtypes/_ml_dtypes_ext.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/msgpack/_cmsgpack.cp313-win_amd64.pyd",
+      "size": 134144,
+      "sha256": "ec0555f5b4dfa2f1885329f697f18830d228a2b2325cdaddf2cd3e48ca04a1c3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "msgpack",
+            "version": "1.2.3",
+            "file": "msgpack/_cmsgpack.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/msvcp140.dll",
+      "size": 575592,
+      "sha256": "9057d39b36b6c7d054865ee2bf9cde7a490fe3b01ec4e82514687e24f576269f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "msvcp140.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "14.42.34433.0",
+          "productVersion": "14.42.34433.0",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Visual Studio\u00ae",
+          "originalFilename": "msvcp140.dll"
+        }
+      }
+    },
+    {
+      "path": "_internal/numba/_devicearray.cp313-win_amd64.pyd",
+      "size": 12288,
+      "sha256": "fa4a4d52c5a416e1ac170fe85e24d67dc3294f5b612a2b80a61ec965c70168c8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/_devicearray.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/_dispatcher.cp313-win_amd64.pyd",
+      "size": 41472,
+      "sha256": "6d200b3d6d29d07ce1baa2f11de2955f3aa0542ff774d7a61f77439df8b0611e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/_dispatcher.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/_dynfunc.cp313-win_amd64.pyd",
+      "size": 16896,
+      "sha256": "0a02a47c47e65fbe515cf5c3c426c22e4b1a460bc9ba10d853d1e009cfa929c0",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/_dynfunc.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/_helperlib.cp313-win_amd64.pyd",
+      "size": 203776,
+      "sha256": "cdc597493890be4ff572f5717544c95693db57ed9eb63bf633cccd33acc8bafc",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/_helperlib.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/core/runtime/_nrt_python.cp313-win_amd64.pyd",
+      "size": 25088,
+      "sha256": "e268cda7da767388f46a9a5e5a6ec5fd1c8289fbb82d2bbd0a1ba52f2f32ab63",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/core/runtime/_nrt_python.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/core/typeconv/_typeconv.cp313-win_amd64.pyd",
+      "size": 20480,
+      "sha256": "06b809c88dadd18b66d7e14bf96b5fc4ccf070a1e9308f0ba95867c53d99d7c8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/core/typeconv/_typeconv.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/cuda/cudadrv/_extras.cp313-win_amd64.pyd",
+      "size": 10752,
+      "sha256": "72a60adf59db7359277b4b8f5ce43a91288772a68132f7c69e02e3381eeb287e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/cuda/cudadrv/_extras.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/experimental/jitclass/_box.cp313-win_amd64.pyd",
+      "size": 12800,
+      "sha256": "3dd3e2fb3761d369bcd1f12eee0d00c345aef6f3bcc6306b9c7c1016a3c3a5b0",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/experimental/jitclass/_box.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/mviewbuf.cp313-win_amd64.pyd",
+      "size": 14848,
+      "sha256": "dd46de99099749ea1af30b4b3327f1711ba85a03dd442c43512ef9321c6964b1",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/mviewbuf.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/np/ufunc/_internal.cp313-win_amd64.pyd",
+      "size": 23552,
+      "sha256": "894633c8073fafdc1abbcc7404251ac3041cabfd53da1b542b72fffe983079a8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/np/ufunc/_internal.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/np/ufunc/omppool.cp313-win_amd64.pyd",
+      "size": 36352,
+      "sha256": "3850e1325cbed698a58e6599ca8826c8d19d61c2e8bc842c56e98fb79cd7bb6e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/np/ufunc/omppool.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/np/ufunc/tbbpool.cp313-win_amd64.pyd",
+      "size": 46592,
+      "sha256": "7999540b3050ff41210d0180b91f4cdfa415be28ce7251f8eff8f90f43c6d2ea",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/np/ufunc/tbbpool.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numba/np/ufunc/workqueue.cp313-win_amd64.pyd",
+      "size": 38400,
+      "sha256": "e251afafc3144205cb1552dc035845116e26c1ff8b04f75dc14f0dcac4e1005a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numba",
+            "version": "0.68.0",
+            "file": "numba/np/ufunc/workqueue.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy.libs/libscipy_openblas64_-ed4f167a5330424524f45258e7ca2c8d.dll",
+      "size": 20589056,
+      "sha256": "ed4f167a5330424524f45258e7ca2c8d7f03c0cba1f30ee4985553ac1f88ecf8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy.libs/libscipy_openblas64_-ed4f167a5330424524f45258e7ca2c8d.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll",
+      "size": 575056,
+      "sha256": "a4c2229bdc2a2a630acdc095b4d86008e5c3e3bc7773174354f3da4f5beb9cde",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy.libs/msvcp140-a4c2229bdc2a2a630acdc095b4d86008.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/_core/_multiarray_tests.cp313-win_amd64.pyd",
+      "size": 65024,
+      "sha256": "089784b9680bb015cc19072b0b685b84b5749f898c3aa9b8ec0838e28189e48c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/_core/_multiarray_tests.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/_core/_multiarray_umath.cp313-win_amd64.pyd",
+      "size": 3854336,
+      "sha256": "f37332834048e3aef93a33ff53f558a319cad12009defb2231ee1ba4aa6105d8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/_core/_multiarray_umath.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/fft/_pocketfft_umath.cp313-win_amd64.pyd",
+      "size": 276480,
+      "sha256": "5b497ecdaea98528ad53bf22e09b49631bd3a963660514a236ece6c82f46efe5",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/fft/_pocketfft_umath.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/linalg/_umath_linalg.cp313-win_amd64.pyd",
+      "size": 112640,
+      "sha256": "2989647fd7df9ce56a0709542f3578d0ca0a5e4f7d83f81b033506c9fec6adc5",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/linalg/_umath_linalg.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/random/_bounded_integers.cp313-win_amd64.pyd",
+      "size": 208896,
+      "sha256": "a2ff00933e7a72477b6976d1629137c38b21c45571e678a4e10ac4284973873c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/random/_bounded_integers.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/random/_common.cp313-win_amd64.pyd",
+      "size": 174080,
+      "sha256": "8c7350e399c5a4f89a52f77b4de6b591032573c4124a3397806b80626788bb96",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/random/_common.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/random/_generator.cp313-win_amd64.pyd",
+      "size": 623104,
+      "sha256": "811961d6020ca40c28bcd62f7e1c0a29d389b5e1198a9a8e5a83ebc16aaba2dd",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/random/_generator.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/random/_mt19937.cp313-win_amd64.pyd",
+      "size": 92160,
+      "sha256": "ebc88f4759bd866e1c3832a73add6dd19ffd0714194ae2009611c20608cf9ece",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/random/_mt19937.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/random/_pcg64.cp313-win_amd64.pyd",
+      "size": 103936,
+      "sha256": "2e0b17dc778771432288cc92e260b066d0e96d2046c943ccfa10e73496c68e1e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/random/_pcg64.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/random/_philox.cp313-win_amd64.pyd",
+      "size": 88576,
+      "sha256": "ca5626cbcd0c705b9710896ac448c5ae807540f4fb4a66c31751cff85776f641",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/random/_philox.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/random/_sfc64.cp313-win_amd64.pyd",
+      "size": 62976,
+      "sha256": "33210752124c94bd8aac7034c2ce417a1c80de1bb7d33aa759432748fe7699d8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/random/_sfc64.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/random/bit_generator.cp313-win_amd64.pyd",
+      "size": 172032,
+      "sha256": "4cff629b98560b121b68393016f2e5f2de15c53a5eac036cc262cb154f7ab168",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/random/bit_generator.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/numpy/random/mtrand.cp313-win_amd64.pyd",
+      "size": 521728,
+      "sha256": "8055b3177e4a54dd08cb302fc7c600083b35934c0fa87002d5e3a2ea59e0caac",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "numpy",
+            "version": "2.5.4",
+            "file": "numpy/random/mtrand.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/onnx/onnx_cpp2py_export.pyd",
+      "size": 3680768,
+      "sha256": "4c9056b03dd47b43f6d1a401c94773d52293dcdb7f04ca065b9f259a4f57bc65",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "onnx-weekly",
+            "version": "1.24.0.dev20261019",
+            "file": "onnx/onnx_cpp2py_export.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/onnxruntime/capi/onnxruntime.dll",
+      "size": 19288928,
+      "sha256": "417bed96648ef4c6b5b9df0f7518350c7315bfbda702bc29dcf6296061156c8c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "onnxruntime",
+            "version": "1.31.0",
+            "file": "onnxruntime/capi/onnxruntime.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/onnxruntime/capi/onnxruntime_providers_shared.dll",
+      "size": 21816,
+      "sha256": "b5bf62957fc2bd8d27e1125f8f12f422b28e49a3309e3c8976d099f1f551ecef",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "onnxruntime",
+            "version": "1.31.0",
+            "file": "onnxruntime/capi/onnxruntime_providers_shared.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/onnxruntime/capi/onnxruntime_pybind11_state.pyd",
+      "size": 19998008,
+      "sha256": "eb9a69ceb9d2f68a28a724e4e7ff083277f221ddfe128a2c7dbc6e3e08010a29",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "onnxruntime",
+            "version": "1.31.0",
+            "file": "onnxruntime/capi/onnxruntime_pybind11_state.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/psutil/_psutil_windows.pyd",
+      "size": 70656,
+      "sha256": "0035450801bd7d938e9e146c5ec28e619cb5a5f4a18cdc53ac7e9734c7f94f78",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "psutil",
+            "version": "7.2.2",
+            "file": "psutil/_psutil_windows.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/pyexpat.pyd",
+      "size": 202744,
+      "sha256": "3a4830342ab562e41ab93b4bc2dc45fe0ab760815e7c3ec4a7fddc914ec99982",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/pyexpat.pyd"
+      }
+    },
+    {
+      "path": "_internal/python3.dll",
+      "size": 72560,
+      "sha256": "c1de4bfe57dc4a5be8c72c865d617dc39dfd8162fcd2ce1fac9f401cf9efb504",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "python3.dll"
+      }
+    },
+    {
+      "path": "_internal/python313.dll",
+      "size": 6093816,
+      "sha256": "78b1dd211c0e66a0603df48da2c9b67a915ab3258701b9285d3faa255ed8dc25",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "python313.dll"
+      }
+    },
+    {
+      "path": "_internal/scipy.libs/libscipy_openblas-197ee2fc9b4d071f7e048078cac74115.dll",
+      "size": 20262912,
+      "sha256": "197ee2fc9b4d071f7e048078cac741151a6585d871061cf5f88c0c73e31963a5",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy.libs/libscipy_openblas-197ee2fc9b4d071f7e048078cac74115.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/_cyutility.cp313-win_amd64.pyd",
+      "size": 192000,
+      "sha256": "8b346e8181299759328ea3bfdd63701618e709ac833cd28a30f25a0dd614832a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/_cyutility.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/_lib/_ccallback_c.cp313-win_amd64.pyd",
+      "size": 105984,
+      "sha256": "0aa2ddbcc7aec96d3c9f288cd9cd7e209d30242421a05aa0cfad8265e75fc151",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/_lib/_ccallback_c.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/_lib/_fpumode.cp313-win_amd64.pyd",
+      "size": 12288,
+      "sha256": "a57f480793ef7cabd552c18ae8f187836ce767231fbc10932be7fe4ebf319587",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/_lib/_fpumode.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/_lib/_uarray/_uarray.cp313-win_amd64.pyd",
+      "size": 247296,
+      "sha256": "76b80024ed01494ece2b0128a61351975eb056eca5a4e05c876369cec406070b",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/_lib/_uarray/_uarray.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/_lib/messagestream.cp313-win_amd64.pyd",
+      "size": 60928,
+      "sha256": "a79f964c8f83dd51b9113a2b7463e7c81d66b911b797bb2c1742cbfb5a15fdf2",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/_lib/messagestream.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/cluster/hierarchy/_hierarchy.cp313-win_amd64.pyd",
+      "size": 221184,
+      "sha256": "53b949ef54aa9beca204cd8f928b787e01f63d5426090fa06fed6811bdcee838",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/cluster/hierarchy/_hierarchy.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/cluster/hierarchy/_optimal_leaf_ordering.cp313-win_amd64.pyd",
+      "size": 168448,
+      "sha256": "7b632408dfd0a5085d3f3f777ee6c50146797fd327cb6697d6db97996aaa0005",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/cluster/hierarchy/_optimal_leaf_ordering.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/cluster/vq/_vq.cp313-win_amd64.pyd",
+      "size": 103424,
+      "sha256": "fbfb4138d9d531a5d81a6da52537a0aa3aa5d6bad26afde34ebf0abee510ef99",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/cluster/vq/_vq.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/fft/_duccfft/pyduccfft.cp313-win_amd64.pyd",
+      "size": 2786816,
+      "sha256": "92fb73596a012b114faee11a8948d82c9304b33d67d86cf10eb89b4be4de8c5a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/fft/_duccfft/pyduccfft.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/integrate/_dop.cp313-win_amd64.pyd",
+      "size": 87040,
+      "sha256": "4b2449d9166a9817fb4b4f62afbb53e96fe4730bb519fdd100a1da54f0a5544a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/integrate/_dop.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/integrate/_odepack.cp313-win_amd64.pyd",
+      "size": 98816,
+      "sha256": "e62f87fde928887c855926caeccaa3221c3f9bc5fc4d89ddd70dbc0413e3aa71",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/integrate/_odepack.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/integrate/_quadpack.cp313-win_amd64.pyd",
+      "size": 142336,
+      "sha256": "509b109c47c6d74fa53f06daaf83b5e464992ae84d597a4966160224937aa942",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/integrate/_quadpack.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/integrate/_vode.cp313-win_amd64.pyd",
+      "size": 139264,
+      "sha256": "ba5f02bece9f1f7b77bbe08708b64f82c604ee90d867ea24d84348ea62faf610",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/integrate/_vode.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/interpolate/_dierckx.cp313-win_amd64.pyd",
+      "size": 292864,
+      "sha256": "e2b25b6b5efdcecd9b41a330e97af592ae7b59ff747d33f64e526ce0cb0c9773",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/interpolate/_dierckx.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/interpolate/_fitpack.cp313-win_amd64.pyd",
+      "size": 346112,
+      "sha256": "7bf13df3079d2d700c5bde3dd7cd9f75debda794f3b1ce8249bc46af0557222e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/interpolate/_fitpack.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/interpolate/_interpnd.cp313-win_amd64.pyd",
+      "size": 233472,
+      "sha256": "8975c3cd0ef2472a756365ad75873c210ea0636636a50cec1305dddca7432784",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/interpolate/_interpnd.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/interpolate/_ppoly.cp313-win_amd64.pyd",
+      "size": 204800,
+      "sha256": "1b5537cb1e83955903e3626333bcac42e8c2a4b51241e0810390c320dd654bc2",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/interpolate/_ppoly.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/interpolate/_rbfinterp_pythran.cp313-win_amd64.pyd",
+      "size": 1144832,
+      "sha256": "3735b054ec39b86d4941f41ba86a06f8a1def9494ee3ac33215df9fe82ef2ee2",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/interpolate/_rbfinterp_pythran.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/interpolate/_rgi_cython.cp313-win_amd64.pyd",
+      "size": 120320,
+      "sha256": "fcf82a1c546a7f1a1498e6c97e9554d7035510bfebb045c5d5fc160e031d8a25",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/interpolate/_rgi_cython.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/io/_fast_matrix_market/_fmm_core.cp313-win_amd64.pyd",
+      "size": 2880000,
+      "sha256": "12c927c50c1c10effeed2b0d27dc3d3f6d89a20de1ea34ba8f50b02c04d85c89",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/io/_fast_matrix_market/_fmm_core.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/io/matlab/_mio5_utils.cp313-win_amd64.pyd",
+      "size": 184320,
+      "sha256": "511c8e358d7bb84974dee707d6ea78e5ab0012ff8b5ae6246f6057626ccfe813",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/io/matlab/_mio5_utils.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/io/matlab/_mio_utils.cp313-win_amd64.pyd",
+      "size": 52736,
+      "sha256": "25b23378b5e3a71c130ecf59301e96242822a10fb78d6a27ab91833ad87ec173",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/io/matlab/_mio_utils.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/io/matlab/_streams.cp313-win_amd64.pyd",
+      "size": 111104,
+      "sha256": "d63925a3d227573a82da34ee8e71d64c46feb5fc39100cd0965e4b3c7410f48d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/io/matlab/_streams.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_batched_linalg.cp313-win_amd64.pyd",
+      "size": 1165824,
+      "sha256": "8f60612618d9801217189edca3d89a07a73422785e4cff608e5f5f1e2a3a0f68",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_batched_linalg.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_cythonized_array_utils.cp313-win_amd64.pyd",
+      "size": 199168,
+      "sha256": "ff5dacc666733ed61552d705753ffba6695862605d30983dcba03e74cffd9974",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_cythonized_array_utils.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_decomp_interpolative.cp313-win_amd64.pyd",
+      "size": 740864,
+      "sha256": "75859aa7a38e3cae7214d8c1a57e0655e819580caa24aad78b132026b9c0115e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_decomp_interpolative.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_decomp_update.cp313-win_amd64.pyd",
+      "size": 304128,
+      "sha256": "5b9179d071414d8de2063e473920aa4a06acbd4b24372432c134f6d23c649895",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_decomp_update.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_fblas.cp313-win_amd64.pyd",
+      "size": 739840,
+      "sha256": "732e321069eea191f28cd10cc74dd66ab78162d15e930245bbf13d52a253ad2a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_fblas.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_flapack.cp313-win_amd64.pyd",
+      "size": 2301952,
+      "sha256": "1f958d6bdb64156aeb3927144b8a7c98de5e34a080944e326f410eaddda0890a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_flapack.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_internal_matfuncs.cp313-win_amd64.pyd",
+      "size": 172032,
+      "sha256": "ceb1ff22d068586d34e82fa0a713394457aec312d8bd013051bdc8b6987b91fa",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_internal_matfuncs.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_linalg_pythran.cp313-win_amd64.pyd",
+      "size": 1038336,
+      "sha256": "f3d075489facb09de13362444a78a768e2ff431dcf6b19fa20acd7cc3cac1fba",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_linalg_pythran.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_matfuncs_sqrtm_triu.cp313-win_amd64.pyd",
+      "size": 107520,
+      "sha256": "a54b811205653229b1d4b91972b734aeb48a6e63b224a7927975e5a3060d408e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_matfuncs_sqrtm_triu.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/_solve_toeplitz.cp313-win_amd64.pyd",
+      "size": 123392,
+      "sha256": "50b177e19094986c48086c9afc9be1b7ebb3a97ea25d32d99c8038b26071421a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/_solve_toeplitz.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/cython_blas.cp313-win_amd64.pyd",
+      "size": 127488,
+      "sha256": "d5631221e7a8bd0efaa1976329c799ea51e26c3769e95199f29e26a0f78da3bc",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/cython_blas.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/linalg/cython_lapack.cp313-win_amd64.pyd",
+      "size": 203264,
+      "sha256": "4a908257c4af7fd2c2382aeb07ea577cceaadcc442aab14b161e8eb3a40d6e24",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/linalg/cython_lapack.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/ndimage/_nd_image.cp313-win_amd64.pyd",
+      "size": 196608,
+      "sha256": "6e08479ba26603611b7033e561a4569dd3a072b86c6bb6a8c802b9f2098c293e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/ndimage/_nd_image.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/ndimage/_ni_label.cp313-win_amd64.pyd",
+      "size": 209920,
+      "sha256": "f7dcb9219e6736ed8024103aaeb75e5254005ed526c9a9dac5b8c4d24f0c6d90",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/ndimage/_ni_label.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/ndimage/_rank_filter_1d.cp313-win_amd64.pyd",
+      "size": 128000,
+      "sha256": "7ecf065302d894f39a7ef10768ab85ec1f3b6b3b248b1035bb8bbf1d66993cd5",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/ndimage/_rank_filter_1d.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_bglu_dense.cp313-win_amd64.pyd",
+      "size": 173568,
+      "sha256": "d5ef1611943e016d82bc0471167e5c1fd8892412c0116949c502a3aeb60880f0",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_bglu_dense.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_direct.cp313-win_amd64.pyd",
+      "size": 70656,
+      "sha256": "29c297b7561a0310de2d181b3b43cef7591e64b9927b10f71edeae3985f7e8b8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_direct.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_group_columns.cp313-win_amd64.pyd",
+      "size": 1007616,
+      "sha256": "2b10b1d6ea30ebdb551cb926c78c9df9c8537ee548837005eef62ae3a1e75e73",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_group_columns.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_highspy/_core.cp313-win_amd64.pyd",
+      "size": 6709760,
+      "sha256": "d8f24c56b5aa30e35ac3c26642ad95b18be4dd9d615a3ed4a917963d3c33254e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_highspy/_core.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_highspy/_highs_options.cp313-win_amd64.pyd",
+      "size": 543232,
+      "sha256": "5c63fadfec89dc4a780482b8b4847f74fcf9b9557036084f2d1ea73ab90ee869",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_highspy/_highs_options.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_lbfgsb.cp313-win_amd64.pyd",
+      "size": 49664,
+      "sha256": "a4036e36e8cf303d7692aeccee62e1553c572142849573c6a82920dfe516217b",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_lbfgsb.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_lsap.cp313-win_amd64.pyd",
+      "size": 190976,
+      "sha256": "71c7941fea35d6a4242de3d9f60a6428a537ff7d9f7cf72f1d59fb3a9998e8c3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_lsap.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_lsq/givens_elimination.cp313-win_amd64.pyd",
+      "size": 69632,
+      "sha256": "8e2454f9e8705a372d37642b559acea864953f654a50197cdeb1b1e6ed4cccf0",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_lsq/givens_elimination.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_minpack.cp313-win_amd64.pyd",
+      "size": 125952,
+      "sha256": "88e73b42af5b4d5c66b6bf421214064eb519796830c25ac991d0306dd98c843c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_minpack.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_moduleTNC.cp313-win_amd64.pyd",
+      "size": 147968,
+      "sha256": "641195f4d9152f4baf6d1b6c109caed4d678c6529d3c6ede75ef9a4396d90895",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_moduleTNC.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_pava_pybind.cp313-win_amd64.pyd",
+      "size": 324096,
+      "sha256": "677d93fab3a2ac624884407d50d564195a8f638dd805ebfaa941194f13a028a6",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_pava_pybind.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_slsqplib.cp313-win_amd64.pyd",
+      "size": 48640,
+      "sha256": "8d5b0b97f7ea04d25f5334783611ad7d2dfb47151ccb6b4566d4e1d69e96c379",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_slsqplib.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_trlib/_trlib.cp313-win_amd64.pyd",
+      "size": 206336,
+      "sha256": "0b0542bee5b9672888a0e3c75a314cba7e9d856d9e255759512b4c5bb9f51478",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_trlib/_trlib.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/optimize/_zeros.cp313-win_amd64.pyd",
+      "size": 23040,
+      "sha256": "b08433d082281078a0faee497498ded46f025a9bd15240e51ea50465db8484a7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/optimize/_zeros.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/signal/_max_len_seq_inner.cp313-win_amd64.pyd",
+      "size": 979968,
+      "sha256": "feb313d45a19fc020f1436b0aa76ba6ec7eb49b7ac9520ad9c8cd0421f8a6ffc",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/signal/_max_len_seq_inner.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/signal/_peak_finding_utils.cp313-win_amd64.pyd",
+      "size": 130048,
+      "sha256": "9e775f9e4f1a91de09194794917346adeda162ace29f016804a4d24f8f405436",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/signal/_peak_finding_utils.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/signal/_sigtools.cp313-win_amd64.pyd",
+      "size": 119296,
+      "sha256": "288ff23170101d2b6f08bcd30f66b9a2e4d5aec35540ad8fa392668a684e06a9",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/signal/_sigtools.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/signal/_sosfilt.cp313-win_amd64.pyd",
+      "size": 110592,
+      "sha256": "370407e68633e0adf38ef787a51b22721dab60babd35c36057024159ab08b41c",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/signal/_sosfilt.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/signal/_spline.cp313-win_amd64.pyd",
+      "size": 59392,
+      "sha256": "05b011b13b871f8caf88e77df5019390a89725defbfae7e767eb1df0ec654ba7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/signal/_spline.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/signal/_upfirdn_apply.cp313-win_amd64.pyd",
+      "size": 192512,
+      "sha256": "80dc22a55b0a122aed02932c459b0f799e51bde67e04669ff81f0adf94f3c1f6",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/signal/_upfirdn_apply.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/_csparsetools.cp313-win_amd64.pyd",
+      "size": 406016,
+      "sha256": "20404bbaed6e4128002041a9d8ec6f9ee45e8a03b1b5e403047ace87579f3bf3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/_csparsetools.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/_sparsetools.cp313-win_amd64.pyd",
+      "size": 4239360,
+      "sha256": "3f149545ce30a20dcd1732029338571d09338a1df6a13a0a19fc84308eef2c64",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/_sparsetools.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/csgraph/_flow.cp313-win_amd64.pyd",
+      "size": 184320,
+      "sha256": "cf98ba97cf7b113eb723b53d0bef71b0aa84a32d7c69686758c1f4f7b10a0883",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/csgraph/_flow.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/csgraph/_matching.cp313-win_amd64.pyd",
+      "size": 182272,
+      "sha256": "8987cf9112ec9b3beaea783258090a4b8e2f3dbff514aefc1e8473e6fbe2b7b5",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/csgraph/_matching.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/csgraph/_min_spanning_tree.cp313-win_amd64.pyd",
+      "size": 103424,
+      "sha256": "3d9feb018ab1211c8943fd33d21545dc229ee689f03a6dd40d3dc96c719b9950",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/csgraph/_min_spanning_tree.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/csgraph/_reordering.cp313-win_amd64.pyd",
+      "size": 151552,
+      "sha256": "69d7a1194ddc5fb454a3591826406869d8f2bd81abe7e344bc486b1d43a0b9cd",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/csgraph/_reordering.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/csgraph/_shortest_path.cp313-win_amd64.pyd",
+      "size": 655360,
+      "sha256": "a626e9845e3a46684018ed7c7eebe485349e325ef340c5624661e6abfc2e7093",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/csgraph/_shortest_path.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/csgraph/_tools.cp313-win_amd64.pyd",
+      "size": 158720,
+      "sha256": "e6290e2825aeb09919045a53bb309d609aa4a67f0c8b7cb222f5db6b060a8222",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/csgraph/_tools.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/csgraph/_traversal.cp313-win_amd64.pyd",
+      "size": 503808,
+      "sha256": "6254933b0577bc1800e1171f5460c5be41d016b89b4d93e7423ba8d42d82edf6",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/csgraph/_traversal.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/linalg/_dsolve/_superlu.cp313-win_amd64.pyd",
+      "size": 425984,
+      "sha256": "34ca7acae8ad0fc0d0f2a43689e98b4f54caaedea592fc7ef15fb50c46640f74",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/linalg/_dsolve/_superlu.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/linalg/_eigen/arpack/_arpacklib.cp313-win_amd64.pyd",
+      "size": 223232,
+      "sha256": "ba4a520391fb369ca61e23f9bea5a904b2de3be5720d3658d59d05db719d0639",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/linalg/_eigen/arpack/_arpacklib.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/sparse/linalg/_propack.cp313-win_amd64.pyd",
+      "size": 166912,
+      "sha256": "1ca685173d2b3653e946502c9061b91decc285be4ded5f624f60943f1225fd2d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/sparse/linalg/_propack.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/spatial/_ckdtree.cp313-win_amd64.pyd",
+      "size": 863232,
+      "sha256": "02eb0468e1dc75069eada1c6ff6e2fd9c564172491603968666803c13658b88b",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/spatial/_ckdtree.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/spatial/_distance_pybind.cp313-win_amd64.pyd",
+      "size": 1479168,
+      "sha256": "18050d3a0b6e928ed5950926e8af2959fad045d3aa29b22ea70139030edd8ca7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/spatial/_distance_pybind.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/spatial/_distance_wrap.cp313-win_amd64.pyd",
+      "size": 128512,
+      "sha256": "6eca394eb1469deedfbe6d738523e7b09748cdcd5358fba977350e65479ee35b",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/spatial/_distance_wrap.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/spatial/_hausdorff.cp313-win_amd64.pyd",
+      "size": 92672,
+      "sha256": "68ff63bf07fe842b53be00ee579d8a16ffbcee96800057bd5f37890f3e86e66d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/spatial/_hausdorff.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/spatial/_qhull.cp313-win_amd64.pyd",
+      "size": 870400,
+      "sha256": "0f20275dfdac5e4c3a0dd73723d4e2ccb016565d53373bc6222af1be315cf315",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/spatial/_qhull.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/spatial/_voronoi.cp313-win_amd64.pyd",
+      "size": 87040,
+      "sha256": "e984bc656b16bd34cd7c7ae4e6ab056cecae1dc4851828bd1a162f887db8b2b9",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/spatial/_voronoi.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/spatial/transform/_rigid_transform_cy.cp313-win_amd64.pyd",
+      "size": 237568,
+      "sha256": "635fb9a2db9a2fab3d5d3269133006b9138d0073d34999c080dd7d69e7a9f4cc",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/spatial/transform/_rigid_transform_cy.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/spatial/transform/_rotation_cy.cp313-win_amd64.pyd",
+      "size": 524800,
+      "sha256": "6eb4f1d45637a97007e8b1371f79960a83c0fbc8a278c9685d6d71561df98724",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/spatial/transform/_rotation_cy.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/special/_comb.cp313-win_amd64.pyd",
+      "size": 48128,
+      "sha256": "f050f763b5bd85368a87fc695a6ad60053e81cc766eb0e598be62957ab8e2f6e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/special/_comb.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/special/_ellip_harm_2.cp313-win_amd64.pyd",
+      "size": 131072,
+      "sha256": "eaa4835b70ef3bf7d7e03849e4168245ba6b09a1e4ad5f53d800f80ecf076e80",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/special/_ellip_harm_2.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/special/_gufuncs.cp313-win_amd64.pyd",
+      "size": 937984,
+      "sha256": "a365b43c8f618479e4f981f078acb4b406e2e144a1d7afe1656dfe6997eae977",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/special/_gufuncs.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/special/_specfun.cp313-win_amd64.pyd",
+      "size": 311296,
+      "sha256": "3d527f044b4a1f977868f674215d0ea8de62a5341231879584a19f6aa4edc41b",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/special/_specfun.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/special/_special_ufuncs.cp313-win_amd64.pyd",
+      "size": 1630720,
+      "sha256": "f27a946e0c6c69c6d520bf40eb79b8946f45df6b455390d46ca83433330d6398",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/special/_special_ufuncs.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/special/_ufuncs.cp313-win_amd64.pyd",
+      "size": 1434112,
+      "sha256": "db6a864aeab955e7fe9f4e440e720532c0496b0df80d8ea176f459db0c069fa3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/special/_ufuncs.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/special/_ufuncs_cxx.cp313-win_amd64.pyd",
+      "size": 2673664,
+      "sha256": "33cca140582085a7bc42f91f7f78a8d330574ac6121304423a2a64bb458eba12",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/special/_ufuncs_cxx.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/special/cython_special.cp313-win_amd64.pyd",
+      "size": 2272256,
+      "sha256": "a1f836b3c9bee536d8afba14fa153d4016068fb12fab8ed94ea01eedc86ba3a9",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/special/cython_special.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/stats/_ansari_swilk_statistics.cp313-win_amd64.pyd",
+      "size": 105472,
+      "sha256": "ba9aeedfa03c8e1b9693c499d392fbce17e575bf9e01648fc0022777a100a026",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/stats/_ansari_swilk_statistics.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/stats/_biasedurn.cp313-win_amd64.pyd",
+      "size": 375296,
+      "sha256": "2b83ef5a68088052964289e13b6165061f2fa26619e71c9c8154c0c503cb2178",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/stats/_biasedurn.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/stats/_levy_stable/levyst.cp313-win_amd64.pyd",
+      "size": 45568,
+      "sha256": "6b7429e40d9ff7c376d475d2c992f900f01dc633ecb060a2d8191e02f1dbff82",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/stats/_levy_stable/levyst.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/stats/_qmc_cy.cp313-win_amd64.pyd",
+      "size": 1070080,
+      "sha256": "d80cf4c22f6bcc70ed2cb9dde8b4fd4db8eaa3a296e302ec22eb77828bf23b54",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/stats/_qmc_cy.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/stats/_qmvnt_cy.cp313-win_amd64.pyd",
+      "size": 127488,
+      "sha256": "7f42e0b1241c1c7d0d1864a113f4059a6ec9df599ba6e33e84096b845083b7a1",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/stats/_qmvnt_cy.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/stats/_rcont/rcont.cp313-win_amd64.pyd",
+      "size": 109056,
+      "sha256": "16b42841226fbc1741020e0c0557cf413aaf82e6e326214fdec0d54c724978a3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/stats/_rcont/rcont.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/stats/_sobol.cp313-win_amd64.pyd",
+      "size": 166400,
+      "sha256": "270afb71a6d02023d4e8b52e5cc690a9f8d2d634f4a2da8e1f1e23545faa9885",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/stats/_sobol.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/stats/_stats.cp313-win_amd64.pyd",
+      "size": 452096,
+      "sha256": "22da3777d99641e79448773bd38ef4754dd4a344f1f9d0f0d6325cd02c3156de",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/stats/_stats.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/scipy/stats/_stats_pythran.cp313-win_amd64.pyd",
+      "size": 1044992,
+      "sha256": "a9a884b347b1c726968e4689d3460e03ca0603aa096744095d7d6b62661ae238",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scipy",
+            "version": "1.18.1",
+            "file": "scipy/stats/_stats_pythran.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/select.pyd",
+      "size": 32248,
+      "sha256": "81f124b01a85882e362a42e94a13c0eff2f4ccd72d461821dc5457a789554413",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/select.pyd"
+      }
+    },
+    {
+      "path": "_internal/sklearn/.libs/msvcp140.dll",
+      "size": 643512,
+      "sha256": "7c26614e1d733892c2deac7e245ce115504b1d80592dd0a01b08e3e5a55f89ca",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/.libs/msvcp140.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/.libs/vcomp140.dll",
+      "size": 212920,
+      "sha256": "95d4ce4a6802d1e18b5e0e1722cc30ea72ca7e033f83828f05c0b7b993fe7cbf",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/.libs/vcomp140.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/__check_build/_check_build.cp313-win_amd64.pyd",
+      "size": 28160,
+      "sha256": "2b2bd7bb8abe53b59c18a3b6255c3ba012de22783ea1ec98de7cb8766257ec75",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/__check_build/_check_build.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/_cyutility.cp313-win_amd64.pyd",
+      "size": 128000,
+      "sha256": "437625e59de31ca2dbb37ff952ee95c4711980148a129c8ea02dcaf4553089b8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/_cyutility.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/_isotonic.cp313-win_amd64.pyd",
+      "size": 88576,
+      "sha256": "245e0645bed074ac766911865bee197382027faefee12a36628af93bf9e08740",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/_isotonic.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/_loss/_loss.cp313-win_amd64.pyd",
+      "size": 1323520,
+      "sha256": "225dc74559499f86b8efcafe83881bfff9696a09faccb2a6c5ff76b9970bd7d2",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/_loss/_loss.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/cluster/_dbscan_inner.cp313-win_amd64.pyd",
+      "size": 43520,
+      "sha256": "62395f127add415b93ba28d7726923e5b25d93aefee49f634b2ead5b5a650c15",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/cluster/_dbscan_inner.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/cluster/_hdbscan/_linkage.cp313-win_amd64.pyd",
+      "size": 88064,
+      "sha256": "1a7c366bee561f8d497564c6b81c642f6942d4232cb3a4fd19405f916f20da54",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/cluster/_hdbscan/_linkage.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/cluster/_hdbscan/_reachability.cp313-win_amd64.pyd",
+      "size": 144384,
+      "sha256": "6a3c36bfc9acdd4ede013034a8a77eded60f93193e3a9866efbb6548c7977525",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/cluster/_hdbscan/_reachability.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/cluster/_hdbscan/_tree.cp313-win_amd64.pyd",
+      "size": 167936,
+      "sha256": "5c3ae205d32c8f927ef0554e5604faaf645af98034d0cab55518e3163852f377",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/cluster/_hdbscan/_tree.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/cluster/_hierarchical_fast.cp313-win_amd64.pyd",
+      "size": 115200,
+      "sha256": "38db7cf9b72b980e1c7c46982fec471b74e206d12856c9c713db3a800740e1b4",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/cluster/_hierarchical_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/cluster/_k_means_common.cp313-win_amd64.pyd",
+      "size": 196096,
+      "sha256": "81302ca06d8a9fddf3018e9b1e97e5d2f1fa340ffd84f576ef479f23ea9dcde8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/cluster/_k_means_common.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/cluster/_k_means_elkan.cp313-win_amd64.pyd",
+      "size": 223232,
+      "sha256": "31a244688d5919917a4357cad15505ed5784af4d0a13849d2e1ef018bf5fe864",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/cluster/_k_means_elkan.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/cluster/_k_means_lloyd.cp313-win_amd64.pyd",
+      "size": 144384,
+      "sha256": "39331422c3024ff3e8abe60514034a9a50ded21da367a271208403e757c1fb2e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/cluster/_k_means_lloyd.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/cluster/_k_means_minibatch.cp313-win_amd64.pyd",
+      "size": 99328,
+      "sha256": "89517bf53c8b47b63998300baa58a937730435c1939de249e2c69f29fe48af35",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/cluster/_k_means_minibatch.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/decomposition/_cdnmf_fast.cp313-win_amd64.pyd",
+      "size": 58880,
+      "sha256": "634b7347a3018faac65a13feb38f34ff03e17e30d69b0d95495ba13400776131",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/decomposition/_cdnmf_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/decomposition/_online_lda_fast.cp313-win_amd64.pyd",
+      "size": 82432,
+      "sha256": "00f26d6c0719b8aa9d4a3cfb0be51b837602aed82b5a56fc6e3974decc535027",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/decomposition/_online_lda_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/feature_extraction/_hashing_fast.cp313-win_amd64.pyd",
+      "size": 58880,
+      "sha256": "7481d88151339e1457d29d50372237ec90d93005777b10a2ef2723155d5edd7b",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/feature_extraction/_hashing_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/linear_model/_cd_fast.cp313-win_amd64.pyd",
+      "size": 318976,
+      "sha256": "01a18aaa82e946f0c7785d5aa4885d29c5fba57cee54755bedfcab454b31bf20",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/linear_model/_cd_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/linear_model/_sag_fast.cp313-win_amd64.pyd",
+      "size": 93696,
+      "sha256": "4ef07dff6e7cf8efb3399e53bc8d394e87b525ff35f842a48ff1e8a2095b2c4e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/linear_model/_sag_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/linear_model/_sgd_fast.cp313-win_amd64.pyd",
+      "size": 138752,
+      "sha256": "3484cebd95138bb1c5f073627c56c41b43f83a29c96b5d8a03cb8bda3a2172ba",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/linear_model/_sgd_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/manifold/_barnes_hut_tsne.cp313-win_amd64.pyd",
+      "size": 64000,
+      "sha256": "13eb19db1f0a08f323080e35dc29779c34085c3f53d45fb9bfaa4a1e688f7d8f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/manifold/_barnes_hut_tsne.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/manifold/_utils.cp313-win_amd64.pyd",
+      "size": 46080,
+      "sha256": "bc0f89632ae4a11a1cde31f9288f3e69eea83406aa0b2ebd9e8aa8dabfd832e1",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/manifold/_utils.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/_dist_metrics.cp313-win_amd64.pyd",
+      "size": 374784,
+      "sha256": "60e77f0ab20204c552463df220adc6323901cae9a814daa8b4aacdc99666e153",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/_dist_metrics.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/_pairwise_distances_reduction/_argkmin.cp313-win_amd64.pyd",
+      "size": 124928,
+      "sha256": "1e000506084864fb5aed9bbdee051c44bbea4ca9ea44c0740e530efdeb0b965f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/_pairwise_distances_reduction/_argkmin.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/_pairwise_distances_reduction/_argkmin_classmode.cp313-win_amd64.pyd",
+      "size": 84480,
+      "sha256": "2fe9974c48d3d6e1a4f6af07753d108b644c0af28bf766cbda7561f8e756db50",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/_pairwise_distances_reduction/_argkmin_classmode.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/_pairwise_distances_reduction/_base.cp313-win_amd64.pyd",
+      "size": 107008,
+      "sha256": "b0ebb2296ac069095f5ac2cb9d5274144dee6655127216f6ecba0e477f7f9306",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/_pairwise_distances_reduction/_base.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/_pairwise_distances_reduction/_datasets_pair.cp313-win_amd64.pyd",
+      "size": 195584,
+      "sha256": "e8192f2b86ce564128a45a27c04155d56a9342c484f0ce37a80bb09cc0c93521",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/_pairwise_distances_reduction/_datasets_pair.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/_pairwise_distances_reduction/_middle_term_computer.cp313-win_amd64.pyd",
+      "size": 203776,
+      "sha256": "1e495d259ca613ab52b27a473196590a6e11154702512dbae0f23ee705502807",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/_pairwise_distances_reduction/_middle_term_computer.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/_pairwise_distances_reduction/_radius_neighbors.cp313-win_amd64.pyd",
+      "size": 158720,
+      "sha256": "8776e4ae0e504f2ef6d4bf45c0cb45797e837a5a8f2c309d4596de4c1039f288",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/_pairwise_distances_reduction/_radius_neighbors.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/_pairwise_distances_reduction/_radius_neighbors_classmode.cp313-win_amd64.pyd",
+      "size": 93184,
+      "sha256": "6908404e5c4d0238cc52a68e6941f5f52402a5d204dd4a92febc0504f0818c75",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/_pairwise_distances_reduction/_radius_neighbors_classmode.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/_pairwise_fast.cp313-win_amd64.pyd",
+      "size": 82432,
+      "sha256": "eff4ac63791b9d30367cb27887bc550b59fcc98bcd42ec86f5ac46387bb80efc",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/_pairwise_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/metrics/cluster/_expected_mutual_info_fast.cp313-win_amd64.pyd",
+      "size": 53248,
+      "sha256": "761dbf680809cf0bdd33165b834c4c29998ceb2aabb585cd48d050a3d00fd436",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/metrics/cluster/_expected_mutual_info_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/neighbors/_ball_tree.cp313-win_amd64.pyd",
+      "size": 368640,
+      "sha256": "9333e87bf14f5327469fb6df3587fdc385bd29c3dc62f86aad94f5291dabeedf",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/neighbors/_ball_tree.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/neighbors/_kd_tree.cp313-win_amd64.pyd",
+      "size": 368640,
+      "sha256": "e1f701f122f0c23c484ba6c7b017059097b16b8c6db73872e9669d35645717b3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/neighbors/_kd_tree.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/neighbors/_partition_nodes.cp313-win_amd64.pyd",
+      "size": 36864,
+      "sha256": "fa56d43a854e1502e263e48af36f0f0a3e8624345dbee470aacd5518d716a808",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/neighbors/_partition_nodes.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/neighbors/_quad_tree.cp313-win_amd64.pyd",
+      "size": 106496,
+      "sha256": "163c6c7d8bdc33c45f70e476e0db56eccc8f7b8d224af19e549edcda9e1a887d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/neighbors/_quad_tree.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/preprocessing/_csr_polynomial_expansion.cp313-win_amd64.pyd",
+      "size": 215040,
+      "sha256": "e3eff30616b0efa301c88bd845f6abc6e324c7b650a55cd8eae6a29b0636ddcc",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/preprocessing/_csr_polynomial_expansion.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/preprocessing/_target_encoder_fast.cp313-win_amd64.pyd",
+      "size": 232960,
+      "sha256": "1b08128aceff97d7511ecce5f3095179ff37e53fd7ff96a84059417e5c804bb0",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/preprocessing/_target_encoder_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/svm/_liblinear.cp313-win_amd64.pyd",
+      "size": 111616,
+      "sha256": "37b0ff2f0b17c41fcead2f276e3ba60c2778e4b4fe567a3941bf87ec16787b48",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/svm/_liblinear.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/svm/_libsvm.cp313-win_amd64.pyd",
+      "size": 241152,
+      "sha256": "c6219b62c17483d64efd01d6558a31fce0910f358ace96b8daaebd13e5ddbe9e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/svm/_libsvm.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/svm/_libsvm_sparse.cp313-win_amd64.pyd",
+      "size": 195072,
+      "sha256": "265464543769f25aaa8493ac45d235a8d107d263722b7af540b38fcab22013a6",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/svm/_libsvm_sparse.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/tree/_criterion.cp313-win_amd64.pyd",
+      "size": 150016,
+      "sha256": "031185228c46c40019d0d26f7f05a6080db6cf4750dc4887c6028e6023903e7f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/tree/_criterion.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/tree/_partitioner.cp313-win_amd64.pyd",
+      "size": 110592,
+      "sha256": "bdf8a19dee31243973bc708b31375b7c5c525b916e0e41763001c675ebd2b7d7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/tree/_partitioner.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/tree/_splitter.cp313-win_amd64.pyd",
+      "size": 86528,
+      "sha256": "f6d54515acfadebba15c56578f4d2b0d3bcdc7ec97e1134ea5d9ce677108c9c1",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/tree/_splitter.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/tree/_tree.cp313-win_amd64.pyd",
+      "size": 279040,
+      "sha256": "0da0c4d2502fd0ed907a681398da4b3faf716074d204d4e480c5ef22ceae6b2d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/tree/_tree.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/tree/_utils.cp313-win_amd64.pyd",
+      "size": 63488,
+      "sha256": "96b081da4e051cae48cfeef0c8db1eaf8bf4b427675ab90fcaf581fa35d2619e",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/tree/_utils.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_cython_blas.cp313-win_amd64.pyd",
+      "size": 152064,
+      "sha256": "2ea50066420831b14ab9cf7dcb0b8e0b7f502ff3012e553f175af17a514b721d",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_cython_blas.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_fast_dict.cp313-win_amd64.pyd",
+      "size": 89088,
+      "sha256": "c0d1a903d6eb9c9fc541ea94c9078977edbaa7efa4a1a68839c5022ef78a36aa",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_fast_dict.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_heap.cp313-win_amd64.pyd",
+      "size": 17408,
+      "sha256": "d37fe8efba58d3751ee77230eb809962bb89fd70879d7cdfbe7752717b8810ad",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_heap.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_isfinite.cp313-win_amd64.pyd",
+      "size": 56320,
+      "sha256": "5d421f7b49ba1425d812d9273b7e280e0fa32ebb3599c8b2d5f8c16ae0bcbce9",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_isfinite.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_openmp_helpers.cp313-win_amd64.pyd",
+      "size": 42496,
+      "sha256": "2f2ce4128e49490cb88c27fbd38d1b4965e50319a01bdea6a640b033ee9c40c3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_openmp_helpers.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_random.cp313-win_amd64.pyd",
+      "size": 112640,
+      "sha256": "cfbba9c949d669db51f4148cf59778e4bdc8ca471ad12fe9b1b43d2b94a9cb62",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_random.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_seq_dataset.cp313-win_amd64.pyd",
+      "size": 117248,
+      "sha256": "39da4b6f3c787b2d6c353d88f248408dd20ffdf2b5bb84a581afbdfd8673b6a2",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_seq_dataset.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_sorting.cp313-win_amd64.pyd",
+      "size": 56832,
+      "sha256": "d3294988cf14919540f59202eb4aa4b5d925e9f240432c189585017e9d1d772f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_sorting.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_typedefs.cp313-win_amd64.pyd",
+      "size": 73728,
+      "sha256": "2e12991b627e6371503d4ff216e935597b73b6410cb7576c0e4eb215434dbe43",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_typedefs.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_vector_sentinel.cp313-win_amd64.pyd",
+      "size": 95232,
+      "sha256": "8a52b5d06fe0c14def7703e8da25ffd64207276768b29330d83a1805305a2b2a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_vector_sentinel.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/_weight_vector.cp313-win_amd64.pyd",
+      "size": 48640,
+      "sha256": "e255fcd2966e0b8d6eec6c8e2a09f470a80db5bcb0779897a65aa526bc49cb27",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/_weight_vector.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/arrayfuncs.cp313-win_amd64.pyd",
+      "size": 84480,
+      "sha256": "da12358c29a95416ba8d79e9561ce666e71e22ddd399bc0fa02cccf61f0bfd96",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/arrayfuncs.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/murmurhash.cp313-win_amd64.pyd",
+      "size": 58880,
+      "sha256": "b302d5a345dfae5b9cd01b7dcb8e0c664808ba872ed9149375d778650fef501b",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/murmurhash.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sklearn/utils/sparsefuncs_fast.cp313-win_amd64.pyd",
+      "size": 463360,
+      "sha256": "7d73a6c1f0ba27f67163dec4e884284bd137adc32251c0179e5e39704b4e7d50",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "scikit-learn",
+            "version": "1.9.1",
+            "file": "sklearn/utils/sparsefuncs_fast.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/soxr/soxr_ext.pyd",
+      "size": 354304,
+      "sha256": "17850a2a3af1c7f317a13ab5065711e9e40ac3a92ca17fefb6e4bda58b7ad908",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "soxr",
+            "version": "1.1.0",
+            "file": "soxr/soxr_ext.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/sqlite3.dll",
+      "size": 1542000,
+      "sha256": "afb50a080d3c79d9c89d134b006fb2b0779b5ffeeb703762d163141b15eb03bb",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/sqlite3.dll"
+      }
+    },
+    {
+      "path": "_internal/tcl86t.dll",
+      "size": 1841144,
+      "sha256": "7269609c395716853a95e9b37828cda4ffb03d7cb956ba82147eb18b2e528f5f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/tcl86t.dll"
+      }
+    },
+    {
+      "path": "_internal/tk86t.dll",
+      "size": 1590776,
+      "sha256": "32e4e077e4a55860dc84ea15d25c168bf1e656973e07fcc2f43d1a7ce440bd49",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/tk86t.dll"
+      }
+    },
+    {
+      "path": "_internal/torch/_C.cp313-win_amd64.pyd",
+      "size": 9728,
+      "sha256": "6266186c844cc1e5fc33f86e2659f46911f1e161553e32ed26ca78d5d1a8f185",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/_C.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/bin/protoc.exe",
+      "size": 2809856,
+      "sha256": "17b3afec16cd178fcb116b0e98c6c6e9d6fdfd519d1661177a5409a5d612f570",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/bin/protoc.exe"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/lib/c10.dll",
+      "size": 1113600,
+      "sha256": "aa1069f239cb8830276c2df374c692b365b722b7f4b22cbd499a62e0a89aa9b1",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/lib/c10.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/lib/libiomp5md.dll",
+      "size": 1617536,
+      "sha256": "de6d18b2dec5811f7932950282a4c8218c5f287db04ff320dcbaa74733d6fcce",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/lib/libiomp5md.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/lib/libiompstubs5md.dll",
+      "size": 44160,
+      "sha256": "c477314c1b489c75455b9738452760cd275a254822762079e001e27f79eb25cb",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/lib/libiompstubs5md.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/lib/shm.dll",
+      "size": 15360,
+      "sha256": "835ca9a4a89a593b679005bfd1eaed7c07e41f2a6fa14ce909d8a8aab9951de1",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/lib/shm.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/lib/torch.dll",
+      "size": 9728,
+      "sha256": "73a7e292c057c6be0d7f78d03dac241285dc07bfc7907a5a34b2df8d5a0627a7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/lib/torch.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/lib/torch_cpu.dll",
+      "size": 305887744,
+      "sha256": "8bd59cf6a084f297f89e5fe5ec0df73efaeda68feb83b3db9fbc53d7498f291f",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/lib/torch_cpu.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/lib/torch_global_deps.dll",
+      "size": 9728,
+      "sha256": "3462f0915071d9701b798c63cd693debfafe608b668cb6f020461d2022ac1f15",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/lib/torch_global_deps.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/lib/torch_python.dll",
+      "size": 20279296,
+      "sha256": "b21d4189c62cbdada57925e52f1cbf961f7493aaed992a3f8539d28dc657afc7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/lib/torch_python.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torch/lib/uv.dll",
+      "size": 195072,
+      "sha256": "fa569e682fc5fb7a8eb94c6829af9f30a569748dbbc6bce39735d48bc960bcf8",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torch",
+            "version": "2.14.1",
+            "file": "torch/lib/uv.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torchvision/_C_stable.pyd",
+      "size": 359936,
+      "sha256": "8a5a348b6ade27231c043e42388454ea4fc807a9c38c518f6ca2639ad53335bd",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torchvision",
+            "version": "0.29.1",
+            "file": "torchvision/_C_stable.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torchvision/image_stable.pyd",
+      "size": 129536,
+      "sha256": "6384d6a1a5aa5dc05a556ec491e7c8a9a8b2a1d3870ef56acdff8d2443a2319a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torchvision",
+            "version": "0.29.1",
+            "file": "torchvision/image_stable.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torchvision/jpeg8.dll",
+      "size": 688456,
+      "sha256": "e7c16e1e0330d747aec1cd161f6d54816f71e4172c14f41f76d5a2b2191c93a3",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torchvision",
+            "version": "0.29.1",
+            "file": "torchvision/jpeg8.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torchvision/libpng16.dll",
+      "size": 209736,
+      "sha256": "5befe1f2a614da8049da94ef252a9300d1bc75a9b2468750cdbe817f9c60d237",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torchvision",
+            "version": "0.29.1",
+            "file": "torchvision/libpng16.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torchvision/libsharpyuv.dll",
+      "size": 37192,
+      "sha256": "5b9781467bae1b30a5df0707ab745730c98ad96a1db2a825b8f135f3cd6cf946",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torchvision",
+            "version": "0.29.1",
+            "file": "torchvision/libsharpyuv.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torchvision/libwebp.dll",
+      "size": 387912,
+      "sha256": "e9ebf8ca707ad2e964f8cdd9892c9e536517856696547c4671f62a7cd4d394f6",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torchvision",
+            "version": "0.29.1",
+            "file": "torchvision/libwebp.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/torchvision/zlib.dll",
+      "size": 102728,
+      "sha256": "a2e123cc624634d08200b4e5ee6a2828d2df88fd9573b5b5fdd9da336f5738a6",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "torchvision",
+            "version": "0.29.1",
+            "file": "torchvision/zlib.dll"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/ucrtbase.dll",
+      "size": 1122768,
+      "sha256": "c04daeba7e7c4b711d33993ab4c51a2e087f98f4211aea0dcb3a216656ba0ab7",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "ucrtbase.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "10.0.22000.194 (WinBuild.160101.0800)",
+          "productVersion": "10.0.22000.194",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Windows\u00ae Operating System",
+          "originalFilename": "ucrtbase.dll"
+        }
+      }
+    },
+    {
+      "path": "_internal/unicodedata.pyd",
+      "size": 711912,
+      "sha256": "3f462ee6e7743a87e5791181936539642e3761c55de3de980a125f91fe21f123",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/unicodedata.pyd"
+      }
+    },
+    {
+      "path": "_internal/vcruntime140.dll",
+      "size": 120432,
+      "sha256": "da72e6677bd1bcd01c453c1998aaa19aeaf6659f4774cf6848409da8232a95b2",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "vcruntime140.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "14.42.34433.0",
+          "productVersion": "14.42.34433.0",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Visual Studio\u00ae",
+          "originalFilename": "vcruntime140.dll"
+        }
+      }
+    },
+    {
+      "path": "_internal/vcruntime140_1.dll",
+      "size": 49744,
+      "sha256": "26e470b29bed3d873e0c328186e53f95e9edbfe0b0fd0cda44743a0b1a04a828",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "ambient-build-path",
+        "file": "vcruntime140_1.dll",
+        "redistributionRightsVerified": false,
+        "declaredVersionResource": {
+          "fileVersion": "14.42.34433.0",
+          "productVersion": "14.42.34433.0",
+          "companyName": "Microsoft Corporation",
+          "productName": "Microsoft\u00ae Visual Studio\u00ae",
+          "originalFilename": "vcruntime140_1.dll"
+        }
+      }
+    },
+    {
+      "path": "_internal/yaml/_yaml.cp313-win_amd64.pyd",
+      "size": 253952,
+      "sha256": "8a747bb4bb166b3caf53c5ee91931eb1317cc3ad617f18dcd12dd8c181ced226",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "installed-distribution",
+        "owners": [
+          {
+            "name": "PyYAML",
+            "version": "6.0.3",
+            "file": "yaml/_yaml.cp313-win_amd64.pyd"
+          }
+        ]
+      }
+    },
+    {
+      "path": "_internal/zlib1.dll",
+      "size": 147448,
+      "sha256": "908ac77373641d1733fa847c59e0e854088f80252ee544223c6488b119055e9a",
+      "sourceBytesMatch": true,
+      "origin": {
+        "kind": "python-installation",
+        "file": "DLLs/zlib1.dll"
+      }
+    }
+  ],
+  "date": "2026-10-23",
+  "sourceHead": "6282850bfb7ebb3cd618f1cad04037e6111f8deb",
+  "componentVersion": "0.3.0",
+  "protocol": 1,
+  "auditedArtifact": "package-local-2026-10-23.json",
+  "externalEvidenceRoot": "%TEMP%/vocalsheet-audio-phase6-rights-d76a722cb801445989ee2489335d8140",
+  "upstreamSnapshots": [
+    {
+      "id": "mdx-issue",
+      "url": "https://api.github.com/repos/Anjok07/ultimatevocalremovergui/issues/2185",
+      "size": 3169,
+      "sha256": "134afd2434ea66eafe7dca3bed1cada72bff8f5373e5aed1692fdbde79fb9f62"
+    },
+    {
+      "id": "mdx-comments",
+      "url": "https://api.github.com/repos/Anjok07/ultimatevocalremovergui/issues/2185/comments",
+      "size": 4566,
+      "sha256": "55c35508dff30ebfeed6574c871c1d64aeadb91d4dc357f15bd000733140bfb6"
+    },
+    {
+      "id": "gyan-release",
+      "url": "https://api.github.com/repos/GyanD/codexffmpeg/releases/tags/7.1",
+      "size": 10274,
+      "sha256": "db9b8f37963044b643fc0344ad0d1f207c8814044516466dc16fbd36ef3c0765"
+    },
+    {
+      "id": "gyan-tree",
+      "url": "https://api.github.com/repos/GyanD/codexffmpeg/git/trees/6473e72373c86cbf4173cda6b2f44827ed5cce2e?recursive=1",
+      "size": 401,
+      "sha256": "572c0f884c2f7ede61bb6077a361fa39e8202df5cf47bec5b82547450c7b32b6"
+    },
+    {
+      "id": "imageio-binary",
+      "url": "https://api.github.com/repos/imageio/imageio-binaries/contents/ffmpeg/ffmpeg-win-x86_64-v7.1.exe?ref=f8f64710ea88e7e4a352c0f7d8c0deac9f5fd685",
+      "size": 1153,
+      "sha256": "a54169d4cbb8f8e4c6bd6ed0991b1d947ddba8a9aec5a9814a88aa90715ed46f"
+    },
+    {
+      "id": "imageio-tree",
+      "url": "https://api.github.com/repos/imageio/imageio-binaries/git/trees/f8f64710ea88e7e4a352c0f7d8c0deac9f5fd685?recursive=1",
+      "size": 25419,
+      "sha256": "bff0c0d14651aace84dee2d66cdd868776db9c0f621ffcf66842513b2b3689c4"
+    },
+    {
+      "id": "uvr-current-tree",
+      "url": "https://api.github.com/repos/Anjok07/ultimatevocalremovergui/git/trees/master",
+      "size": 2480,
+      "sha256": "7e38a9ae8c4f36e5d0de61fae773ac38f07bbfa3a8db7205085fbbcc25eb8a77"
+    },
+    {
+      "id": "model-repo-current-tree",
+      "url": "https://api.github.com/repos/TRvlvr/model_repo/git/trees/main",
+      "size": 624,
+      "sha256": "82d7c7d8734b5f961634247b5a7e27fce2a24e06c272444bc5aedd6c39a960dc"
+    },
+    {
+      "id": "model-release",
+      "url": "https://api.github.com/repos/TRvlvr/model_repo/releases/tags/all_public_uvr_models",
+      "size": 122890,
+      "sha256": "a987c20a8a8ca828ae9af18399885bc1b4d9f0533085d2b8a819df3253e7896a"
+    }
+  ],
+  "mdxReview": {
+    "model": "UVR_MDXNET_KARA_2.onnx",
+    "sha256": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+    "status": "exact-hash-rights-not-confirmed",
+    "comments": 2,
+    "commentAssociations": [
+      "NONE",
+      "NONE"
+    ],
+    "uvrCurrentCommit": "a5f88453bfb2b38b05a965bcf67727243e0cbf19",
+    "modelRepoCurrentCommit": "cbcb9aad93abdde6172bba60e4e1281cf4fe91aa",
+    "releaseAssetId": 100205059,
+    "releaseAssetDigest": null,
+    "authorsContacted": false
+  },
+  "ffmpegReview": {
+    "size": 87638016,
+    "sha256": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+    "imageioGitBlob": "2f7e6546b8648db9a1e2a7270d02e4569e3fd546",
+    "localGitBlobMatches": true,
+    "imageioCommit": "f8f64710ea88e7e4a352c0f7d8c0deac9f5fd685",
+    "gyanNoticeExtraction": {
+      "url": "https://github.com/GyanD/codexffmpeg/releases/download/7.1/ffmpeg-7.1-essentials_build.zip",
+      "archiveSize": 92100272,
+      "binaryDownloaded": false,
+      "ranges": [],
+      "tailBytes": 65536,
+      "materials": [
+        {
+          "path": "gyan-7.1-LICENSE",
+          "archivePath": "ffmpeg-7.1-essentials_build/LICENSE",
+          "size": 35147,
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+        },
+        {
+          "path": "gyan-7.1-README.txt",
+          "archivePath": "ffmpeg-7.1-essentials_build/README.txt",
+          "size": 40515,
+          "sha256": "cf9643d68f4149f534cf5e010760cb5125b109c1ec04cfdab4fd38e968212e69"
+        }
+      ],
+      "exeMetadata": {
+        "size": 87638016,
+        "crc32": "d63cc3b5",
+        "localSizeMatches": true,
+        "localCRC32Matches": true,
+        "cryptographicArchiveBinaryMatch": false
+      }
+    },
+    "sourceSnapshot": {
+      "url": "https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/b08d7969c550a804a59511c7b83f2dd8cc0499b8",
+      "path": "FFmpeg-b08d7969c550a804a59511c7b83f2dd8cc0499b8.tar.gz",
+      "size": 15900622,
+      "sha256": "02fa6d9827da3b6786e4df821218cc036db2b4481e7f48267c2dcda695633afc",
+      "commit": "b08d7969c550a804a59511c7b83f2dd8cc0499b8",
+      "members": 8669,
+      "noticesMatchPinnedFiles": true,
+      "configurePresent": true,
+      "completeCorrespondingSourceForPackagedBinary": false,
+      "missing": [
+        "Gyan build automation and patches",
+        "Exact sources and notices for every linked external library",
+        "Cryptographic binding between Gyan archive executable and the packaged executable"
+      ]
+    },
+    "completeCorrespondingSourceVerified": false
+  },
+  "supplementalNotices": {
+    "path": "companion/audio/packaging/notices/sources.json",
+    "sha256": "5f0b1991747738463cdaa19806bd0f38ee15b2e359ed78a1c9b2dc6de093184c",
+    "files": 10,
+    "copiedOffline": true,
+    "gitPreservesOriginalBytes": true
+  },
+  "materialCollectionCheck": {
+    "lockedDistributions": 73,
+    "pipCheck": true,
+    "catalogSignatureAndOriginalCacheVerified": true,
+    "currentRuntimeSourcesMatchBothOldExecutables": true,
+    "materialsOnlyNotNewBundle": true,
+    "withoutLicenseFiles": [],
+    "environmentWithoutLicenseFiles": [
+      {
+        "name": "Cython",
+        "version": "3.3.0"
+      },
+      {
+        "name": "flatbuffers",
+        "version": "25.12.19"
+      },
+      {
+        "name": "samplerate",
+        "version": "0.1.0"
+      }
+    ],
+    "supplementalFiles": 10,
+    "ffmpegNotices": 4,
+    "distributions": 73,
+    "licenseFiles": 270,
+    "materialReferences": 344
+  },
+  "ambientSourceGroups": [
+    {
+      "sourceDirectoryLabel": "ImageMagick-7.1.1-Q16-HDRI",
+      "count": 7,
+      "files": [
+        "MSVCP140_1.dll",
+        "MSVCP140_ATOMIC_WAIT.dll",
+        "VCOMP140.DLL",
+        "VCRUNTIME140_THREADS.dll",
+        "msvcp140.dll",
+        "vcruntime140.dll",
+        "vcruntime140_1.dll"
+      ],
+      "redistributionRightsVerified": false
+    },
+    {
+      "sourceDirectoryLabel": "Windows Performance Toolkit",
+      "count": 41,
+      "files": [
+        "api-ms-win-core-console-l1-1-0.dll",
+        "api-ms-win-core-datetime-l1-1-0.dll",
+        "api-ms-win-core-debug-l1-1-0.dll",
+        "api-ms-win-core-errorhandling-l1-1-0.dll",
+        "api-ms-win-core-fibers-l1-1-0.dll",
+        "api-ms-win-core-file-l1-1-0.dll",
+        "api-ms-win-core-file-l1-2-0.dll",
+        "api-ms-win-core-file-l2-1-0.dll",
+        "api-ms-win-core-handle-l1-1-0.dll",
+        "api-ms-win-core-heap-l1-1-0.dll",
+        "api-ms-win-core-interlocked-l1-1-0.dll",
+        "api-ms-win-core-libraryloader-l1-1-0.dll",
+        "api-ms-win-core-localization-l1-2-0.dll",
+        "api-ms-win-core-memory-l1-1-0.dll",
+        "api-ms-win-core-namedpipe-l1-1-0.dll",
+        "api-ms-win-core-processenvironment-l1-1-0.dll",
+        "api-ms-win-core-processthreads-l1-1-0.dll",
+        "api-ms-win-core-processthreads-l1-1-1.dll",
+        "api-ms-win-core-profile-l1-1-0.dll",
+        "api-ms-win-core-rtlsupport-l1-1-0.dll",
+        "api-ms-win-core-string-l1-1-0.dll",
+        "api-ms-win-core-synch-l1-1-0.dll",
+        "api-ms-win-core-synch-l1-2-0.dll",
+        "api-ms-win-core-sysinfo-l1-1-0.dll",
+        "api-ms-win-core-timezone-l1-1-0.dll",
+        "api-ms-win-core-util-l1-1-0.dll",
+        "api-ms-win-crt-conio-l1-1-0.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-private-l1-1-0.dll",
+        "api-ms-win-crt-process-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "ucrtbase.dll"
+      ],
+      "redistributionRightsVerified": false
+    }
+  ],
+  "tests": {
+    "python": {
+      "passed": 51,
+      "command": "python -m unittest discover -s tests -v",
+      "externalLog": "python-tests-final.log",
+      "logSha256": "8d1f8e0377a6a513e299661f3446e7021e261ad05152c467675468097415aa4a"
+    },
+    "targetedPackaging": {
+      "passed": 6
+    },
+    "npmOrBrowserRerun": false,
+    "newInference": false,
+    "newModelComparison": false,
+    "newExecutableBuild": false,
+    "documentationRelativeLinksChecked": 135,
+    "stagedNoticeBytesAndToolHashesVerified": true
+  },
+  "installer": {
+    "compilerFound": false,
+    "checks": [
+      "Get-Command ISCC",
+      "%ProgramFiles(x86)%/Inno Setup 6/ISCC.exe",
+      "%ProgramFiles%/Inno Setup 6/ISCC.exe",
+      "%LOCALAPPDATA%/Programs/Inno Setup 6/ISCC.exe"
+    ],
+    "compilerDownloaded": false,
+    "compiled": false,
+    "signed": false,
+    "cleanWindowsTested": false,
+    "upgradeRollbackTested": false,
+    "uninstallTested": false
+  },
+  "originalBundleUnchanged": true,
+  "originalVerifiedMDXCacheUnchanged": true,
+  "open": [
+    "mdx-exact-hash-rights",
+    "ffmpeg-complete-corresponding-source-build-scripts-patches-linked-library-notices",
+    "embedded-native-dependency-notices",
+    "ambient-native-redistribution-rights",
+    "application-license-and-attributions",
+    "installer-signatures-upgrade-rollback-clean-windows"
+  ],
+  "toolInputs": [
+    {
+      "path": "companion/audio/tools/build.py",
+      "sha256": "967fd0a85cc950b900c154fec16a72cd0201d930ff5840a963c98e394d25c2ed"
+    },
+    {
+      "path": "companion/audio/tools/reconcile-bundle.py",
+      "sha256": "ffcc56c40719f9dfb0aa97d48aa24cd5f894c39a5093cae869f1c192dbc6270d"
+    },
+    {
+      "path": "companion/audio/tests/test_build.py",
+      "sha256": "27a67643c39982c8fa8fbe4c1f16e760fea46d04de34ebb8320eb8ed8d4d7327"
+    }
+  ],
+  "externalMaterialInventoryHashes": {
+    "dependency-inventory.json": "571a001b201fbc778f3e388c9c29ce3d0fe5a5c3acfeb6f565565a15549cf2df",
+    "license-review.json": "e8984b1e43e748335d27c274a451d87b5c1525fb43426aa9950d9d25278d12c7",
+    "binary-inventory.json": "00b79ecf7f4334a15dbee6531874a4459bc9b5b2ea42ee513426507753df068a"
+  },
+  "ambientVersionResources": {
+    "scope": "declared-file-resources-not-authentication-or-redistribution-rights",
+    "command": "(Get-Item -LiteralPath <verified-bundle-native-file>).VersionInfo",
+    "files": 48,
+    "externalSnapshot": "ambient-version-resources.json",
+    "sha256": "398e54113e84505e23b215e93fb9b80cf4fa131a588d025799d5c7b866b4ebff"
+  }
+}

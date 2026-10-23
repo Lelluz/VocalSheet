@@ -8,6 +8,8 @@ Usare una VM Windows x64 con account standard, snapshot iniziale e nessun Python
 
 Conservare fuori dalla VM il bundle verificato, il suo manifest e SHA-256, i report e il candidato rollback verificato. Verificare di nuovo hash e provenienza dei file dopo il trasferimento. La sola presenza del manifest non autentica un download: gli artefatti di sviluppo sono privi di firma.
 
+Prima di scegliere il bundle per un collaudo di rilascio, applicare la [riconciliazione dei binari](../THIRD_PARTY.md#riconciliazione-dei-325-file-nativi): il bundle storico contiene 48 DLL selezionate da installazioni nel PATH di build. Verificarne gli input e i diritti di ridistribuzione oppure ricostruire con input controllati; non considerare questa procedura o il solo avvio con PATH ripulito una soluzione al punto aperto. Nel seguito locale del 23 ottobre `ISCC` non è stato trovato nel PATH o nei percorsi standard controllati: installer non compilato, nessun compilatore acquisito automaticamente.
+
 Per un installer di prova occorrono prima revisione dei materiali di licenza e disponibilità esplicita di Inno Setup. Su macchina di build, usare `ISCC /DBundleDir=... /DOutputDir=... companion/audio/packaging/installer.iss`, con entrambe le directory esterne al checkout. La versione viene da `component-version.iss` del bundle verificato. Registrare versione/hash del compilatore e dell'installer; la firma richiede un processo separato, senza cercare credenziali o certificati personali. Non distribuire il pacchetto come approvato finché i punti di `THIRD_PARTY.md` restano aperti.
 
 ## Casi da eseguire nella VM

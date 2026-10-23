@@ -127,6 +127,8 @@ Nel pannello **Audio → Base senza voce**, accanto all'upload manuale, puoi col
 
 La fase 5 del [piano](docs/piano-vocal-remover.md) è implementata nel checkout. Le prove echo e file locale restano nelle impostazioni. La fase 6 aggiorna il bundle di sviluppo a **0.3.0/protocollo 1**: runtime e FFmpeg inclusi, avvio predefinito del servizio nativo; pesi separati e nessun download implicito. Licenze, installer e firma restano aperti; il [collaudo Windows pulito](companion/audio/packaging/windows-clean.md) è preparato separatamente e **non eseguito**. I vecchi bundle 0.1.0 restano precedenti al servizio. [Misure e limiti noti](companion/audio/benchmark.md).
 
+La [revisione successiva della fase 6](companion/audio/THIRD_PARTY.md#seguito-della-revisione-del-23-ottobre-2026) recupera avvisi upstream e il sorgente FFmpeg indicato da Gyan, senza dichiarare completo il dossier della build statica. Riconcilia i 325 file nativi e identifica 48 DLL provenienti dal PATH di build, con diritti ancora da verificare. I diritti sul preciso hash MDX restano aperti; il bundle precedente è conservato, senza nuovo installer o approvazione alla distribuzione.
+
 Per provare il collegamento, usa l'ambiente Python già preparato (senza reinstallare dipendenze o scaricare pesi):
 
 ```powershell

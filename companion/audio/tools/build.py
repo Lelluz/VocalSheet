@@ -17,6 +17,24 @@ from vocalsheet_audio import VERSION
 from vocalsheet_audio.catalog import load_catalog
 from vocalsheet_audio.worker import FFMPEG_HASH, FFMPEG_NAME, ffmpeg_path
 
+NOTICES_ROOT = root / 'packaging' / 'notices'
+
+
+def supplemental_notices():
+    manifest = json.loads((NOTICES_ROOT / 'sources.json').read_text(encoding='utf-8'))
+    seen = set()
+    for item in manifest['files']:
+        relative = Path(item['path'])
+        path = NOTICES_ROOT / relative
+        if relative.drive or relative.is_absolute() or '..' in relative.parts or item['path'] in seen \
+                or path.is_symlink() or not path.resolve().is_relative_to(NOTICES_ROOT.resolve()):
+            raise RuntimeError('Percorso degli avvisi upstream non valido.')
+        seen.add(item['path'])
+        record = file_record(path, NOTICES_ROOT)
+        if any(record[key] != item[key] for key in ('size', 'sha256')):
+            raise RuntimeError('Avviso upstream diverso dal materiale revisionato.')
+    return manifest['files']
+
 
 def file_record(path, base):
     with path.open('rb') as source:
@@ -25,9 +43,16 @@ def file_record(path, base):
 
 
 def collect_licenses(bundle):
+    supplements = supplemental_notices()
     licenses = bundle / 'licenses'
     licenses.mkdir()
+    for item in supplements:
+        target = licenses / 'upstream' / item['path']
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(NOTICES_ROOT / item['path'], target)
+    shutil.copyfile(NOTICES_ROOT / 'sources.json', licenses / 'upstream' / 'sources.json')
     inventory = []
+    environment_missing = []
     for number, distribution in enumerate(sorted(metadata.distributions(), key=lambda d: d.metadata['Name'].lower())):
         record = {'name': distribution.metadata['Name'], 'version': distribution.version,
                   'licenseExpression': distribution.metadata.get('License-Expression'),
@@ -39,6 +64,17 @@ def collect_licenses(bundle):
                 shutil.copyfile(distribution.locate_file(filename), target)
                 record['licenseFiles'].append(target.relative_to(bundle).as_posix())
                 record['materials'].append(file_record(target, bundle))
+        if not record['licenseFiles']:
+            environment_missing.append({'name': record['name'], 'version': record['version']})
+        record['supplementalMaterials'] = []
+        for item in supplements:
+            if item['component'].lower() == record['name'].lower() and item['version'] == record['version']:
+                target = licenses / 'upstream' / item['path']
+                material = {**file_record(target, bundle), 'url': item['url'], 'kind': item['kind']}
+                record['materials'].append(material)
+                record['supplementalMaterials'].append(material['path'])
+                if item['kind'] in ('license', 'notice'):
+                    record['licenseFiles'].append(material['path'])
         # METADATA conserva dichiarazioni e riferimenti disponibili anche quando manca LICENSE.
         package_metadata = distribution.read_text('METADATA')
         if package_metadata:
@@ -50,9 +86,12 @@ def collect_licenses(bundle):
     (bundle / 'dependency-inventory.json').write_text(json.dumps(inventory, indent=2), encoding='utf-8')
     (bundle / 'license-review.json').write_text(json.dumps({
         'releaseReady': False, 'scope': 'installed-build-environment-not-proof-of-binary-inclusion',
+        'environmentWithoutLicenseFiles': environment_missing,
+        'supplementalNotices': 'licenses/upstream/sources.json',
         'withoutLicenseFiles': [{'name': item['name'], 'version': item['version']} for item in inventory if not item['licenseFiles']],
         'open': ['mdx-weight-permission-for-exact-hash', 'ffmpeg-corresponding-source-build-scripts-and-notices',
-                 'embedded-runtime-and-native-library-notices', 'application-license-and-attributions',
+                 'embedded-runtime-and-native-library-notices', 'ambient-native-binary-redistribution-rights',
+                 'application-license-and-attributions',
                  'installer-signature-upgrade-rollback-clean-windows']}, indent=2), encoding='utf-8')
 
 
@@ -68,7 +107,11 @@ def collect_runtime_notices(bundle):
         raise RuntimeError('Il convertitore confezionato non corrisponde a quello verificato.')
     evidence = {'python': {'version': platform.python_version(), 'licenseFile': 'licenses/runtime/Python-LICENSE.txt'},
                 'ffmpeg': {'path': codec.relative_to(bundle).as_posix(), 'sha256': codec_hash,
-                           'size': codec.stat().st_size, 'evidenceFiles': []},
+                           'size': codec.stat().st_size, 'evidenceFiles': [],
+                           'upstreamNotices': [file_record(bundle / 'licenses' / 'upstream' / item['path'], bundle)
+                                               for item in supplemental_notices() if item['component'] == 'FFmpeg'
+                                               and (bundle / 'licenses' / 'upstream' / item['path']).is_file()],
+                           'correspondingSourceComplete': False},
                 'releaseReady': False,
                 'reviewRequired': ['model-weight-licenses', 'ffmpeg-corresponding-source-and-linked-libraries',
                                    'binary-dependency-notices']}
@@ -90,6 +133,7 @@ def build(destination):
         raise RuntimeError('Scegli una nuova directory esterna al repository. Nessun artefatto viene sovrascritto.')
     load_catalog()
     ffmpeg_path()
+    supplemental_notices()
     if not (Path(sys.base_prefix) / 'LICENSE.txt').is_file():
         raise RuntimeError('Manca LICENSE.txt del runtime Python da includere nel pacchetto.')
     subprocess.run([sys.executable, '-m', 'pip', 'check'], check=True)
@@ -109,7 +153,9 @@ def build(destination):
         shutil.copyfile(root / filename, bundle / filename)
     (bundle / 'component-version.iss').write_text(f'#define ComponentVersion "{VERSION}"\n', encoding='utf-8')
     inputs = [*sorted((root / 'vocalsheet_audio').rglob('*.py')), *sorted((root / 'vocalsheet_audio/assets').iterdir()),
-              root / 'entry.py', root / 'tools/build.py', root / 'packaging/probe.spec', root / 'requirements-win-cpu.lock']
+              root / 'entry.py', root / 'tools/build.py', root / 'tools/reconcile-bundle.py',
+              root / 'packaging/probe.spec', root / 'requirements-win-cpu.lock',
+              *sorted(path for path in NOTICES_ROOT.rglob('*') if path.is_file())]
     (bundle / 'build-inputs.json').write_text(json.dumps([file_record(path, root) for path in inputs], indent=2), encoding='utf-8')
     (bundle / 'LEGGIMI.txt').write_text(
         f'VocalSheet Audio {VERSION} / protocollo 1 - sviluppo locale Windows x64\n\n'
