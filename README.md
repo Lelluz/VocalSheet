@@ -42,7 +42,7 @@ Se perdi la password amministrativa, ferma eventuali operazioni in corso ed eseg
 
 Le sessioni scadono dopo 24 ore di inattività o 7 giorni assoluti. I cookie sono `HttpOnly`, `SameSite=Lax`, senza `Domain`; `VOCALSHEET_SECURE_COOKIE=0` serve per HTTP locale. Un eventuale uso di rete richiede un progetto separato con HTTPS e cookie `Secure`, non è abilitato da questa configurazione.
 
-L’indicatore mostra **Salvataggio in corso**, poi **Salvato** dopo il commit. Le scritture sono serializzate e inviano la revisione: una scheda obsoleta riceve un conflitto e mantiene l’input. Scarica la **Copia di emergenza** prima di ricaricare. Se manca il server, le modifiche restano in memoria; **Riprova** controlla prima che il database non sia cambiato. Non vengono ripetute automaticamente le creazioni. Dopo una risposta persa con esito incerto occorre conservare la copia e ricaricare, evitando duplicati. La copia di emergenza include le cover già caricate in memoria e segnala quelle non disponibili. Elenca gli audio confermati esclusi e i file ancora selezionati: i byte audio sono inclusi soltanto nel backup completo.
+L’indicatore **Salvataggio in corso** compare soltanto durante una scrittura e scompare dopo il commit; gli errori restano visibili con i comandi di recupero. Le scritture sono serializzate e inviano la revisione: una scheda obsoleta riceve un conflitto e mantiene l’input. Scarica la **Copia di emergenza** prima di ricaricare. Se manca il server, le modifiche restano in memoria; **Riprova** controlla prima che il database non sia cambiato. Non vengono ripetute automaticamente le creazioni. Dopo una risposta persa con esito incerto occorre conservare la copia e ricaricare, evitando duplicati. La copia di emergenza include le cover già caricate in memoria e segnala quelle non disponibili. Elenca gli audio confermati esclusi e i file ancora selezionati: i byte audio sono inclusi soltanto nel backup completo.
 
 ## Backup
 
@@ -94,6 +94,8 @@ La ricerca dell’interfaccia non passa più dal proxy Node `/api/search` o `/ap
 Se manca l’estensione, il collegamento è interrotto, il sito richiede il login o la pagina cambia formato, l’app mostra un messaggio. Se fallisce il recupero del testo dopo aver trovato un risultato, il brano non viene salvato automaticamente vuoto: il messaggio rimane accanto al risultato, con **Riprova** e la scelta esplicita **Aggiungi senza testo**. Puoi quindi inserirlo manualmente o recuperarlo con la sincronizzazione. La disponibilità dipende da ciò che Musixmatch mostra nella scheda: l’estensione non aggira verifiche o restrizioni del sito e non garantisce che ogni risposta `403` scompaia. Puoi modificare il testo usando contenuti che hai il diritto di utilizzare.
 
 ### Origine e sincronizzazione manuale
+
+Nell’anteprima A4, il pulsante rotondo con la matita sul bordo del foglio apre **Modifica testo**, anche per i brani inseriti manualmente. Il comando è escluso da modalità palco, stampa e PDF; l’attribuzione resta nel foglio e l’origine è consultabile nell’editor.
 
 I brani importati conservano fonte, ID Musixmatch, percorso e collegamento originale nel database e nel backup, anche dopo modifiche manuali. Nell’editor trovi l’origine e il link al sito. **Sincronizza con Musixmatch** è disponibile nella scheda del brano in libreria e nel menu del brano nella scaletta, quando esiste un collegamento originale valido.
 

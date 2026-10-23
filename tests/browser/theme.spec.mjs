@@ -53,14 +53,16 @@ test('theme follows the system, supports keyboard switching and keeps per-accoun
     await expect(page.locator('#theme-select')).toBeFocused();
     await page.keyboard.press('Escape');
 
-    await page.locator('[data-action="song-menu"]').click();
-    await page.locator('[data-action="edit-song"]').click();
+    const editText = page.getByRole('button', { name: 'Modifica testo', exact: true });
+    await editText.focus();
+    await page.keyboard.press('Enter');
     await page.locator('#song-form [name="lyrics"]').fill('Bozza durante il cambio del sistema');
     await page.emulateMedia({ colorScheme: 'light' });
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('#song-form [name="lyrics"]')).toHaveValue('Bozza durante il cambio del sistema');
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.keyboard.press('Escape');
+    await expect(editText).toBeFocused();
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: 'Apri navigazione' }).click();

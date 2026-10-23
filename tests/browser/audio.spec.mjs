@@ -58,7 +58,7 @@ test('audio search is immediately usable, shows provider artwork with safe fallb
     await expect(page.locator('[data-deezer-status]')).toContainText('Nessun risultato.');
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-action="song-audio"]')).toBeFocused();
-  } finally { await backend.close(); }
+  } finally { await context.close(); await backend.close(); }
 });
 
 test('audio provider selection keeps independent associations, downloads YouTube Music for ordinary users and works on mobile', async ({ page, context }) => {
@@ -111,7 +111,7 @@ test('audio provider selection keeps independent associations, downloads YouTube
     await page.locator('[data-deezer-remove]').click(); await expect(page.locator('[data-deezer-status]')).toHaveText('Associazione rimossa.');
     const removed = readWorkspace(backend.db, backend.ordinary.id).songs[0];
     expect(removed.youtubeMusic).toBeNull(); expect(removed.audio.original.id).toBe(saved.audio.original.id); expect(removed.deezer.id).toBe(42);
-  } finally { await backend.close(); }
+  } finally { await context.close(); await backend.close(); }
 });
 
 test('Deezer downloads a complete simulated track by keyboard, preserves the previous audio on failure and plays on mobile', async ({ page, context }) => {
@@ -164,7 +164,7 @@ test('Deezer downloads a complete simulated track by keyboard, preserves the pre
     await expect(page.locator('[data-deezer-capability]')).toHaveText('Download riservato agli amministratori locali.');
     await expect(page.locator('[data-deezer-download="0"]')).toBeDisabled();
     await expect(page.locator('[data-deezer-choose="0"]')).toBeEnabled();
-  } finally { await backend.close(); }
+  } finally { await context.close(); await backend.close(); }
 });
 
 test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage and complete archive restore', async ({ page, context }) => {
@@ -224,7 +224,7 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     await expect(page.locator('[data-action="song-audio"][data-id="first"]')).toBeFocused();
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].deezer.id).toBe(11);
     await page.locator('[data-action="song-menu"][data-id="first"]').click();
-    await page.locator('[data-action="edit-song"]').click();
+    await page.getByRole('dialog').locator('[data-action="edit-song"]').click();
     await expect(page.locator('#song-form .audio-editor, #song-form input[type="file"]')).toHaveCount(0);
     await page.locator('#song-form [name="notes"]').fill('Note separate dagli audio');
     await page.locator('#song-form button[type="submit"]').click();
@@ -309,7 +309,7 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     await expect(page.locator('.audio-player')).toBeHidden();
     await page.locator('[data-action="play-song"][data-id="first"]').click(); await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
     await page.locator('[data-action="logout"]').click(); await expect(page.locator('.audio-player')).toBeHidden();
-  } finally { await backend.close(); }
+  } finally { await context.close(); await backend.close(); }
 });
 
 test('library cards play instrumental-only tracks, switch sources and close the fixed player when the active audio is removed', async ({ page, context }) => {
@@ -346,7 +346,7 @@ test('library cards play instrumental-only tracks, switch sources and close the 
     expect(readWorkspace(backend.db, backend.admin.id).songs.find(song => song.id === 'voce').lyrics).toBe('Testo conservato');
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-action="song-audio"][data-id="voce"]')).toBeFocused();
-  } finally { await backend.close(); }
+  } finally { await context.close(); await backend.close(); }
 });
 
 test('new songs keep text editing separate and upload failures retain the selected file in the dedicated panel', async ({ page, context }) => {
@@ -369,5 +369,5 @@ test('new songs keep text editing separate and upload failures retain the select
     await page.screenshot({ path: 'test-results/audio-quota.png', fullPage: true, animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(page.locator('.library-card [data-action="song-audio"]')).toBeFocused();
-  } finally { await backend.close(); }
+  } finally { await context.close(); await backend.close(); }
 });

@@ -27,7 +27,7 @@ button.theme-toggle { width: 34px; height: 34px; }
     }
     & :is(.topbar, .workspace-label, .song-card, .song-search, .library-card,
       .modal, .action-list > button, .column-options > label, .export-options > label,
-      .button.secondary, .panel-title .icon-button) {
+      .button.secondary, .panel-title .icon-button, .preview-edit) {
       background: var(--theme-surface);
       border-color: var(--theme-line);
       color: var(--theme-text);
@@ -67,8 +67,8 @@ button.theme-toggle { width: 34px; height: 34px; }
     }
     & :is(.icon-button, .subtle-button, .eyebrow, .brand small, .workspace-label small,
       .nav-section-label, .nav-item, .setlist-nav, .setlist-nav small, .new-setlist-button,
-      .stage-promo-icon, .stage-promo p, .stage-promo button, .breadcrumb,
-      .breadcrumb > .icon, .breadcrumb strong, .help-button, .page-heading p,
+      .stage-promo-icon, .stage-promo p, .stage-promo button, .topbar-context,
+      .topbar-context > .icon, .topbar-context strong, .help-button, .page-heading p,
       .setlist-meta, .setlist-meta strong, .setlist-meta .icon, .setlist-meta > button,
       .workspace-tab, .song-search > .icon, .song-search kbd,
       .drag-handle, .song-number, .song-card.selected .song-number, .song-info > span,
@@ -115,12 +115,11 @@ button.theme-toggle { width: 34px; height: 34px; }
     & .brand-mark { background: #a3532a; color: #fff; }
     & .text-button, & .modal-tabs button.active { color: var(--accent); }
     & .modal-tabs button.active { border-color: var(--accent); }
-    & :is(.lyrics-attribution, .connection-badge, .connection-badge.connected) {
+    & :is(.connection-badge, .connection-badge.connected) {
       background: #383126;
       border-color: #62523e;
       color: #e3c99b;
     }
-    & .lyrics-attribution button { color: #e3c99b; }
     & :is(.inline-error, .save-banner) { background: #402b23; border-color: #8b5e45; color: #f1bc9e; }
     & :is(.form-error, .confirm-illustration) { color: #f1b3a7; }
     & .danger-text { color: #f1b3a7 !important; }
