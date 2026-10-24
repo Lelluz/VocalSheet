@@ -205,6 +205,8 @@ Il collaudo ha evidenziato una corsa nel Runner: dopo l'uscita del worker va ril
 
 Il seguito da `6282850` aggiunge avvisi upstream con hash, raccolti offline e associati alla versione esatta, e riconciliazione separata del bundle storico tramite TOC, byte dei file e nomi dei moduli congelati. Individua 48 DLL provenienti dal PATH di build: il successo con PATH ripulito in esecuzione non dimostra input di build controllati o diritti di ridistribuzione. Recuperare il sorgente FFmpeg indicato da Gyan non completa automaticamente sorgenti, script, patch e avvisi delle librerie statiche. Il bundle precedente resta invariato; non sono ricompilati eseguibili o installer. Diritti MDX e condizioni di rilascio restano aperti.
 
+Il backend ora offre il download autenticato dell’installer locale già preparato, senza ricompilazione o pubblicazione. Configurazione server e percorso utente esterno al checkout sostituiscono riferimenti ai temporanei della build; il file può essere aggiornato senza cambiare la UI. Il link è visibile solo quando il pacchetto è disponibile. Stream e HEAD evitano copie integrali in memoria; il controllo MZ è soltanto di disponibilità. La consegna del pacchetto di sviluppo non chiude i punti di firma, licenze e Windows pulito e non modifica `releaseReady: false`.
+
 **Riferimenti:** [confezionamento](../companion/audio/README.md#verifica-degli-artefatti-030), [materiali](../companion/audio/THIRD_PARTY.md), [Windows pulito non eseguito](../companion/audio/packaging/windows-clean.md), [evidenze](../companion/audio/benchmark.md#confezionamento-locale--fase-6).
 
 ## D18 — Lavoro autorizzato nel backend, collegamento della scheda separato

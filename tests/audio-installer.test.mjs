@@ -1,0 +1,45 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { writeFile, unlink, mkdtemp, rm, rmdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { testBackend, apiSession } from './helpers/database.mjs';
+
+test('installer download is authenticated, streamed from a fixed file, and reports missing packages', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'vocalsheet-installer-test-'));
+  const filename = join(directory, 'installer.exe');
+  const backend = await testBackend({ audioInstaller: filename });
+  t.after(async () => { await backend.close(); await rm(filename, { force: true }); await rmdir(directory); });
+  const client = apiSession(backend.origin);
+  const path = '/downloads/audio-installer';
+  assert.equal((await client.request(path)).status, 401);
+  assert.equal((await client.request(path + '/status')).status, 401);
+  await client.login('user@example.test');
+  assert.deepEqual((await client.request(path + '/status')).data, { available: false });
+  const missing = await client.request(path);
+  assert.equal(missing.status, 503);
+  assert.equal(missing.data.error.code, 'AUDIO_INSTALLER_UNAVAILABLE');
+  assert.ok(!JSON.stringify(missing.data).includes(directory));
+  // Synthetic bytes exercise transport only; this is not a Windows installer.
+  const bytes = Buffer.alloc(262149, 147); bytes.write('MZ');
+  await writeFile(filename, bytes);
+  await client.request('/workspace'); const revision = client.etag;
+  assert.deepEqual((await client.request(path + '/status')).data, { available: true });
+  const response = await client.request(path + '?path=/.env');
+  assert.equal(response.status, 200);
+  assert.deepEqual(response.data, bytes);
+  assert.equal(response.headers.get('content-length'), String(bytes.length));
+  assert.equal(response.headers.get('content-disposition'), 'attachment; filename="VocalSheetAudio-setup.exe"');
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+  const head = await client.request(path, { method: 'HEAD' });
+  assert.equal(head.status, 200); assert.equal(head.data.length, 0);
+  assert.equal(head.headers.get('content-length'), String(bytes.length));
+  await writeFile(filename, Buffer.from('MZreplacement'));
+  assert.equal((await client.request(path)).data.toString(), 'MZreplacement');
+  await writeFile(filename, Buffer.from('invalid'));
+  assert.equal((await client.request(path)).status, 503);
+  await unlink(filename);
+  assert.deepEqual((await client.request(path + '/status')).data, { available: false });
+  await client.request('/workspace'); assert.equal(client.etag, revision);
+});

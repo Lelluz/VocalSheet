@@ -15,6 +15,7 @@ import { createReadStream } from 'node:fs';
 import { generatedUploads } from './generated-audio.mjs';
 import { audioJobs } from './audio-jobs.mjs';
 import { extensionDownload } from './extension-download.mjs';
+import { audioInstallerPath, openAudioInstaller, streamAudioInstaller } from './audio-installer.mjs';
 
 const songFields = ['id','title','artist','lyrics','album','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
 const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, ['deezer', 'youtubeMusic'].includes(key) && song[key]
@@ -36,7 +37,7 @@ async function readJson(req, limit) {
 }
 
 export function appApi({ db = openDatabase(), fetchCover = downloadCover, storage = createAudioStorage(), findDeezer = searchDeezer,
-  downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, audioJobOrigins, diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
+  downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, audioJobOrigins, audioInstaller = audioInstallerPath(), diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
   const limitLogin = loginLimiter(); const diagnosticApi = apiHandler();
   const searches = new Map();
   storage.reconcile(db);
@@ -99,6 +100,18 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         return json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(session.id)), csrf });
       }
       if (session.must_change_password) throw fail(403, 'PASSWORD_CHANGE_REQUIRED', 'Cambia la password temporanea prima di continuare.');
+      if (['/downloads/audio-installer', '/downloads/audio-installer/status'].includes(path) && ['GET', 'HEAD'].includes(method)) {
+        let installer;
+        try {
+          installer = await openAudioInstaller(audioInstaller);
+          authorized();
+          if (path.endsWith('/status')) return json({ available: true });
+          return await streamAudioInstaller(req, res, installer);
+        } catch (error) {
+          if (path.endsWith('/status') && error.code === 'AUDIO_INSTALLER_UNAVAILABLE') return json({ available: false });
+          throw error;
+        } finally { await installer?.file.close(); }
+      }
       if (path === '/extensions/musixmatch/download' && ['GET', 'HEAD'].includes(method)) {
         const { filename, bytes } = await extensionDownload();
         authorized();
