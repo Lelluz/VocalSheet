@@ -16,6 +16,7 @@ import { generatedUploads } from './generated-audio.mjs';
 import { audioJobs } from './audio-jobs.mjs';
 import { extensionDownload } from './extension-download.mjs';
 import { audioInstallerPath, openAudioInstaller, streamAudioInstaller } from './audio-installer.mjs';
+import { createRequestPolicy } from './request-policy.mjs';
 
 const songFields = ['id','title','artist','lyrics','album','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
 const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, ['deezer', 'youtubeMusic'].includes(key) && song[key]
@@ -37,7 +38,8 @@ async function readJson(req, limit) {
 }
 
 export function appApi({ db = openDatabase(), fetchCover = downloadCover, storage = createAudioStorage(), findDeezer = searchDeezer,
-  downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, audioJobOrigins, audioInstaller = audioInstallerPath(), diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
+  downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, audioJobOrigins, audioInstaller = audioInstallerPath(),
+  requestPolicy = createRequestPolicy(), diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
   const limitLogin = loginLimiter(); const diagnosticApi = apiHandler();
   const searches = new Map();
   storage.reconcile(db);
@@ -49,6 +51,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
     const json = (value, status = 200) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); };
     let audioOperation = false, audioCommitted = false;
     try {
+      requestPolicy.checkHost(req);
       const path = new URL(req.url, 'http://127.0.0.1').pathname.replace(/^\/api(?=\/)/, '');
       const method = req.method;
       if (path.startsWith('/audio-jobs/native/')) {
@@ -57,11 +60,11 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         finally { clearTimeout(timeout); }
       }
       const writing = !['GET', 'HEAD'].includes(method);
-      if (writing) checkOrigin(req);
+      if (writing) checkOrigin(req, requestPolicy.publicOrigin);
       if (path === '/auth/login' && method === 'POST') {
         const body = await readJson(req, 8192);
         const email = typeof body.email === 'string' ? body.email.trim().toLowerCase().slice(0, 255) : '';
-        limitLogin(email, req.socket.remoteAddress);
+        limitLogin(email, requestPolicy.clientAddress(req));
         const user = db.prepare('SELECT * FROM users WHERE email=?').get(email);
         const valid = await verifyPassword(body.password, user?.password_hash);
         const current = user && db.prepare('SELECT * FROM users WHERE id=?').get(user.id);
@@ -229,7 +232,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         }
         const upload = generated.get(generatedPart[1], session);
         const check = () => {
-          checkOrigin(req);
+          checkOrigin(req, requestPolicy.publicOrigin);
           authorized(); assertRevision();
           if (req.headers['if-match'] !== upload.revision) throw fail(412, 'REVISION_CONFLICT', 'La revisione del caricamento è cambiata.');
           const source = original(upload.songId);
@@ -471,6 +474,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
       json({ ...(audioOperation ? { rejected: !audioCommitted } : {}), error: { code: error.code && error.status ? error.code : 'SERVER_ERROR', message: error.status ? error.message : 'Salvataggio non riuscito. I dati confermati restano nel database.' } }, error.status || 500);
     }
   };
+  handler.ready = () => db.open && db.prepare('SELECT 1').pluck().get() === 1;
   handler.close = () => { jobs.close(); generated.close(); db.close(); }; handler.db = db;
   return handler;
 }

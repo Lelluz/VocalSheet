@@ -82,9 +82,9 @@ export function sessionFor(db, req) {
   return session;
 }
 
-export function checkOrigin(req) {
+export function checkOrigin(req, publicOrigin = '') {
   const protocol = process.env.VOCALSHEET_SECURE_COOKIE === '1' ? 'https' : 'http';
-  const origin = `${protocol}://${req.headers.host}`;
+  const origin = publicOrigin || `${protocol}://${req.headers.host}`;
   if (req.headers.origin !== origin || req.headers['sec-fetch-site'] === 'cross-site') {
     throw fail(403, 'ORIGIN_INVALID', 'Origine della richiesta non consentita.');
   }

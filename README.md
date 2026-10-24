@@ -2,7 +2,7 @@
 
 Uno studio essenziale per creare scalette, organizzare i brani e preparare fogli A4 per cantanti. Interfaccia in italiano, responsive e utilizzabile con tastiera.
 
-Il progetto viene sviluppato ed eseguito esclusivamente in locale. Non richiede un account ChatGPT, servizi di hosting o procedure di pubblicazione. I comandi npm non caricano il progetto su servizi esterni.
+Il progetto viene sviluppato ed eseguito in locale. Non richiede un account ChatGPT, servizi di hosting o procedure di pubblicazione. I comandi npm non caricano il progetto su servizi esterni. È disponibile un primo [pacchetto Docker/Compose locale](docs/container.md) per il [piano cloud](docs/piano-cloud.md); integrazioni cloud e rilascio restano da completare.
 
 ## Avvio
 
@@ -26,7 +26,7 @@ npm run build
 npm start
 ```
 
-Il server serve l’app e `/api` sulla stessa origine, normalmente `http://127.0.0.1:3000`, ed è accessibile soltanto dal tuo computer. La porta è configurabile con `PORT`.
+Il server serve l’app e `/api` sulla stessa origine, normalmente `http://127.0.0.1:3000`, ed è accessibile soltanto dal tuo computer per default. La porta è configurabile con `PORT`; `VOCALSHEET_HOST` conserva `127.0.0.1` come default locale. Binding Docker, origine pubblica, proxy fidati, salute e arresto sono descritti nella [procedura container](docs/container.md).
 
 Per controllare la build tramite Vite puoi anche usare `npm run preview`, su `http://127.0.0.1:4173`. Premi `Ctrl+C` nel terminale per fermare un server.
 

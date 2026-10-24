@@ -34,10 +34,10 @@ export async function testBackend(options = {}) {
   };
 }
 
-export function apiSession(origin) {
+export function apiSession(origin, fetcher = httpFetch) {
   const client = { cookie: '', csrf: '', etag: '',
     async request(path, { method = 'GET', body, headers = {} } = {}) {
-      const response = await httpFetch(origin + '/api' + path, { method,
+      const response = await fetcher(origin + '/api' + path, { method,
         headers: { Cookie: client.cookie, Origin: origin, 'Content-Type': 'application/json', 'X-CSRF-Token': client.csrf, 'If-Match': client.etag, ...headers },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       });

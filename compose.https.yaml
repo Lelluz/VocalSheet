@@ -1,0 +1,45 @@
+# Opt-in single-edge HTTPS topology; requires Compose >= 2.24.4 (!reset).
+# Always pass an explicit --env-file outside the checkout.
+services:
+  app:
+    ports: !reset []
+    environment:
+      VOCALSHEET_PUBLIC_ORIGIN: ${VOCALSHEET_PUBLIC_ORIGIN:?Set an exact HTTPS origin}
+      VOCALSHEET_SECURE_COOKIE: '1'
+      VOCALSHEET_TRUSTED_PROXIES: ${VOCALSHEET_PROXY_SUBNET:-172.30.83.0/29}
+    networks: [backend]
+  proxy:
+    image: caddy:2.10.2-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    restart: unless-stopped
+    environment:
+      VOCALSHEET_PUBLIC_ORIGIN: ${VOCALSHEET_PUBLIC_ORIGIN:?Set an exact HTTPS origin}
+    ports:
+      - '${VOCALSHEET_PROXY_BIND:-127.0.0.1}:80:80'
+      - '${VOCALSHEET_PROXY_BIND:-127.0.0.1}:443:443'
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [backend]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+networks:
+  backend:
+    ipam:
+      config:
+        - subnet: ${VOCALSHEET_PROXY_SUBNET:-172.30.83.0/29}
+
+volumes:
+  caddy_data:
+  caddy_config:

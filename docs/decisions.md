@@ -1,6 +1,6 @@
 # Decisioni di progetto
 
-Questo registro raccoglie i vincoli espliciti di sviluppo locale e le scelte osservabili nel codice al 23 ottobre 2026. Le motivazioni tecniche sintetizzano l'implementazione e il README; non attestano approvazioni storiche ulteriori. Non contiene proposte da realizzare.
+Questo registro raccoglie i vincoli espliciti di sviluppo locale e le scelte osservabili nel codice al 24 ottobre 2026. Le motivazioni tecniche sintetizzano l'implementazione e il README; non attestano approvazioni storiche ulteriori. Non contiene proposte da realizzare.
 
 Quando una richiesta cambia una di queste scelte, aggiorna la voce interessata con comportamento, motivazione, conseguenze e verifiche della nuova implementazione. Non trasformare dettagli temporanei in vincoli permanenti.
 
@@ -9,6 +9,8 @@ Quando una richiesta cambia una di queste scelte, aggiorna la voce interessata c
 **Stato:** vincolo esplicito del progetto.
 
 Il checkout si sviluppa con npm e server Node/Vite locali. Non registrare, sincronizzare, caricare, pubblicare o distribuire su ChatGPT Sites o altri servizi senza una richiesta esplicita dell'utente. Sviluppo, preview e server di produzione sono vincolati a `127.0.0.1` per impostazione predefinita.
+
+Dal 24 ottobre 2026 è disponibile un primo [pacchetto Docker/Compose locale](container.md) del [piano cloud](piano-cloud.md), senza distribuzione esterna. Il binding interno del container è configurabile, mentre le porte pubblicate restano loopback per default. Immagine senza dati personali, runtime Node non privilegiato, volume unico DB/media, origine pubblica esatta, un solo proxy fidato e arresto prima della chiusura SQLite preparano un'installazione ripetibile. Le integrazioni cloud, le scelte operative e il rilascio restano aperti.
 
 Le porte Vite sono fisse per evitare cambi di origine e apparente perdita dei dati. `PORT` configura il server Node. L'esecuzione locale non significa assenza di rete: Musixmatch, copertine remote e Google Fonts possono richiederla.
 

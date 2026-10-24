@@ -2,7 +2,9 @@
 
 Data: 24 ottobre 2026.
 
-Stato: proposta da approfondire. Questo documento raccoglie il piano discusso per quality e produzione; non descrive funzionalità cloud già implementate e non avvia acquisti, caricamenti o distribuzioni. Il progetto continua a essere sviluppato ed eseguito in locale secondo [AGENTS.md](../AGENTS.md).
+Stato: implementazione locale avviata, con un primo incremento della fase 2. Questo documento raccoglie il piano per quality e produzione; non avvia acquisti, caricamenti o distribuzioni. Il progetto continua a essere sviluppato ed eseguito in locale secondo [AGENTS.md](../AGENTS.md).
+
+Sono predisposti Dockerfile, esclusioni di build, Compose locale/HTTPS, Caddy, volume privato DB/media, binding configurabile, origine/Host esatti, IP da proxy fidati, health check e arresto ordinato. La [procedura container](container.md) documenta comandi, collaudo e limiti. Non sono ancora completate la fase 1, tutte le garanzie operative della fase 2 o le integrazioni della fase 3; non è una release cloud pronta. Nessuna pipeline esterna, registro immagini o VM è stata attivata.
 
 ## 1. Obiettivo e proposta iniziale
 
@@ -79,7 +81,7 @@ Il riferimento per il comportamento implementato rimane [architecture.md](archit
 - Verificare upload da 100 MiB, streaming, Range, backup e timeout attraverso il proxy, preservando `Cache-Control: no-store` sulle risposte personali.
 - Aggiungere controlli di salute senza dati sensibili, arresto ordinato, limiti delle risorse e rotazione dei log. Mantenere disabilitato il proxy diagnostico Musixmatch.
 
-Punti principali: [server/index.mjs](../server/index.mjs), [server/auth.mjs](../server/auth.mjs), [server/app-api.mjs](../server/app-api.mjs) e [.env.example](../.env.example). I file Docker e le configurazioni cloud sono ancora da creare.
+Punti principali: [server/index.mjs](../server/index.mjs), [server/http-server.mjs](../server/http-server.mjs), [server/request-policy.mjs](../server/request-policy.mjs), [server/auth.mjs](../server/auth.mjs), [server/app-api.mjs](../server/app-api.mjs) e [.env.example](../.env.example). Il primo [pacchetto locale Docker/Compose](container.md) è implementato; hardening operativo e collaudo sulla destinazione reale restano da completare.
 
 ### Musixmatch
 

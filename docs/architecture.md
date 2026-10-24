@@ -30,10 +30,14 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | `src/audio-companion-client.js`, `src/audio-companion-settings.js`, `src/sha256.js` | Controller per scheda con token in memoria, abbinamento, prove echo/MDX nelle impostazioni e trasferimenti con hash incrementale. |
 | `server/cli.mjs`, `server/terminal.mjs` | Bootstrap/recupero admin interattivo con prompt visibili e password nascosta; backup/ripristino dell’installazione. |
 | `server/api.mjs` | Proxy diagnostico Musixmatch, disabilitato di default; se abilitato richiede admin tramite app-api. |
-| `server/index.mjs`, `vite.config.js` | Asset e stesso handler API in produzione, sviluppo e preview; chiusura connessioni, binding loopback. |
+| `server/index.mjs`, `server/http-server.mjs`, `vite.config.js` | Asset e stesso handler API in produzione, sviluppo e preview; binding loopback predefinito, salute e arresto del server di produzione. |
+| `server/request-policy.mjs` | Origine pubblica/Host esatti e IP client da un solo proxy esplicitamente fidato. |
+| `Dockerfile`, `compose.yaml`, `compose.https.yaml`, `deploy/` | Pacchetto Linux locale, volume privato DB/media, proxy HTTPS opzionale e limiti; integrazioni cloud ancora aperte. |
 | `src/musixmatch-client.js`, `extension/musixmatch/` | Ponte browser, worker, policy e parser del sito; nessun trasferimento di cookie al backend. |
 
 ## Database e workspace
+
+Il [pacchetto container](container.md) è il primo incremento del [piano cloud](piano-cloud.md), senza distribuzione esterna. Node gira senza privilegi, con frontend e migrazioni inclusi; DB/media sono su un volume per ambiente. Il server di produzione espone `/healthz` senza dati sensibili e attende anche gli handler asincroni prima di chiudere SQLite, con arresto limitato nel tempo. L'origine pubblica facoltativa impone Host e Origin esatti; gli header inoltrati non determinano questi valori. L'IP login viene letto da `X-Forwarded-For` solo per peer IP/CIDR configurati; Caddy lo sovrascrive con il client TCP. L'avvio npm resta locale e non abilita proxy fidati per default. Vite non cambia binding.
 
 `VOCALSHEET_DB` seleziona il file (default `data/vocalsheet.sqlite`), escluso da Git e vietato dentro `dist/` e `public/`. Vite ne vieta il download statico, compresi WAL/SHM e accessi `@fs`. Tutti i server devono usare lo stesso percorso per condividere l’istanza. Non esiste sincronizzazione remota.
 

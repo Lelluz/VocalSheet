@@ -1,0 +1,13 @@
+{
+  admin off
+}
+
+{$VOCALSHEET_PUBLIC_ORIGIN} {
+  reverse_proxy app:3000 {
+    # Single edge: replace, never append untrusted client-supplied chains.
+    header_up X-Forwarded-For {remote_host}
+    header_up -Forwarded
+    header_up -X-Real-IP
+    flush_interval -1
+  }
+}
