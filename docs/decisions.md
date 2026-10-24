@@ -36,6 +36,8 @@ Il **+** sui brani della libreria richiede la scelta esplicita di una o più sca
 
 ## D04 — Musixmatch attraverso l'estensione locale
 
+`GET /api/extensions/musixmatch/download` (anche HEAD), disponibile agli utenti autenticati dopo il cambio password obbligatorio, genera lo ZIP della versione presente sul server da una lista esplicita dei file in `extension/musixmatch`. Nessun download da store o aggiornamento automatico: la guida nell’app offre il download, l’estrazione e il caricamento manuale. Il nome include la versione del manifest; `Cache-Control: no-store` evita copie obsolete. Il server deve conservare la cartella dell’estensione anche quando serve `dist/`.
+
 **Stato:** implementata.
 
 L'interfaccia ricerca e importa attraverso un'estensione Manifest V3 non pacchettizzata in Brave, Chrome o Edge. Una scheda dedicata per ogni scheda VocalSheet usa la sessione ordinaria del sito. L'utente completa login e verifiche nel browser.

@@ -170,7 +170,7 @@ test('without an extension the app explains installation and keeps local work av
   await page.keyboard.press('Tab');
   await expect(page.locator('.close-modal')).toBeFocused();
   await page.locator('[data-action="install-musixmatch"]').click();
-  await expect(page.locator('.extension-install')).toContainText('extension/musixmatch');
+  await expect(page.locator('.extension-install')).toContainText('vocalsheet-musixmatch');
   await page.screenshot({path:testInfo.outputPath('collegamento-mobile.png')});
   await page.keyboard.press('Escape');
   await expect(warning).toBeFocused();

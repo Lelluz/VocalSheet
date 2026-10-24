@@ -14,6 +14,7 @@ import { youtubeMusic } from './youtube-music.mjs';
 import { createReadStream } from 'node:fs';
 import { generatedUploads } from './generated-audio.mjs';
 import { audioJobs } from './audio-jobs.mjs';
+import { extensionDownload } from './extension-download.mjs';
 
 const songFields = ['id','title','artist','lyrics','album','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
 const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, ['deezer', 'youtubeMusic'].includes(key) && song[key]
@@ -98,6 +99,12 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         return json({ user: publicUser(db.prepare('SELECT * FROM users WHERE id=?').get(session.id)), csrf });
       }
       if (session.must_change_password) throw fail(403, 'PASSWORD_CHANGE_REQUIRED', 'Cambia la password temporanea prima di continuare.');
+      if (path === '/extensions/musixmatch/download' && ['GET', 'HEAD'].includes(method)) {
+        const { filename, bytes } = await extensionDownload();
+        authorized();
+        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${filename}"`, 'Content-Length': bytes.length });
+        return res.end(method === 'HEAD' ? undefined : bytes);
+      }
       if (['/status','/search','/lyrics'].includes(path)) {
         if (!diagnostics) throw notFound();
         if (session.role !== 'admin') throw fail(403, 'ADMIN_REQUIRED', 'Accesso riservato agli amministratori.');

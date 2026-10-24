@@ -163,7 +163,7 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   assert.equal(document.querySelector('#add-song-search').hidden, true);
   assert.ok(document.querySelector('[data-action="connect-musixmatch"]'));
   await click('[data-action="install-musixmatch"]');
-  assert.match(document.querySelector('.extension-install').textContent, /extension\/musixmatch/);
+  assert.match(document.querySelector('.extension-install').textContent, /vocalsheet-musixmatch/);
   await click('[data-action="return-to-search"]');
   assert.equal(document.querySelector('#musixmatch-search [name="title"]').value, 'Ricerca da conservare');
   assert.equal(document.querySelector('.musixmatch-connection'), null);

@@ -79,9 +79,11 @@ La ricerca e il recupero dei testi usano una piccola estensione locale per Brave
 
 ### Installazione dell’estensione
 
+Premi **Scarica estensione ZIP** in **Come installare l’estensione** nell’app (dopo l’accesso), quindi estrai l’archivio in una cartella stabile sul PC. Non serve avere il progetto.
+
 1. Apri `brave://extensions`, `chrome://extensions` oppure `edge://extensions` nello stesso browser in cui usi VocalSheet e Musixmatch.
 2. Attiva **Modalità sviluppatore** e scegli **Carica estensione non pacchettizzata** (il nome può variare leggermente tra browser).
-3. Seleziona la cartella `extension/musixmatch` dentro questo progetto. Non selezionare la cartella principale VocalSheet.
+3. Seleziona la cartella estratta `vocalsheet-musixmatch`, che contiene `manifest.json`. Per lo sviluppo puoi ancora selezionare `extension/musixmatch` nel checkout. Conserva la cartella dopo l’installazione.
 4. Ricarica VocalSheet e apri **Impostazioni → Musixmatch**, oppure premi **Gestisci collegamento** nell’avviso della scheda Musixmatch nella finestra **Aggiungi brano**.
 5. Premi **Collega Musixmatch**. Completa eventuali richieste di login nella scheda aperta, poi torna a VocalSheet e cerca il brano.
 

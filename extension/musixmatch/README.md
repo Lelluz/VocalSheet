@@ -2,6 +2,8 @@
 
 Estensione locale Manifest V3 per Brave, Chrome ed Edge. Non richiede una build.
 
+Puoi scaricare lo ZIP aggiornato da **Come installare l’estensione → Scarica estensione ZIP** in VocalSheet dopo l’accesso. Estrailo in una cartella stabile e conservala dopo l’installazione. Per aggiornare, scarica nuovamente lo ZIP, sostituisci i file nella stessa cartella e premi **Ricarica** nella gestione estensioni.
+
 1. Apri la gestione estensioni (`brave://extensions`, `chrome://extensions` o `edge://extensions`).
 2. Attiva **Modalità sviluppatore**.
 3. Seleziona **Carica estensione non pacchettizzata** e scegli questa cartella, quella che contiene `manifest.json`.
