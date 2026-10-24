@@ -72,6 +72,29 @@ Per il laboratorio separato esegui `& './VocalSheet Audio.exe' lab`: conserva se
 
 Programma e modelli sono distinti. La cache verificata risiede in `%LOCALAPPDATA%/VocalSheet/Audio/probe-v1/models`, i temporanei in `runs`, i risultati desktop in `results`. La GUI del laboratorio conserva questi risultati per la valutazione: il lease del collegamento browser non si applica a questi file. I temporanei vengono rimossi a fine lavoro; dopo un crash, il successivo avvio di un lavoro pulisce soltanto le directory riconosciute dal proprio marcatore e con lock libero, senza seguire collegamenti. Dopo l'installazione del candidato il worker non può aprire connessioni e la separazione è offline. Nessun avvio automatico o privilegio amministrativo. Il pacchetto cartella è un artefatto di sviluppo; l'installer finale e la firma Windows non sono ancora collaudati.
 
+### Generazione non riuscita dopo l'installazione Windows
+
+L'installer include il programma e il convertitore, ma **non il modello MDX**. Anche con il componente collegato, la generazione non può iniziare finché il modello non è installato nella cache dello stesso utente Windows. Il Runner restituisce `CONSENT` prima di avviare il worker se il modello manca o non supera la verifica. Nei lavori autonomi dal brano il backend conserva soltanto lo stato finale `error`: il messaggio **Elaborazione non riuscita. Controlla modello, formato e risorse nel componente** non identifica la causa. Nelle prove temporanee delle impostazioni, invece, il client distingue `CONSENT`. Il messaggio generico da solo non prova che manchi il modello.
+
+Per installare MDX con l'installer nel percorso predefinito:
+
+1. Dal menu Start apri **VocalSheet Audio laboratorio**. Se il collegamento non è presente, esegui in PowerShell:
+
+   ```powershell
+   & "$env:LOCALAPPDATA\Programs\VocalSheet Audio Probe\VocalSheet Audio.exe" lab
+   ```
+
+2. Lascia selezionato **mdx-karaoke**, premi **Installa candidato…** e conferma il download di circa **50,3 MiB**. Attendi il messaggio **Candidato installato e verificato**. Il download richiede Internet; non parte automaticamente dall'installer o dalla generazione.
+3. Torna a VocalSheet e avvia una nuova generazione. Il lavoro già fallito non riparte automaticamente. La finestra principale **VocalSheet Audio — collegamenti locali** deve restare aperta.
+
+In alternativa, da PowerShell, questo comando esprime il consenso al download e verifica il modello prima di attivarlo:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\VocalSheet Audio Probe\VocalSheet Audio Probe.exe" install-model --model mdx-karaoke --consent
+```
+
+Se hai scelto una cartella di installazione diversa, usa gli eseguibili in quella cartella. Non passare `--root` per l'uso ordinario: una root di test diversa non installa il modello nella cache usata dal componente avviato dal menu Start. Se l'errore persiste con cache verificata, controlla il limite di cinque minuti e il log locale `%LOCALAPPDATA%/VocalSheet/Audio/probe-v1/last-engine-error.log`, quando presente; il log può contenere percorsi personali e non va condiviso integralmente.
+
 I limiti **sperimentali** sono 100 MiB, 10 minuti, 30 minuti complessivi, 8 GiB di memoria aggregata del worker e figli, 512 MiB di temporanei, 32 MiB di risultato e 1 MiB di log. Servono almeno 768 MiB liberi per iniziare. Il supervisore campiona uso disco/RSS ogni 100 ms: il limite disco è controllato periodicamente, non è una quota di filesystem. Il limite memoria è un Job Object Windows. Questi valori non costituiscono requisiti prestazionali approvati.
 
 ## Sviluppo riproducibile
