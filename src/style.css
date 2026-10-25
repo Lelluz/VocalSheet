@@ -9,6 +9,7 @@
 .breadcrumbs strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-heading > div { min-width: 0; }
 .title-row h1 { min-width: 0; overflow-wrap: anywhere; }
+.page-heading .setlist-description { display: block; max-width: 70ch; overflow-wrap: anywhere; }
 .setlists-browser { margin-top: 28px; }
 .setlists-toolbar { display: flex; align-items: center; gap: 24px; }
 .setlists-toolbar .song-search { flex: 1; min-width: 0; padding: 13px; }

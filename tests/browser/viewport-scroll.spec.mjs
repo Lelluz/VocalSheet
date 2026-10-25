@@ -38,13 +38,14 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 650
           lyrics: Array.from({ length: 160 }, (_, line) => `Riga ${line + 1} con accenti è e musica`).join('\n') } });
       }
       for (let index = 0; index < 25; index++) {
-        await client.request('/setlists', { method: 'POST', body: { id: `live-${index}`, name: `Scaletta ${String(index).padStart(2, '0')}`, songIds: ids } });
+        await client.request('/setlists', { method: 'POST', body: { id: `live-${index}`, name: `Scaletta ${String(index).padStart(2, '0')}`, description: 'Concerto di Natale con amici e famiglia, prima della cena della vigilia.', songIds: ids } });
       }
       await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live-0', selectedSongId: ids[0] } });
       const passwordHash = backend.db.prepare('SELECT password_hash FROM users WHERE id = ?').get(backend.ordinary.id).password_hash;
       for (let index = 0; index < 24; index++) createUser(backend.db, { name: `Utente ${index}`, email: `scroll-${index}@example.test`, passwordHash });
       await page.goto('/'); await login(page); await page.setViewportSize(viewport);
       await contained(page);
+      await expect(page.locator('.setlist-description')).toBeVisible();
       const addSong = page.getByRole('button', { name: 'Aggiungi un brano', exact: true });
       await expect(addSong).toHaveCount(1);
       await expect(addSong).toBeInViewport();
