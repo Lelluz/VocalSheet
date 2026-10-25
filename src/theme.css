@@ -77,13 +77,13 @@ button.theme-toggle { width: 34px; height: 34px; }
     & .mini-wave i { background: var(--theme-selected-line); }
     & .stage-promo:after { opacity: .3; }
     & :is(h1, .song-info > strong, .stage-promo strong, .search-result strong,
-      .export-preview strong, .settings-section h3, .help-steps h3, .workspace-tab.active) {
+      .export-preview strong, .settings-section h3, .workspace-tab.active) {
       color: var(--theme-text);
     }
     & :is(.icon-button, .subtle-button, .eyebrow, .brand small, .workspace-label small,
       .nav-section-label, .nav-item, .setlist-nav, .setlist-nav small, .new-setlist-button,
       .stage-promo-icon, .stage-promo p, .stage-promo button, .topbar-context,
-      .topbar-context > .icon, .topbar-context strong, .help-button, .page-heading p,
+      .topbar-context > .icon, .topbar-context strong, .page-heading p,
       .setlist-meta, .setlist-meta strong, .setlist-meta .icon, .setlist-meta > button,
       .workspace-tab, .song-search > .icon, .song-search kbd,
       .drag-handle, .song-number, .song-card.selected .song-number, .song-info > span,
@@ -100,8 +100,8 @@ button.theme-toggle { width: 34px; height: 34px; }
       .modal-tabs button, .search-result span, .search-result small, .create-song-prompt,
       .search-empty, .search-empty > .icon, .search-empty small, .export-preview > .icon,
       .export-preview span, .export-options small,
-      .settings-section p, .settings-section p.muted, .help-steps > div > span,
-      .help-steps p, .musixmatch-connection p, .extension-install p, .extension-install ol) {
+      .settings-section p, .settings-section p.muted,
+      .musixmatch-connection p, .extension-install p, .extension-install ol) {
       color: var(--theme-muted);
     }
     & .modal #range-label small { color: var(--theme-muted); }
@@ -121,7 +121,7 @@ button.theme-toggle { width: 34px; height: 34px; }
     & :is(.workspace-tabs, .setlist-summary, .song-search kbd, .preview-panel,
       .preview-toolbar-actions .icon-button:last-child, .library-card-actions,
       .modal-actions, .modal-tabs, .search-result, .create-song-prompt,
-      .settings-section, .help-steps > div, .export-preview .file-badge, .admin-user,
+      .settings-section, .export-preview .file-badge, .admin-user,
       .stage-promo button) { border-color: var(--theme-line); }
     & :is(.preview-panel, .preview-canvas) { background-color: var(--theme-preview); }
     & .preview-canvas { background-image: radial-gradient(color-mix(in srgb, var(--theme-line) 45%, transparent) .7px, transparent .7px); }
