@@ -34,6 +34,12 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | `server/index.mjs`, `vite.config.js` | Asset e stesso handler API in produzione, sviluppo e preview; chiusura connessioni, binding loopback. |
 | `src/musixmatch-client.js`, `extension/musixmatch/` | Ponte browser, worker, policy e parser del sito; nessun trasferimento di cookie al backend. |
 
+## Altezza delle viste e scorrimento
+
+Su schermo `#app` occupa `100dvh`; il contenuto principale usa flex e grid con `min-height: 0`. Il documento della pagina non scorre: libreria, elenco scalette, lista brani e account hanno aree di scorrimento proprie, raggiungibili da tastiera. Nel dettaglio della scaletta lista e anteprima condividono l’altezza disponibile; su mobile si impilano in due righe flessibili. In Solo lettura e sul palco l’anteprima prende lo spazio rimanente.
+
+`.preview-scroll` gestisce lo scorrimento nativo intorno a `.preview-canvas`, che continua a isolare zoom e trascinamento del foglio. Il ridimensionamento conserva la geometria A4; stampa e PDF restano separati dalle regole `@media screen`. I contenitori con `data-scroll-region` recuperano la posizione dopo un rendering della stessa vista, per esempio selezionando un brano. Il player riserva la propria altezza nel contenitore principale. Accesso, modali e pannello audio limitano lo scorrimento ai contenuti; le impostazioni mantengono categorie e pannello indipendenti. Su finestre basse si riducono gli spazi e si nascondono suggerimento di riordino e riepilogo ridondante della scaletta.
+
 ## Database e workspace
 
 `VOCALSHEET_DB` seleziona il file (default `data/vocalsheet.sqlite`), escluso da Git e vietato dentro `dist/` e `public/`. Vite ne vieta il download statico, compresi WAL/SHM e accessi `@fs`. Tutti i server devono usare lo stesso percorso per condividere l’istanza. Non esiste sincronizzazione remota.

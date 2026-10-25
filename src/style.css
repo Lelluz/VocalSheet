@@ -614,3 +614,95 @@
   .sidebar-backdrop { opacity: 0; visibility: hidden; pointer-events: none; }
   .sidebar-backdrop.visible { opacity: 1; visibility: visible; pointer-events: auto; }
 }
+
+/* La finestra contiene la vista; soltanto le aree di contenuto scorrono. */
+@media screen {
+  html, body { height: 100%; overflow: hidden; }
+  #app { height: 100dvh; overflow: hidden; }
+  .main { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+  .main > .topbar { flex-shrink: 0; }
+  .save-banner, .audio-jobs-status { flex-shrink: 0; max-height: 25%; overflow: auto; overscroll-behavior: contain; }
+  .page-content { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; margin: 0 auto; overflow: hidden; }
+  .page-content > :not(.studio-layout, .library-grid, .setlists-browser, .admin-page) { flex-shrink: 0; }
+  .page-content > .page-heading { max-height: 25%; overflow: auto; }
+  .studio-layout { flex: 1; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr); align-items: stretch; }
+  .studio-layout:not(.reader-layout) > .preview-panel { margin-top: 0; }
+  .songs-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .songs-panel > :not(.song-list) { flex-shrink: 0; }
+  .song-list { flex: 1; min-height: 0; overflow: auto; padding: 3px 4px 4px; }
+  .song-card { flex-shrink: 0; }
+  .preview-panel { display: flex; flex-direction: column; min-height: 0; }
+  .preview-toolbar, .preview-footer { flex-shrink: 0; }
+  .preview-scroll { flex: 1; min-height: 0; overflow: auto; }
+  .preview-canvas { min-height: 100%; }
+  .preview-scroll, [data-scroll-region], .sidebar, .modal-content, .settings-sidebar, .settings-panels, .audio-panel-content {
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  [data-scroll-region]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .studio-layout.reader-layout { grid-template-rows: auto auto minmax(0, 1fr); }
+  .reader-layout > .preview-panel { grid-row: 3; height: 100%; margin: 0 auto; }
+  .library-grid { flex: 1; min-height: 0; overflow: auto; align-content: start; align-items: start; grid-auto-rows: max-content; padding: 4px; }
+  .library-card { min-height: 0; }
+  .setlists-browser { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .setlists-toolbar { flex-shrink: 0; }
+  #setlists-results { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .setlists-count, .setlists-pagination { flex-shrink: 0; }
+  .setlists-list { flex: 1; min-height: 0; overflow: auto; align-content: start; padding: 4px; }
+  #setlists-results > .empty-list { overflow: auto; }
+  .admin-page { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
+  .admin-page > :not(.admin-directory) { flex-shrink: 0; }
+  .admin-directory, #admin-results { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  .admin-toolbar { flex-shrink: 0; max-height: 30dvh; overflow: auto; }
+  .admin-table-scroll { flex: 1; min-height: 0; overflow: auto; }
+  .admin-table th { position: sticky; top: 0; z-index: 1; }
+  .admin-pagination { flex-shrink: 0; }
+  #admin-results > .admin-empty { overflow: auto; }
+  .access-page { height: 100%; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .access-card { max-height: 100%; overflow: auto; overscroll-behavior: contain; }
+  .modal { display: flex; flex-direction: column; overflow: hidden; }
+  .modal-header { flex-shrink: 0; max-height: 40dvh; overflow: auto; }
+  .modal-content { min-height: 0; overflow: auto; }
+  .settings-modal > .modal-content { overflow: hidden; }
+  .audio-panel { display: flex; flex-direction: column; overflow: hidden; }
+  .audio-panel-header { flex-shrink: 0; max-height: 35%; overflow: auto; }
+  .audio-panel-content { min-height: 0; overflow: auto; }
+  .sidebar > :not(.setlist-navigation) { flex-shrink: 0; }
+  .stage-mode .page-content, .has-audio-player.stage-mode .page-content { padding-bottom: 85px; }
+  .stage-mode .studio-layout { display: flex; }
+  .stage-mode .preview-panel { flex: 1; }
+}
+
+@media screen and (max-height: 750px), screen and (max-width: 650px) {
+  .page-content { padding-top: 16px; padding-bottom: 12px; }
+  .studio-layout { margin-top: 14px; row-gap: 12px; }
+  .reorder-hint, .setlist-summary { display: none; }
+  .library-tools { margin: 14px 0; }
+  .library-footnote { margin-top: 12px; }
+  .admin-overview { margin: 12px 0; }
+  .admin-overview > div { padding: 10px 12px; }
+  .admin-overview strong { margin-top: 4px; font-size: 22px; }
+  .admin-privacy { margin-top: 10px; }
+}
+
+@media screen and (max-width: 650px) {
+  .studio-layout { grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1fr); }
+  .studio-layout > .songs-panel { grid-row: 3; }
+  .studio-layout:not(.reader-layout) > .preview-panel { grid-row: 4; }
+  .panel-title { margin-bottom: 6px; }
+  .song-list { margin-top: 6px; }
+  .add-song-button { margin-top: 6px; padding: 9px; }
+  .settings-layout { grid-template-rows: minmax(0, auto) minmax(0, 1fr); }
+  .settings-sidebar { max-height: 25dvh; }
+}
+
+@media screen and (max-height: 500px) {
+  .page-content { padding: 8px 16px; }
+  .page-heading h1 { font-size: 22px; }
+  .page-heading p, .songs-panel > .panel-title, .admin-overview, .admin-privacy { display: none; }
+  .heading-actions .button { min-height: 32px; padding: 6px 10px; }
+  .studio-layout { margin-top: 8px; row-gap: 8px; }
+  .songs-panel > .song-search { padding: 6px 10px; }
+  .song-list { margin-top: 4px; }
+  .add-song-button { padding: 7px; margin-top: 4px; }
+}

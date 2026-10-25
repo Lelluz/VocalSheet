@@ -2,6 +2,8 @@
 
 Uno studio essenziale per creare scalette, organizzare i brani e preparare fogli A4 per cantanti. Interfaccia in italiano, responsive e utilizzabile con tastiera.
 
+Le viste occupano l’altezza della finestra: scorrono le liste e i contenuti interni, mentre navigazione e comandi restano raggiungibili. Nella scaletta lista brani e documento A4 scorrono indipendentemente; su mobile sono impilati. Per scorrere il documento con la rotella usa lo sfondo accanto al foglio: sopra il foglio la rotella conserva lo zoom. Le aree scorrevoli sono raggiungibili anche da tastiera. Il player aperto riserva il proprio spazio senza coprire la vista.
+
 Il progetto viene sviluppato ed eseguito esclusivamente in locale. Non richiede un account ChatGPT, servizi di hosting o procedure di pubblicazione. I comandi npm non caricano il progetto su servizi esterni.
 
 ## Avvio
