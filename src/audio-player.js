@@ -24,7 +24,7 @@ export class AudioPlayer {
     this.playGeneration = 0; this.pitchValue = 0; this.savedPitch = 0;
     this.toggle = document.createElement('button'); this.toggle.className = 'audio-player-toggle'; this.toggle.type = 'button';
     this.toggle.addEventListener('click', () => {
-      if (this.starting) { this.playGeneration++; this.starting = false; this.pitch.reset(); this.updatePlayback(); }
+      if (this.starting) { this.playGeneration++; if (this.versionSwitch) this.versionSwitch.resume = false; this.starting = false; this.pitch.reset(); this.updatePlayback(); }
       else if (this.audio.paused) void this.play();
       else this.audio.pause();
     });
@@ -77,7 +77,7 @@ export class AudioPlayer {
     close.addEventListener('click', () => { const id = this.songId; this.reset(); this.onClose?.(id); });
     const controls = document.createElement('div'); controls.className = 'audio-player-controls'; controls.append(this.label, this.pitchControls);
     this.root.append(this.toggle, timeline, volume, track, controls, close, this.error, this.audio); document.body.append(this.root);
-    this.select.addEventListener('change', () => { this.setAsset(this.assets[this.select.value]); this.updateVersion(); });
+    this.select.addEventListener('change', () => { this.switchVersion(); this.updateVersion(); });
     for (const event of ['play', 'pause', 'ended', 'emptied']) this.audio.addEventListener(event, () => this.updatePlayback());
     for (const event of ['timeupdate', 'durationchange', 'loadedmetadata', 'emptied']) this.audio.addEventListener(event, () => this.updateProgress());
     this.audio.addEventListener('volumechange', () => this.updateVolume());
@@ -85,7 +85,7 @@ export class AudioPlayer {
     for (const event of ['seeking', 'seeked', 'waiting', 'ended']) this.audio.addEventListener(event, () => this.pitch.flush());
     document.defaultView.addEventListener('pagehide', event => { this.reset(); if (!event.persisted) void this.pitch.dispose(); });
     this.updatePlayback(); this.updateProgress(); this.updateVolume();
-    this.audio.addEventListener('error', () => { this.error.textContent = 'Audio non disponibile: controlla formato, connessione e accesso allo studio.'; onError?.(); });
+    this.audio.addEventListener('error', () => { this.cancelVersionSwitch(); this.starting = false; this.updatePlayback(); this.error.textContent = 'Audio non disponibile: controlla formato, connessione e accesso allo studio.'; onError?.(); });
     const measureHeight = () => {
       document.documentElement.style.setProperty('--audio-player-height', `${this.root.hidden ? 0 : this.root.getBoundingClientRect().height}px`);
     };
@@ -135,6 +135,7 @@ export class AudioPlayer {
   setAsset(asset) {
     const id = asset?.id || '';
     if (id === this.assetId) return;
+    this.cancelVersionSwitch();
     const hadSource = Boolean(this.assetId);
     if (hadSource) this.audio.pause();
     this.playGeneration++; this.starting = false; this.pitch.reset();
@@ -142,9 +143,32 @@ export class AudioPlayer {
     this.assetId = id; this.error.textContent = '';
     this.audio.removeAttribute('src');
     if (id) this.audio.src = `/api/audio/${encodeURIComponent(id)}`;
-    // No play() call: changing song/version never autoplays.
+    // Ordinary source changes stay paused; only the version selector transfers playback.
     if (id || hadSource) this.audio.load();
     this.updatePlayback(); this.updateProgress();
+  }
+  cancelVersionSwitch() {
+    if (this.versionSwitch) this.audio.removeEventListener('loadedmetadata', this.versionSwitch.ready);
+    this.versionSwitch = null;
+  }
+  switchVersion() {
+    const asset = this.assets[this.select.value];
+    if (!asset || asset.id === this.assetId) return;
+    const time = this.versionSwitch?.time ?? this.audio.currentTime;
+    const resume = this.versionSwitch?.resume ?? (this.starting || !this.audio.paused && !this.audio.ended);
+    this.setAsset(asset);
+    const pending = { time, resume, ready: () => {
+      if (this.versionSwitch !== pending) return;
+      this.cancelVersionSwitch();
+      const duration = this.audio.duration;
+      this.audio.currentTime = Number.isFinite(duration) ? Math.min(time, duration) : time;
+      this.starting = false; this.updatePlayback(); this.updateProgress();
+      // A shorter version stays at its end instead of restarting from zero.
+      if (pending.resume && (!Number.isFinite(duration) || time < duration)) void this.play();
+    } };
+    this.versionSwitch = pending;
+    this.audio.addEventListener('loadedmetadata', pending.ready);
+    this.starting = resume; this.updatePlayback();
   }
   preview(track, song) {
     // This URL comes only from the server's exact Deezer preview allowlist and stays transient.
@@ -193,7 +217,8 @@ export class AudioPlayer {
     if (changed) this.setAsset(null);
     this.assets = song?.audio || {};
     const roles = ['original', 'instrumental'].filter(role => this.assets[role]);
-    this.root.hidden = !roles.length; document.body.classList.toggle('has-audio-player', Boolean(roles.length));
+    if (!roles.length) { this.setAsset(null); this.hide(); return; }
+    this.show();
     this.setTrack(song);
     const previous = this.select.value;
     if (this.roles !== roles.join(',')) {
@@ -208,9 +233,35 @@ export class AudioPlayer {
     this.versionIcon.replaceChildren(playerIcon(original ? Mic2 : Music2));
     this.label.title = `${original ? 'Con voce' : 'Base senza voce'} · Cambia versione audio`;
   }
-  show() { this.root.hidden = false; document.body.classList.add('has-audio-player'); }
+  setVisible(visible) {
+    if (visible === this.visible) return;
+    this.visible = visible;
+    const view = this.root.ownerDocument.defaultView;
+    const current = this.visibilityAnimation ? view.getComputedStyle(this.root) : null;
+    const from = current ? { transform: current.transform, opacity: current.opacity }
+      : visible ? { transform: 'translateY(100%)', opacity: 0 } : { transform: 'translateY(0)', opacity: 1 };
+    this.visibilityAnimation?.cancel(); this.visibilityAnimation = null;
+    this.root.inert = !visible;
+    if (visible) { this.root.hidden = false; this.root.ownerDocument.body.classList.add('has-audio-player'); }
+    const finish = () => {
+      this.root.hidden = !visible;
+      this.root.ownerDocument.body.classList.toggle('has-audio-player', visible);
+    };
+    if (!this.root.animate || view.matchMedia('(prefers-reduced-motion: reduce)').matches || this.root.hidden) { finish(); return; }
+    const animation = this.root.animate([from, visible ? { transform: 'translateY(0)', opacity: 1 } : { transform: 'translateY(100%)', opacity: 0 }], {
+      duration: visible ? 320 : 240, easing: visible ? 'cubic-bezier(.22, 1, .36, 1)' : 'cubic-bezier(.4, 0, 1, 1)', fill: 'both',
+    });
+    this.visibilityAnimation = animation;
+    animation.finished.then(() => {
+      if (this.visibilityAnimation !== animation) return;
+      finish(); this.visibilityAnimation = null; animation.cancel();
+    }).catch(() => {});
+  }
+  show() { this.setVisible(true); }
+  hide() { this.setVisible(false); }
   async play() {
     this.show();
+    if (this.versionSwitch) { this.versionSwitch.resume = true; this.starting = true; this.updatePlayback(); return; }
     const generation = ++this.playGeneration;
     this.starting = true; this.updatePlayback();
     this.error.textContent = '';
@@ -230,6 +281,7 @@ export class AudioPlayer {
   setContext(song, context, kind, force = false) {
     const key = song ? `${kind}/${song.id}/${context?.id || ''}` : '';
     if (key === this.contextKey && !force) return;
+    this.cancelVersionSwitch();
     if (this.assetId) this.audio.pause();
     this.playGeneration++; this.starting = false;
     this.pitch.reset(); this.contextKey = key;
@@ -256,7 +308,7 @@ export class AudioPlayer {
     if (!Number.isInteger(value) || value < -12 || value > 12) return;
     this.pitchValue = value; this.updatePitch(); this.onPitchChange?.(value);
     const generation = ++this.playGeneration;
-    this.starting = false; this.updatePlayback();
+    this.starting = Boolean(this.versionSwitch?.resume); this.updatePlayback();
     this.error.textContent = '';
     // Creating/resuming Web Audio belongs to Riproduci, including while paused.
     if (this.audio.paused) return;

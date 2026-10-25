@@ -138,10 +138,8 @@ test('player pitch belongs to the launching setlist, persists explicitly and kee
     await expect(controls).toContainText('Confermato: -3');
     expect(readWorkspace(backend.db, backend.admin.id).setlists.map(set => set.pitchOffsets.pitch)).toEqual([-3, 1]);
     await page.locator('[aria-label="Versione audio"]').selectOption('instrumental');
-    expect(await audio.evaluate(element => element.paused)).toBe(true);
-    await expect(controls.locator('output')).toHaveText('−3');
-    await page.getByRole('button', { name: 'Riproduci', exact: true }).click();
     await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
+    await expect(controls.locator('output')).toHaveText('−3');
     await expect.poll(outputFrequency).toBeCloseTo(440 * 2 ** (-3 / 12), 0);
     await page.getByRole('slider', { name: 'Posizione audio' }).fill('4');
     await expect.poll(() => audio.evaluate(element => element.currentTime)).toBeGreaterThanOrEqual(4);
