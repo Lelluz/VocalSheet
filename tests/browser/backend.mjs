@@ -21,7 +21,7 @@ export async function login(page, email = 'admin@example.test', value = password
   await page.locator('#access-form [name="email"]').fill(email);
   await page.locator('#access-form [name="password"]').fill(value);
   await page.locator('#access-form button[type="submit"]').click();
-  await page.locator('[data-action="view-library"]').waitFor();
+  await page.locator('[data-action="view-library"]').waitFor({ state: 'attached' });
 }
 
 export async function openSetlistAudio(page, id) {

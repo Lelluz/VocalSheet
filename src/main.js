@@ -73,6 +73,7 @@ let pages = [];
 let selectedTab = 'preview';
 let stageMode = false;
 let sidebarOpen = false;
+let audioNotificationsOpen = false;
 let searchTerm = '';
 let adminAccounts = [];
 let adminQuery = '';
@@ -130,20 +131,51 @@ function paintSaveStatus() {
 }
 
 function paintAudioJobs() {
-  const root = $('#audio-jobs-status');
+  const root = $('#audio-notifications-list');
   if (!root) return;
-  const jobs = audioCompanion.jobs.filter(job => !['expired', 'cancelled', 'saved'].includes(job.state));
-  const focusedJob = root.contains(document.activeElement) ? document.activeElement.dataset.id : null;
-  root.replaceChildren();
-  for (const job of jobs) {
-    const button = document.createElement('button');
-    button.className = 'text-button'; button.dataset.action = 'open-audio-job'; button.dataset.id = job.id;
-    const labels = { transfer: 'Trasferimento iniziale', accepted: 'Generazione avviata', processing: 'Generazione in corso', delivery: 'Consegna in attesa', receiving: 'Ricezione bozza', ready: 'Pronta da ascoltare e salvare', saved: 'Base salvata', interrupted: 'Generazione interrotta', error: 'Generazione non riuscita' };
-    button.textContent = `${job.source.title} · ${labels[job.state] || job.state}`;
-    root.append(button);
+  const jobs = audioCompanion.jobs.filter(job => job.state === 'ready');
+  const label = jobs.length === 1 ? '1 base pronta da salvare' : `${jobs.length} basi pronte da salvare`;
+  const trigger = $('[data-action="toggle-audio-notifications"]');
+  trigger.setAttribute('aria-label', `Notifiche audio: ${label}`);
+  trigger.title = `Notifiche audio · ${label}`;
+  const badge = $('.audio-notifications-badge', trigger);
+  badge.textContent = jobs.length;
+  badge.hidden = !jobs.length;
+  $('#audio-notifications-summary').textContent = jobs.length ? label : 'Le basi pronte da salvare compariranno qui.';
+  const html = jobs.length ? jobs.map(job => `<li><button class="audio-notification" data-action="open-audio-job" data-id="${escape(job.id)}"><span class="audio-notification-icon">${icon('audio-lines')}</span><span class="audio-notification-copy"><strong>${escape(job.source.title)}</strong><span>${escape(job.source.artist)}</span><small>Base pronta · Apri per salvare</small></span>${icon('chevron-right')}</button></li>`).join('') : `<li class="audio-notifications-empty">${icon('circle-check')}<strong>Nessuna base da salvare</strong><span>Quando una base è pronta, la ritrovi qui.</span></li>`;
+  // Polling must not replace the focused notification or reset the list's scroll.
+  if (root.dataset.content !== html) {
+    const focusedJob = root.contains(document.activeElement) ? document.activeElement.closest('[data-id]')?.dataset.id : null;
+    const scrollTop = root.scrollTop;
+    root.innerHTML = html;
+    root.dataset.content = html;
+    refreshIcons();
+    root.scrollTop = scrollTop;
+    if (focusedJob) (Array.from(root.querySelectorAll('button')).find(button => button.dataset.id === focusedJob) || $('#audio-notifications-title')).focus({ preventScroll: true });
   }
-  if (focusedJob) [...root.children].find(button => button.dataset.id === focusedJob)?.focus({ preventScroll: true });
   audioCompanion.reconcileSongs(state.songs);
+}
+
+function audioNotificationsHTML() {
+  return `<div class="audio-notifications"><button class="icon-button audio-notifications-toggle" data-action="toggle-audio-notifications" aria-label="Notifiche audio" aria-expanded="${audioNotificationsOpen}" aria-controls="audio-notifications-panel">${icon('bell')}<span class="audio-notifications-badge" hidden aria-hidden="true"></span></button><section id="audio-notifications-panel" class="audio-notifications-panel" aria-labelledby="audio-notifications-title" ${audioNotificationsOpen ? '' : 'hidden'}><header><div><h2 id="audio-notifications-title" tabindex="-1">Notifiche audio</h2><p id="audio-notifications-summary" role="status"></p></div><button class="icon-button" data-action="close-audio-notifications" aria-label="Chiudi notifiche">${icon('x')}</button></header><ul id="audio-notifications-list"></ul></section></div>`;
+}
+
+function closeAudioNotifications(restoreFocus = false) {
+  audioNotificationsOpen = false;
+  const panel = $('#audio-notifications-panel');
+  if (panel) panel.hidden = true;
+  const trigger = $('[data-action="toggle-audio-notifications"]');
+  trigger?.setAttribute('aria-expanded', 'false');
+  if (restoreFocus) trigger?.focus();
+}
+
+function toggleAudioNotifications() {
+  if (audioNotificationsOpen) return closeAudioNotifications(true);
+  audioNotificationsOpen = true;
+  paintAudioJobs();
+  $('#audio-notifications-panel').hidden = false;
+  $('[data-action="toggle-audio-notifications"]').setAttribute('aria-expanded', 'true');
+  ($('#audio-notifications-list button') || $('#audio-notifications-title')).focus();
 }
 audioCompanion.onJobs = paintAudioJobs;
 audioCompanion.onReady = job => toast(`Base per «${job.source.title}» pronta da ascoltare e salvare.`);
@@ -233,8 +265,8 @@ function render() {
     </aside>
     <div class="sidebar-backdrop ${sidebarOpen ? 'visible' : ''}" data-action="toggle-sidebar"></div>
     <main class="main">
-      <header class="topbar"><div class="topbar-context"><button class="icon-button mobile-menu" data-action="toggle-sidebar" title="Apri navigazione">${icon('menu')}</button><nav class="breadcrumbs" aria-label="Percorso di navigazione">${view === 'admin' ? '<span>Amministrazione</span>' + icon('chevron-right') + '<strong aria-current="page">Utenti</strong>' : view === 'library' ? '<strong aria-current="page">Libreria brani</strong>' : view === 'setlist' ? `<button data-action="view-setlist">Le mie scalette</button>${icon('chevron-right')}<strong aria-current="page" title="${escape(current.name)}">${escape(current.name)}</strong>` : '<strong aria-current="page">Le mie scalette</strong>'}</nav></div><div class="topbar-right">${themeButton()}<button class="help-button" data-action="help" title="Guida a VocalSheet">${icon('circle-help')}</button><button class="avatar" data-action="settings" aria-label="${escape(user.name)}, impostazioni personali" title="${escape(user.name)} · Impostazioni personali">${escape(user.name.trim().charAt(0).toLocaleUpperCase('it'))}</button></div></header>
-      <div id="save-banner" class="save-banner"></div><div id="audio-jobs-status" class="audio-jobs-status" aria-label="Generazioni audio" aria-live="polite"></div><div class="page-content" data-view="${view}">
+      <header class="topbar"><div class="topbar-context"><button class="icon-button mobile-menu" data-action="toggle-sidebar" title="Apri navigazione">${icon('menu')}</button><nav class="breadcrumbs" aria-label="Percorso di navigazione">${view === 'admin' ? '<span>Amministrazione</span>' + icon('chevron-right') + '<strong aria-current="page">Utenti</strong>' : view === 'library' ? '<strong aria-current="page">Libreria brani</strong>' : view === 'setlist' ? `<button data-action="view-setlist">Le mie scalette</button>${icon('chevron-right')}<strong aria-current="page" title="${escape(current.name)}">${escape(current.name)}</strong>` : '<strong aria-current="page">Le mie scalette</strong>'}</nav></div><div class="topbar-right">${audioNotificationsHTML()}${themeButton()}<button class="help-button" data-action="help" title="Guida a VocalSheet">${icon('circle-help')}</button><button class="avatar" data-action="settings" aria-label="${escape(user.name)}, impostazioni personali" title="${escape(user.name)} · Impostazioni personali">${escape(user.name.trim().charAt(0).toLocaleUpperCase('it'))}</button></div></header>
+      <div id="save-banner" class="save-banner"></div><div class="page-content" data-view="${view}">
       ${view === 'admin' ? renderAdmin() : view === 'library' ? renderLibrary() : view === 'setlists' ? renderSetlists() : `
         <div class="page-heading"><div><div class="title-row"><h1>${escape(current?.name || 'La tua prossima scaletta')}</h1>${current ? `<button class="icon-button title-menu" data-action="setlist-menu" title="Gestisci scaletta">${icon('more-horizontal')}</button>` : ''}</div></div><div class="heading-actions"><button class="button secondary" data-action="print" ${!pages.length ? 'disabled' : ''}>${icon('printer')}<span>Stampa</span></button><button class="button primary" data-action="export" ${!pages.length ? 'disabled' : ''}>${icon('file-down')} Esporta PDF ${icon('chevron-down', 'small-icon')}</button></div></div>
         <div class="studio-layout ${selectedTab === 'reader' ? 'reader-layout' : ''}">
@@ -663,14 +695,15 @@ function closeAudioPanel(restoreFocus = true) {
   activeAudioEditor?.dispose(); activeAudioEditor = null; activeAudioSongId = null;
   activeAudioSetlistId = null;
   audioPanelRoot.replaceChildren();
-  if (restoreFocus) (audioPanelTrigger?.isConnected ? audioPanelTrigger : $(`[data-action="song-audio"][data-id="${id}"]`) || $(`[data-action="song-menu"][data-id="${id}"]`))?.focus();
+  const trigger = audioPanelTrigger?.dataset.action === 'toggle-audio-notifications' ? $('[data-action="toggle-audio-notifications"]') : audioPanelTrigger?.isConnected ? audioPanelTrigger : $(`[data-action="song-audio"][data-id="${id}"]`) || $(`[data-action="song-menu"][data-id="${id}"]`);
+  if (restoreFocus) trigger?.focus();
   audioPanelTrigger = null;
 }
 
 function openAudioPanel(id, trigger) {
   const song = songById(id); if (!song) return;
   const setlistId = view === 'setlist' && setlist()?.songIds.includes(id) ? state.activeSetId : null;
-  if (activeAudioSongId === id && activeAudioSetlistId === setlistId) { $('#audio-panel-title').focus(); return; }
+  if (activeAudioSongId === id && activeAudioSetlistId === setlistId) { audioPanelTrigger = trigger; $('#audio-panel-title').focus(); return; }
   closeAudioPanel(false); closeModal();
   activeAudioSongId = id; activeAudioSetlistId = setlistId; audioPanelTrigger = trigger;
   audioPanelRoot.innerHTML = `<aside class="audio-panel" aria-labelledby="audio-panel-title"><header class="audio-panel-header"><div><span class="eyebrow">AUDIO DEL BRANO</span><h2 id="audio-panel-title" tabindex="-1">${escape(song.title)}</h2><p>${escape(song.artist)}</p></div><button class="icon-button" data-action="close-audio-panel" aria-label="Chiudi pannello audio">${icon('x')}</button></header><div class="audio-panel-content">${audioEditorHTML()}</div></aside>`;
@@ -1070,6 +1103,7 @@ async function loadWorkspace() {
 }
 
 function clearAccount() {
+  closeAudioNotifications();
   void audioCompanion.forget();
   closeAudioPanel(false);
   audioPlayer.reset();
@@ -1370,10 +1404,14 @@ function settingsModal(category = 'appearance') {
 
 const actions = {
   'reset-paper': () => paperViewport.reset(),
+  'toggle-audio-notifications': toggleAudioNotifications,
+  'close-audio-notifications': () => closeAudioNotifications(true),
   'open-audio-job': el => {
+    if (!audioCompanion.jobs.some(job => job.id === el.dataset.id)) return;
+    closeAudioNotifications();
     audioCompanion.selectJob(el.dataset.id);
     const songId = audioCompanion.state.jobSource?.songId;
-    if (songById(songId)) { openAudioPanel(songId, el); activeAudioEditor?.showSection('generation', true); }
+    if (songById(songId)) { openAudioPanel(songId, $('[data-action="toggle-audio-notifications"]')); activeAudioEditor?.showSection('generation', true); }
     else settingsModal('audio');
   },
   'song-audio': el => openAudioPanel(el.dataset.id, el),
@@ -1477,6 +1515,7 @@ async function reorder(id, delta) {
 }
 
 document.addEventListener('click', event => {
+  if (audioNotificationsOpen && !event.target.closest('.audio-notifications')) closeAudioNotifications($('#audio-notifications-panel')?.contains(document.activeElement));
   const target = event.target.closest('[data-action]');
   if (target && !target.disabled) { event.preventDefault(); actions[target.dataset.action]?.(target); }
   if (event.target.classList.contains('modal-backdrop')) closeModal();
@@ -1493,6 +1532,7 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented) return;
+  if (event.key === 'Escape' && audioNotificationsOpen) { event.preventDefault(); closeAudioNotifications(true); return; }
   if (event.key === 'Escape' && sidebarOpen && !document.body.classList.contains('modal-open')) { event.preventDefault(); toggleSidebar(); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.body.classList.contains('modal-open')) { event.preventDefault(); $('#setlists-search, #setlist-search, #library-search, #admin-search')?.focus(); }
   if (!document.body.classList.contains('modal-open') && event.key === 'Escape' && activeAudioEditor) { event.preventDefault(); closeAudioPanel(); return; }

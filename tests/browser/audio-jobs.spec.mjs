@@ -64,7 +64,8 @@ for (const mode of ['durable-slow', 'real', 'bundle']) test(`lavoro autonomo (${
       await context.setOffline(false);
     }
     await page.reload();
-    await expect(page.locator('#audio-jobs-status')).toContainText('Generazione', { timeout: 10000 });
+    await openSongAudio(page);
+    await expect(page.locator('[data-companion-status]')).toContainText('Generazione', { timeout: 10000 });
     await context.close(); context = null;
     const closedAt = Date.now(), countWhenClosed = browserRequests;
     // Poll the backend DB only: absolutely no page or companion-link traffic during this interval.
@@ -76,7 +77,8 @@ for (const mode of ['durable-slow', 'real', 'bundle']) test(`lavoro autonomo (${
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.instrumental).toBeUndefined();
     const closedBrowserSeconds = (Date.now() - closedAt) / 1000;
     page = await launch(); await page.goto('/');
-    await expect(page.locator('#audio-jobs-status')).toContainText('Pronta da ascoltare e salvare');
+    await expect(page.locator('.audio-notifications-badge')).toHaveText('1');
+    await page.locator('[data-action="toggle-audio-notifications"]').click();
     await page.locator('[data-action="open-audio-job"]').click();
     await expect(page.locator('[data-companion-preview]')).toBeEnabled(); await page.locator('[data-companion-preview]').click();
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length)).toBeGreaterThan(0);

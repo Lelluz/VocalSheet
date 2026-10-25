@@ -270,3 +270,11 @@ Verifiche: `npm test` 112/112 e build locale riuscita; regressioni browser su up
 Il percorso ordinario dell'installer deve offrire tutto ciò che serve alla generazione: stato MDX, consenso al download, avanzamento/annullamento, verifica della cache, collegamenti e lavori. Il laboratorio separato aveva reso inaccessibile la preparazione del modello agli utenti della finestra principale. Ora `ModelSetup` esegue controlli e download in background, con snapshot limitati e un solo task alla volta; la chiusura annulla e attende la pulizia. Il laboratorio resta uno strumento di sviluppo senza collegamento nel menu Start. L'upgrade rimuove soltanto il suo vecchio `.lnk`, preservando cache e risultati.
 
 La capacità opzionale `model-status-v1` espone lo stato tramite info/heartbeat, senza percorsi, log o installazione via HTTP. Browser e servizio bloccano nuovi lavori quando MDX non è pronto, senza cambiare autorizzazioni o salvataggio delle basi. Nessun download automatico: catalogo firmato e consenso nativo restano obbligatori; il Runner riconferma gli hash. La versione del pacchetto e dell'installer deriva dalla stessa costante del componente. Licenze, firma e Windows pulito conservano gli ambiti precedenti.
+
+## D23 — Notifiche delle basi pronte nell’header
+
+Il riepilogo dei lavori sotto la barra superiore è sostituito da una campanella con contatore delle sole bozze pronte non ancora salvate. Il pannello elenca tutti i risultati `ready` recuperati dal backend dell’account, anche quando più lavori appartengono allo stesso brano. Aprire una voce seleziona quel lavoro e mostra **Audio del brano → Crea una base**; il salvataggio resta esplicito. Le notifiche rimangono dopo l’apertura e scompaiono soltanto dopo salvataggio confermato, scarto o scadenza. I lavori in corso restano consultabili nel pannello Audio. Nessuna nuova persistenza, migrazione o API.
+
+Il polling conserva focus e scorrimento dell’elenco. Esc e chiusura ripristinano il focus sulla campanella, anche dopo un salvataggio che ricrea l’header. Il pannello usa i temi esistenti, si adatta agli schermi stretti ed è escluso dalla stampa. Le regressioni browser usano consegne MDX simulate con API, database e media temporanei; non verificano il motore reale.
+
+**Riferimenti:** [interfaccia](../src/main.js), [regressione browser](../tests/browser/audio-notifications.spec.mjs).

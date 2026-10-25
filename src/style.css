@@ -452,11 +452,32 @@
   .studio-layout { grid-template-rows: auto; }
   .studio-layout > .preview-panel { grid-column: 1; grid-row: auto; }
 }
-/* Lavori recuperabili: visibili in libreria/scalette, esclusi dai fogli. */
-.audio-jobs-status { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px; }
-.audio-jobs-status:has(button) { padding-top: 8px; padding-bottom: 8px; }
-.audio-jobs-status button { text-align: left; overflow-wrap: anywhere; }
-@media print { .audio-jobs-status { display: none; } }
+/* Bozze pronte: notifiche nell'header, senza spazio sottratto alla vista. */
+.audio-notifications { position: relative; }
+.audio-notifications-toggle { position: relative; width: 34px; height: 34px; }
+.audio-notifications-badge { position: absolute; top: -3px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 20px; background: var(--accent); color: var(--theme-on-primary); font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; }
+.audio-notifications-panel { position: absolute; top: calc(100% + 14px); right: 0; z-index: 45; width: min(380px, calc(100vw - 24px)); max-height: min(520px, calc(100dvh - 100px)); display: flex; flex-direction: column; background: var(--theme-surface); color: var(--theme-text); border: 1px solid var(--theme-line); border-radius: 12px; box-shadow: 0 16px 48px #0003; overflow: hidden; }
+.audio-notifications-panel[hidden], .audio-notifications-badge[hidden] { display: none; }
+.audio-notifications-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px; border-bottom: 1px solid var(--theme-line); }
+.audio-notifications-panel h2 { font-size: 15px; letter-spacing: -.3px; }
+.audio-notifications-panel p { margin-top: 6px; color: var(--theme-muted); font-size: 11px; line-height: 1.5; }
+#audio-notifications-list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; overscroll-behavior: contain; }
+.audio-notification { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 10px; border-radius: 7px; text-align: left; }
+.audio-notification:hover, .audio-notification:focus-visible { background: var(--theme-raised); }
+.audio-notification-icon { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 42px; border: 1px solid var(--theme-line); border-radius: 8px; color: var(--accent); background: var(--theme-raised); }
+.audio-notification-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.audio-notification-copy strong { font-size: 12px; line-height: 1.5; }
+.audio-notification-copy > span { font-size: 11px; color: var(--theme-muted); }
+.audio-notification-copy small { font-size: 10px; color: var(--accent); }
+.audio-notification > .icon { width: 15px; color: var(--theme-muted); }
+.audio-notifications-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 30px 12px; text-align: center; color: var(--theme-muted); font-size: 11px; line-height: 1.6; }
+.audio-notifications-empty > .icon { width: 28px; height: 28px; margin-bottom: 4px; }
+.audio-notifications-empty strong { font-size: 12px; color: var(--theme-text); }
+@media (max-width: 650px) {
+  .audio-notifications-panel { position: fixed; top: 72px; right: 12px; }
+  .topbar-right { gap: 10px; }
+}
+@media print { .audio-notifications { display: none; } }
 
 /* Comando sul bordo del foglio, fuori dal contenuto stampabile. */
 .icon-button.preview-edit {
@@ -621,7 +642,7 @@
   #app { height: 100dvh; overflow: hidden; }
   .main { height: 100%; display: flex; flex-direction: column; overflow: hidden; }
   .main > .topbar { flex-shrink: 0; }
-  .save-banner, .audio-jobs-status { flex-shrink: 0; max-height: 25%; overflow: auto; overscroll-behavior: contain; }
+  .save-banner { flex-shrink: 0; max-height: 25%; overflow: auto; overscroll-behavior: contain; }
   .page-content { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; margin: 0 auto; overflow: hidden; }
   .page-content > :not(.studio-layout, .library-grid, .setlists-browser, .admin-page) { flex-shrink: 0; }
   .page-content > .page-heading { max-height: 25%; overflow: auto; }
