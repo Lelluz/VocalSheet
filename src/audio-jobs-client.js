@@ -7,6 +7,7 @@ const labels = { transfer: 'Trasferimento iniziale: lascia aperta la pagina fino
   delivery: 'Risultato sul PC, consegna al backend in attesa.', receiving: 'Ricezione della bozza nel backend…',
   ready: 'Pronta da ascoltare e salvare. Nessuna base del brano è stata modificata.', saved: 'Base salvata nel brano.',
   cancelled: 'Lavoro annullato.', expired: 'Lavoro o bozza scaduti.', interrupted: 'Lavoro interrotto: il calcolo non riprende dopo la chiusura del componente.', error: 'Elaborazione non riuscita. Controlla modello, formato e risorse nel componente.' };
+const activeStates = ['transfer', 'accepted', 'processing', 'delivery', 'receiving'];
 
 // The paired link is only for initial input. All recovered state and audio come from the account's backend.
 export class RecoverableAudioCompanion {
@@ -20,16 +21,37 @@ export class RecoverableAudioCompanion {
   listeners = new Set();
   previews = new Set();
   sending = false;
+  songId = null;
+  jobStates = new Map();
 
   constructor() {
     this.legacy.subscribe(state => {
-      if (!this.selected) this.paint(state);
-      else if (this.sending) this.paint({ ...this.state, message: state.message });
+      if (!this.selected) this.paint(this.baseState());
+      else this.show(this.selected);
     });
   }
 
   subscribe(listener) { this.listeners.add(listener); listener(this.state); return () => this.listeners.delete(listener); }
-  paint(state) { this.state = state; for (const listener of this.listeners) listener(state); }
+  baseState() {
+    const state = this.legacy.state;
+    if (this.sending && state.status === 'job') return { ...state, status: 'linked', job: null, jobSource: null, message: 'Trasferimento di una traccia in corso.' };
+    return state.status === 'linked' && this.songId ? { ...state, message: 'Componente collegato.' } : state;
+  }
+  paint(state) {
+    if (state.persistent && state.job?.id === this.selected?.id) {
+      const { sourceChanged, saving, saveUncertain, saveMessage } = state;
+      this.jobStates.set(this.selected.id, { sourceChanged, saving, saveUncertain, saveMessage });
+    }
+    this.state = { ...state, connectionStatus: this.baseState().status, generationBlocked: this.generationBlock() };
+    for (const listener of this.listeners) listener(this.state);
+  }
+  generationBlock() {
+    if (this.sending) return 'Trasferimento di una traccia in corso. Attendi la presa in carico.';
+    const active = this.jobs.find(job => activeStates.includes(job.state)) || (activeStates.includes(this.selected?.state) ? this.selected : null);
+    if (active) return `È già in corso una generazione per «${active.source.title}». Attendi il completamento prima di crearne un’altra.`;
+    if (this.jobs.filter(job => ['ready', 'saved'].includes(job.state)).length >= 4) return 'Sono conservati quattro risultati temporanei, compresi quelli già salvati. Scarta un risultato o attendi la sua scadenza per generare un’altra base.';
+    return '';
+  }
   connect() { return this.legacy.connect(); }
   refreshModel() { return this.legacy.refreshModel(); }
   async disconnect() {
@@ -38,6 +60,7 @@ export class RecoverableAudioCompanion {
   }
   async forget() {
     this.generation++; clearTimeout(this.timer); this.api = null; this.jobs = []; this.selected = null;
+    this.songId = null; this.jobStates.clear(); this.sending = false;
     const generation = this.generation;
     this.release(); await this.legacy.disconnect(); if (generation === this.generation && !this.api) this.paint(this.legacy.state);
   }
@@ -47,20 +70,36 @@ export class RecoverableAudioCompanion {
 
   show(row) {
     const same = this.selected?.id === row.id;
-    const previous = same ? this.state : {};
+    const previous = this.jobStates.get(row.id) || {};
     if (!same) this.release();
     this.selected = row;
     const ready = ['ready', 'saved'].includes(row.state);
     if (!ready && !['transfer', 'accepted', 'processing', 'delivery', 'receiving'].includes(row.state)) this.release();
     this.paint({ ...this.legacy.state, ...previous, status: 'job', persistent: true,
       jobsAvailable: true, durableAvailable: true, job: { id: row.id, phase: ready ? 'ready' : row.state, result: row.result },
-      jobSource: { ...row.source }, sourceChanged: same && previous.sourceChanged || false,
-      saved: row.state === 'saved', saving: same && previous.saving || false,
+      jobSource: { ...row.source }, sourceChanged: previous.sourceChanged || false,
+      saved: row.state === 'saved', saving: previous.saving || false,
       saveMessage: row.state === 'saved' && !previous.saveUncertain ? 'Base salvata nel brano.' : previous.saveMessage,
       message: `${labels[row.state] || row.state} Ultimo aggiornamento: ${new Date(row.updated).toLocaleString('it-IT')}.${row.draftUntil ? ` Bozza disponibile fino al ${new Date(row.draftUntil).toLocaleString('it-IT')}.` : ''}` });
   }
 
-  selectJob(id) { const row = this.jobs.find(job => job.id === id); if (row) this.show(row); }
+  selectJob(id) {
+    const row = this.jobs.find(job => job.id === id);
+    if (row) { this.songId = row.source.songId; this.show(row); }
+  }
+
+  selectSong(id) { this.songId = id; this.refreshSelection(); }
+
+  refreshSelection() {
+    const matches = job => !this.songId || job.source.songId === this.songId;
+    const row = this.jobs.find(job => job.id === this.selected?.id && matches(job))
+      || this.jobs.find(job => matches(job) && [...activeStates, 'ready', 'saved'].includes(job.state));
+    if (row) this.show(row);
+    else {
+      if (this.selected) this.release();
+      this.selected = null; this.paint(this.baseState());
+    }
+  }
 
   async recover(api) {
     if (this.api !== api || !this.timer) { this.api = api; }
@@ -72,9 +111,7 @@ export class RecoverableAudioCompanion {
       const before = new Map(this.jobs.map(job => [job.id, job.state]));
       this.jobs = jobs;
       for (const row of jobs) if (row.state === 'ready' && before.get(row.id) !== 'ready') this.onReady?.(row);
-      const row = jobs.find(job => job.id === this.selected?.id) || jobs.find(job => ['transfer', 'accepted', 'processing', 'delivery', 'receiving', 'ready'].includes(job.state));
-      if (row) this.show(row);
-      else if (this.selected) { this.selected = null; this.release(); this.paint(this.legacy.state); }
+      this.refreshSelection();
       this.onJobs?.(jobs);
     } catch (error) {
       if (generation === this.generation && this.selected) this.paint({ ...this.state, message: `${labels[this.selected.state]} Stato non aggiornato: backend non raggiungibile. Ultimo aggiornamento: ${new Date(this.selected.updated).toLocaleString('it-IT')}.` });
@@ -88,7 +125,7 @@ export class RecoverableAudioCompanion {
 
   async generateStored(api, song) {
     if (!this.legacy.state.durableAvailable) { this.paint({ ...this.state, message: 'Aggiorna VocalSheet Audio alla versione 0.4.0 con capacità durable-mdx-v1. L’upload manuale resta disponibile.' }); return; }
-    if (this.sending || this.selected || this.legacy.state.status !== 'linked') return;
+    if (this.generationBlock() || this.legacy.state.status !== 'linked' || this.state.saving) return;
     if (this.legacy.state.model && this.legacy.state.model.status !== 'ready') {
       this.paint({ ...this.state, message: companionModelMessage(this.legacy.state.model) }); return;
     }
@@ -96,16 +133,19 @@ export class RecoverableAudioCompanion {
     if (!asset || asset.size > 104857600 || asset.duration > 300) return;
     const id = crypto.randomUUID(), generation = this.generation;
     this.sending = true;
+    this.paint(this.state);
     try {
       const created = await api.request('/audio-jobs', { method: 'POST', body: { songId: song.id, id } });
       if (generation !== this.generation) return;
-      this.show(created.job);
+      this.jobs = [created.job, ...this.jobs.filter(job => job.id !== created.job.id)];
+      if (!this.songId || this.songId === song.id) this.show(created.job);
+      else this.paint(this.state);
+      this.onJobs?.(this.jobs);
       await this.legacy.handoff(api, song, created);
     } catch (error) {
       if (generation === this.generation) this.paint({ ...this.state, message: `${error.message} Verifica i lavori nel backend prima di avviare un’altra generazione.` });
     } finally {
-      this.sending = false;
-      if (generation === this.generation) await this.recover(api);
+      if (generation === this.generation) { this.sending = false; await this.recover(api); }
     }
   }
 
@@ -113,11 +153,11 @@ export class RecoverableAudioCompanion {
     if (!this.selected) return this.legacy.cancelJob();
     const row = this.selected, generation = this.generation, api = this.api;
     try {
-      if (this.sending) await this.legacy.disconnect();
+      if (this.sending && activeStates.includes(row.state)) await this.legacy.disconnect();
       if (generation !== this.generation) return;
       await api.request(`/audio-jobs/${row.id}`, { method: 'DELETE' });
       if (generation !== this.generation) return;
-      this.release(); this.selected = null; this.paint(this.legacy.state);
+      if (this.selected?.id === row.id) { this.release(); this.selected = null; this.paint(this.legacy.state); }
       await this.recover(api);
     } catch (error) { if (generation === this.generation) this.paint({ ...this.state, saveMessage: error.message }); }
   }
@@ -167,12 +207,25 @@ export class RecoverableAudioCompanion {
     try {
       const result = await api.request(`/audio-jobs/${row.id}/commit`, { method: 'POST', body: { replace }, revision: true });
       if (generation !== this.generation) throw new Error('Sessione cambiata.');
-      row.state = 'saved'; this.show(row); return result;
+      row.state = 'saved';
+      this.jobs = this.jobs.map(job => job.id === row.id ? row : job);
+      this.jobStates.set(row.id, { ...this.jobStates.get(row.id), saving: false, saveUncertain: false, saveMessage: 'Base salvata nel brano.' });
+      if (this.selected?.id === row.id) this.show(row);
+      this.onJobs?.(this.jobs);
+      return result;
     } catch (error) {
       const uncertain = !error.status || error.status >= 500;
-      if (generation === this.generation) this.paint({ ...this.state, saveUncertain: uncertain,
-        saveMessage: uncertain ? 'Esito del salvataggio incerto. Ricarica lo studio: non ripetere il commit.' : `${error.message} Bozza conservata.` });
+      if (generation === this.generation) {
+        this.jobStates.set(row.id, { ...this.jobStates.get(row.id), saveUncertain: uncertain,
+          saveMessage: uncertain ? 'Esito del salvataggio incerto. Ricarica lo studio: non ripetere il commit.' : `${error.message} Bozza conservata.` });
+        if (this.selected?.id === row.id) this.show(row);
+      }
       throw error;
-    } finally { if (generation === this.generation) this.paint({ ...this.state, saving: false }); }
+    } finally {
+      if (generation === this.generation) {
+        this.jobStates.set(row.id, { ...this.jobStates.get(row.id), saving: false });
+        if (this.selected?.id === row.id) this.show(row);
+      }
+    }
   }
 }

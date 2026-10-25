@@ -345,7 +345,7 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     await page.locator('#confirm-import').click(); await expect(page.locator('#toast')).toContainText('ripristinato');
     expect(readWorkspace(backend.db, backend.ordinary.id).songs[0].audio.original.id).toBe(firstAsset);
     expect(readWorkspace(backend.db, backend.ordinary.id).setlists[0].liveNotes.first).toBe('Note separate dagli audio');
-    await page.reload(); await page.locator('[data-action="select-setlist"][data-id="live"]').click();
+    await page.reload(); await page.locator('.setlist-nav[data-id="live"]').click();
     await expect(page.locator('[data-action="select-song"][data-id="first"]')).toBeVisible();
     await expect(page.locator('.audio-player')).toBeHidden();
     await page.locator('[data-action="play-song"][data-id="first"]').click(); await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);

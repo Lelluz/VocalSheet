@@ -69,3 +69,66 @@ test('an unprepared model blocks persistent job creation before any backend muta
   assert.equal(calls.length, 0);
   assert.equal(client.selected, null);
 });
+
+test('ready drafts do not block the next song; polling retains its context and active work blocks another handoff', async t => {
+  const { client, job, api } = setup(t);
+  let jobs = [job], creates = 0, handoffs = 0;
+  client.legacy.state = { status: 'linked', durableAvailable: true };
+  api.request = async (path, options) => {
+    if (options?.method === 'POST') {
+      creates++;
+      const next = { ...row(), id: 'next-job', state: 'transfer', source: { ...job.source, songId: options.body.songId } };
+      jobs = [next, ...jobs]; return { job: next };
+    }
+    return { jobs };
+  };
+  client.legacy.handoff = async () => { handoffs++; jobs[0].state = 'accepted'; };
+  await client.recover(api);
+  client.selectSong('second'); await client.recover(api);
+  assert.equal(client.selected, null); assert.equal(client.state.status, 'linked');
+  await client.generateStored(api, { id: 'second', audio: { original: { size: 10, duration: 1 } } });
+  assert.equal(creates, 1); assert.equal(handoffs, 1);
+  assert.equal(client.state.jobSource.songId, 'second');
+  assert.equal(client.jobs.find(item => item.id === job.id).state, 'ready');
+  client.selectSong('song');
+  assert.equal(client.selected.id, job.id);
+  assert.match(client.state.generationBlocked, /già in corso/);
+  await client.generateStored(api, { id: 'song', audio: { original: { size: 10, duration: 1 } } });
+  assert.equal(creates, 1);
+  jobs[0].state = 'ready'; await client.recover(api);
+  assert.equal(client.state.generationBlocked, '');
+  client.selectSong('second'); assert.equal(client.state.jobSource.songId, 'second');
+});
+
+test('all four retained results block creation, including saved drafts, without discarding them', async t => {
+  const { client, api } = setup(t);
+  client.legacy.state = { status: 'linked', durableAvailable: true };
+  let creates = 0;
+  api.request = async (path, options) => {
+    if (options?.method === 'POST') creates++;
+    return { jobs: Array.from({ length: 4 }, (_, index) => ({ ...row(), id: `job-${index}`, state: index ? 'ready' : 'saved' })) };
+  };
+  await client.recover(api); client.selectSong('second');
+  assert.match(client.state.generationBlocked, /quattro risultati/);
+  await client.generateStored(api, { id: 'second', audio: { original: { size: 10, duration: 1 } } });
+  assert.equal(creates, 0); assert.equal(client.jobs.length, 4);
+});
+
+test('switching jobs cannot erase an uncertain commit or attach its late response to another song', async t => {
+  const { client, job, api } = setup(t);
+  const other = { ...row(), id: 'other-job', source: { ...job.source, songId: 'other' } };
+  let rejectCommit;
+  api.request = async (path, options) => path.endsWith('/commit')
+    ? new Promise((resolve, reject) => { rejectCommit = reject; }) : { jobs: [job, other] };
+  await client.recover(api);
+  const save = client.saveGenerated(api);
+  client.selectSong('other');
+  rejectCommit(new Error('Risposta persa'));
+  await assert.rejects(save, /Risposta persa/);
+  assert.equal(client.state.jobSource.songId, 'other'); assert.ok(!client.state.saveUncertain);
+  client.selectSong('song'); await client.recover(api);
+  assert.equal(client.state.saveUncertain, true);
+  await assert.rejects(client.saveGenerated(api), /non disponibile/);
+  client.reconcileSongs([]); client.selectSong('other'); client.selectJob(job.id);
+  assert.equal(client.state.sourceChanged, true);
+});

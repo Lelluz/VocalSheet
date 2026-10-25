@@ -9,7 +9,10 @@ import { readWorkspace } from '../../server/db.mjs';
 async function createJob(backend, client, songId) {
   const created = await client.request('/audio-jobs', { method: 'POST', body: { songId, id: randomUUID() } });
   expect(created.status).toBe(201);
-  const { job, delegate } = created.data;
+  return acceptJob(backend, created.data);
+}
+
+async function acceptJob(backend, { job, delegate }) {
   const native = async (suffix, body) => {
     const bytes = Buffer.isBuffer(body);
     const response = await fetch(`${backend.origin}/api/audio-jobs/native/${job.id}${suffix}`, {
@@ -126,5 +129,86 @@ test('header notifications recover every unsaved base and open the exact song an
     await expect(bell).toHaveCount(0);
     await login(page, 'user@example.test');
     await bell.click(); await expect(notifications).toHaveCount(0);
+  } finally { await context.close(); await backend.close(); }
+});
+
+test('the UI generates consecutive songs while keeping ready drafts, and blocks a parallel generation', async ({ page, context }, testInfo) => {
+  const backend = await attachBackend(context);
+  let delegation, pending, received = 0, handoffs = 0;
+  // Only the companion transport/inference is simulated; browser handoff, backend jobs and commits are real.
+  await context.route('http://127.0.0.1:47831/**', async route => {
+    const request = route.request(), path = new URL(request.url()).pathname;
+    let value = { status: 'linked', model: { status: 'ready' } };
+    if (path.endsWith('/info')) value = { component: 'vocalsheet-audio', version: '0.4.1', protocol: 1,
+      maxFileBytes: 1048576, chunkBytes: 65536, windowReady: true, capabilities: ['file-echo', 'mdx-jobs', 'durable-mdx-v1', 'model-status-v1'],
+      maxSourceBytes: 104857600, maxAudioSeconds: 300, maxResultBytes: 33554432, model: { status: 'ready' } };
+    else if (path.endsWith('/pairings')) value = { id: 'p'.repeat(32), secret: 's'.repeat(43), code: '123456' };
+    else if (path.endsWith('/claim')) value = { status: 'linked', token: 't'.repeat(43) };
+    else if (path.endsWith('/durable-jobs')) {
+      delegation = request.postDataJSON().delegation; received = 0; handoffs++;
+      value = { id: 'j'.repeat(32), chunkBytes: 65536 };
+    } else if (path.includes('/chunks/')) {
+      const bytes = request.postDataBuffer(); received += bytes.length;
+      value = { received, sha256: createHash('sha256').update(bytes).digest('hex') };
+    } else if (path.endsWith('/start')) {
+      const row = backend.db.prepare('SELECT source FROM audio_jobs WHERE id=?').get(delegation.id);
+      pending = await acceptJob(backend, { job: { id: delegation.id, source: JSON.parse(row.source) }, delegate: delegation.token });
+      value = {};
+    }
+    await route.fulfill({ json: value });
+  });
+  try {
+    const api = apiSession(backend.origin); await api.login(); await api.request('/workspace');
+    for (const id of ['first', 'second', 'third']) {
+      await api.request('/songs', { method: 'POST', body: { id, title: `Brano ${id}`, artist: 'Fixture', lyrics: 'Parole' } });
+      const upload = await fetch(`${backend.origin}/api/songs/${id}/audio/original`, { method: 'PUT', body: wav(),
+        headers: { Cookie: api.cookie, Origin: backend.origin, 'X-CSRF-Token': api.csrf, 'If-Match': api.etag, 'Content-Type': 'audio/wav' } });
+      expect(upload.status).toBe(200); api.etag = upload.headers.get('etag'); await upload.body.cancel();
+    }
+    await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
+    const open = async id => {
+      await page.locator(`[data-action="song-audio"][data-id="${id}"]`).click();
+      await page.getByRole('tab', { name: 'Crea una base', exact: true }).click();
+    };
+    await open('first'); await page.locator('[data-companion-connect]').click();
+    const generate = page.locator('[data-companion-generate]');
+    const badge = page.locator('.audio-notifications-badge');
+    await expect(generate).toBeEnabled(); await generate.click();
+    await expect(page.locator('[data-companion-status]')).toContainText('Generazione avviata');
+    await pending.complete();
+    await expect(badge).toHaveText('1', { timeout: 10000 });
+    const firstId = pending.id;
+    await page.keyboard.press('Escape'); await open('second');
+    await expect(page.locator('[data-companion-identity]')).toContainText('Brano second');
+    await expect(page.locator('[data-companion-identity]')).not.toContainText('Brano first');
+    await expect(generate).toBeEnabled(); await generate.focus(); await page.keyboard.press('Enter');
+    await expect(page.locator('[data-companion-status]')).toContainText('Generazione avviata');
+    const secondJob = pending;
+    await page.keyboard.press('Escape'); await open('third');
+    await expect(generate).toBeDisabled();
+    await expect(page.locator('[data-companion-generation-status]')).toContainText('Brano second');
+    expect(handoffs).toBe(2);
+    await secondJob.complete();
+    await expect(badge).toHaveText('2', { timeout: 10000 });
+    await expect(generate).toBeEnabled();
+    await expect(page.locator('[data-companion-identity]')).toContainText('Brano third');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: testInfo.outputPath('nuova-base-con-bozze-mobile.png'), animations: 'disabled' });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-action="toggle-audio-notifications"]').click();
+    await page.locator(`[data-action="open-audio-job"][data-id="${firstId}"]`).click();
+    await expect(page.locator('#audio-panel-title')).toHaveText('Brano first');
+    await page.locator('[data-companion-persist]').click();
+    await expect(badge).toHaveText('1');
+    await page.keyboard.press('Escape');
+    await page.locator('[data-action="toggle-audio-notifications"]').click();
+    await page.locator(`[data-action="open-audio-job"][data-id="${secondJob.id}"]`).click();
+    await expect(page.locator('#audio-panel-title')).toHaveText('Brano second');
+    await page.locator('[data-companion-persist]').click();
+    await expect(badge).toBeHidden();
+    const saved = readWorkspace(backend.db, backend.admin.id).songs;
+    expect(saved.find(song => song.id === 'first').audio.instrumental.provenance.sourceAssetId).toBe(saved.find(song => song.id === 'first').audio.original.id);
+    expect(saved.find(song => song.id === 'second').audio.instrumental.provenance.sourceAssetId).toBe(saved.find(song => song.id === 'second').audio.original.id);
+    expect(saved.find(song => song.id === 'third').audio.instrumental).toBeUndefined();
   } finally { await context.close(); await backend.close(); }
 });

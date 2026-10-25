@@ -23,6 +23,7 @@ const audioGenerationPanelHTML = () => `<div class="settings-section audio-gener
     <div class="audio-generation-source"><span>Traccia con voce</span><p data-companion-identity></p></div>
     <p data-companion-source-status role="status"></p>
     <p data-companion-status role="status" aria-live="polite"></p>
+    <p data-companion-generation-status role="status"></p>
     <div data-companion-stored hidden><button type="button" class="button primary" data-companion-generate>Genera dalla traccia con voce</button></div>
     <div class="audio-generation-actions audio-generation-primary"><button type="button" class="button secondary" data-companion-preview hidden>Ascolta base generata</button><button type="button" class="button primary" data-companion-persist hidden>Salva base nel brano</button></div>
     <p class="audio-generation-listen-note" data-companion-listen-note hidden>Ascolta prima di salvare: possono rimanere residui vocali, fruscii o strumenti attenuati.</p>
@@ -83,13 +84,15 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
   const paint = state => {
     const active = root.ownerDocument.activeElement;
     const source = state.jobSource;
+    const connection = state.connectionStatus || state.status;
+    const linked = connection === 'linked';
     const ownJob = !songId || source?.songId === songId;
     const ready = state.status === 'job' && state.job?.phase === 'ready';
     const song = currentSong(), asset = song?.audio?.original;
     const sourceValid = asset && asset.duration <= 300 && asset.size <= 104857600;
     const modelReady = !state.model || state.model.status === 'ready';
     $('[data-companion-model-status]').textContent = companionModelMessage(state.model);
-    $('[data-companion-model-refresh]').hidden = !state.model || state.status !== 'linked';
+    $('[data-companion-model-refresh]').hidden = !state.model || !linked;
     $('[data-companion-identity]').textContent = source && state.status === 'job'
       ? `Lavoro per «${source.title || source.songId}» · ${source.artist || ''}. Originale: ${source.name || source.assetId}${panel ? '' : ` (${source.assetId})`}.${!ownJob ? ' È un altro brano: riapri il suo pannello Audio per ascoltare o salvare.' : ''}`
       : state.status === 'job' ? 'Lavoro di prova da file locale: nessun brano associato.'
@@ -97,16 +100,19 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     $('[data-companion-source-status]').textContent = state.sourceChanged ? state.saveMessage
       : !sourceValid ? 'Per generare, salva una traccia con voce entro cinque minuti e 100 MiB. Puoi continuare a caricare una base manualmente.' : '';
     $('[data-companion-status]').textContent = `${!panel && state.version ? `Versione ${state.version} · ` : ''}${state.message}`;
-    $('[data-companion-connect]').hidden = state.status !== 'disconnected';
-    $('[data-companion-disconnect]').hidden = state.status === 'disconnected';
-    $('[data-companion-disconnect]').textContent = state.status === 'pairing' || state.status === 'connecting' ? 'Annulla abbinamento audio' : 'Scollega questa scheda';
+    $('[data-companion-connect]').hidden = connection !== 'disconnected';
+    $('[data-companion-disconnect]').hidden = connection === 'disconnected';
+    $('[data-companion-disconnect]').textContent = connection === 'pairing' || connection === 'connecting' ? 'Annulla abbinamento audio' : 'Scollega questa scheda';
     if ($('[data-companion-file-label]')) $('[data-companion-file-label]').hidden = !['linked', 'transfer'].includes(state.status);
     if ($('[data-companion-file]')) $('[data-companion-file]').disabled = state.status !== 'linked';
     if ($('[data-companion-source-label]')) $('[data-companion-source-label]').hidden = !state.jobsAvailable || !['linked', 'job'].includes(state.status);
     if ($('[data-companion-source]')) $('[data-companion-source]').disabled = state.status !== 'linked' || !modelReady;
-    $('[data-companion-stored]').hidden = !api || !(state.durableAvailable ?? state.jobsAvailable) || !['linked', 'job'].includes(state.status) || panel && state.status === 'job';
-    $('[data-companion-generate]').disabled = state.status !== 'linked' || !sourceValid || !modelReady || busy();
-    if (select) { select.disabled = state.status !== 'linked'; if (state.status === 'job' && source) select.value = source.songId; }
+    const persistent = Boolean(state.persistent);
+    $('[data-companion-stored]').hidden = !api || !(state.durableAvailable ?? state.jobsAvailable) || !['linked', 'job'].includes(state.status) || panel && state.status === 'job' && (!persistent || ['transfer', 'accepted', 'processing', 'delivery', 'receiving'].includes(state.job?.phase));
+    $('[data-companion-generate]').disabled = !linked || !sourceValid || !modelReady || busy() || state.saving || Boolean(state.generationBlocked) || state.status === 'job' && !persistent;
+    $('[data-companion-generate]').textContent = ready && persistent ? 'Genera un’altra base' : panel ? 'Genera dalla traccia con voce' : 'Genera dalla traccia salvata';
+    if ($('[data-companion-generation-status]')) $('[data-companion-generation-status]').textContent = state.generationBlocked || '';
+    if (select) { select.disabled = busy(); if (state.status === 'job' && source) select.value = source.songId; }
     $('[data-companion-preview]').hidden = !ready || !ownJob || !preview;
     $('[data-companion-preview]').disabled = state.sourceChanged;
     $('[data-companion-persist]').hidden = !ready || !source || !ownJob;
@@ -164,7 +170,7 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     if (file) void client.generate(file);
   });
   $('[data-companion-cancel]').addEventListener('click', () => { void client.cancelJob(); });
-  select?.addEventListener('change', () => paint(client.state));
+  select?.addEventListener('change', () => { client.selectSong?.(select.value); paint(client.state); });
   $('[data-companion-generate]').addEventListener('click', () => { if (!busy()) void client.generateStored(api, currentSong()); });
   $('[data-companion-preview]').addEventListener('click', () => {
     try {

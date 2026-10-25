@@ -702,6 +702,8 @@ function closeAudioPanel(restoreFocus = true) {
 
 function openAudioPanel(id, trigger) {
   const song = songById(id); if (!song) return;
+  audioCompanion.selectSong(id);
+  audioCompanion.reconcileSongs(state.songs);
   const setlistId = view === 'setlist' && setlist()?.songIds.includes(id) ? state.activeSetId : null;
   if (activeAudioSongId === id && activeAudioSetlistId === setlistId) { audioPanelTrigger = trigger; $('#audio-panel-title').focus(); return; }
   closeAudioPanel(false); closeModal();
