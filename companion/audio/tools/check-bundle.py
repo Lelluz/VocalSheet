@@ -8,9 +8,13 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import wave
 from types import CodeType
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from vocalsheet_audio import VERSION
 
 
 def verify_manifest(bundle):
@@ -75,7 +79,7 @@ def check(bundle, runtime, output):
     if output.is_relative_to(source_root.parent.parent) or output.is_relative_to(bundle):
         raise ValueError('Il report deve restare fuori dal checkout e dal pacchetto.')
     manifest = verify_manifest(bundle)
-    if (manifest['version'], manifest['protocol'], manifest['defaultCommand'], manifest['releaseReady']) != ('0.4.0', 1, 'serve', False) or 'durable-mdx-v1' not in manifest.get('capabilities', []):
+    if (manifest['version'], manifest['protocol'], manifest['defaultCommand'], manifest['releaseReady']) != (VERSION, 1, 'serve', False) or 'durable-mdx-v1' not in manifest.get('capabilities', []):
         raise ValueError('Versione o contratto del pacchetto inattesi.')
     # Firma del catalogo e hash cache prima di copiare; mai download o scritture nella cache originale.
     import sys

@@ -17,6 +17,7 @@ REPOSITORY = ROOT.parent.parent
 spec = util.spec_from_file_location('check_bundle', Path(__file__).with_name('check-bundle.py'))
 checker = util.module_from_spec(spec)
 spec.loader.exec_module(checker)
+VERSION = checker.VERSION
 
 
 def record(path):
@@ -34,10 +35,10 @@ def build_installer(bundle, destination, compiler, compiler_hash):
     package_record = record(bundle / 'package-manifest.json')
     if any(len(str(bundle / entry['path'])) >= 260 for entry in manifest['files']):
         raise ValueError('Percorsi troppo lunghi per Inno 6: copia il bundle integro in una directory esterna più corta.')
-    if (manifest.get('version'), manifest.get('protocol'), manifest.get('defaultCommand')) != ('0.4.0', 1, 'serve') \
+    if (manifest.get('version'), manifest.get('protocol'), manifest.get('defaultCommand')) != (VERSION, 1, 'serve') \
             or 'durable-mdx-v1' not in manifest.get('capabilities', []):
-        raise ValueError('Bundle 0.4.0/protocollo 1 con consegna autonoma richiesto.')
-    if (bundle / 'component-version.iss').read_text(encoding='utf-8').strip() != '#define ComponentVersion "0.4.0"':
+        raise ValueError(f'Bundle {VERSION}/protocollo 1 con consegna autonoma richiesto.')
+    if (bundle / 'component-version.iss').read_text(encoding='utf-8').strip() != f'#define ComponentVersion "{VERSION}"':
         raise ValueError('Versione installer diversa dal manifest.')
     script = ROOT / 'packaging/installer.iss'
     script_record = record(script)
@@ -53,7 +54,7 @@ def build_installer(bundle, destination, compiler, compiler_hash):
         subprocess.run([str(compiler), f'/DBundleDir={bundle}', f'/DOutputDir={destination}', str(script)],
                        env=environment, cwd=destination, stdin=subprocess.DEVNULL, stdout=log,
                        stderr=subprocess.STDOUT, timeout=600, check=True)
-    installer = destination / 'VocalSheetAudio-dev-0.4.0-windows-x64.exe'
+    installer = destination / f'VocalSheetAudio-dev-{VERSION}-windows-x64.exe'
     if not installer.is_file() or installer.stat().st_size == 0:
         raise ValueError('Il compilatore non ha prodotto l’installer atteso.')
     checker.verify_manifest(bundle)

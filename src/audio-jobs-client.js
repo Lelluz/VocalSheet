@@ -1,4 +1,4 @@
-import { AudioCompanionClient, COMPANION_CHUNK_BYTES } from './audio-companion-client.js';
+import { AudioCompanionClient, COMPANION_CHUNK_BYTES, companionModelMessage } from './audio-companion-client.js';
 import { Sha256 } from './sha256.js';
 
 const labels = { transfer: 'Trasferimento iniziale: lascia aperta la pagina fino alla presa in carico.',
@@ -31,6 +31,7 @@ export class RecoverableAudioCompanion {
   subscribe(listener) { this.listeners.add(listener); listener(this.state); return () => this.listeners.delete(listener); }
   paint(state) { this.state = state; for (const listener of this.listeners) listener(state); }
   connect() { return this.legacy.connect(); }
+  refreshModel() { return this.legacy.refreshModel(); }
   async disconnect() {
     await this.legacy.disconnect();
     if (this.selected) this.show(this.selected);
@@ -88,6 +89,9 @@ export class RecoverableAudioCompanion {
   async generateStored(api, song) {
     if (!this.legacy.state.durableAvailable) { this.paint({ ...this.state, message: 'Aggiorna VocalSheet Audio alla versione 0.4.0 con capacità durable-mdx-v1. L’upload manuale resta disponibile.' }); return; }
     if (this.sending || this.selected || this.legacy.state.status !== 'linked') return;
+    if (this.legacy.state.model && this.legacy.state.model.status !== 'ready') {
+      this.paint({ ...this.state, message: companionModelMessage(this.legacy.state.model) }); return;
+    }
     const asset = song?.audio?.original;
     if (!asset || asset.size > 104857600 || asset.duration > 300) return;
     const id = crypto.randomUUID(), generation = this.generation;

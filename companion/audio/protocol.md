@@ -1,6 +1,12 @@
 # Protocollo locale — collegamento e lavori MDX
 
-Implementato nel sorgente **0.4.0**, protocollo **1**, con nuova capacità `durable-mdx-v1`. Identificazione, abbinamento, echo e prove MDX temporanee restano compatibili; il percorso autonomo è descritto nella sezione finale. Non installa modelli, non accede a SQLite/media; il supervisore usa soltanto API delegate per il singolo lavoro. Il laboratorio mantiene dieci minuti sperimentali, i lavori browser cinque minuti. Le sezioni delle fasi 2–5 conservano le semantiche effimere, ancora applicate alle prove da file nelle impostazioni. I bundle storici 0.3.0 non contengono la nuova capacità.
+## Preparazione nella finestra principale — 0.4.1
+
+Il protocollo resta 1. La capacità opzionale `model-status-v1` aggiunge `model` a `GET /v1/info` e a `POST /v1/link/heartbeat`: `{status, received, total}` e, su errore o annullamento, un codice limitato senza dettagli del motore. Gli stati sono `checking`, `missing`, `downloading`, `ready`, `cancelled`, `error`; byte ricevuti e totali si riferiscono soltanto al modello. Non vengono esposti percorsi, URL configurabili, log o identificativi account. Nei componenti precedenti il campo è assente.
+
+All'avvio la GUI controlla la cache su un thread dedicato, senza rete. Soltanto **Installa modello** nella finestra nativa, dopo conferma di dimensione/origine del download, avvia l'installazione esistente da catalogo firmato. **Annulla download**, **Verifica modello** e chiusura operano sullo stesso controller, senza bloccare heartbeat e abbinamenti. Non esiste una rotta HTTP per installare o scegliere pesi. Se lo stato è diverso da `ready`, la creazione di lavori effimeri e autonomi riceve HTTP 409 `MODEL_NOT_READY`, prima di allocare temporanei. Il Runner verifica comunque modello e sorgente prima del worker. Il browser disabilita la generazione e indica il passo da completare; i vecchi componenti conservano il comportamento precedente descritto sotto.
+
+Consegna autonoma introdotta nel sorgente **0.4.0**, protocollo **1**, con nuova capacità `durable-mdx-v1`. Identificazione, abbinamento, echo e prove MDX temporanee restano compatibili; il percorso autonomo è descritto nella sezione finale. Non installa modelli, non accede a SQLite/media; il supervisore usa soltanto API delegate per il singolo lavoro. Il laboratorio mantiene dieci minuti sperimentali, i lavori browser cinque minuti. Le sezioni delle fasi 2–5 conservano le semantiche effimere, ancora applicate alle prove da file nelle impostazioni. I bundle storici 0.3.0 non contengono la nuova capacità.
 
 Il bundle storico 0.3.0 usa il servizio effimero delle fasi 2–5: avvio senza argomenti oppure `serve`; laboratorio esplicito `lab`. Nessuna rotta o capacità aggiuntiva per il confezionamento della fase 6. Gli artefatti precedenti 0.1.0 non vengono aggiornati in sede; installer, firma e Windows pulito restano verifiche separate. [Procedura futura](packaging/windows-clean.md), [prove locali](benchmark.md#confezionamento-locale--fase-6).
 
@@ -47,7 +53,7 @@ Nessuna query string. I corpi JSON richiedono `Content-Type: application/json`, 
 
 | Rotta | Autorizzazione e risultato |
 | --- | --- |
-| `GET /v1/info` | Origin/Host; componente `vocalsheet-audio`, versione, protocollo 1, capacità `file-echo`, `mdx-jobs`, limiti e finestra pronta. Non dichiara disponibilità del modello. |
+| `GET /v1/info` | Origin/Host; componente `vocalsheet-audio`, versione, protocollo 1, capacità, limiti e finestra pronta; dalla 0.4.1 anche `model-status-v1` e stato del modello. |
 | `POST /v1/pairings` | `{}`; restituisce `id`, `secret`, `code`, `expiresIn`. |
 | `POST /v1/pairings/:id/claim` | `Pair <secret>`, `{}`; `pending` oppure `linked` con token, ID collegamento e scadenze. |
 | `DELETE /v1/pairings/:id` | `Pair <secret>`, `{}`; annulla solo quella richiesta. |
@@ -84,7 +90,7 @@ Tutte le rotte seguenti richiedono Bearer e la stessa origine del collegamento. 
 | `GET /v1/jobs/:id/result` | Solo `ready`; Range esplicito singolo fino a 64 KiB, 206 octet-stream con Content-Length/Content-Range; MIME MP3 dichiarato nei metadati. Niente HEAD o download intero. |
 | `DELETE /v1/jobs/:id` | `{}`; imposta annullamento/scarto. 200 con `phase: cancelling` finché il Runner lavora, altrimenti `cancelled`. Lo scarto completato rende l'ID inesistente (404 anche su DELETE ripetuto). |
 
-`GET /v1/info` dichiara `maxSourceBytes: 104857600`, `maxAudioSeconds: 300`, `maxResultBytes: 33554432`. Nessuna rotta HTTP installa pesi: il comando esplicito del laboratorio conserva catalogo Ed25519, consenso e verifica hash. Il servizio usa esclusivamente `mdx-karaoke`, CPU e profilo `cpu-fp32-mp3-256k-v1` tramite `Runner`; cache assente/corrotta fallisce con `CONSENT`, senza download. Il worker riconferma cache e copia della sorgente, blocca la rete e decodifica rigorosamente prima dell'inferenza; oltre 300 secondi fallisce con `DURATION`, senza troncare per produrre una base parziale.
+`GET /v1/info` dichiara `maxSourceBytes: 104857600`, `maxAudioSeconds: 300`, `maxResultBytes: 33554432`. Nessuna rotta HTTP installa pesi: il pulsante nativo esplicito conserva catalogo Ed25519, consenso e verifica hash. Il servizio usa esclusivamente `mdx-karaoke`, CPU e profilo `cpu-fp32-mp3-256k-v1` tramite `Runner`; cache assente/corrotta fallisce con `CONSENT`, senza download. Il worker riconferma cache e copia della sorgente, blocca la rete e decodifica rigorosamente prima dell'inferenza; oltre 300 secondi fallisce con `DURATION`, senza troncare per produrre una base parziale.
 
 Il browser calcola SHA-256 incrementale leggendo `File.slice()` da 64 KiB prima di creare il lavoro. Il servizio aggiorna l'hash sui soli blocchi nuovi e lo confronta allo start; il browser confronta anche il digest di ciascuna ricevuta. Il Runner ricopia e riconfronta l'hash atteso, così una sorgente alterata prima del worker fallisce. Per scaricare, il controller verifica status, lunghezza e Content-Range di ogni blocco, aggiorna SHA-256 incrementale e scrive in un writable; chiude il writable solo dopo il digest integrale corretto, altrimenti lo abortisce. La UI usa il selettore File System Access su Chrome/Edge. Il test sostituisce soltanto il selettore/writable con un sink di fixture: non attesta una scelta manuale del file nella finestra di sistema.
 

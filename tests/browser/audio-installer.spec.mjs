@@ -42,3 +42,39 @@ test('audio installer availability, keyboard download and narrow settings use a 
     await rm(filename, { force: true }); await rmdir(directory);
   }
 });
+
+test('model setup explains the missing step and refreshes readiness on narrow screens', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  let model = 'missing';
+  await context.route('http://127.0.0.1:47831/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    const value = path.endsWith('/info') ? { component: 'vocalsheet-audio', version: '0.4.1', protocol: 1,
+      maxFileBytes: 1048576, chunkBytes: 65536, windowReady: true, capabilities: ['file-echo', 'mdx-jobs', 'durable-mdx-v1', 'model-status-v1'],
+      maxSourceBytes: 104857600, maxAudioSeconds: 300, maxResultBytes: 33554432, model: { status: model } }
+      : path.endsWith('/pairings') ? { id: 'p'.repeat(32), secret: 's'.repeat(43), code: '123456' }
+        : path.endsWith('/claim') ? { status: 'linked', token: 't'.repeat(43) }
+          : { status: 'linked', model: { status: model } };
+    await route.fulfill({ json: value });
+  });
+  try {
+    await page.goto('/'); await login(page);
+    await page.locator('.topbar [data-action="settings"]').click();
+    await page.getByRole('button', { name: 'Audio locale', exact: true }).click();
+    await page.locator('[data-companion-connect]').click();
+    await expect(page.locator('[data-companion-disconnect]')).toHaveText('Scollega questa scheda');
+    await expect(page.locator('[data-companion-model-status]')).toContainText('Installa modello nel passo 1');
+    await expect(page.locator('[data-companion-source]')).toBeDisabled();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.locator('[data-companion-model-refresh]').focus();
+    model = 'downloading'; await page.keyboard.press('Enter');
+    await expect(page.locator('[data-companion-model-status]')).toContainText('Download del modello MDX in corso');
+    model = 'ready'; await page.keyboard.press('Enter');
+    await expect(page.locator('[data-companion-model-status]')).toHaveText('Modello MDX pronto.');
+    await expect(page.locator('[data-companion-source]')).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+  } finally {
+    await context.unrouteAll({ behavior: 'wait' });
+    await backend.close();
+  }
+});

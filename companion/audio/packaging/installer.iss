@@ -36,8 +36,11 @@ Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 
 [Icons]
 Name: "{group}\VocalSheet Audio"; Filename: "{app}\VocalSheet Audio.exe"; Parameters: "serve"
-Name: "{group}\VocalSheet Audio laboratorio"; Filename: "{app}\VocalSheet Audio.exe"; Parameters: "lab"
 Name: "{group}\Disinstalla VocalSheet Audio"; Filename: "{uninstallexe}"
+
+[InstallDelete]
+; Rimuove solo il precedente collegamento del laboratorio, senza toccare cache o risultati.
+Type: files; Name: "{group}\VocalSheet Audio laboratorio.lnk"
 
 [Run]
 Filename: "{app}\VocalSheet Audio.exe"; Parameters: "serve"; Description: "Apri VocalSheet Audio"; Flags: nowait postinstall skipifsilent unchecked

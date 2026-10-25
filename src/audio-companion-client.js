@@ -7,6 +7,15 @@ export const COMPANION_SOURCE_BYTES = 100 * 1024 * 1024;
 export const COMPANION_RESULT_BYTES = 32 * 1024 * 1024;
 const digest = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(n => n.toString(16).padStart(2, '0')).join('');
 
+export const companionModelMessage = model => ({
+  checking: 'Verifica del modello MDX in corso nella finestra VocalSheet Audio.',
+  missing: 'Modello MDX da installare: apri VocalSheet Audio e premi Installa modello nel passo 1.',
+  downloading: 'Download del modello MDX in corso nella finestra VocalSheet Audio. Attendi il completamento.',
+  cancelled: 'Installazione del modello annullata. Apri VocalSheet Audio e premi Installa modello per riprovare.',
+  error: 'Modello MDX non pronto. Apri VocalSheet Audio: il passo 1 mostra l’errore e permette di riprovare.',
+  ready: 'Modello MDX pronto.',
+}[model?.status] || '');
+
 // Un'istanza per scheda; nessun cookie, storage o ApiClient applicativo.
 export class AudioCompanionClient {
   #token = null;
@@ -102,6 +111,7 @@ export class AudioCompanionClient {
       this.#jobsAvailable = info.capabilities.includes('mdx-jobs') && info.maxSourceBytes === COMPANION_SOURCE_BYTES
         && info.maxAudioSeconds === 300 && info.maxResultBytes === COMPANION_RESULT_BYTES;
       this.#durableAvailable = this.#jobsAvailable && info.capabilities.includes('durable-mdx-v1');
+      if (info.capabilities.includes('model-status-v1')) this.#setModel(info.model);
       this.#pair = await this.#request('/v1/pairings', { method: 'POST', body: {} });
       if (!/^[A-Za-z0-9_-]{32}$/.test(this.#pair.id) || !/^[A-Za-z0-9_-]{43}$/.test(this.#pair.secret) || !/^\d{6}$/.test(this.#pair.code)) {
         throw new Error('Risposta di abbinamento non valida.');
@@ -125,7 +135,7 @@ export class AudioCompanionClient {
       }
       if (result.status !== 'linked' || !/^[A-Za-z0-9_-]{43}$/.test(result.token)) throw new Error('Risposta di collegamento non valida.');
       this.#token = result.token; this.#pair = null;
-      this.#paint({ status: 'linked', code: null, jobsAvailable: this.#jobsAvailable, durableAvailable: this.#durableAvailable, message: 'Componente collegato. Puoi provare lo scambio file o una separazione MDX temporanea.' });
+      this.#paint({ status: 'linked', code: null, jobsAvailable: this.#jobsAvailable, durableAvailable: this.#durableAvailable, message: 'Componente collegato.' });
       this.#heartbeat(generation);
     } catch (error) { if (generation === this.#generation) this.#fail(error); }
   }
@@ -133,10 +143,26 @@ export class AudioCompanionClient {
   #heartbeat(generation) {
     this.#timer = setTimeout(async () => {
       try {
-        await this.#request('/v1/link/heartbeat', { method: 'POST', body: {} });
+        const value = await this.#request('/v1/link/heartbeat', { method: 'POST', body: {} });
+        if (value.model) this.#setModel(value.model);
         this.#heartbeat(generation);
       } catch (error) { if (generation === this.#generation) this.#fail(error); }
     }, 10000);
+  }
+
+  #setModel(value) {
+    const status = ['checking', 'missing', 'downloading', 'cancelled', 'error', 'ready'].includes(value?.status) ? value.status : 'checking';
+    const changed = this.state.model?.status !== status;
+    this.#paint({ model: { status }, ...(changed && this.state.status === 'linked' ? { message: 'Componente collegato.' } : {}) });
+  }
+
+  async refreshModel() {
+    if (!this.#token) return;
+    const generation = this.#generation;
+    try {
+      const value = await this.#request('/v1/link/heartbeat', { method: 'POST', body: {} });
+      if (value.model) this.#setModel(value.model);
+    } catch (error) { if (generation === this.#generation) this.#fail(error); }
   }
 
   async disconnect() {
@@ -186,6 +212,9 @@ export class AudioCompanionClient {
 
   async generateSource(file) {
     if (!this.#token || this.#busy || this.#job || !this.#jobsAvailable) return;
+    if (this.state.model && this.state.model.status !== 'ready') {
+      this.#paint({ message: companionModelMessage(this.state.model) }); return;
+    }
     const format = file.format;
     if (!format || !file.size || file.size > COMPANION_SOURCE_BYTES) {
       this.#paint({ message: 'Scegli un MP3 o WAV entro 100 MiB e cinque minuti.' }); return;

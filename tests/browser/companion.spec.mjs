@@ -309,7 +309,7 @@ for (const mode of ['persist', 'real']) test(`base persistente (${mode}): origin
     const saved = readWorkspace(backend.db, backend.admin.id).songs[0];
     expect(saved.audio.original).toEqual(before.audio.original);
     expect(saved.audio.instrumental).toMatchObject({ source: 'generated', hash: result.sha256, size: result.size,
-      provenance: { sourceAssetId: before.audio.original.id, sourceHash: before.audio.original.hash, componentVersion: '0.4.0' } });
+      provenance: { sourceAssetId: before.audio.original.id, sourceHash: before.audio.original.hash, componentVersion: '0.4.1' } });
     expect(chunkLengths.length).toBe(0); // Direct supervisor delivery, no browser upload of the result. expect(chunkLengths.every(length => length <= 65536)).toBe(true);
     expect(rangeLengths.length).toBeGreaterThan(0);
     await page.setViewportSize({ width: 390, height: 844 });
@@ -481,7 +481,7 @@ test('MDX reale: browser → servizio → worker, rifiuto input invalidi, MP3 in
     await expect.poll(async () => (await companion.command('snapshot')).active).toBe(false);
     await expect.poll(async () => (await companion.command('snapshot')).workerProcesses).toBe(0);
     await expect.poll(async () => (await companion.command('snapshot')).temporaryFiles).toBe(0);
-    const report = { componentVersion: '0.4.0', protocol: 1, browser: browser.version(), fixture: 'PCM mono 8 kHz, tono 440 Hz, tre secondi',
+    const report = { componentVersion: '0.4.1', protocol: 1, browser: browser.version(), fixture: 'PCM mono 8 kHz, tono 440 Hz, tre secondi',
       inputBytes: input.length, inputSha256: createHash('sha256').update(input).digest('hex'), wallSeconds,
       result, decodedByBrowserSeconds: playable, rejected: bad.map(item => item.code), cleanupVerified: true,
       syntheticRealInference: true, realRevocationDuringInference: true, workerProcessesAfterRevocation: 0,

@@ -46,6 +46,8 @@ L’indicatore **Salvataggio in corso** compare soltanto durante una scrittura e
 
 ## Impostazioni
 
+Il componente Windows **VocalSheet Audio 0.4.1** riunisce preparazione MDX, collegamenti e lavori nella stessa finestra. Al primo avvio premi **Installa modello** nel passo 1 e conferma il download; quando compare **Modello MDX pronto**, collega il browser dal pannello Audio. Non servono il laboratorio o comandi PowerShell. Se il passo 1 manca, aggiorna il componente con il nuovo installer. [Procedura e diagnostica](companion/audio/README.md#finestra-unica--versione-041).
+
 La finestra **Impostazioni** dispone di una barra laterale con cinque categorie: **Aspetto**, **Musixmatch**, **Audio locale**, **Dati e backup** e **Account**. Su schermi stretti le categorie compaiono sopra al contenuto. I comandi di backup si trovano in **Dati e backup**; il componente VocalSheet Audio in **Audio locale**. Da **Account → Cambia password**, **Torna alle impostazioni** annulla il cambio volontario senza uscire dall’account. Il cambio della password temporanea al primo accesso resta obbligatorio.
 
 **Una pagina fatta per te** si apre dai comandi **Impostazioni di impaginazione** o **A4 verticale** nell’anteprima della scaletta e modifica soltanto la scaletta selezionata: carattere, dimensione, colonne e visibilità delle note restano indipendenti fra live. Le nuove scalette partono da 17 px, DM Sans, una colonna e note visibili; una duplicazione copia anche impaginazione, note e pitch. Il tema resta una preferenza generale dell’account.

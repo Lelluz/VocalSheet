@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-25",
+  "componentVersion": "0.4.1",
+  "protocol": 1,
+  "capabilities": [
+    "durable-mdx-v1",
+    "model-status-v1"
+  ],
+  "releaseReady": false,
+  "scope": "unified-native-setup-source-ui-and-real-packaged-cli-not-clean-windows-or-installed-upgrade",
+  "externalEvidenceRoot": "%TEMP%/vsa-unified-85b4d684",
+  "packageManifest": {
+    "size": 903318,
+    "sha256": "e8ccb6d8bb3af9190e2bbbd376a6022f98b3baf7ac2e423f67d7d1d711248e04"
+  },
+  "installer": {
+    "name": "VocalSheetAudio-dev-0.4.1-windows-x64.exe",
+    "size": 292253367,
+    "sha256": "5008c3efa69d13bdf13f6954aa6026b0904a3ce98d3cc4d718f40828632124ad"
+  },
+  "compiler": {
+    "size": 1456272,
+    "sha256": "0a8757031b33777e4c9cbffee40f11a5062b36d25cbe144c1db73b6102b80ad7"
+  },
+  "bundleVerifiedBeforeAndAfter": true,
+  "frozenSourcesComparedToCheckout": true,
+  "syntheticRealMDX": {
+    "passed": true,
+    "durationSeconds": 1.0,
+    "result": {
+      "size": 33480,
+      "hash": "59913b94726fa6156046667b7de01a3e626373336ea74721941eb6b3f71b820a",
+      "mime": "audio/mpeg",
+      "duration": 1.0,
+      "channels": 2,
+      "sampleRate": 44100
+    }
+  },
+  "verification": {
+    "pythonTests": 72,
+    "nodeTests": 117,
+    "finalClientTests": 21,
+    "browserTests": 2,
+    "webBuild": true,
+    "nativeSourceWindowReviewed": true,
+    "nativeSmallWindow": [
+      480,
+      440
+    ],
+    "nativeConsentRefusalReviewed": true,
+    "downloadAndCancellationUseFixtures": true
+  },
+  "defaultDownload": {
+    "path": "%LOCALAPPDATA%/VocalSheet/downloads/VocalSheetAudio-setup.exe",
+    "previousPreserved": {
+      "size": 292225889,
+      "sha256": "4a0d6f55f67bfc531a49e1e5a565fc5a7b6470dcdc563a1538b49ead20654830"
+    },
+    "size": 292253367,
+    "sha256": "5008c3efa69d13bdf13f6954aa6026b0904a3ce98d3cc4d718f40828632124ad"
+  },
+  "personalRuntimeModified": false,
+  "personalDataModified": false,
+  "modelDownloads": false,
+  "installerExecuted": false,
+  "cleanWindowsTested": false,
+  "signed": false,
+  "published": false,
+  "historicalArtifactsModified": false
+}

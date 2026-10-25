@@ -16,6 +16,7 @@ import psutil
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'companion/audio'))
 from vocalsheet_audio.catalog import load_catalog, verified_model
+from vocalsheet_audio import VERSION
 from vocalsheet_audio.process import child_environment
 
 
@@ -85,7 +86,7 @@ def main():
                         connection.request('GET', '/v1/info', headers={'Origin': 'http://127.0.0.1:5173'})
                         response = connection.getresponse()
                         info = json.loads(response.read())
-                        expected = '0.3.0' if args.legacy else '0.4.0'
+                        expected = '0.3.0' if args.legacy else VERSION
                         durable = 'durable-mdx-v1' in info.get('capabilities', [])
                         if response.status == 200 and info.get('windowReady') and info.get('version') == expected and info.get('protocol') == 1 and durable != args.legacy:
                             break

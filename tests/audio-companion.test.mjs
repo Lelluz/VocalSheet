@@ -37,6 +37,25 @@ function fixture(t, handler = () => undefined) {
   return { client, requests };
 }
 
+test('model readiness updates without reconnecting and missing models never read audio', async t => {
+  let status = 'missing';
+  const { client, requests } = fixture(t, url => {
+    if (url.endsWith('/info')) return json({ component: 'vocalsheet-audio', version: '0.4.1', protocol: 1,
+      maxFileBytes: 1048576, chunkBytes: 65536, windowReady: true, capabilities: ['file-echo', 'mdx-jobs', 'model-status-v1'],
+      maxSourceBytes: 104857600, maxAudioSeconds: 300, maxResultBytes: 33554432, model: { status } });
+    if (url.endsWith('/heartbeat')) return json({ status: 'linked', model: { status } });
+  });
+  await client.connect(); await waitFor(() => client.state.status === 'linked');
+  assert.equal(client.state.model.status, 'missing');
+  await client.generate({ name: 'fixture.wav', size: 10, slice: () => assert.fail('Do not read audio without a model') });
+  assert.match(client.state.message, /Installa modello nel passo 1/);
+  assert.ok(!requests.some(request => request.url.endsWith('/jobs')));
+  status = 'ready'; await client.refreshModel();
+  assert.equal(client.state.model.status, 'ready');
+  assert.equal(client.state.message, 'Componente collegato.');
+  assert.equal(requests.filter(request => request.url.endsWith('/pairings')).length, 1);
+});
+
 test('dedicated client keeps credentials private and bounds upload/download reads', async t => {
   const content = Buffer.alloc(65539, 71);
   const ranges = [], uploads = [], slices = [];

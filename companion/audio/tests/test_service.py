@@ -118,6 +118,27 @@ class ServiceTests(unittest.TestCase):
         self.assertNotIn(linked['token'], repr(self.state.links))
         self.assertNotIn(pair['secret'], repr(self.state.pairings))
 
+    def test_model_status_is_read_only_and_blocks_unprepared_jobs_before_allocation(self):
+        from vocalsheet_audio.model_setup import ModelSetup
+        with tempfile.TemporaryDirectory() as temporary:
+            setup = ModelSetup(Path(temporary))
+            self.state.model_setup = setup
+            setup.check()
+            setup.thread.join(5)
+            info = self.request('/v1/info')[2]
+            self.assertIn('model-status-v1', info['capabilities'])
+            self.assertEqual(info['model']['status'], 'missing')
+            self.assertNotIn(temporary, repr(info))
+            token = self.link()['token']
+            self.assertEqual(self.request('/v1/link/heartbeat', 'POST', {}, token)[2]['model']['status'], 'missing')
+            for path, data in [('/v1/jobs', {'size': 1, 'format': 'wav', 'sha256': 'a' * 64}),
+                               ('/v1/durable-jobs', {'size': 1, 'format': 'wav', 'sha256': 'a' * 64, 'delegation': {}})]:
+                status, _, value = self.request(path, 'POST', data, token)
+                self.assertEqual(status, 409)
+                self.assertEqual(value['error']['code'], 'MODEL_NOT_READY')
+            self.assertEqual(self.state.jobs.items, {})
+            self.assertEqual(list(Path(temporary).iterdir()), [])
+
     def test_rejection_cancellation_expiry_and_window_not_ready(self):
         self.state.ready = False
         self.assertEqual(self.request('/v1/pairings', 'POST', {})[0], 503)
@@ -305,6 +326,40 @@ class ServiceWindowTests(unittest.TestCase):
             window.after(100, step_one)
             self.assertEqual(open_service_window(), 0)
         self.assertFalse(state.ready)
+        if errors:
+            raise errors[0]
+
+    def test_model_installation_uses_the_main_window_and_requires_native_consent(self):
+        state = ServiceState(root=Path(self.temporary.name))
+        window = tk.Tk()
+        window.withdraw()
+        errors = []
+        def step():
+            try:
+                setup = state.model_setup
+                if setup.snapshot()['status'] == 'checking':
+                    window.after(50, step)
+                    return
+                buttons = {w.cget('text'): w for w in widgets(window) if w.winfo_class() == 'TButton'}
+                self.assertEqual(setup.snapshot()['status'], 'missing')
+                with patch('tkinter.messagebox.askokcancel', return_value=False), patch('vocalsheet_audio.model_setup.install_model') as install:
+                    buttons['Installa modello'].invoke()
+                    install.assert_not_called()
+                with patch('tkinter.messagebox.askokcancel', return_value=True), patch('vocalsheet_audio.model_setup.install_model') as install, patch('vocalsheet_audio.model_setup.verified_model', return_value=True):
+                    buttons['Installa modello'].invoke()
+                    setup.thread.join(5)
+                    install.assert_called_once()
+                    self.assertTrue(install.call_args.kwargs['consent'])
+                    self.assertEqual(setup.snapshot()['status'], 'ready')
+                self.assertTrue(state.ready, 'Setup must not replace or stop the pairing service')
+            except Exception as error:
+                errors.append(error)
+            finally:
+                if state.model_setup.snapshot()['status'] != 'checking':
+                    window.tk.call(window.protocol('WM_DELETE_WINDOW'))
+        with patch('tkinter.Tk', return_value=window), patch('vocalsheet_audio.service_window.ServiceState', return_value=state):
+            window.after(300, step)
+            self.assertEqual(open_service_window(), 0)
         if errors:
             raise errors[0]
 

@@ -1,3 +1,5 @@
+import { companionModelMessage } from './audio-companion-client.js';
+
 export const audioCompanionSettingsHTML = (panel = false) => `<div class="settings-section audio-generation" data-companion-settings>
   <h3>${panel ? 'Crea una base senza voce' : 'VocalSheet Audio'}</h3>
   ${panel ? '<p>Parti dalla traccia con voce salvata nel brano. Collega VocalSheet Audio, genera la base e ascoltala prima di salvarla.</p><details><summary>Requisiti e limiti di elaborazione</summary>' : ''}
@@ -5,7 +7,9 @@ export const audioCompanionSettingsHTML = (panel = false) => `<div class="settin
   <p>La base può contenere residui vocali, fruscii o strumenti attenuati. Ascoltala prima di salvarla.</p>
   <div class="settings-buttons"><a class="button secondary" href="/api/downloads/audio-installer" data-companion-installer hidden>Scarica installer Windows</a></div>
   <p data-companion-installer-status role="status">Verifica disponibilità installer…</p>
-  <details><summary>Come collegare il componente locale</summary><p>Avvia VocalSheet Audio sullo stesso PC, premi Collega e approva nella finestra locale confrontando origine e codice. Consenti l’accesso alla rete locale nel browser se richiesto. L’upload manuale resta sempre disponibile.</p><p>Per la continuità serve la versione 0.4.0 con capacità durable-mdx-v1 e cache verificata. I componenti precedenti conservano soltanto le prove temporanee. Per avvio e installazione esplicita del modello segui <code>companion/audio/README.md</code> nel checkout locale; nessun download parte automaticamente.</p></details>
+  <details><summary>Come preparare e collegare VocalSheet Audio</summary><ol><li>Installa e apri VocalSheet Audio sullo stesso PC.</li><li>Nella sua finestra, al passo <strong>1. Prepara il modello</strong>, premi <strong>Installa modello</strong> e conferma il download. Attendi <strong>Modello MDX pronto</strong>.</li><li>Qui premi <strong>Collega VocalSheet Audio</strong>, poi approva nella finestra del programma confrontando origine e codice.</li></ol><p>Installazione del modello, collegamenti e generazioni si gestiscono nella stessa finestra dalla versione 0.4.1. Se manca il passo 1, aggiorna il programma con il nuovo installer. Consenti l’accesso alla rete locale nel browser se richiesto. L’upload manuale resta sempre disponibile; nessun modello viene scaricato automaticamente.</p></details>
+  <p data-companion-model-status role="status" aria-live="polite"></p>
+  <button type="button" class="button secondary" data-companion-model-refresh hidden>Aggiorna stato modello</button>
   <p data-companion-identity></p><p data-companion-source-status role="status"></p>
   <p data-companion-status role="status" aria-live="polite"></p>
   <div class="settings-buttons"><button type="button" class="button secondary" data-companion-connect>Collega VocalSheet Audio</button><button type="button" class="button secondary" data-companion-disconnect hidden>Revoca collegamento audio</button></div>
@@ -28,7 +32,7 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
       if (!root.isConnected) return;
       $('[data-companion-installer]').hidden = !value.available;
       $('[data-companion-installer-status]').textContent = value.available
-        ? 'Installer di sviluppo per Windows x64. Installa e avvia VocalSheet Audio, poi premi Collega. Il modello MDX si installa separatamente.'
+        ? 'Installer di sviluppo per Windows x64. Apri VocalSheet Audio, premi Installa modello nel passo 1 e poi collega il browser. Tutto si gestisce dalla stessa finestra.'
         : 'Installer non disponibile: chiedi all’amministratore locale di configurarlo.';
     }).catch(() => {
       if (root.isConnected) $('[data-companion-installer-status]').textContent = 'Impossibile verificare la disponibilità dell’installer. Riapri il pannello per riprovare.';
@@ -48,6 +52,9 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     const ready = state.status === 'job' && state.job?.phase === 'ready';
     const song = currentSong(), asset = song?.audio?.original;
     const sourceValid = asset && asset.duration <= 300 && asset.size <= 104857600;
+    const modelReady = !state.model || state.model.status === 'ready';
+    $('[data-companion-model-status]').textContent = companionModelMessage(state.model);
+    $('[data-companion-model-refresh]').hidden = !state.model || state.status !== 'linked';
     $('[data-companion-identity]').textContent = source && state.status === 'job'
       ? `Lavoro per «${source.title || source.songId}» · ${source.artist || ''}. Originale: ${source.name || source.assetId} (${source.assetId}).${!ownJob ? ' È un altro brano: riapri il suo pannello Audio per ascoltare o salvare.' : ''}`
       : state.status === 'job' ? 'Lavoro di prova da file locale: nessun brano associato.'
@@ -61,9 +68,9 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     if ($('[data-companion-file-label]')) $('[data-companion-file-label]').hidden = !['linked', 'transfer'].includes(state.status);
     if ($('[data-companion-file]')) $('[data-companion-file]').disabled = state.status !== 'linked';
     if ($('[data-companion-source-label]')) $('[data-companion-source-label]').hidden = !state.jobsAvailable || !['linked', 'job'].includes(state.status);
-    if ($('[data-companion-source]')) $('[data-companion-source]').disabled = state.status !== 'linked';
+    if ($('[data-companion-source]')) $('[data-companion-source]').disabled = state.status !== 'linked' || !modelReady;
     $('[data-companion-stored]').hidden = !api || !(state.durableAvailable ?? state.jobsAvailable) || !['linked', 'job'].includes(state.status);
-    $('[data-companion-generate]').disabled = state.status !== 'linked' || !sourceValid || busy();
+    $('[data-companion-generate]').disabled = state.status !== 'linked' || !sourceValid || !modelReady || busy();
     if (select) { select.disabled = state.status !== 'linked'; if (state.status === 'job' && source) select.value = source.songId; }
     $('[data-companion-preview]').hidden = !ready || !ownJob || !preview;
     $('[data-companion-preview]').disabled = state.sourceChanged;
@@ -86,6 +93,7 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
   const unsubscribe = client.subscribe(paint);
   unsubscribe.refresh = () => paint(client.state);
   $('[data-companion-connect]').addEventListener('click', () => { void client.connect(); });
+  $('[data-companion-model-refresh]').addEventListener('click', () => { void client.refreshModel(); });
   $('[data-companion-disconnect]').addEventListener('click', () => { void client.disconnect(); });
   $('[data-companion-file]')?.addEventListener('change', event => {
     const file = event.target.files[0]; event.target.value = '';

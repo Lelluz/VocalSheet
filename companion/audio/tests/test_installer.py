@@ -17,9 +17,9 @@ class InstallerBuildTests(unittest.TestCase):
     def prepare(self, directory):
         bundle = directory / 'bundle'
         bundle.mkdir()
-        (bundle / 'component-version.iss').write_text('#define ComponentVersion "0.4.0"\n')
+        (bundle / 'component-version.iss').write_text(f'#define ComponentVersion "{tool.VERSION}"\n')
         (bundle / 'program.exe').write_bytes(b'fixture bundle')
-        manifest = {'version': '0.4.0', 'protocol': 1, 'defaultCommand': 'serve',
+        manifest = {'version': tool.VERSION, 'protocol': 1, 'defaultCommand': 'serve',
                     'capabilities': ['durable-mdx-v1'], 'releaseReady': False,
                     'files': [{'path': path.name, **tool.record(path)} for path in bundle.iterdir()]}
         (bundle / 'package-manifest.json').write_text(json.dumps(manifest))
@@ -67,7 +67,7 @@ class InstallerBuildTests(unittest.TestCase):
             manifest['version'] = '0.3.0'
             path.write_text(json.dumps(manifest))
             with patch.object(tool.subprocess, 'run') as run:
-                with self.assertRaisesRegex(ValueError, '0.4.0'):
+                with self.assertRaisesRegex(ValueError, tool.VERSION):
                     tool.build_installer(bundle, directory / 'output', compiler, digest)
                 run.assert_not_called()
 
@@ -83,7 +83,7 @@ class InstallerBuildTests(unittest.TestCase):
                 self.assertEqual(kwargs['stdin'], subprocess.DEVNULL)
                 self.assertNotIn('HTTP_PROXY', kwargs['env'])
                 self.assertEqual(Path(kwargs['env']['TEMP']), output.resolve() / 'compiler-profile')
-                (output / 'VocalSheetAudio-dev-0.4.0-windows-x64.exe').write_bytes(b'compiled fixture')
+                (output / f'VocalSheetAudio-dev-{tool.VERSION}-windows-x64.exe').write_bytes(b'compiled fixture')
                 kwargs['stdout'].write(b'fixture log')
 
             with patch.object(tool.subprocess, 'run', side_effect=compile_fixture):
@@ -112,7 +112,7 @@ class InstallerBuildTests(unittest.TestCase):
             output = directory / 'output'
 
             def change_inputs(arguments, **kwargs):
-                (output / 'VocalSheetAudio-dev-0.4.0-windows-x64.exe').write_bytes(b'compiled fixture')
+                (output / f'VocalSheetAudio-dev-{tool.VERSION}-windows-x64.exe').write_bytes(b'compiled fixture')
                 path = bundle / 'package-manifest.json'
                 manifest = json.loads(path.read_text())
                 manifest['extra'] = 'changed during compilation'

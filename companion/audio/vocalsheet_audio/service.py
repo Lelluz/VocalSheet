@@ -50,6 +50,7 @@ class ServiceState:
         self.links = {}
         self.rates = {}
         self.ready = False
+        self.model_setup = None
         self.jobs = Jobs(self, root=root, runner=runner)
 
     def sweep(self):
@@ -332,7 +333,8 @@ class LocalHandler(BaseHTTPRequestHandler):
     def dispatch(self, state, data):
         method, path, origin = self.command, self.path, self.origin
         if method == 'GET' and path == '/v1/info':
-            return 200, {'component': 'vocalsheet-audio', 'version': VERSION, 'protocol': 1, 'capabilities': ['file-echo', 'mdx-jobs', 'durable-mdx-v1'],
+            return 200, {'component': 'vocalsheet-audio', 'version': VERSION, 'protocol': 1, 'capabilities': ['file-echo', 'mdx-jobs', 'durable-mdx-v1'] + (['model-status-v1'] if state.model_setup else []),
+                         **({'model': state.model_setup.snapshot()} if state.model_setup else {}),
                          'maxFileBytes': MAX_FILE, 'chunkBytes': CHUNK, 'windowReady': state.ready,
                          'maxSourceBytes': 100 * 1024 ** 2, 'maxAudioSeconds': 300, 'maxResultBytes': 32 * 1024 ** 2}, None
         if method == 'POST' and path == '/v1/pairings':
@@ -351,10 +353,12 @@ class LocalHandler(BaseHTTPRequestHandler):
             return 200, {'status': 'revoked'}, None
         if path == '/v1/link/heartbeat' and method == 'POST':
             link['lease'] = min(state.clock() + LEASE_SECONDS, link['deadline'])
-            return 200, {'status': 'linked'}, None
+            return 200, {'status': 'linked', **({'model': state.model_setup.snapshot()} if state.model_setup else {})}, None
         if path == '/v1/jobs' and method == 'POST':
+            self.require_model(state)
             return 201, state.jobs.create(key, data), None
         if path == '/v1/durable-jobs' and method == 'POST':
+            self.require_model(state)
             return 201, state.jobs.durable_create(key, data, origin), None
         job_match = re.fullmatch(f'/v1/jobs/({OPAQUE})(?:/(start|result|chunks/([0-9]{{1,4}})))?', path)
         if job_match:
@@ -421,6 +425,10 @@ class LocalHandler(BaseHTTPRequestHandler):
             file.seek(start)
             return 206, file.read(end - start + 1), {'Content-Range': f'bytes {start}-{end}/{transfer["size"]}'}
         reject(404, 'ROUTE', 'Operazione non disponibile.')
+
+    def require_model(self, state):
+        if state.model_setup and state.model_setup.snapshot()['status'] != 'ready':
+            reject(409, 'MODEL_NOT_READY', 'Modello MDX non pronto. Apri VocalSheet Audio e completa il passo 1: Prepara il modello.')
 
     do_GET = handle_api
     do_POST = handle_api

@@ -257,7 +257,9 @@ def build(destination, ffmpeg_source=None, msvc_redist=None):
     (bundle / 'build-inputs.json').write_text(json.dumps(input_records, indent=2), encoding='utf-8')
     (bundle / 'LEGGIMI.txt').write_text(
         f'VocalSheet Audio {VERSION} / protocollo 1 - sviluppo locale Windows x64\n\n'
-        'Apri VocalSheet Audio.exe: avvia la finestra di collegamento su 127.0.0.1:47831.\n'
+        'Apri VocalSheet Audio.exe: una finestra per modello, collegamenti e generazioni.\n'
+        'Passo 1: Installa modello, conferma il download e attendi Modello MDX pronto.\n'
+        'Passo 2: collega il browser; passo 3: genera, ascolta e salva dal browser.\n'
         'Python e FFmpeg sono inclusi; nessun download o avvio automatico del modello.\n'
         'Nel browser: Audio > Base senza voce > Collega. Confronta origine e codice nella finestra nativa.\n'
         'Genera dalla traccia salvata, ascolta senza autoplay, poi scegli Salva base nel brano.\n'
@@ -274,12 +276,12 @@ def build(destination, ffmpeg_source=None, msvc_redist=None):
         'Il laboratorio separato richiede il comando lab (limite sperimentale 10 minuti).\n'
         'La cache e i risultati sono in %LOCALAPPDATA%/VocalSheet/Audio/probe-v1.\n'
         'I pesi non sono inclusi; dopo il download verificato il calcolo e offline.\n'
-        'Installazione MDX solo esplicita: VocalSheet Audio Probe.exe install-model --model mdx-karaoke --consent\n'
+        'Installazione MDX dalla finestra principale, con avanzamento e annullamento.\n'
         'Questo pacchetto non e una versione distribuibile approvata.\n'
         'Leggi THIRD_PARTY.md, license-review.json e gli inventari dependency/binary-inventory.json.\n'
         'Installer non compilato o firmato; collaudo Windows pulito separato in packaging/windows-clean.md.\n'
         'Il binario Probe con console e destinato ai soli test di sviluppo.\n', encoding='utf-8')
-    manifest = {'component': 'vocalsheet-audio', 'version': VERSION, 'protocol': 1, 'capabilities': ['file-echo', 'mdx-jobs', 'durable-mdx-v1'], 'defaultCommand': 'serve', 'releaseReady': False,
+    manifest = {'component': 'vocalsheet-audio', 'version': VERSION, 'protocol': 1, 'capabilities': ['file-echo', 'mdx-jobs', 'durable-mdx-v1', 'model-status-v1'], 'defaultCommand': 'serve', 'releaseReady': False,
                 'python': platform.python_version(), 'files': []}
     for path in sorted(bundle.rglob('*')):
         if path.is_file():

@@ -52,7 +52,8 @@ if mode == 'real':
 else:
     if mode not in ('success', 'cancel', 'persist', 'preview', 'durable-slow'):
         raise ValueError('Modalità fixture non valida')
-    patches = [patch('vocalsheet_audio.process.install_model', return_value=root / 'model'),
+    patches = [patch('vocalsheet_audio.model_setup.verified_model', return_value=True),
+               patch('vocalsheet_audio.process.install_model', return_value=root / 'model'),
                patch('vocalsheet_audio.process.worker_command', side_effect=lambda spec: [sys.executable,
                    str(Path(__file__).resolve().parents[2] / 'companion/audio/tests/fixtures/worker.py'), str(spec), mode])]
     for item in patches:

@@ -92,7 +92,7 @@ for (const mode of ['durable-slow', 'real', 'bundle']) test(`lavoro autonomo (${
       headers: { Cookie: other.cookie, Origin: 'http://127.0.0.1:3000', 'X-CSRF-Token': other.csrf, 'If-Match': other.etag, 'Content-Type': 'application/vnd.vocalsheet.backup' } });
     expect(restored.status).toBe(200); await restored.body.cancel();
     expect(readWorkspace(backend.db, backend.ordinary.id).songs[0].audio.instrumental).toEqual(saved);
-    const report = { componentVersion: '0.4.0', capability: 'durable-mdx-v1', browser: context.browser().version(), channel: process.env.VOCALSHEET_TEST_BROWSER || 'chromium', mode,
+    const report = { componentVersion: '0.4.1', capability: 'durable-mdx-v1', browser: context.browser().version(), channel: process.env.VOCALSHEET_TEST_BROWSER || 'chromium', mode,
       sourceHash: JSON.parse(job.source).hash, result: saved, closedBrowserSeconds, closedBrowserMinimumSeconds: mode === 'durable-slow' ? 20 : 50, requestsWhileBrowserClosed: 0,
       backendNativeTransportMocked: false, pairingApprovedByTkHarness: !companion.native, nativeApproval: companion.native, recoveredWithoutPairing: true, previewPlayed: true,
       backupRestore: true, temporaryProfile: true, nativeWindowsAppSwitchObserved: Boolean(background), background,
@@ -152,7 +152,7 @@ test('risultato completo: backend indisponibile, riavvio effettivo di supervisor
     await expect.poll(async () => (await companion.command('snapshot')).pendingResults).toBe(0);
     expect((await companion.command('snapshot')).workerProcesses).toBe(0);
     expect(readWorkspace(restoredDb, backend.admin.id).songs[0].audio.instrumental).toBeUndefined();
-    const report = { componentVersion: '0.4.0', fixtureWorker: true, backendNativeTransportMocked: false, initialDeliveryHttp503: true,
+    const report = { componentVersion: '0.4.1', fixtureWorker: true, backendNativeTransportMocked: false, initialDeliveryHttp503: true,
       supervisorProcessRestarted: true, backendProcessStateReopened: true, recoveredWorkerProcesses: 0, resultDeliveredOnce: true,
       draftState: 'ready', inferenceResumed: false, privateTemporaryRoot: true, releaseReady: false };
     await writeFile('test-results/durable-recovery.json', JSON.stringify(report, null, 2) + '\n');

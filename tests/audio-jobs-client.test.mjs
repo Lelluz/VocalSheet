@@ -60,3 +60,12 @@ test('an old paired component cannot create a persistent job or promise browser-
   assert.equal(calls.length, 0);
   assert.equal(client.selected, null);
 });
+
+test('an unprepared model blocks persistent job creation before any backend mutation', async t => {
+  const { client, api, calls } = setup(t);
+  client.legacy.state = { status: 'linked', version: '0.4.1', jobsAvailable: true, durableAvailable: true, model: { status: 'missing' } };
+  await client.generateStored(api, { id: 'song', audio: { original: { duration: 1, size: 10 } } });
+  assert.match(client.state.message, /Installa modello nel passo 1/);
+  assert.equal(calls.length, 0);
+  assert.equal(client.selected, null);
+});

@@ -260,3 +260,11 @@ Le card e i totali delle scalette derivano la durata soltanto dall’asset confe
 Verifiche: `npm test` 112/112 e build locale riuscita; regressioni browser su upload/sostituzione/rimozione, sole basi, assenza di audio, durate frazionarie, tastiera/mobile, testi lunghi a una/due colonne, stampa e PDF passate. La suite browser generale registra 29 passati, 8 saltati e 16 falliti: 15 avvii del componente con `psutil` assente nell’interprete predefinito e un test pitch che attende il vecchio comportamento del pulsante di aggiunta alla scaletta. Il componente personale già attivo non è stato fermato. Musixmatch è simulato: nessuna nuova verifica del sito o dei download reali.
 
 **Riferimenti:** [migrazione](../server/migrations/008-remove-song-timing.sql), [modello](../src/model.js), [regressioni](../tests/song-timing.test.mjs), [browser](../tests/browser/song-timing.spec.mjs).
+
+## D22 — Preparazione e gestione audio nella stessa finestra
+
+**Stato:** componente 0.4.1, 25 ottobre 2026, protocollo 1 invariato.
+
+Il percorso ordinario dell'installer deve offrire tutto ciò che serve alla generazione: stato MDX, consenso al download, avanzamento/annullamento, verifica della cache, collegamenti e lavori. Il laboratorio separato aveva reso inaccessibile la preparazione del modello agli utenti della finestra principale. Ora `ModelSetup` esegue controlli e download in background, con snapshot limitati e un solo task alla volta; la chiusura annulla e attende la pulizia. Il laboratorio resta uno strumento di sviluppo senza collegamento nel menu Start. L'upgrade rimuove soltanto il suo vecchio `.lnk`, preservando cache e risultati.
+
+La capacità opzionale `model-status-v1` espone lo stato tramite info/heartbeat, senza percorsi, log o installazione via HTTP. Browser e servizio bloccano nuovi lavori quando MDX non è pronto, senza cambiare autorizzazioni o salvataggio delle basi. Nessun download automatico: catalogo firmato e consenso nativo restano obbligatori; il Runner riconferma gli hash. La versione del pacchetto e dell'installer deriva dalla stessa costante del componente. Licenze, firma e Windows pulito conservano gli ambiti precedenti.

@@ -64,7 +64,7 @@ async function start(api, linked, input) {
 }
 
 async function evidence(name, report, testInfo) {
-  report = { componentVersion: '0.4.0', capability: 'durable-mdx-v1', releaseReady: false,
+  report = { componentVersion: '0.4.1', capability: 'durable-mdx-v1', releaseReady: false,
     packagedRuntimeTest: true, cleanWindowsTest: false, syntheticRealMDX: true,
     packageManifestSha256: hash(await readFile(join(process.env.VOCALSHEET_AUDIO_BUNDLE, 'package-manifest.json'))), ...report };
   await writeFile(`test-results/${name}.json`, JSON.stringify(report, null, 2) + '\n');
