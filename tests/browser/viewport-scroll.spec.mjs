@@ -45,6 +45,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 650
       for (let index = 0; index < 24; index++) createUser(backend.db, { name: `Utente ${index}`, email: `scroll-${index}@example.test`, passwordHash });
       await page.goto('/'); await login(page); await page.setViewportSize(viewport);
       await contained(page);
+      const addSong = page.getByRole('button', { name: 'Aggiungi un brano', exact: true });
+      await expect(addSong).toHaveCount(1);
+      await expect(addSong).toBeInViewport();
+      await addSong.focus(); await page.keyboard.press('Enter');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(addSong).toBeFocused();
       const heading = await page.locator('.page-heading').boundingBox();
       expect((await page.locator('.preview-panel').boundingBox()).y).toBeGreaterThanOrEqual(heading.y + heading.height);
       await scrollWithKeyboard(page, '.song-list');

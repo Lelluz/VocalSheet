@@ -401,6 +401,8 @@
 .audio-panel input { min-width: 0; width: 100%; font-size: 12px; }
 .audio-panel input:not([type="file"]) { padding: 10px; border: 1px solid var(--theme-line, #d9cec4); border-radius: 7px; background: var(--theme-raised, #fff); color: inherit; }
 .audio-panel .settings-buttons { flex-wrap: wrap; }
+.panel-title .setlist-add-song { width: 36px; min-height: 36px; padding: 0; border-radius: 8px; }
+.panel-title .setlist-add-song .icon { width: 20px; height: 20px; }
 .song-card-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .song-card-actions .icon-button { width: 28px; height: 32px; }
 .song-card-actions .icon { width: 16px; height: 16px; }
@@ -718,7 +720,7 @@
 @media screen and (max-height: 500px) {
   .page-content { padding: 8px 16px; }
   .page-heading h1 { font-size: 22px; }
-  .page-heading p, .songs-panel > .panel-title, .admin-overview, .admin-privacy { display: none; }
+  .page-heading p, .admin-overview, .admin-privacy { display: none; }
   .heading-actions .button { min-height: 32px; padding: 6px 10px; }
   .studio-layout { margin-top: 8px; row-gap: 8px; }
   .songs-panel > .song-search { padding: 6px 10px; }
