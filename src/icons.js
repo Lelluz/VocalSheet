@@ -1,7 +1,7 @@
 import {
   createIcons, AudioLines, Plus, Search, ChevronDown, ChevronRight, ChevronLeft, ArrowUpRight,
   MoreHorizontal, Music2, ListMusic, Library, Settings2, PanelLeftClose, PanelLeftOpen,
-  FileDown, Printer, GripVertical, X, Check, Clock3, ArrowLeft,
+  FileDown, Printer, GripVertical, X, Check, Clock3, ArrowLeft, LocateFixed,
   Pencil, Trash2, Copy, LayoutTemplate, Maximize2, Minimize2, Minus, SlidersHorizontal,
   BookOpen, Mic2, ArrowUp, ArrowDown, Download, Upload, Info, ExternalLink, CheckCheck,
   FolderOpen, CircleHelp, Monitor, LoaderCircle, Menu, AlignLeft, Columns2, Save, CircleCheck, RefreshCw, Sun, Moon, Play, Image,
@@ -9,7 +9,7 @@ import {
 
 const icons = { AudioLines, Plus, Search, ChevronDown, ChevronRight, ChevronLeft, ArrowUpRight,
   MoreHorizontal, Music2, ListMusic, Library, Settings2, PanelLeftClose, PanelLeftOpen,
-  FileDown, Printer, GripVertical, X, Check, Clock3, ArrowLeft,
+  FileDown, Printer, GripVertical, X, Check, Clock3, ArrowLeft, LocateFixed,
   Pencil, Trash2, Copy, LayoutTemplate, Maximize2, Minimize2, Minus, SlidersHorizontal,
   BookOpen, Mic2, ArrowUp, ArrowDown, Download, Upload, Info, ExternalLink, CheckCheck,
   FolderOpen, CircleHelp, Monitor, LoaderCircle, Menu, AlignLeft, Columns2, Save, CircleCheck, RefreshCw, Sun, Moon, Play, Image };

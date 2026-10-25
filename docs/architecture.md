@@ -12,6 +12,7 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | `src/model.js` | Validazione condivisa di brani, workspace, impostazioni e formato backup; riordino, intervalli e durata. |
 | `src/data.js` | Stato iniziale vuoto. Nessuna lettura o pulizia del vecchio browser storage. |
 | `src/pagination.js` | Geometria A4 e paginazione con misura fornita dal chiamante. |
+| `src/paper-viewport.js` | Zoom e trascinamento temporanei dell’anteprima, ricentratura animata e alternative da tastiera; esclusi da palco, stampa e PDF. |
 | `src/style.css`, `src/theme.css`, `src/icons.js` | Aspetto responsive, tema chiaro/scuro, stampa e icone Lucide. |
 | `server/db.mjs`, `server/migrations/` | Driver better-sqlite3, WAL/foreign keys/busy timeout, migrazioni numerate e operazioni SQL parametrizzate. |
 | `server/auth.mjs` | Scrypt asincrono con concorrenza limitata, utenti, sessioni, CSRF/origine, limiti login ed eventi admin. |

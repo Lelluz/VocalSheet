@@ -4,6 +4,7 @@ import { icon, refreshIcons } from './icons.js';
 import { createInitialState } from './data.js';
 import { isDatabaseBackup, COVER_LIMIT, BACKUP_LIMIT, moveSong, parsePageRange, formatDuration, songDuration, musixmatchSongLocation, musixmatchSongUpdate, pitchOffset, isPitchSemitones, normalizeLayout, liveNote } from './model.js';
 import { PAPER, paginateSong } from './pagination.js';
+import { PaperViewport } from './paper-viewport.js';
 import { extensionRequest } from './musixmatch-client.js';
 import { ApiClient, WorkspaceSaver } from './api-client.js';
 import { AudioPlayer } from './audio-player.js';
@@ -18,6 +19,7 @@ const uid = prefix => `${prefix}-${crypto.randomUUID()}`;
 const api = new ApiClient();
 const audioPlayer = new AudioPlayer(document);
 const audioCompanion = new RecoverableAudioCompanion();
+const paperViewport = new PaperViewport();
 api.onUnauthorized = () => { audioPlayer.reset(); void audioCompanion.forget(); };
 window.addEventListener('pagehide', () => { void audioCompanion.forget(); });
 let activeAudioEditor = null;
@@ -191,6 +193,7 @@ function recalculatePages() {
 const cover = (song, cls = '') => coverHTML(song, cls, escape);
 
 function render() {
+  paperViewport.disconnect();
   const previousViewKey = $('.page-content')?.dataset.viewKey;
   const previousPageKey = $('#paper-holder')?.dataset.pageKey;
   resizeObserver?.disconnect();
@@ -237,7 +240,7 @@ function render() {
           <div class="setlist-meta"><span>${icon('music-2')}<strong>${songs.length}</strong> brani</span><span>${icon('clock-3')}<strong>${Math.floor(totalDuration / 60)}</strong> min ${totalDuration % 60 ? `${totalDuration % 60} sec` : ''}</span><span id="save-status" ${!pendingSaves && !saveError ? 'hidden' : ''}>${saveLabel()}</span></div>
           <div class="workspace-tabs"><div role="tablist" aria-label="Visualizzazione"><button class="workspace-tab ${selectedTab === 'preview' ? 'active' : ''}" role="tab" aria-selected="${selectedTab === 'preview'}" data-action="tab-preview">${icon('layout-template')} Scaletta e anteprima</button><button class="workspace-tab ${selectedTab === 'reader' ? 'active' : ''}" role="tab" aria-selected="${selectedTab === 'reader'}" data-action="tab-reader">${icon('book-open')} Solo lettura</button></div><button class="subtle-button" data-action="stage" title="Modalità palco">${icon('maximize-2')} Modalità palco</button></div>
           <section class="songs-panel" aria-label="Brani nella scaletta"><div class="panel-title"><h2>I tuoi brani <span>${songs.length}</span></h2><button class="icon-button" data-action="add-song" title="Aggiungi un brano">${icon('plus')}</button></div><div class="song-search">${icon('search')}<input id="setlist-search" placeholder="Cerca nella scaletta…" aria-label="Cerca nella scaletta" value="${escape(searchTerm)}" /><kbd>⌘ K</kbd></div><div class="song-list" id="song-list">${renderSongList()}</div><button class="add-song-button" data-action="add-song">${icon('plus')} Aggiungi un brano</button><div class="reorder-hint">${icon('grip-vertical')} Trascina i brani per cambiare l’ordine</div><div class="setlist-summary"><div><span>LA TUA SCALETTA, IN NUMERI</span><strong>${String(songs.length).padStart(2, '0')} <small>brani</small><span class="summary-divider">/</span>${Math.floor(totalDuration / 60)}<small> min di musica</small></strong></div><div class="mini-wave">${[14, 23, 34, 20, 42, 29, 49, 33, 21, 37, 26, 14].map(h => `<i style="height:${h}px"></i>`).join('')}</div></div></section>
-          <section class="preview-panel" aria-label="Anteprima del foglio A4"><div class="preview-toolbar"><div class="preview-toolbar-label">${icon('file-down')}<strong>Anteprima A4</strong><span class="live-dot"></span></div><div class="preview-toolbar-actions"><span>210 × 297 mm</span><button class="icon-button" data-action="layout" title="Impostazioni di impaginazione">${icon('sliders-horizontal')}</button><button class="icon-button" data-action="reader" title="Ingrandisci anteprima">${icon('maximize-2')}</button></div></div><div class="preview-canvas"><div class="paper-holder" id="paper-holder"></div></div><div class="preview-footer"><div class="page-navigation"><button class="icon-button" data-action="prev-page" title="Pagina precedente" ${currentPage <= 0 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>Pagina <strong>${pages.length ? currentPage + 1 : 0}</strong> di ${pages.length}</span><button class="icon-button" data-action="next-page" title="Pagina successiva" ${currentPage >= pages.length - 1 ? 'disabled' : ''}>${icon('chevron-right')}</button></div><button class="paper-size" data-action="layout">A4 verticale ${icon('chevron-down')}</button><div class="zoom-info">${icon('check')} Pronto per la stampa</div></div></section>
+          <section class="preview-panel" aria-label="Anteprima del foglio A4"><div class="preview-toolbar"><div class="preview-toolbar-label">${icon('file-down')}<strong>Anteprima A4</strong><span class="live-dot"></span></div><div class="preview-toolbar-actions"><span>210 × 297 mm</span><button class="icon-button" data-action="layout" title="Impostazioni di impaginazione">${icon('sliders-horizontal')}</button><button class="icon-button" data-action="reader" title="Ingrandisci anteprima">${icon('maximize-2')}</button></div></div><div class="preview-canvas"><button class="preview-reset" data-action="reset-paper" title="Ripristina posizione e zoom" hidden>${icon('locate-fixed')}<span>Ricentra foglio</span></button><div class="paper-holder" id="paper-holder"></div></div><div class="preview-footer"><div class="page-navigation"><button class="icon-button" data-action="prev-page" title="Pagina precedente" ${currentPage <= 0 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>Pagina <strong>${pages.length ? currentPage + 1 : 0}</strong> di ${pages.length}</span><button class="icon-button" data-action="next-page" title="Pagina successiva" ${currentPage >= pages.length - 1 ? 'disabled' : ''}>${icon('chevron-right')}</button></div><button class="paper-size" data-action="layout">A4 verticale ${icon('chevron-down')}</button><div class="zoom-info">${icon('check')} Pronto per la stampa</div></div></section>
         </div>`}
       </div>
     </main>
@@ -353,6 +356,7 @@ function paperHTML(page, index, total) {
 
 let resizeObserver;
 function renderPaper() {
+  paperViewport.disconnect();
   resizeObserver?.disconnect();
   const holder = $('#paper-holder');
   if (!holder) return;
@@ -375,6 +379,7 @@ function renderPaper() {
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(holder.parentElement);
     resize();
+    if (!stageMode) paperViewport.mount(holder, JSON.stringify([user.id, state.activeSetId, selectedTab]));
   } else { holder.style.width = '100%'; holder.style.height = '570px'; }
 }
 
@@ -1086,6 +1091,7 @@ async function performLogout() {
 }
 
 function renderAccess(changePassword = false) {
+  paperViewport.disconnect();
   closeAudioPanel(false);
   audioPlayer.reset();
   resizeObserver?.disconnect();
@@ -1356,6 +1362,7 @@ function settingsModal(category = 'appearance') {
 }
 
 const actions = {
+  'reset-paper': () => paperViewport.reset(),
   'open-audio-job': el => {
     audioCompanion.selectJob(el.dataset.id);
     const songId = audioCompanion.state.jobSource?.songId;
@@ -1478,6 +1485,7 @@ document.addEventListener('change', event => {
   if (event.target.id === 'setlists-sort') { setlistsSort = event.target.value; setlistsPage = 0; paintSetlistsResults(); }
 });
 document.addEventListener('keydown', event => {
+  if (event.defaultPrevented) return;
   if (event.key === 'Escape' && sidebarOpen && !document.body.classList.contains('modal-open')) { event.preventDefault(); toggleSidebar(); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.body.classList.contains('modal-open')) { event.preventDefault(); $('#setlists-search, #setlist-search, #library-search, #admin-search')?.focus(); }
   if (!document.body.classList.contains('modal-open') && event.key === 'Escape' && activeAudioEditor) { event.preventDefault(); closeAudioPanel(); return; }

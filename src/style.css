@@ -474,6 +474,36 @@
 }
 .icon-button.preview-edit:hover { background: var(--accent-soft); }
 
+/* Navigazione dell'anteprima: il documento conserva le dimensioni A4. */
+.preview-canvas { position: relative; }
+.preview-canvas.paper-viewport { overflow: hidden; }
+.paper-viewport .paper-holder { transform-origin: center; }
+.paper-viewport .paper { cursor: grab; user-select: none; }
+.paper-viewport.is-panning, .paper-viewport.is-panning .paper { cursor: grabbing; }
+.paper-holder.is-recentering { transition: transform 320ms cubic-bezier(.22, 1, .36, 1); }
+.preview-reset {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--theme-surface, #fffdf9);
+  color: var(--muted);
+  box-shadow: 0 2px 10px #281b1414;
+  font-size: 11px;
+  white-space: nowrap;
+}
+.preview-reset[hidden], .stage-mode .preview-reset { display: none; }
+.preview-reset:hover { color: var(--accent); background: var(--accent-soft); }
+.preview-reset .icon { width: 14px; height: 14px; }
+.paper-viewport:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
 /* Destinazioni esplicite per i brani della libreria. */
 .setlist-destinations { border: 0; padding: 0; min-width: 0; }
 .setlist-destinations legend { color: var(--muted); font-size: 12px; margin-bottom: 14px; }
