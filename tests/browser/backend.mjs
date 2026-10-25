@@ -25,6 +25,6 @@ export async function login(page, email = 'admin@example.test', value = password
 }
 
 export async function openSetlistAudio(page, id) {
-  await page.locator(`[data-action="song-menu"][data-id="${id}"]`).click();
-  await page.getByRole('dialog').locator(`[data-action="song-audio"][data-id="${id}"]`).click();
+  await page.locator(`.song-card [data-action="song-audio"][data-id="${id}"]`).focus();
+  await page.keyboard.press('Enter');
 }

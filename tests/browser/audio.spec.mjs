@@ -254,7 +254,7 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     await page.screenshot({ path: 'test-results/audio-editor.png', fullPage: true, animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(page.locator('#audio-panel-root')).toBeEmpty();
-    await expect(page.locator('[data-action="song-menu"][data-id="first"]')).toBeFocused();
+    await expect(page.locator('[data-action="song-audio"][data-id="first"]')).toBeFocused();
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].deezer.id).toBe(11);
     await page.locator('[data-action="song-menu"][data-id="first"]').click();
     await page.getByRole('dialog').locator('[data-action="edit-song"]').click();

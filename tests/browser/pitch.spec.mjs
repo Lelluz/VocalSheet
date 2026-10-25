@@ -206,7 +206,7 @@ test('compact pitch stays beside the version picker and item settings stay scope
     await seed(backend);
     await page.goto('/'); await login(page);
     const settings = page.locator('.song-card [data-action="setlist-item-settings"][data-id="pitch"]');
-    await expect(page.locator('.song-card [data-action="song-audio"]')).toHaveCount(0);
+    await expect(page.locator('.song-card [data-action="song-audio"]')).toHaveCount(1);
     await settings.focus(); await page.keyboard.press('Enter');
     const input = page.getByLabel('Variazione in semitoni', { exact: true });
     await expect(input).toBeFocused(); await expect(input).toHaveValue('-2');
@@ -251,7 +251,8 @@ test('compact pitch stays beside the version picker and item settings stay scope
     await page.keyboard.press('Escape');
     await page.locator('[data-action="song-menu"][data-id="pitch"]').click();
     const menu = page.getByRole('dialog').locator('.action-list > button');
-    await expect(menu.nth(0)).toContainText('Modifica brano'); await expect(menu.nth(1)).toContainText('Audio del brano');
+    await expect(menu.nth(0)).toContainText('Modifica cover'); await expect(menu.nth(1)).toContainText('Modifica brano');
+    await expect(page.getByRole('dialog').locator('[data-action="song-audio"]')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await page.locator('[data-action="view-library"]').click();
     await expect(page.locator('.library-card [data-action="setlist-item-settings"]')).toHaveCount(0);
