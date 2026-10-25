@@ -404,8 +404,6 @@
 .song-card-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .song-card-actions .icon-button { width: 28px; height: 32px; }
 .song-card-actions .icon { width: 16px; height: 16px; }
-.setlist-item-settings { position: relative; }
-.setlist-item-settings.has-pitch::after { content: ''; position: absolute; top: 5px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); }
 .card-play:not(:disabled) { color: var(--accent); background: var(--accent-soft); }
 @media (max-width: 600px) {
   .audio-panel { top: 12px; right: 12px; width: calc(100vw - 24px); }
