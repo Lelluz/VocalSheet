@@ -5,6 +5,7 @@ import { fail, hashToken } from './auth.mjs';
 import { inspectAudio, streamAudio } from './audio-storage.mjs';
 import { readWorkspace } from './db.mjs';
 import { checkBackupBudget } from './backups.mjs';
+import { AUDIO_JOB_READY_LIMIT } from '../src/audio-jobs-policy.js';
 
 const DAY = 86400000, CHUNK = 65536, MAX = 32 * 1024 ** 2;
 export const AUDIO_JOB_ORIGINS = new Set(['http://127.0.0.1:5173', 'http://127.0.0.1:4173', 'http://127.0.0.1:3000']);
@@ -165,7 +166,8 @@ export function audioJobs(db, storage, origins = AUDIO_JOB_ORIGINS) {
         const source = original(db, session.id, body.songId), song = db.prepare('SELECT data FROM songs WHERE user_id=? AND id=?').get(session.id, body.songId);
         if (!source || !song) throw missing(); valid(source.size <= 100 * 1024 ** 2 && source.duration <= 300);
         const rows = db.prepare('SELECT * FROM audio_jobs WHERE user_id=?').all(session.id);
-        if (rows.some(row => active.includes(row.state)) || rows.filter(row => ['ready', 'saved'].includes(row.state)).length >= 4) throw fail(409, 'JOB_LIMIT', 'Attendi il lavoro attivo o scarta un risultato (massimo quattro).');
+        if (rows.some(row => active.includes(row.state))) throw fail(409, 'JOB_LIMIT', 'Attendi il completamento del lavoro attivo prima di generare un’altra base.');
+        if (rows.filter(row => row.state === 'ready').length >= AUDIO_JOB_READY_LIMIT) throw fail(409, 'JOB_LIMIT', `Hai ${AUDIO_JOB_READY_LIMIT} basi pronte non ancora salvate. Salva o scarta una base per generarne un’altra.`);
         const origin = req.headers.origin;
         valid(origins.has(origin));
         const token = randomBytes(32).toString('base64url'), now = Date.now();

@@ -1,5 +1,6 @@
 import { AudioCompanionClient, COMPANION_CHUNK_BYTES, companionModelMessage } from './audio-companion-client.js';
 import { Sha256 } from './sha256.js';
+import { AUDIO_JOB_READY_LIMIT } from './audio-jobs-policy.js';
 
 const labels = { transfer: 'Trasferimento iniziale: lascia aperta la pagina fino alla presa in carico.',
   accepted: 'Generazione avviata: puoi chiudere la pagina. Lascia in esecuzione VocalSheet Audio sul PC.',
@@ -49,7 +50,7 @@ export class RecoverableAudioCompanion {
     if (this.sending) return 'Trasferimento di una traccia in corso. Attendi la presa in carico.';
     const active = this.jobs.find(job => activeStates.includes(job.state)) || (activeStates.includes(this.selected?.state) ? this.selected : null);
     if (active) return `È già in corso una generazione per «${active.source.title}». Attendi il completamento prima di crearne un’altra.`;
-    if (this.jobs.filter(job => ['ready', 'saved'].includes(job.state)).length >= 4) return 'Sono conservati quattro risultati temporanei, compresi quelli già salvati. Scarta un risultato o attendi la sua scadenza per generare un’altra base.';
+    if (this.jobs.filter(job => job.state === 'ready').length >= AUDIO_JOB_READY_LIMIT) return `Hai ${AUDIO_JOB_READY_LIMIT} basi pronte non ancora salvate. Salva o scarta una base per generarne un’altra.`;
     return '';
   }
   connect() { return this.legacy.connect(); }

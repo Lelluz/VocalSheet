@@ -212,3 +212,57 @@ test('the UI generates consecutive songs while keeping ready drafts, and blocks 
     expect(saved.find(song => song.id === 'third').audio.instrumental).toBeUndefined();
   } finally { await context.close(); await backend.close(); }
 });
+
+test('twenty unsaved bases fill the limit; saving from notifications enables another generation without discarding receipts', async ({ page, context }, testInfo) => {
+  const backend = await attachBackend(context);
+  const serverErrors = [];
+  page.on('response', response => { if (response.url().includes('/api/') && response.status() >= 500) serverErrors.push([response.url(), response.status()]); });
+  await context.route('http://127.0.0.1:47831/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    const value = path.endsWith('/info') ? { component: 'vocalsheet-audio', version: '0.4.1', protocol: 1,
+      maxFileBytes: 1048576, chunkBytes: 65536, windowReady: true, capabilities: ['file-echo', 'mdx-jobs', 'durable-mdx-v1'],
+      maxSourceBytes: 104857600, maxAudioSeconds: 300, maxResultBytes: 33554432 }
+      : path.endsWith('/pairings') ? { id: 'p'.repeat(32), secret: 's'.repeat(43), code: '123456' }
+        : path.endsWith('/claim') ? { status: 'linked', token: 't'.repeat(43) } : { status: 'linked' };
+    await route.fulfill({ json: value });
+  });
+  try {
+    const api = apiSession(backend.origin); await api.login(); await api.request('/workspace');
+    await api.request('/songs', { method: 'POST', body: { id: 'limit', title: 'Brano con venti basi', artist: 'Fixture', lyrics: 'Parole' } });
+    const uploaded = await fetch(`${backend.origin}/api/songs/limit/audio/original`, { method: 'PUT', body: wav(),
+      headers: { Cookie: api.cookie, Origin: backend.origin, 'X-CSRF-Token': api.csrf, 'If-Match': api.etag, 'Content-Type': 'audio/wav' } });
+    expect(uploaded.status).toBe(200); api.etag = uploaded.headers.get('etag'); await uploaded.body.cancel();
+    const previous = await createJob(backend, api, 'limit'); await previous.complete();
+    expect((await api.request(`/audio-jobs/${previous.id}/commit`, { method: 'POST', body: { replace: false } })).status).toBe(200);
+    let target;
+    for (let index = 0; index < 20; index++) { target = await createJob(backend, api, 'limit'); await target.complete(); }
+    await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
+    await page.locator('[data-action="song-audio"][data-id="limit"]').click();
+    await page.getByRole('tab', { name: 'Crea una base', exact: true }).click();
+    await page.locator('[data-companion-setup] > summary').click();
+    await page.locator('[data-companion-connect]').click();
+    const generate = page.locator('[data-companion-generate]');
+    await expect(page.locator('[data-companion-status]')).toContainText('Pronta da ascoltare');
+    await expect(page.locator('[data-companion-generation-status]')).toContainText('20 basi pronte non ancora salvate');
+    await expect(generate).toBeDisabled();
+    await expect(page.locator('.audio-notifications-badge')).toHaveText('20');
+    await page.keyboard.press('Escape'); await page.setViewportSize({ width: 390, height: 740 });
+    await page.locator('[data-action="toggle-audio-notifications"]').click();
+    await expect(page.locator('#audio-notifications-list button')).toHaveCount(20);
+    expect(await page.locator('#audio-notifications-list').evaluate(list => list.scrollHeight > list.clientHeight)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('venti-basi-mobile.png'), animations: 'disabled' });
+    await page.locator(`[data-action="open-audio-job"][data-id="${target.id}"]`).click();
+    page.once('dialog', dialog => dialog.accept());
+    await page.locator('[data-companion-persist]').click();
+    await expect(page.locator('.audio-notifications-badge')).toHaveText('19');
+    await expect(generate).toBeEnabled();
+    await expect(page.locator('[data-companion-generation-status]')).toBeEmpty();
+    await api.request('/workspace');
+    const next = await api.request('/audio-jobs', { method: 'POST', body: { songId: 'limit', id: randomUUID() } });
+    expect(next.status).toBe(201);
+    expect(backend.db.prepare("SELECT count(*) AS n FROM audio_jobs WHERE state='saved'").get().n).toBe(2);
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.instrumental.source).toBe('generated');
+    expect((await api.request(`/audio-jobs/${next.data.job.id}`, { method: 'DELETE' })).status).toBe(200);
+    expect(serverErrors).toEqual([]);
+  } finally { await context.close(); await backend.close(); }
+});

@@ -100,18 +100,22 @@ test('ready drafts do not block the next song; polling retains its context and a
   client.selectSong('second'); assert.equal(client.state.jobSource.songId, 'second');
 });
 
-test('all four retained results block creation, including saved drafts, without discarding them', async t => {
+test('twenty unsaved drafts block creation and a confirmed save releases a slot while preserving receipts', async t => {
   const { client, api } = setup(t);
   client.legacy.state = { status: 'linked', durableAvailable: true };
   let creates = 0;
+  const jobs = Array.from({ length: 24 }, (_, index) => ({ ...row(), id: `job-${index}`, state: index < 20 ? 'ready' : 'saved' }));
   api.request = async (path, options) => {
     if (options?.method === 'POST') creates++;
-    return { jobs: Array.from({ length: 4 }, (_, index) => ({ ...row(), id: `job-${index}`, state: index ? 'ready' : 'saved' })) };
+    return { jobs };
   };
   await client.recover(api); client.selectSong('second');
-  assert.match(client.state.generationBlocked, /quattro risultati/);
+  assert.match(client.state.generationBlocked, /20 basi pronte non ancora salvate/);
   await client.generateStored(api, { id: 'second', audio: { original: { size: 10, duration: 1 } } });
-  assert.equal(creates, 0); assert.equal(client.jobs.length, 4);
+  assert.equal(creates, 0); assert.equal(client.jobs.length, 24);
+  jobs[0].state = 'saved'; await client.recover(api);
+  assert.equal(client.state.generationBlocked, '');
+  assert.equal(client.jobs.length, 24, 'Saved receipts remain available without occupying slots');
 });
 
 test('switching jobs cannot erase an uncertain commit or attach its late response to another song', async t => {

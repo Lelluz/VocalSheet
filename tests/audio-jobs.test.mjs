@@ -134,10 +134,9 @@ test('backend restart truncates unacknowledged bytes and preserves a confirmed d
   assert.equal((await b.client.request(`/audio-jobs/${b.key}`)).data.state, 'ready');
 });
 
-test('four private results are retained, the fifth is refused; expired drafts free quota without erasing historical jobs', async t => {
+test('twenty unsaved results are retained; only a committed save frees the next slot and expiry preserves confirmed audio', async t => {
   const b = await setup(t); await b.send(); const bytes = result();
-  for (let index = 1; index < 4; index++) {
-    const created = await b.create();
+  const deliver = async created => {
     const request = async (suffix, value, method = 'POST') => {
       const response = await fetch(`${b.origin}/api/audio-jobs/native/${created.job.id}${suffix}`, { method,
         headers: { Authorization: `Bearer ${created.delegate}`, 'Content-Type': Buffer.isBuffer(value) ? 'application/octet-stream' : 'application/json' },
@@ -148,15 +147,33 @@ test('four private results are retained, the fifth is refused; expired drafts fr
     await request('/result', { size: bytes.length, sha256: hash(bytes) });
     await request('/chunks/0', bytes.subarray(0, 65536), 'PUT'); await request('/chunks/1', bytes.subarray(65536), 'PUT');
     await request('/complete', {});
+  };
+  for (let index = 1; index < 20; index++) {
+    await deliver(await b.create());
   }
+  const refused = await b.client.request('/audio-jobs', post({ songId: 'song', id: randomUUID() }));
+  assert.equal(refused.status, 409); assert.match(refused.data.error.message, /20 basi/);
+  b.db.exec("CREATE TRIGGER reject_slot_commit BEFORE INSERT ON song_audio WHEN NEW.role='instrumental' BEGIN SELECT RAISE(ABORT, 'fixture'); END");
+  assert.equal((await b.client.request(`/audio-jobs/${b.key}/commit`, post({ replace: true }))).status, 500);
+  assert.equal((await b.client.request('/audio-jobs', post({ songId: 'song', id: randomUUID() }))).status, 409, 'Rollback must not free a slot');
+  b.db.exec('DROP TRIGGER reject_slot_commit');
+  assert.equal((await b.client.request(`/audio-jobs/${b.key}/commit`, post({ replace: true }))).status, 200);
+  const saved = readWorkspace(b.db, b.admin.id).songs[0].audio.instrumental;
+  assert.equal((await b.client.request(`/audio-jobs/${b.key}`)).data.savedAsset, saved.id);
+  await deliver(await b.create());
   assert.equal((await b.client.request('/audio-jobs', post({ songId: 'song', id: randomUUID() }))).status, 409);
+  const states = (await b.client.request('/audio-jobs')).data.jobs;
+  assert.equal(states.filter(job => job.state === 'ready').length, 20);
+  assert.equal(states.filter(job => job.state === 'saved').length, 1);
   const used = b.storage.usage(b.db, b.admin.id);
   const other = apiSession(b.origin); await other.login('user@example.test');
   assert.equal((await other.request(`/audio-jobs/${b.key}/result`)).status, 404);
   b.db.prepare('UPDATE audio_jobs SET draft_until=?').run(Date.now() - 1);
-  const expired = await b.client.request('/audio-jobs'); assert.equal(expired.data.jobs.length, 4);
+  const expired = await b.client.request('/audio-jobs'); assert.equal(expired.data.jobs.length, 21);
   assert.ok(expired.data.jobs.every(job => job.state === 'expired'));
-  assert.equal(b.storage.usage(b.db, b.admin.id), used - bytes.length * 4);
+  assert.equal(b.storage.usage(b.db, b.admin.id), used - bytes.length * 20);
+  assert.deepEqual(readWorkspace(b.db, b.admin.id).songs[0].audio.instrumental, saved);
+  assert.deepEqual((await b.client.request(`/audio/${saved.id}`)).data, bytes);
   const created = await b.create();
   b.db.prepare('UPDATE audio_jobs SET accept_until=? WHERE id=?').run(Date.now() - 1, created.job.id);
   assert.equal((await b.client.request(`/audio-jobs/${created.job.id}`)).data.state, 'expired');
