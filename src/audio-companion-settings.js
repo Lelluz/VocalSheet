@@ -1,9 +1,44 @@
 import { companionModelMessage } from './audio-companion-client.js';
 
-export const audioCompanionSettingsHTML = (panel = false) => `<div class="settings-section audio-generation" data-companion-settings>
-  <h3>${panel ? 'Crea una base senza voce' : 'VocalSheet Audio'}</h3>
-  ${panel ? '<p>Parti dalla traccia con voce salvata nel brano. Collega VocalSheet Audio, genera la base e ascoltala prima di salvarla.</p><details><summary>Requisiti e limiti di elaborazione</summary>' : ''}
-  <p>Solo MDX su CPU: originale salvato entro cinque minuti e 100 MiB; MP3 stereo 44,1 kHz / 256 kbit/s. Elaborazione fino a trenta minuti. Almeno 868 MiB liberi per sorgente e temporanei, oltre al modello.</p>${panel ? '</details>' : ''}
+const audioGenerationPanelHTML = () => `<div class="settings-section audio-generation audio-generation-panel" data-companion-settings>
+  <div class="audio-section-heading"><h3>Crea una base senza voce</h3><p>Usa la traccia con voce del brano, poi ascolta e salva il risultato.</p></div>
+  <ol class="audio-generation-steps" aria-label="Passaggi per creare una base">
+    <li data-companion-step="setup"><span aria-hidden="true">1</span> Collega</li>
+    <li data-companion-step="generate"><span aria-hidden="true">2</span> Genera</li>
+    <li data-companion-step="result"><span aria-hidden="true">3</span> Ascolta e salva</li>
+  </ol>
+  <details class="audio-generation-setup" data-companion-setup open>
+    <summary>VocalSheet Audio <span data-companion-setup-label>Da collegare</span></summary>
+    <div class="audio-generation-setup-body">
+      <p>Apri il componente sul PC e collega questa scheda. Alla prima installazione, prepara il modello dalla finestra del programma.</p>
+      <div class="audio-generation-actions"><button type="button" class="button primary" data-companion-connect>Collega VocalSheet Audio</button><button type="button" class="button secondary" data-companion-disconnect hidden>Revoca collegamento audio</button><a class="button secondary" href="/api/downloads/audio-installer" data-companion-installer hidden>Scarica installer Windows</a></div>
+      <p class="muted" data-companion-installer-status role="status">Verifica disponibilità installer…</p>
+      <p data-companion-model-status role="status" aria-live="polite"></p>
+      <button type="button" class="button secondary" data-companion-model-refresh hidden>Aggiorna stato modello</button>
+      <details><summary>Prima installazione e collegamento</summary><ol><li>Installa e apri VocalSheet Audio sullo stesso PC.</li><li>Nel passo <strong>1. Prepara il modello</strong>, premi <strong>Installa modello</strong>, conferma il download e attendi <strong>Modello MDX pronto</strong>.</li><li>Premi <strong>Collega VocalSheet Audio</strong> qui sopra e approva nella finestra del programma confrontando origine e codice.</li></ol><p>Dalla versione 0.4.1 tutto si gestisce nella stessa finestra. Se manca il passo 1, aggiorna il programma. Consenti l’accesso alla rete locale nel browser se richiesto. Nessun modello viene scaricato automaticamente.</p></details>
+    </div>
+  </details>
+  <section class="audio-generation-work" aria-labelledby="audio-generation-title">
+    <div class="audio-generation-work-heading"><span class="audio-generation-symbol" aria-hidden="true">♫</span><div><p class="audio-generation-eyebrow" data-companion-stage>TRACCIA DI PARTENZA</p><h4 id="audio-generation-title" data-companion-title tabindex="-1">Prepara la generazione</h4></div></div>
+    <div class="audio-generation-source"><span>Traccia con voce</span><p data-companion-identity></p></div>
+    <p data-companion-source-status role="status"></p>
+    <p data-companion-status role="status" aria-live="polite"></p>
+    <div data-companion-stored hidden><button type="button" class="button primary" data-companion-generate>Genera dalla traccia con voce</button></div>
+    <div class="audio-generation-actions audio-generation-primary"><button type="button" class="button secondary" data-companion-preview hidden>Ascolta base generata</button><button type="button" class="button primary" data-companion-persist hidden>Salva base nel brano</button></div>
+    <p class="audio-generation-listen-note" data-companion-listen-note hidden>Ascolta prima di salvare: possono rimanere residui vocali, fruscii o strumenti attenuati.</p>
+    <div class="audio-generation-actions audio-generation-secondary" data-companion-secondary hidden><button type="button" class="text-button" data-companion-save hidden>Scarica base temporanea</button><button type="button" class="text-button" data-companion-cancel hidden>Annulla e scarta lavoro</button></div>
+    <p data-companion-download-status role="status" aria-live="polite"></p>
+  </section>
+  <details class="audio-generation-help"><summary>Requisiti, qualità e durata della bozza</summary>
+    <p>Solo MDX su CPU: originale salvato entro cinque minuti e 100 MiB; MP3 stereo 44,1 kHz / 256 kbit/s. Elaborazione fino a trenta minuti. Almeno 868 MiB liberi per sorgente e temporanei, oltre al modello. La base può contenere residui vocali, fruscii o strumenti attenuati.</p>
+    <p>Attendi “Generazione avviata: puoi chiudere la pagina”: fino ad allora serve la scheda. Dopo la presa in carico lascia aperto VocalSheet Audio; sospendere il PC può sospendere il calcolo. Chiudere il componente interrompe il calcolo, senza ripresa automatica.</p>
+    <p>La bozza dura 24 ore dalla ricezione ed è esclusa dal backup finché non salvi la base. La copia completa sul PC attende la consegna entro 24 ore e la scadenza della delega. Logout e revoca della sessione invalidano la delega. L’anteprima usa una finestra audio limitata e non parte automaticamente. Puoi sempre caricare una base manualmente da File salvati.</p>
+  </details>
+</div>`;
+
+export const audioCompanionSettingsHTML = (panel = false) => panel ? audioGenerationPanelHTML() : `<div class="settings-section audio-generation" data-companion-settings>
+  <h3>VocalSheet Audio</h3>
+  <p>Solo MDX su CPU: originale salvato entro cinque minuti e 100 MiB; MP3 stereo 44,1 kHz / 256 kbit/s. Elaborazione fino a trenta minuti. Almeno 868 MiB liberi per sorgente e temporanei, oltre al modello.</p>
   <p>La base può contenere residui vocali, fruscii o strumenti attenuati. Ascoltala prima di salvarla.</p>
   <div class="settings-buttons"><a class="button secondary" href="/api/downloads/audio-installer" data-companion-installer hidden>Scarica installer Windows</a></div>
   <p data-companion-installer-status role="status">Verifica disponibilità installer…</p>
@@ -13,16 +48,14 @@ export const audioCompanionSettingsHTML = (panel = false) => `<div class="settin
   <p data-companion-identity></p><p data-companion-source-status role="status"></p>
   <p data-companion-status role="status" aria-live="polite"></p>
   <div class="settings-buttons"><button type="button" class="button secondary" data-companion-connect>Collega VocalSheet Audio</button><button type="button" class="button secondary" data-companion-disconnect hidden>Revoca collegamento audio</button></div>
-  ${panel ? '' : `<label data-companion-file-label hidden>Prova scambio file (massimo 1 MiB)<input type="file" data-companion-file aria-label="Prova scambio file" /></label>
+  <label data-companion-file-label hidden>Prova scambio file (massimo 1 MiB)<input type="file" data-companion-file aria-label="Prova scambio file" /></label>
   <label data-companion-source-label hidden>Prova separazione MDX (MP3/WAV, massimo cinque minuti e 100 MiB)<input type="file" accept=".mp3,.wav" data-companion-source aria-label="Prova separazione MDX" /></label>
-  `}
-  <div data-companion-stored hidden>${panel ? '' : '<label>Brano con traccia salvata<select data-companion-song aria-label="Brano con traccia salvata"></select></label>'}<button type="button" class="button secondary" data-companion-generate>${panel ? 'Genera dalla traccia con voce' : 'Genera dalla traccia salvata'}</button></div>
+  <div data-companion-stored hidden><label>Brano con traccia salvata<select data-companion-song aria-label="Brano con traccia salvata"></select></label><button type="button" class="button secondary" data-companion-generate>Genera dalla traccia salvata</button></div>
   <button type="button" class="button secondary" data-companion-preview hidden>Ascolta base generata</button>
   <button type="button" class="button primary" data-companion-persist hidden>Salva base nel brano</button>
   <div class="settings-buttons"><button type="button" class="button secondary" data-companion-save hidden>Scarica base temporanea</button><button type="button" class="button secondary" data-companion-cancel hidden>Annulla e scarta lavoro</button></div>
   <p data-companion-download-status role="status" aria-live="polite"></p>
-  ${panel ? '<details><summary>Anteprima, salvataggio e durata della bozza</summary>' : ''}
-  <p class="muted">L’anteprima usa una finestra audio limitata e non parte automaticamente. Attendi “Generazione avviata: puoi chiudere la pagina”: fino ad allora serve la scheda. Dopo la presa in carico lascia aperto il componente Windows; la sospensione del PC può sospendere il calcolo. La bozza nel backend dura 24 ore dalla ricezione ed è esclusa dal backup finché non salvi la base. La copia completa sul PC attende la consegna entro 24 ore e la scadenza della delega; chiudere il componente interrompe il calcolo, senza checkpoint. Logout e revoca della sessione invalidano la delega. Le prove da file nelle impostazioni restano effimere (cinque minuti, scheda collegata).</p>${panel ? '</details>' : ''}
+  <p class="muted">L’anteprima usa una finestra audio limitata e non parte automaticamente. Attendi “Generazione avviata: puoi chiudere la pagina”: fino ad allora serve la scheda. Dopo la presa in carico lascia aperto il componente Windows; la sospensione del PC può sospendere il calcolo. La bozza nel backend dura 24 ore dalla ricezione ed è esclusa dal backup finché non salvi la base. La copia completa sul PC attende la consegna entro 24 ore e la scadenza della delega; chiudere il componente interrompe il calcolo, senza checkpoint. Logout e revoca della sessione invalidano la delega. Le prove da file nelle impostazioni restano effimere (cinque minuti, scheda collegata).</p>
 </div>`;
 
 export function bindAudioCompanionSettings(root, client, { api, songs = () => [], mutate, songId, preview, busy = () => false } = {}) {
@@ -40,6 +73,8 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
   } else $('[data-companion-installer-status]').textContent = 'Installer non disponibile.';
   let downloading = false;
   let lastSaveMessage;
+  let lastSetupState;
+  const panel = root.classList.contains('audio-generation-panel');
   const select = $('[data-companion-song]');
   for (const song of songs().filter(song => song.audio?.original && select)) {
     const option = root.ownerDocument.createElement('option'); option.value = song.id; option.textContent = `${song.title} · ${song.artist}`; select.append(option);
@@ -56,12 +91,12 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     $('[data-companion-model-status]').textContent = companionModelMessage(state.model);
     $('[data-companion-model-refresh]').hidden = !state.model || state.status !== 'linked';
     $('[data-companion-identity]').textContent = source && state.status === 'job'
-      ? `Lavoro per «${source.title || source.songId}» · ${source.artist || ''}. Originale: ${source.name || source.assetId} (${source.assetId}).${!ownJob ? ' È un altro brano: riapri il suo pannello Audio per ascoltare o salvare.' : ''}`
+      ? `Lavoro per «${source.title || source.songId}» · ${source.artist || ''}. Originale: ${source.name || source.assetId}${panel ? '' : ` (${source.assetId})`}.${!ownJob ? ' È un altro brano: riapri il suo pannello Audio per ascoltare o salvare.' : ''}`
       : state.status === 'job' ? 'Lavoro di prova da file locale: nessun brano associato.'
         : song ? `Sorgente: «${song.title}» · ${song.artist || ''}${asset ? ` · ${asset.name}` : ''}` : '';
     $('[data-companion-source-status]').textContent = state.sourceChanged ? state.saveMessage
       : !sourceValid ? 'Per generare, salva una traccia con voce entro cinque minuti e 100 MiB. Puoi continuare a caricare una base manualmente.' : '';
-    $('[data-companion-status]').textContent = `${state.version ? `Versione ${state.version} · ` : ''}${state.message}`;
+    $('[data-companion-status]').textContent = `${!panel && state.version ? `Versione ${state.version} · ` : ''}${state.message}`;
     $('[data-companion-connect]').hidden = state.status !== 'disconnected';
     $('[data-companion-disconnect]').hidden = state.status === 'disconnected';
     $('[data-companion-disconnect]').textContent = state.status === 'pairing' || state.status === 'connecting' ? 'Annulla abbinamento audio' : 'Scollega questa scheda';
@@ -69,7 +104,7 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     if ($('[data-companion-file]')) $('[data-companion-file]').disabled = state.status !== 'linked';
     if ($('[data-companion-source-label]')) $('[data-companion-source-label]').hidden = !state.jobsAvailable || !['linked', 'job'].includes(state.status);
     if ($('[data-companion-source]')) $('[data-companion-source]').disabled = state.status !== 'linked' || !modelReady;
-    $('[data-companion-stored]').hidden = !api || !(state.durableAvailable ?? state.jobsAvailable) || !['linked', 'job'].includes(state.status);
+    $('[data-companion-stored]').hidden = !api || !(state.durableAvailable ?? state.jobsAvailable) || !['linked', 'job'].includes(state.status) || panel && state.status === 'job';
     $('[data-companion-generate]').disabled = state.status !== 'linked' || !sourceValid || !modelReady || busy();
     if (select) { select.disabled = state.status !== 'linked'; if (state.status === 'job' && source) select.value = source.songId; }
     $('[data-companion-preview]').hidden = !ready || !ownJob || !preview;
@@ -86,8 +121,33 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
       lastSaveMessage = state.saveMessage;
       $('[data-companion-download-status]').textContent = state.saveMessage || '';
     }
-    if (active && root.contains(active) && (active.hidden || active.disabled)) {
-      $(state.status === 'disconnected' ? '[data-companion-connect]' : '[data-companion-disconnect]').focus();
+    if (panel) {
+      const job = state.status === 'job';
+      const phase = state.job?.phase;
+      const stopped = job && ['error', 'interrupted', 'cancelled', 'expired'].includes(phase);
+      const stage = job ? ready ? 'result' : 'generate' : state.status === 'linked' && modelReady ? 'generate' : 'setup';
+      for (const step of root.querySelectorAll('[data-companion-step]')) {
+        if (step.dataset.companionStep === stage) step.setAttribute('aria-current', 'step');
+        else step.removeAttribute('aria-current');
+      }
+      root.dataset.stage = stage;
+      $('[data-companion-stage]').textContent = job ? state.saved ? 'SALVATA NEL BRANO' : ready ? 'BASE GENERATA' : 'GENERAZIONE' : 'TRACCIA DI PARTENZA';
+      $('[data-companion-title]').textContent = state.sourceChanged ? 'La traccia di partenza è cambiata'
+        : job ? state.saved ? 'La base è stata salvata' : ready ? 'La base è pronta' : stopped ? 'Generazione da verificare' : 'Preparazione della base in corso'
+          : state.status === 'linked' && modelReady && sourceValid ? 'Tutto pronto per generare' : 'Prepara la generazione';
+      $('[data-companion-setup-label]').textContent = job ? 'Gestisci collegamento' : state.status === 'linked' ? modelReady ? 'Pronto' : 'Modello da preparare'
+        : state.status === 'disconnected' ? 'Da collegare' : 'Collegamento in corso';
+      const setupState = job ? 'job' : state.status === 'linked' && modelReady ? 'ready' : 'setup';
+      if (setupState !== lastSetupState) {
+        $('[data-companion-setup]').open = setupState === 'setup';
+        lastSetupState = setupState;
+      }
+      $('[data-companion-listen-note]').hidden = !ready || state.saved;
+      $('[data-companion-secondary]').hidden = !job;
+      $('[data-companion-persist]').textContent = state.saved ? 'Base salvata' : state.saving ? 'Salvataggio…' : 'Salva base nel brano';
+    }
+    if (active && root.contains(active) && (active.closest('[hidden]') || active.disabled || active.closest('details:not([open])') && active.tagName !== 'SUMMARY')) {
+      $(panel ? '[data-companion-title]' : state.status === 'disconnected' ? '[data-companion-connect]' : '[data-companion-disconnect]').focus();
     }
   };
   const unsubscribe = client.subscribe(paint);
