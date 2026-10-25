@@ -142,7 +142,7 @@ function paintAudioJobs() {
   badge.textContent = jobs.length;
   badge.hidden = !jobs.length;
   $('#audio-notifications-summary').textContent = jobs.length ? label : 'Le basi pronte da salvare compariranno qui.';
-  const html = jobs.length ? jobs.map(job => `<li><button class="audio-notification" data-action="open-audio-job" data-id="${escape(job.id)}"><span class="audio-notification-icon">${icon('audio-lines')}</span><span class="audio-notification-copy"><strong>${escape(job.source.title)}</strong><span>${escape(job.source.artist)}</span><small>Base pronta · Apri per salvare</small></span>${icon('chevron-right')}</button></li>`).join('') : `<li class="audio-notifications-empty">${icon('circle-check')}<strong>Nessuna base da salvare</strong><span>Quando una base è pronta, la ritrovi qui.</span></li>`;
+  const html = jobs.length ? jobs.map(job => `<li><button class="audio-notification" data-action="open-audio-job" data-id="${escape(job.id)}">${cover(songById(job.source.songId) || { title: job.source.title }, 'audio-notification-cover')}<span class="audio-notification-copy"><strong>${escape(job.source.title)}</strong><span>${escape(job.source.artist)}</span><small>Base pronta · Apri per salvare</small></span>${icon('chevron-right')}</button></li>`).join('') : `<li class="audio-notifications-empty">${icon('circle-check')}<strong>Nessuna base da salvare</strong><span>Quando una base è pronta, la ritrovi qui.</span></li>`;
   // Polling must not replace the focused notification or reset the list's scroll.
   if (root.dataset.content !== html) {
     const focusedJob = root.contains(document.activeElement) ? document.activeElement.closest('[data-id]')?.dataset.id : null;

@@ -464,7 +464,7 @@
 #audio-notifications-list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; overscroll-behavior: contain; }
 .audio-notification { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 10px; border-radius: 7px; text-align: left; }
 .audio-notification:hover, .audio-notification:focus-visible { background: var(--theme-raised); }
-.audio-notification-icon { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 42px; border: 1px solid var(--theme-line); border-radius: 8px; color: var(--accent); background: var(--theme-raised); }
+.audio-notification-cover { flex-shrink: 0; width: 44px; height: 44px; border: 1px solid var(--theme-line); border-radius: 7px; }
 .audio-notification-copy { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .audio-notification-copy strong { font-size: 12px; line-height: 1.5; }
 .audio-notification-copy > span { font-size: 11px; color: var(--theme-muted); }

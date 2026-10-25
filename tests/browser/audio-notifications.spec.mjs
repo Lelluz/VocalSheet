@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createHash, randomUUID } from 'node:crypto';
 import { attachBackend, login } from './backend.mjs';
-import { apiSession } from '../helpers/database.mjs';
+import { apiSession, png } from '../helpers/database.mjs';
 import { wav } from '../helpers/audio.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 
@@ -40,6 +40,9 @@ test('header notifications recover every unsaved base and open the exact song an
         headers: { Cookie: client.cookie, Origin: backend.origin, 'X-CSRF-Token': client.csrf, 'If-Match': client.etag, 'Content-Type': 'audio/wav' } });
       expect(response.status).toBe(200); client.etag = response.headers.get('etag'); await response.body.cancel();
     }
+    const coverResponse = await client.request('/songs/first/cover', { method: 'PUT', body: { base64: png.toString('base64'), mime: 'image/png' } });
+    expect(coverResponse.status).toBe(200);
+    const savedCover = readWorkspace(backend.db, backend.admin.id).songs.find(song => song.id === 'first').cover;
     await client.request('/setlists', { method: 'POST', body: { id: 'live', name: 'Concerto di prova', songIds: ['first', 'second'] } });
     await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: 'first' } });
     const first = await createJob(backend, client, 'first');
@@ -69,6 +72,10 @@ test('header notifications recover every unsaved base and open the exact song an
     await expect(notifications).toHaveCount(3);
     await expect(panel.locator('strong').filter({ hasText: title })).toHaveCount(2);
     const exactJob = panel.locator(`[data-id="${another.id}"]`);
+    await expect(exactJob.locator('.cover img')).toHaveAttribute('src', savedCover);
+    await expect.poll(() => exactJob.locator('.cover img').evaluate(image => image.naturalWidth)).toBe(1);
+    await expect(panel.locator(`[data-id="${second.id}"] .cover svg`)).toHaveCount(1);
+    await expect(panel.locator(`[data-id="${second.id}"] .cover img`)).toHaveCount(0);
     await exactJob.focus();
     const beforePoll = polls;
     await expect.poll(() => polls, { timeout: 10000 }).toBeGreaterThan(beforePoll);
