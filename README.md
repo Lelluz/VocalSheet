@@ -388,6 +388,7 @@ Most internal documentation is currently in Italian.
 | [Companion guide](companion/audio/README.md) | Windows setup, model preparation, and diagnostics |
 | [Audio implementation plan](docs/piano-audio.md) | Background for the implemented audio/Deezer work |
 | [Vocal removal plan](docs/piano-vocal-remover.md) | Generation phases and packaging status |
+| [Karaoke implementation plan](docs/piano-karaoke.md) | Proposed lyric alignment, karaoke mode, video export, and open questions |
 | [Agent instructions](AGENTS.md) | Local workflow, constraints, and proportionate checks |
 | [Extension instructions](extension/musixmatch/AGENTS.md) | Additional rules for extension changes |
 
