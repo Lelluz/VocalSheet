@@ -26,6 +26,8 @@ test('cards and setlist totals follow only committed complete audio, including r
       await expect(page.locator(`[data-audio-role="${role}"] [data-audio-status]`)).toHaveText('Audio salvato.');
     };
     for (const id of ['full', 'base', 'catalog']) await expect(card(id)).toContainText('—');
+    await expect(page.locator('.song-audio-indicator.available')).toHaveCount(0);
+    await expect(page.locator('.song-audio-indicator')).toHaveCount(6);
     await expect(total).toHaveText('0 min');
     await openSetlistAudio(page, 'base'); await upload('instrumental', 200, 'base.wav');
     await page.keyboard.press('Escape');
@@ -35,6 +37,7 @@ test('cards and setlist totals follow only committed complete audio, including r
     await upload('instrumental', 240, 'base-lunga.wav');
     await expect(card('full')).toContainText('1:00'); await expect(total).toHaveText('1 min');
     await page.keyboard.press('Escape');
+    await expect(page.locator('.song-card[data-song-id="full"] .song-audio-indicator.available')).toHaveCount(2);
     await openSetlistAudio(page, 'catalog'); await upload('original', 60.5);
     await page.keyboard.press('Escape');
     await expect(card('catalog')).toContainText('1:01');
@@ -58,7 +61,11 @@ test('cards and setlist totals follow only committed complete audio, including r
     await expect(libraryCard('full').locator('.library-card-meta')).toHaveText('—');
     await expect(libraryCard('base').locator('.library-card-meta')).toHaveText('—');
     await expect(libraryCard('catalog').locator('.library-card-meta')).toHaveText('1:01');
+    await expect(libraryCard('full').getByRole('img', { name: 'Traccia audio assente', exact: true })).toBeVisible();
+    await expect(libraryCard('full').getByRole('img', { name: 'Base presente', exact: true })).toBeVisible();
+    await expect(libraryCard('catalog').getByRole('img', { name: 'Traccia audio presente', exact: true })).toBeVisible();
     await page.setViewportSize({ width: 360, height: 780 });
+    await expect(libraryCard('full').locator('.song-audio-indicators')).toBeVisible();
     await page.locator('[data-action="edit-song"][data-id="full"]').focus(); await page.keyboard.press('Enter');
     await expect(page.locator('#song-form [name="bpm"], #song-form [name="duration"]')).toHaveCount(0);
     await page.getByLabel('Titolo', { exact: true }).fill('Brano aggiornato');

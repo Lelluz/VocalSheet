@@ -728,3 +728,12 @@
   .song-list { margin-top: 4px; }
   .add-song-button { padding: 7px; margin-top: 4px; }
 }
+
+/* Compact saved-audio status, shared by library and setlist cards. */
+.song-card, .library-card { position: relative; }
+.song-card { padding-bottom: 24px; }
+.library-card { padding-bottom: 20px; }
+.song-audio-indicators { position: absolute; right: 10px; bottom: 5px; display: flex; gap: 5px; line-height: 0; }
+.song-audio-indicator { display: inline-flex; color: var(--muted); opacity: .3; }
+.song-audio-indicator.available { color: var(--accent); opacity: 1; }
+.song-audio-indicator .icon { width: 12px; height: 12px; }
