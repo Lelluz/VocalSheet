@@ -695,6 +695,10 @@
   .stage-mode .preview-panel { flex: 1; }
 }
 
+@media screen and (min-height: 751px) and (min-width: 651px) {
+  .studio-layout > .songs-panel { margin-top: -12px; }
+}
+
 @media screen and (max-height: 750px), screen and (max-width: 650px) {
   .page-content { padding-top: 16px; padding-bottom: 12px; }
   .studio-layout { margin-top: 14px; row-gap: 12px; }
