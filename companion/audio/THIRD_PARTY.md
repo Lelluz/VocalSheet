@@ -2,6 +2,16 @@
 
 Il laboratorio produce artefatti locali di sviluppo. **La distribuzione non è approvata**: devono essere completate verifica delle licenze dei pesi, sorgenti corrispondenti del codec e revisione dell'inventario del bundle effettivo. Non viene dedotta la licenza dei pesi da quella del codice.
 
+La [ricerca karaoke del 26 ottobre](karaoke-session1.md) ha un catalogo e un
+ambiente sperimentali distinti, senza aggiornamento del bundle: wav2vec2 base
+inglese e Qwen dichiarano Apache-2.0 per i pesi; VoxPopuli base italiano dichiara
+**CC-BY-NC-4.0**. Non trasferire la licenza del codice Transformers o WhisperX
+ai checkpoint. Noto Sans della prova video dichiara OFL-1.1; font e avviso restano
+negli artefatti esterni. Il nuovo ambiente Qwen comprende ulteriori dipendenze
+native e web da inventariare prima di qualsiasi packaging. Le inferenze locali,
+il consenso ai download e la disponibilità delle wheel non approvano una
+distribuzione o modificano `releaseReady: false`.
+
 | Parte | Versione fissata | Evidenza / attività rimasta |
 | --- | --- | --- |
 | Audio Separator | 0.47.1 | [Repository upstream](https://github.com/nomadkaraoke/python-audio-separator/tree/v0.47.1), codice MIT; crediti a UVR e agli autori originali richiesti. |

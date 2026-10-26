@@ -133,6 +133,14 @@ Il candidato alternativo è `bs-roformer`. Il selettore del laboratorio serve al
 
 ## Misure, corpus e confezionamento
 
+Per la ricerca su testi sincronizzati usare il [protocollo karaoke](karaoke-evaluation.md)
+e il [resoconto della sessione 1](karaoke-session1.md). Gli strumenti
+`tools/benchmark_karaoke.py`, `tools/prepare_karaoke_corpus.py` e
+`tools/benchmark_karaoke_controls.py` sono prototipi CLI separati: non aggiungono
+funzioni al servizio o al pacchetto installato. Il catalogo sperimentale,
+firmato con chiave distinta, non modifica i due modelli del catalogo ordinario.
+Ambiente, cache, input e risultati devono restare esterni al checkout.
+
 `tools/benchmark.py` prepara un corpus sintetico deterministico e accetta, separatamente, un file reale autorizzato. I report non contengono il suo percorso o nome. Non aggiungere i file personali al repository o ai pacchetti. I risultati non attestano la qualità su altri brani. Le misure e i limiti delle prove sono in [benchmark.md](benchmark.md).
 
 ```powershell

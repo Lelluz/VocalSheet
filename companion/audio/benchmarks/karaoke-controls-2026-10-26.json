@@ -1,0 +1,508 @@
+{
+  "reportVersion": 1,
+  "date": "2026-10-26",
+  "initialIncludingRealMDX": {
+    "reportVersion": 1,
+    "evidence": "synthetic-musical-controls-real-ffmpeg",
+    "seed": 20261026,
+    "ffmpegHash": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+    "maps": [
+      {
+        "case": "offset",
+        "analysisSeconds": 0.16982500000449363,
+        "meanChromaCost": 0.03599140070698883,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 50.00000000000071,
+        "p95ErrorMs": 50.00000000000071,
+        "durationRatioP95ErrorMs": 708.8125000000001,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false
+      },
+      {
+        "case": "tail",
+        "analysisSeconds": 0.16473440000845585,
+        "meanChromaCost": 0.10781928981128519,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 0.0,
+        "p95ErrorMs": 0.0,
+        "durationRatioP95ErrorMs": 2842.250000000001,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false
+      },
+      {
+        "case": "speed",
+        "analysisSeconds": 0.15309080001316033,
+        "meanChromaCost": 0.010189382262295618,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 25.087378640776592,
+        "p95ErrorMs": 60.44660194174475,
+        "durationRatioP95ErrorMs": 3.552713678800501e-12,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false
+      },
+      {
+        "case": "local-speed",
+        "analysisSeconds": 0.14543849999608938,
+        "meanChromaCost": 0.004974590039422278,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 0.3018867924531321,
+        "p95ErrorMs": 51.43396226415113,
+        "durationRatioP95ErrorMs": 322.0075471698136,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false
+      },
+      {
+        "case": "cut",
+        "analysisSeconds": 0.1368752999987919,
+        "meanChromaCost": 0.10859322738952439,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 0.0,
+        "p95ErrorMs": 1.7763568394002505e-12,
+        "durationRatioP95ErrorMs": 1830.3333333333333,
+        "cutFramesIncorrectlyMapped": 40,
+        "falseLowCostSuggestion": true
+      },
+      {
+        "case": "ambiguous-chorus",
+        "analysisSeconds": 0.033748000001651235,
+        "meanChromaCost": 0.6097472393744362,
+        "lowCostSuggestion": false,
+        "automaticallyCompatible": false,
+        "medianErrorMs": null,
+        "p95ErrorMs": null,
+        "durationRatioP95ErrorMs": null,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false
+      },
+      {
+        "case": "unrelated",
+        "analysisSeconds": 0.16551720000279602,
+        "meanChromaCost": 0.6504096501631397,
+        "lowCostSuggestion": false,
+        "automaticallyCompatible": false,
+        "medianErrorMs": null,
+        "p95ErrorMs": null,
+        "durationRatioP95ErrorMs": null,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false
+      }
+    ],
+    "codec": [
+      {
+        "writeXing": 0,
+        "decodedDurationSeconds": 24.03275,
+        "lagMs": 25.0,
+        "sourceSeconds": 24.0
+      },
+      {
+        "writeXing": 1,
+        "decodedDurationSeconds": 24.0,
+        "lagMs": 0.0,
+        "sourceSeconds": 24.0
+      }
+    ],
+    "video": {
+      "profile": "h264-yuv420p-720p24-crf28-aac128k",
+      "fontHash": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5",
+      "pitchSemitones": 3,
+      "pitchMeasuredHz": 523.0,
+      "pitchExpectedHz": 523.2511306011972,
+      "pitchDurationSeconds": 12.0,
+      "sourceDurationSeconds": 12,
+      "aacDecodedDurationSeconds": 12.004716553287983,
+      "firstAudibleSeconds": 1.9908163265306122,
+      "controlledFirstWordSeconds": 2,
+      "frames": [
+        {
+          "seconds": 1.958333,
+          "visiblePixels": 0,
+          "yellowPixels": 0,
+          "bounds": null
+        },
+        {
+          "seconds": 2.041667,
+          "visiblePixels": 4287,
+          "yellowPixels": 69,
+          "bounds": [
+            408,
+            344,
+            873,
+            386
+          ]
+        },
+        {
+          "seconds": 2.958333,
+          "visiblePixels": 4266,
+          "yellowPixels": 666,
+          "bounds": [
+            408,
+            344,
+            873,
+            386
+          ]
+        },
+        {
+          "seconds": 3.041667,
+          "visiblePixels": 4266,
+          "yellowPixels": 775,
+          "bounds": [
+            408,
+            344,
+            873,
+            386
+          ]
+        },
+        {
+          "seconds": 7.5,
+          "visiblePixels": 4610,
+          "yellowPixels": 492,
+          "bounds": [
+            396,
+            344,
+            884,
+            386
+          ]
+        }
+      ],
+      "results": [
+        {
+          "preset": "ultrafast",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 0.40479030000278726,
+            "peakRSSBytes": 150528000,
+            "peakWorkBytes": 3307,
+            "samples": 5,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 120
+          },
+          "bytes": 205214,
+          "sha256": "3dd6c3b8d05e74eae11dbef9549911318b369ea646f0b2e0bb58af127371eef8"
+        },
+        {
+          "preset": "veryfast",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 0.5293240000028163,
+            "peakRSSBytes": 284467200,
+            "peakWorkBytes": 170182,
+            "samples": 7,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 120
+          },
+          "bytes": 165288,
+          "sha256": "0771cde2dc3c2dcdb4db823056dd23ce29f659f121feb52adcbb3d4ab4b3d0a2"
+        }
+      ]
+    },
+    "cleanWindowsTested": false,
+    "packageTested": false,
+    "totalSeconds": 47.7658162000007,
+    "mdx": {
+      "evidence": "real-mdx-on-synthetic-instrumental",
+      "anchors": [
+        {
+          "sourceSeconds": 2,
+          "lagMs": 25.0,
+          "correlation": 0.989512772799274
+        },
+        {
+          "sourceSeconds": 10,
+          "lagMs": 25.0,
+          "correlation": 0.988911810080114
+        },
+        {
+          "sourceSeconds": 18,
+          "lagMs": 25.0,
+          "correlation": 0.987529290219961
+        }
+      ],
+      "decodedDurationSeconds": 24.03275,
+      "worker": {
+        "phase": "ready",
+        "result": {
+          "size": 769088,
+          "hash": "80f1c3dc9dc223a7839585a809fe5f3e4afef2bddb3f3de4eec6d4f0913a3ede",
+          "mime": "audio/mpeg",
+          "duration": 24.0,
+          "channels": 2,
+          "sampleRate": 44100
+        },
+        "source": {
+          "size": 384044,
+          "hash": "902c4487aeaf52317b3035bbd20a469048d4b7ee019bc0b5cd128dcc5f3b7412",
+          "duration": 24.0
+        },
+        "derivation": {
+          "componentVersion": "0.4.1",
+          "engineVersion": "0.47.1",
+          "model": "mdx-karaoke",
+          "modelHash": "bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4",
+          "profile": "cpu-fp32-mp3-256k-v1"
+        },
+        "timing": {
+          "modelLoadSeconds": 4.325407299998915,
+          "inferenceSeconds": 24.359938600013265,
+          "workerSeconds": 34.929186999986996
+        },
+        "measurement": {
+          "wallSeconds": 36.208455699990736,
+          "peakTreeRSSBytes": 2250526720,
+          "peakTemporaryBytes": 9622413,
+          "samplingIntervalSeconds": 0.1,
+          "device": "CPU",
+          "memoryLimitBytes": 8589934592
+        }
+      }
+    }
+  },
+  "extendedMapNegatives": {
+    "reportVersion": 1,
+    "evidence": "synthetic-musical-controls-real-ffmpeg",
+    "seed": 20261026,
+    "ffmpegHash": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3",
+    "maps": [
+      {
+        "case": "offset",
+        "analysisSeconds": 0.070593700002064,
+        "meanChromaCost": 0.03599140070698883,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 50.00000000000071,
+        "p95ErrorMs": 50.00000000000071,
+        "durationRatioP95ErrorMs": 708.8125000000001,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false,
+        "localAnchorAmbiguity": null,
+        "dtwArrayBytes": 1003386
+      },
+      {
+        "case": "tail",
+        "analysisSeconds": 0.07979089999571443,
+        "meanChromaCost": 0.10781928981128519,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 0.0,
+        "p95ErrorMs": 0.0,
+        "durationRatioP95ErrorMs": 2842.250000000001,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false,
+        "localAnchorAmbiguity": null,
+        "dtwArrayBytes": 1097019
+      },
+      {
+        "case": "speed",
+        "analysisSeconds": 0.06826499999442603,
+        "meanChromaCost": 0.010189382262295618,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 25.087378640776592,
+        "p95ErrorMs": 60.44660194174475,
+        "durationRatioP95ErrorMs": 3.552713678800501e-12,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false,
+        "localAnchorAmbiguity": null,
+        "dtwArrayBytes": 946392
+      },
+      {
+        "case": "local-speed",
+        "analysisSeconds": 0.0603527000057511,
+        "meanChromaCost": 0.004974590039422278,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 0.3018867924531321,
+        "p95ErrorMs": 51.43396226415113,
+        "durationRatioP95ErrorMs": 322.0075471698136,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false,
+        "localAnchorAmbiguity": null,
+        "dtwArrayBytes": 946392
+      },
+      {
+        "case": "cut",
+        "analysisSeconds": 0.0539613000000827,
+        "meanChromaCost": 0.10859322738952439,
+        "lowCostSuggestion": true,
+        "automaticallyCompatible": false,
+        "medianErrorMs": 0.0,
+        "p95ErrorMs": 1.7763568394002505e-12,
+        "durationRatioP95ErrorMs": 1830.3333333333333,
+        "cutFramesIncorrectlyMapped": 40,
+        "falseLowCostSuggestion": true,
+        "localAnchorAmbiguity": null,
+        "dtwArrayBytes": 812049
+      },
+      {
+        "case": "ambiguous-chorus",
+        "analysisSeconds": 0.015811800010851584,
+        "meanChromaCost": 0.6097472393744362,
+        "lowCostSuggestion": false,
+        "automaticallyCompatible": false,
+        "medianErrorMs": null,
+        "p95ErrorMs": null,
+        "durationRatioP95ErrorMs": null,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false,
+        "localAnchorAmbiguity": {
+          "bestStartSeconds": 8.128,
+          "alternativeStartSeconds": 16.128,
+          "bestCost": 8.076796162006004e-05,
+          "alternativeCost": 0.0002476657505444537,
+          "margin": 0.00016689778892439364
+        },
+        "dtwArrayBytes": 160689
+      },
+      {
+        "case": "reversed-structure",
+        "analysisSeconds": 0.0668695999920601,
+        "meanChromaCost": 0.6504096501631397,
+        "lowCostSuggestion": false,
+        "automaticallyCompatible": false,
+        "medianErrorMs": null,
+        "p95ErrorMs": null,
+        "durationRatioP95ErrorMs": null,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false,
+        "localAnchorAmbiguity": null,
+        "dtwArrayBytes": 974889
+      },
+      {
+        "case": "unrelated",
+        "analysisSeconds": 0.08911519999674056,
+        "meanChromaCost": 0.6978286919576541,
+        "lowCostSuggestion": false,
+        "automaticallyCompatible": false,
+        "medianErrorMs": null,
+        "p95ErrorMs": null,
+        "durationRatioP95ErrorMs": null,
+        "cutFramesIncorrectlyMapped": 0,
+        "falseLowCostSuggestion": false,
+        "localAnchorAmbiguity": null,
+        "dtwArrayBytes": 974889
+      }
+    ],
+    "codec": [
+      {
+        "writeXing": 0,
+        "decodedDurationSeconds": 24.03275,
+        "lagMs": 25.0,
+        "sourceSeconds": 24.0
+      },
+      {
+        "writeXing": 1,
+        "decodedDurationSeconds": 24.0,
+        "lagMs": 0.0,
+        "sourceSeconds": 24.0
+      }
+    ],
+    "video": {
+      "profile": "h264-yuv420p-720p24-crf28-aac128k",
+      "fontHash": "b85c38ecea8a7cfb39c24e395a4007474fa5a4fc864f6ee33309eb4948d232d5",
+      "pitchSemitones": 3,
+      "pitchMeasuredHz": 523.0,
+      "pitchExpectedHz": 523.2511306011972,
+      "pitchDurationSeconds": 12.0,
+      "sourceDurationSeconds": 12,
+      "aacDecodedDurationSeconds": 12.004716553287983,
+      "firstAudibleSeconds": 1.9908163265306122,
+      "controlledFirstWordSeconds": 2,
+      "frames": [
+        {
+          "seconds": 1.958333,
+          "visiblePixels": 0,
+          "yellowPixels": 0,
+          "bounds": null
+        },
+        {
+          "seconds": 2.041667,
+          "visiblePixels": 4287,
+          "yellowPixels": 69,
+          "bounds": [
+            408,
+            344,
+            873,
+            386
+          ]
+        },
+        {
+          "seconds": 2.958333,
+          "visiblePixels": 4266,
+          "yellowPixels": 666,
+          "bounds": [
+            408,
+            344,
+            873,
+            386
+          ]
+        },
+        {
+          "seconds": 3.041667,
+          "visiblePixels": 4266,
+          "yellowPixels": 775,
+          "bounds": [
+            408,
+            344,
+            873,
+            386
+          ]
+        },
+        {
+          "seconds": 7.5,
+          "visiblePixels": 4610,
+          "yellowPixels": 492,
+          "bounds": [
+            396,
+            344,
+            884,
+            386
+          ]
+        }
+      ],
+      "results": [
+        {
+          "preset": "ultrafast",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 0.3838174999982584,
+            "peakRSSBytes": 150892544,
+            "peakWorkBytes": 209425,
+            "samples": 6,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 120
+          },
+          "bytes": 205214,
+          "sha256": "3dd6c3b8d05e74eae11dbef9549911318b369ea646f0b2e0bb58af127371eef8"
+        },
+        {
+          "preset": "veryfast",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 0.4977526000002399,
+            "peakRSSBytes": 284921856,
+            "peakWorkBytes": 170143,
+            "samples": 7,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 120
+          },
+          "bytes": 165288,
+          "sha256": "0771cde2dc3c2dcdb4db823056dd23ce29f659f121feb52adcbb3d4ab4b3d0a2"
+        }
+      ]
+    },
+    "cleanWindowsTested": false,
+    "packageTested": false,
+    "totalSeconds": 4.669964300002903
+  },
+  "font": {
+    "sourceCommit": "ffebf8c1ee449e544955a7e813c54f9b73848eac",
+    "license": "OFL-1.1",
+    "licenseSHA256": "0dab92d0544f7b233403f14b84a663bdbfa746982eda629e7f4f9ffe1b036feb"
+  },
+  "encoderThreads": "automatic (veryfast log:18, lookahead:5)",
+  "limits": "synthetic clips only; no full-song mapping/video or package qualification"
+}

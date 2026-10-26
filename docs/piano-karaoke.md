@@ -1,6 +1,6 @@
 # Piano per testi sincronizzati, modalità karaoke e video
 
-**Data:** 26 ottobre 2026. **Stato:** piano e scelte di prodotto confermati dall'utente, inclusi editor manuale, mappe originale/base, conferma al cambio pitch, conservazione della sincronizzazione dopo rimozione dell'originale e video esclusi dai backup portabili. Nessuna implementazione né benchmark dei nuovi motori. Modello, soglie, prestazioni, durata massima e profilo video restano verifiche della sessione 1; non richiedono di riaprire le decisioni funzionali già confermate. Ogni sessione è un incremento verificabile e può richiedere più turni di lavoro; non è una stima in ore.
+**Data:** 26 ottobre 2026. **Stato:** piano e scelte di prodotto confermati dall'utente, inclusi editor manuale, mappe originale/base, conferma al cambio pitch, conservazione della sincronizzazione dopo rimozione dell'originale e video esclusi dai backup portabili. Sessione 1 avviata con veri motori CPU, musica pubblica e prototipi locali; **incompleta, nessun allineatore scelto**. Le [evidenze](../companion/audio/karaoke-session1.md) distinguono risultati negativi, riferimenti di riga e confini di parola ancora mancanti. Nessuna integrazione applicativa. Modello, soglie operative e durata massima restano aperti; non richiedono di riaprire le decisioni funzionali già confermate. Ogni sessione è un incremento verificabile e può richiedere più turni di lavoro; non è una stima in ore.
 
 ## Obiettivo e impostazione confermata
 
@@ -106,6 +106,12 @@ Provare anche un breve rendering FFmpeg con ASS: verificare filtri, encoder, fon
 **Esito:** motore/checkpoint e profilo scelti, soglie che distinguono risultati utilizzabili, parziali e falliti, misure per italiano e inglese, durata massima e budget dichiarati, prova minima del video e rischi del pacchetto. I cinque minuti/100 MiB del percorso MDX restano un riferimento per le prove, non diventano automaticamente il limite dell'allineatore. Se i candidati non raggiungono una qualità utile sul canto, fermare la scelta del motore e rivederla prima di costruirvi il resto.
 
 ### 2. Dati, dipendenze, invalidazione e backup
+
+**Prerequisito ancora aperto:** riprendere la sessione 1 dal suo
+[resoconto](../companion/audio/karaoke-session1.md). I checkpoint attuali non
+superano le soglie sui casi misurati; sottotitoli grossolani e copertura non
+calibrano il salvataggio automatico. Non fissare schema/limiti del motore da
+queste sole prove o trattare il prototipo video come pacchetto collaudato.
 
 Progettare migrazioni SQL nuove, senza riscrivere quelle storiche. Separare il documento temporale confermato, le mappe originale/base, i lavori e gli eventuali video. Il documento contiene versione dello schema, testo/hash e revisione delle lyrics, riferimento/hash audio, durata, lingua, motore/profilo/versioni, righe e parole identificabili con inizio/fine quando disponibili, mappa al testo originale e indicatori di qualità. Rappresentare esplicitamente le lacune e gli elementi da correggere, senza richiedere timestamp fittizi per completare lo schema. Aggiungere revisione della sincronizzazione e provenienza delle modifiche automatiche/manuali; ogni mappa audio ha hash delle due sorgenti, ancoraggi, intervalli coperti, stato di verifica e revisione propri. Conservare tempi interi in millisecondi; derivare l'LRC UTF-8 solo all'esportazione, con arrotondamenti documentati. Per la base, l'LRC esportato applica esplicitamente la mappa di quella versione; omettere le righe prive di un inizio affidabile e dichiarare quando l'export è parziale.
 

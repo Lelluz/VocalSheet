@@ -1,0 +1,4260 @@
+{
+  "reportVersion": 1,
+  "date": "2026-10-26",
+  "session": "karaoke-1",
+  "state": "incomplete",
+  "engineSelected": null,
+  "productionQualityGateCalibrated": false,
+  "wordGroundTruthAvailable": false,
+  "machine": {
+    "cpu": "Intel Core i5-1335U",
+    "logicalCPUs": 12,
+    "ramBytes": 34025402368
+  },
+  "environment": {
+    "python": "3.13.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "torchVersion": "2.14.1+cpu",
+    "torchCUDA": null,
+    "distributions": 98,
+    "venvBytes": 1621550949,
+    "modelBytes": 2595323072
+  },
+  "provenance": {
+    "sources": [
+      {
+        "language": "it",
+        "sourceHash": "c2b9281b78354701d2c5d2f83c844e0b24ed777ec85a71a4d74030d9e121a377",
+        "sourceBytes": 1541593,
+        "subtitleHTMLHash": "ed0b4260425237c04a779c7360562f62c0748855acf439e06f118ed9e7d2aea1",
+        "derivedAudioHash": "169e274a31e8a03c35fff81257342cbba1bc8be244e5cff3c133d67fdb7a1284",
+        "durationSeconds": 129.8546875,
+        "reference": "public-subtitles-not-word-ground-truth",
+        "decodeSeconds": 0.14974970000912435,
+        "lines": 29,
+        "evidence": "real-historical-recording"
+      },
+      {
+        "language": "en",
+        "sourceHash": "26322d595d596470474543b069a53ee23c6ecea0ca18d6093903a00155bdf82b",
+        "sourceBytes": 1214833,
+        "subtitleHTMLHash": "039daa10fabe3ccf9eed3da843640d9661711bc27ea569fbde491fa2bdb912c2",
+        "derivedAudioHash": "2488765e91996534c78029e9188f318c8b1eb2750c3498a889a5466f5028f0d0",
+        "durationSeconds": 76.0,
+        "reference": "public-subtitles-not-word-ground-truth",
+        "decodeSeconds": 0.12036450000596233,
+        "lines": 10,
+        "evidence": "controlled-edit-of-real-historical-singing"
+      },
+      {
+        "sourceHash": "cc5ee31139375e7f858a517ac1aaefcaad10ee3c46ff314f6b816e9bf7569f39",
+        "derivedAudioHash": "fc41e5b68f9258de19cf861bdb9aeda864f0232867191c7a0633289f0abd5932",
+        "subtitleHTMLHash": "3f62679759d1afd0900ce5b76f31464f033173a2e8580bf3352cb0cd19cca126",
+        "durationSeconds": 182.91675,
+        "decodeSeconds": 0.2092655000014929,
+        "lines": 35,
+        "curation": "remove-speaker-labels-and-flatten-subtitle-lines-before-alignment"
+      }
+    ],
+    "ffmpegHash": "2ce797a0f88d7f067180338fb227f7b1928ea727bd9a4d7a1d022f7c52af71a3"
+  },
+  "groups": {
+    "wholeSongAndMismatch": {
+      "reportVersion": 1,
+      "purpose": "karaoke-research-only",
+      "state": "complete",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.13.1",
+      "execution": "serial",
+      "coldSystemCacheTested": false,
+      "packageTested": false,
+      "productionQualityGateCalibrated": false,
+      "results": [
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "real-historical-recording",
+          "model": "ctc-it",
+          "processRepetition": 1,
+          "inputHash": "169e274a31e8a03c35fff81257342cbba1bc8be244e5cff3c133d67fdb7a1284",
+          "lyricsHash": "0760af2696b3c8e69e9b9850c1cf517a2ca02c0767a2d7a5d67e3867b07b931e",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 59.25404289999278,
+            "peakRSSBytes": 2972827648,
+            "peakWorkBytes": 24001,
+            "samples": 863,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 24001
+          },
+          "loadSeconds": 4.042094799995539,
+          "prepareSeconds": 0.0037503999919863418,
+          "workerSeconds": 58.25608449999709,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 24.21102059999248,
+              "postSeconds": 0.3048023000010289,
+              "quality": {
+                "words": 90,
+                "timedWords": 90,
+                "coverage": 1.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 29,
+                "lineBoundaryErrors": {
+                  "medianMs": 675.90724160506,
+                  "p90Ms": 2045.7601201478815,
+                  "p95Ms": 6320.857439926061,
+                  "maxMs": 12054.832582409119,
+                  "within200ms": 0.1896551724137931,
+                  "within400ms": 0.27586206896551724
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 11163,
+                    "endErrorMs": 12055
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 6083,
+                    "endErrorMs": 1935
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 1509,
+                    "endErrorMs": 884
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 66,
+                    "endErrorMs": 416
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 47,
+                    "endErrorMs": 798
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 792,
+                    "endErrorMs": 1228
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1177,
+                    "endErrorMs": 1321
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 1528,
+                    "endErrorMs": 852
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 861,
+                    "endErrorMs": 1420
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 112,
+                    "endErrorMs": 731
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 475,
+                    "endErrorMs": 120
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 207,
+                    "endErrorMs": 472
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 219,
+                    "endErrorMs": 283
+                  },
+                  {
+                    "line": 13,
+                    "startErrorMs": 5107,
+                    "endErrorMs": 476
+                  },
+                  {
+                    "line": 14,
+                    "startErrorMs": 129,
+                    "endErrorMs": 419
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 18,
+                    "endErrorMs": 498
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 511,
+                    "endErrorMs": 954
+                  },
+                  {
+                    "line": 17,
+                    "startErrorMs": 923,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 59,
+                    "endErrorMs": 638
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 9,
+                    "endErrorMs": 777
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 150,
+                    "endErrorMs": 1069
+                  },
+                  {
+                    "line": 21,
+                    "startErrorMs": 62,
+                    "endErrorMs": 263
+                  },
+                  {
+                    "line": 22,
+                    "startErrorMs": 233,
+                    "endErrorMs": 553
+                  },
+                  {
+                    "line": 23,
+                    "startErrorMs": 17,
+                    "endErrorMs": 822
+                  },
+                  {
+                    "line": 24,
+                    "startErrorMs": 488,
+                    "endErrorMs": 655
+                  },
+                  {
+                    "line": 25,
+                    "startErrorMs": 845,
+                    "endErrorMs": 697
+                  },
+                  {
+                    "line": 26,
+                    "startErrorMs": 759,
+                    "endErrorMs": 577
+                  },
+                  {
+                    "line": 27,
+                    "startErrorMs": 7668,
+                    "endErrorMs": 1062
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 2303,
+                    "endErrorMs": 1674
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 27.5684304000024,
+              "postSeconds": 0.2447913000069093,
+              "quality": {
+                "words": 90,
+                "timedWords": 90,
+                "coverage": 1.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 29,
+                "lineBoundaryErrors": {
+                  "medianMs": 675.90724160506,
+                  "p90Ms": 2045.7601201478815,
+                  "p95Ms": 6320.857439926061,
+                  "maxMs": 12054.832582409119,
+                  "within200ms": 0.1896551724137931,
+                  "within400ms": 0.27586206896551724
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 11163,
+                    "endErrorMs": 12055
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 6083,
+                    "endErrorMs": 1935
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 1509,
+                    "endErrorMs": 884
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 66,
+                    "endErrorMs": 416
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 47,
+                    "endErrorMs": 798
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 792,
+                    "endErrorMs": 1228
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1177,
+                    "endErrorMs": 1321
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 1528,
+                    "endErrorMs": 852
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 861,
+                    "endErrorMs": 1420
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 112,
+                    "endErrorMs": 731
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 475,
+                    "endErrorMs": 120
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 207,
+                    "endErrorMs": 472
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 219,
+                    "endErrorMs": 283
+                  },
+                  {
+                    "line": 13,
+                    "startErrorMs": 5107,
+                    "endErrorMs": 476
+                  },
+                  {
+                    "line": 14,
+                    "startErrorMs": 129,
+                    "endErrorMs": 419
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 18,
+                    "endErrorMs": 498
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 511,
+                    "endErrorMs": 954
+                  },
+                  {
+                    "line": 17,
+                    "startErrorMs": 923,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 59,
+                    "endErrorMs": 638
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 9,
+                    "endErrorMs": 777
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 150,
+                    "endErrorMs": 1069
+                  },
+                  {
+                    "line": 21,
+                    "startErrorMs": 62,
+                    "endErrorMs": 263
+                  },
+                  {
+                    "line": 22,
+                    "startErrorMs": 233,
+                    "endErrorMs": 553
+                  },
+                  {
+                    "line": 23,
+                    "startErrorMs": 17,
+                    "endErrorMs": 822
+                  },
+                  {
+                    "line": 24,
+                    "startErrorMs": 488,
+                    "endErrorMs": 655
+                  },
+                  {
+                    "line": 25,
+                    "startErrorMs": 845,
+                    "endErrorMs": 697
+                  },
+                  {
+                    "line": 26,
+                    "startErrorMs": 759,
+                    "endErrorMs": 577
+                  },
+                  {
+                    "line": 27,
+                    "startErrorMs": 7668,
+                    "endErrorMs": 1062
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 2303,
+                    "endErrorMs": 1674
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "real-historical-recording",
+          "model": "ctc-it",
+          "processRepetition": 2,
+          "inputHash": "169e274a31e8a03c35fff81257342cbba1bc8be244e5cff3c133d67fdb7a1284",
+          "lyricsHash": "0760af2696b3c8e69e9b9850c1cf517a2ca02c0767a2d7a5d67e3867b07b931e",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 32.18250439999974,
+            "peakRSSBytes": 2588774400,
+            "peakWorkBytes": 12391,
+            "samples": 483,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 12391
+          },
+          "loadSeconds": 4.2349492000066675,
+          "prepareSeconds": 0.0034663000114960596,
+          "workerSeconds": 31.10794529999839,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 24.534498299995903,
+              "postSeconds": 0.37702749999880325,
+              "quality": {
+                "words": 90,
+                "timedWords": 90,
+                "coverage": 1.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 29,
+                "lineBoundaryErrors": {
+                  "medianMs": 675.90724160506,
+                  "p90Ms": 2045.7601201478815,
+                  "p95Ms": 6320.857439926061,
+                  "maxMs": 12054.832582409119,
+                  "within200ms": 0.1896551724137931,
+                  "within400ms": 0.27586206896551724
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 11163,
+                    "endErrorMs": 12055
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 6083,
+                    "endErrorMs": 1935
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 1509,
+                    "endErrorMs": 884
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 66,
+                    "endErrorMs": 416
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 47,
+                    "endErrorMs": 798
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 792,
+                    "endErrorMs": 1228
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1177,
+                    "endErrorMs": 1321
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 1528,
+                    "endErrorMs": 852
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 861,
+                    "endErrorMs": 1420
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 112,
+                    "endErrorMs": 731
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 475,
+                    "endErrorMs": 120
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 207,
+                    "endErrorMs": 472
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 219,
+                    "endErrorMs": 283
+                  },
+                  {
+                    "line": 13,
+                    "startErrorMs": 5107,
+                    "endErrorMs": 476
+                  },
+                  {
+                    "line": 14,
+                    "startErrorMs": 129,
+                    "endErrorMs": 419
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 18,
+                    "endErrorMs": 498
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 511,
+                    "endErrorMs": 954
+                  },
+                  {
+                    "line": 17,
+                    "startErrorMs": 923,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 59,
+                    "endErrorMs": 638
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 9,
+                    "endErrorMs": 777
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 150,
+                    "endErrorMs": 1069
+                  },
+                  {
+                    "line": 21,
+                    "startErrorMs": 62,
+                    "endErrorMs": 263
+                  },
+                  {
+                    "line": 22,
+                    "startErrorMs": 233,
+                    "endErrorMs": 553
+                  },
+                  {
+                    "line": 23,
+                    "startErrorMs": 17,
+                    "endErrorMs": 822
+                  },
+                  {
+                    "line": 24,
+                    "startErrorMs": 488,
+                    "endErrorMs": 655
+                  },
+                  {
+                    "line": 25,
+                    "startErrorMs": 845,
+                    "endErrorMs": 697
+                  },
+                  {
+                    "line": 26,
+                    "startErrorMs": 759,
+                    "endErrorMs": 577
+                  },
+                  {
+                    "line": 27,
+                    "startErrorMs": 7668,
+                    "endErrorMs": 1062
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 2303,
+                    "endErrorMs": 1674
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "real-historical-recording",
+          "model": "qwen",
+          "processRepetition": 1,
+          "inputHash": "169e274a31e8a03c35fff81257342cbba1bc8be244e5cff3c133d67fdb7a1284",
+          "lyricsHash": "0760af2696b3c8e69e9b9850c1cf517a2ca02c0767a2d7a5d67e3867b07b931e",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 73.5226660999906,
+            "peakRSSBytes": 6302064640,
+            "peakWorkBytes": 19211,
+            "samples": 1122,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 19211
+          },
+          "loadSeconds": 9.174593500007177,
+          "prepareSeconds": 0.0034429000079398975,
+          "workerSeconds": 72.21460850001313,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 30.198851599998306,
+              "postSeconds": 0.00015770000754855573,
+              "quality": {
+                "words": 90,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 29.92623340000864,
+              "postSeconds": 0.00014699999883305281,
+              "quality": {
+                "words": 90,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "real-historical-recording",
+          "model": "qwen",
+          "processRepetition": 2,
+          "inputHash": "169e274a31e8a03c35fff81257342cbba1bc8be244e5cff3c133d67fdb7a1284",
+          "lyricsHash": "0760af2696b3c8e69e9b9850c1cf517a2ca02c0767a2d7a5d67e3867b07b931e",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 44.09592100000009,
+            "peakRSSBytes": 6228369408,
+            "peakWorkBytes": 9986,
+            "samples": 675,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 9986
+          },
+          "loadSeconds": 8.836229399996228,
+          "prepareSeconds": 0.00363659999857191,
+          "workerSeconds": 42.1693554000085,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 30.59944390000601,
+              "postSeconds": 0.0003336999943712726,
+              "quality": {
+                "words": 90,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-002",
+          "language": "it",
+          "evidence": "real-historical-recording-wrong-text",
+          "model": "ctc-it",
+          "processRepetition": 1,
+          "inputHash": "169e274a31e8a03c35fff81257342cbba1bc8be244e5cff3c133d67fdb7a1284",
+          "lyricsHash": "bf18d7c20150dbe09fd4b03eb29074c09931ff2a66d4f4f117ee40f4ed9eb88a",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 73.1670970999985,
+            "peakRSSBytes": 2972479488,
+            "peakWorkBytes": 25302,
+            "samples": 1063,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 25302
+          },
+          "loadSeconds": 7.069419999999809,
+          "prepareSeconds": 0.010826300000189804,
+          "workerSeconds": 71.86699179999414,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 31.307549000004656,
+              "postSeconds": 0.45936799999617506,
+              "quality": {
+                "words": 95,
+                "timedWords": 95,
+                "coverage": 1.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 29,
+                "lineBoundaryErrors": {
+                  "medianMs": 713.9164452402902,
+                  "p90Ms": 2045.7601201478815,
+                  "p95Ms": 6320.857439926061,
+                  "maxMs": 12054.832582409119,
+                  "within200ms": 0.1896551724137931,
+                  "within400ms": 0.27586206896551724
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 11163,
+                    "endErrorMs": 12055
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 6083,
+                    "endErrorMs": 1935
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 1509,
+                    "endErrorMs": 884
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 66,
+                    "endErrorMs": 416
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 47,
+                    "endErrorMs": 798
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 792,
+                    "endErrorMs": 1228
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1177,
+                    "endErrorMs": 1321
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 1528,
+                    "endErrorMs": 852
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 861,
+                    "endErrorMs": 1420
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 112,
+                    "endErrorMs": 731
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 475,
+                    "endErrorMs": 120
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 207,
+                    "endErrorMs": 472
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 219,
+                    "endErrorMs": 283
+                  },
+                  {
+                    "line": 13,
+                    "startErrorMs": 5107,
+                    "endErrorMs": 756
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 129,
+                    "endErrorMs": 419
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 18,
+                    "endErrorMs": 498
+                  },
+                  {
+                    "line": 17,
+                    "startErrorMs": 511,
+                    "endErrorMs": 954
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 923,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 59,
+                    "endErrorMs": 638
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 9,
+                    "endErrorMs": 777
+                  },
+                  {
+                    "line": 21,
+                    "startErrorMs": 150,
+                    "endErrorMs": 1069
+                  },
+                  {
+                    "line": 22,
+                    "startErrorMs": 62,
+                    "endErrorMs": 263
+                  },
+                  {
+                    "line": 23,
+                    "startErrorMs": 233,
+                    "endErrorMs": 553
+                  },
+                  {
+                    "line": 24,
+                    "startErrorMs": 17,
+                    "endErrorMs": 822
+                  },
+                  {
+                    "line": 25,
+                    "startErrorMs": 488,
+                    "endErrorMs": 655
+                  },
+                  {
+                    "line": 26,
+                    "startErrorMs": 845,
+                    "endErrorMs": 697
+                  },
+                  {
+                    "line": 27,
+                    "startErrorMs": 759,
+                    "endErrorMs": 577
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 7668,
+                    "endErrorMs": 1062
+                  },
+                  {
+                    "line": 29,
+                    "startErrorMs": 2303,
+                    "endErrorMs": 1674
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 29.850844799992046,
+              "postSeconds": 0.48203289999219123,
+              "quality": {
+                "words": 95,
+                "timedWords": 95,
+                "coverage": 1.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 29,
+                "lineBoundaryErrors": {
+                  "medianMs": 713.9164452402902,
+                  "p90Ms": 2045.7601201478815,
+                  "p95Ms": 6320.857439926061,
+                  "maxMs": 12054.832582409119,
+                  "within200ms": 0.1896551724137931,
+                  "within400ms": 0.27586206896551724
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 11163,
+                    "endErrorMs": 12055
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 6083,
+                    "endErrorMs": 1935
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 1509,
+                    "endErrorMs": 884
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 66,
+                    "endErrorMs": 416
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 47,
+                    "endErrorMs": 798
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 792,
+                    "endErrorMs": 1228
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1177,
+                    "endErrorMs": 1321
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 1528,
+                    "endErrorMs": 852
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 861,
+                    "endErrorMs": 1420
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 112,
+                    "endErrorMs": 731
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 475,
+                    "endErrorMs": 120
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 207,
+                    "endErrorMs": 472
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 219,
+                    "endErrorMs": 283
+                  },
+                  {
+                    "line": 13,
+                    "startErrorMs": 5107,
+                    "endErrorMs": 756
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 129,
+                    "endErrorMs": 419
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 18,
+                    "endErrorMs": 498
+                  },
+                  {
+                    "line": 17,
+                    "startErrorMs": 511,
+                    "endErrorMs": 954
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 923,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 59,
+                    "endErrorMs": 638
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 9,
+                    "endErrorMs": 777
+                  },
+                  {
+                    "line": 21,
+                    "startErrorMs": 150,
+                    "endErrorMs": 1069
+                  },
+                  {
+                    "line": 22,
+                    "startErrorMs": 62,
+                    "endErrorMs": 263
+                  },
+                  {
+                    "line": 23,
+                    "startErrorMs": 233,
+                    "endErrorMs": 553
+                  },
+                  {
+                    "line": 24,
+                    "startErrorMs": 17,
+                    "endErrorMs": 822
+                  },
+                  {
+                    "line": 25,
+                    "startErrorMs": 488,
+                    "endErrorMs": 655
+                  },
+                  {
+                    "line": 26,
+                    "startErrorMs": 845,
+                    "endErrorMs": 697
+                  },
+                  {
+                    "line": 27,
+                    "startErrorMs": 759,
+                    "endErrorMs": 577
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 7668,
+                    "endErrorMs": 1062
+                  },
+                  {
+                    "line": 29,
+                    "startErrorMs": 2303,
+                    "endErrorMs": 1674
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-002",
+          "language": "it",
+          "evidence": "real-historical-recording-wrong-text",
+          "model": "ctc-it",
+          "processRepetition": 2,
+          "inputHash": "169e274a31e8a03c35fff81257342cbba1bc8be244e5cff3c133d67fdb7a1284",
+          "lyricsHash": "bf18d7c20150dbe09fd4b03eb29074c09931ff2a66d4f4f117ee40f4ed9eb88a",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 38.91806979999819,
+            "peakRSSBytes": 2588692480,
+            "peakWorkBytes": 13041,
+            "samples": 581,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 13041
+          },
+          "loadSeconds": 6.4469911999913165,
+          "prepareSeconds": 0.0035418000043137,
+          "workerSeconds": 37.76861920001102,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 28.96722890000092,
+              "postSeconds": 0.5336376999912318,
+              "quality": {
+                "words": 95,
+                "timedWords": 95,
+                "coverage": 1.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 29,
+                "lineBoundaryErrors": {
+                  "medianMs": 713.9164452402902,
+                  "p90Ms": 2045.7601201478815,
+                  "p95Ms": 6320.857439926061,
+                  "maxMs": 12054.832582409119,
+                  "within200ms": 0.1896551724137931,
+                  "within400ms": 0.27586206896551724
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 11163,
+                    "endErrorMs": 12055
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 6083,
+                    "endErrorMs": 1935
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 1509,
+                    "endErrorMs": 884
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 66,
+                    "endErrorMs": 416
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 47,
+                    "endErrorMs": 798
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 792,
+                    "endErrorMs": 1228
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1177,
+                    "endErrorMs": 1321
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 1528,
+                    "endErrorMs": 852
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 861,
+                    "endErrorMs": 1420
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 112,
+                    "endErrorMs": 731
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 475,
+                    "endErrorMs": 120
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 207,
+                    "endErrorMs": 472
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 219,
+                    "endErrorMs": 283
+                  },
+                  {
+                    "line": 13,
+                    "startErrorMs": 5107,
+                    "endErrorMs": 756
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 129,
+                    "endErrorMs": 419
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 18,
+                    "endErrorMs": 498
+                  },
+                  {
+                    "line": 17,
+                    "startErrorMs": 511,
+                    "endErrorMs": 954
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 923,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 59,
+                    "endErrorMs": 638
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 9,
+                    "endErrorMs": 777
+                  },
+                  {
+                    "line": 21,
+                    "startErrorMs": 150,
+                    "endErrorMs": 1069
+                  },
+                  {
+                    "line": 22,
+                    "startErrorMs": 62,
+                    "endErrorMs": 263
+                  },
+                  {
+                    "line": 23,
+                    "startErrorMs": 233,
+                    "endErrorMs": 553
+                  },
+                  {
+                    "line": 24,
+                    "startErrorMs": 17,
+                    "endErrorMs": 822
+                  },
+                  {
+                    "line": 25,
+                    "startErrorMs": 488,
+                    "endErrorMs": 655
+                  },
+                  {
+                    "line": 26,
+                    "startErrorMs": 845,
+                    "endErrorMs": 697
+                  },
+                  {
+                    "line": 27,
+                    "startErrorMs": 759,
+                    "endErrorMs": 577
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 7668,
+                    "endErrorMs": 1062
+                  },
+                  {
+                    "line": 29,
+                    "startErrorMs": 2303,
+                    "endErrorMs": 1674
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-002",
+          "language": "it",
+          "evidence": "real-historical-recording-wrong-text",
+          "model": "qwen",
+          "processRepetition": 1,
+          "inputHash": "169e274a31e8a03c35fff81257342cbba1bc8be244e5cff3c133d67fdb7a1284",
+          "lyricsHash": "bf18d7c20150dbe09fd4b03eb29074c09931ff2a66d4f4f117ee40f4ed9eb88a",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 85.41403099999297,
+            "peakRSSBytes": 6244593664,
+            "peakWorkBytes": 27890,
+            "samples": 1287,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 27890
+          },
+          "loadSeconds": 12.456144800002221,
+          "prepareSeconds": 0.003519000005326234,
+          "verificationSeconds": 1.2482637999928556,
+          "importSeconds": 1.597937099999399,
+          "workerSeconds": 83.74190059999819,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 34.32194550000713,
+              "postSeconds": 0.00027520000003278255,
+              "quality": {
+                "words": 95,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 34.11284150001302,
+              "postSeconds": 0.00023689999943599105,
+              "quality": {
+                "words": 95,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 95,
+            "zeroDuration": 93,
+            "negativeOrReversed": 0
+          }
+        },
+        {
+          "case": "case-002",
+          "language": "it",
+          "evidence": "real-historical-recording-wrong-text",
+          "model": "qwen",
+          "processRepetition": 2,
+          "inputHash": "169e274a31e8a03c35fff81257342cbba1bc8be244e5cff3c133d67fdb7a1284",
+          "lyricsHash": "bf18d7c20150dbe09fd4b03eb29074c09931ff2a66d4f4f117ee40f4ed9eb88a",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 51.83059939999657,
+            "peakRSSBytes": 6228660224,
+            "peakWorkBytes": 14375,
+            "samples": 782,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 14375
+          },
+          "loadSeconds": 12.866263899995829,
+          "prepareSeconds": 0.005709699995350093,
+          "verificationSeconds": 1.2632123999937903,
+          "importSeconds": 1.6630808000045363,
+          "workerSeconds": 50.19768810000096,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 34.398611399999936,
+              "postSeconds": 0.0003394000086700544,
+              "quality": {
+                "words": 95,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 29,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 95,
+            "zeroDuration": 93,
+            "negativeOrReversed": 0
+          }
+        },
+        {
+          "case": "case-003",
+          "language": "en",
+          "evidence": "controlled-edit-of-real-historical-singing",
+          "model": "ctc-en",
+          "processRepetition": 1,
+          "inputHash": "2488765e91996534c78029e9188f318c8b1eb2750c3498a889a5466f5028f0d0",
+          "lyricsHash": "0f71cdb6b3be29188d93c3f116170e2a0118b817dcc1efff03c8515067cbf9e1",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 38.570498999994015,
+            "peakRSSBytes": 2096775168,
+            "peakWorkBytes": 21768,
+            "samples": 570,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 21768
+          },
+          "loadSeconds": 6.310842099992442,
+          "prepareSeconds": 0.011362100005499087,
+          "verificationSeconds": 0.2561095999990357,
+          "importSeconds": 1.7093265000003157,
+          "workerSeconds": 37.42609249999805,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 14.273690599991824,
+              "postSeconds": 0.385414899996249,
+              "quality": {
+                "words": 80,
+                "timedWords": 80,
+                "coverage": 1.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 10,
+                "lineBoundaryErrors": {
+                  "medianMs": 2396.8149513029753,
+                  "p90Ms": 5436.825480389575,
+                  "p95Ms": 5524.032640168466,
+                  "maxMs": 5988.154777573044,
+                  "within200ms": 0.05,
+                  "within400ms": 0.1
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 5500,
+                    "endErrorMs": 1257
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 737,
+                    "endErrorMs": 855
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 595,
+                    "endErrorMs": 87
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 667,
+                    "endErrorMs": 407
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 1148,
+                    "endErrorMs": 2330
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 5430,
+                    "endErrorMs": 5988
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 5328,
+                    "endErrorMs": 5086
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 4226,
+                    "endErrorMs": 3605
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 3145,
+                    "endErrorMs": 2904
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 2464,
+                    "endErrorMs": 281
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 14.21259620001365,
+              "postSeconds": 0.26422749999619555,
+              "quality": {
+                "words": 80,
+                "timedWords": 80,
+                "coverage": 1.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 10,
+                "lineBoundaryErrors": {
+                  "medianMs": 2396.8149513029753,
+                  "p90Ms": 5436.825480389575,
+                  "p95Ms": 5524.032640168466,
+                  "maxMs": 5988.154777573044,
+                  "within200ms": 0.05,
+                  "within400ms": 0.1
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 5500,
+                    "endErrorMs": 1257
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 737,
+                    "endErrorMs": 855
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 595,
+                    "endErrorMs": 87
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 667,
+                    "endErrorMs": 407
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 1148,
+                    "endErrorMs": 2330
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 5430,
+                    "endErrorMs": 5988
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 5328,
+                    "endErrorMs": 5086
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 4226,
+                    "endErrorMs": 3605
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 3145,
+                    "endErrorMs": 2904
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 2464,
+                    "endErrorMs": 281
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-003",
+          "language": "en",
+          "evidence": "controlled-edit-of-real-historical-singing",
+          "model": "ctc-en",
+          "processRepetition": 2,
+          "inputHash": "2488765e91996534c78029e9188f318c8b1eb2750c3498a889a5466f5028f0d0",
+          "lyricsHash": "0f71cdb6b3be29188d93c3f116170e2a0118b817dcc1efff03c8515067cbf9e1",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 23.58369839999068,
+            "peakRSSBytes": 1697153024,
+            "peakWorkBytes": 11493,
+            "samples": 351,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 11493
+          },
+          "loadSeconds": 6.150267100005294,
+          "prepareSeconds": 0.0022065000084694475,
+          "verificationSeconds": 0.2589712999906624,
+          "importSeconds": 1.4444275999994716,
+          "workerSeconds": 22.4071275999886,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 14.28561289999925,
+              "postSeconds": 0.2635052999976324,
+              "quality": {
+                "words": 80,
+                "timedWords": 80,
+                "coverage": 1.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 10,
+                "lineBoundaryErrors": {
+                  "medianMs": 2396.8149513029753,
+                  "p90Ms": 5436.825480389575,
+                  "p95Ms": 5524.032640168466,
+                  "maxMs": 5988.154777573044,
+                  "within200ms": 0.05,
+                  "within400ms": 0.1
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 5500,
+                    "endErrorMs": 1257
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 737,
+                    "endErrorMs": 855
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 595,
+                    "endErrorMs": 87
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 667,
+                    "endErrorMs": 407
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 1148,
+                    "endErrorMs": 2330
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 5430,
+                    "endErrorMs": 5988
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 5328,
+                    "endErrorMs": 5086
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 4226,
+                    "endErrorMs": 3605
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 3145,
+                    "endErrorMs": 2904
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 2464,
+                    "endErrorMs": 281
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-003",
+          "language": "en",
+          "evidence": "controlled-edit-of-real-historical-singing",
+          "model": "qwen",
+          "processRepetition": 1,
+          "inputHash": "2488765e91996534c78029e9188f318c8b1eb2750c3498a889a5466f5028f0d0",
+          "lyricsHash": "0f71cdb6b3be29188d93c3f116170e2a0118b817dcc1efff03c8515067cbf9e1",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 56.609472400014056,
+            "peakRSSBytes": 6108696576,
+            "peakWorkBytes": 23077,
+            "samples": 846,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 23077
+          },
+          "loadSeconds": 12.348200899999938,
+          "prepareSeconds": 0.003238200006308034,
+          "verificationSeconds": 1.2363751000084449,
+          "importSeconds": 1.53124049998587,
+          "workerSeconds": 54.95943519999855,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 19.090014000001247,
+              "postSeconds": 0.00024700000358279794,
+              "quality": {
+                "words": 80,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 20.74933229999442,
+              "postSeconds": 0.00019789999350905418,
+              "quality": {
+                "words": 80,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 80,
+            "zeroDuration": 72,
+            "negativeOrReversed": 0
+          }
+        },
+        {
+          "case": "case-003",
+          "language": "en",
+          "evidence": "controlled-edit-of-real-historical-singing",
+          "model": "qwen",
+          "processRepetition": 2,
+          "inputHash": "2488765e91996534c78029e9188f318c8b1eb2750c3498a889a5466f5028f0d0",
+          "lyricsHash": "0f71cdb6b3be29188d93c3f116170e2a0118b817dcc1efff03c8515067cbf9e1",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 36.561595999999554,
+            "peakRSSBytes": 6126821376,
+            "peakWorkBytes": 11960,
+            "samples": 553,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 11960
+          },
+          "loadSeconds": 12.112495399996988,
+          "prepareSeconds": 0.005941099996562116,
+          "verificationSeconds": 1.205281799993827,
+          "importSeconds": 2.02009679999901,
+          "workerSeconds": 34.61911169999803,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 19.27446100000816,
+              "postSeconds": 0.0002564000023994595,
+              "quality": {
+                "words": 80,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 80,
+            "zeroDuration": 72,
+            "negativeOrReversed": 0
+          }
+        },
+        {
+          "case": "case-004",
+          "language": "en",
+          "evidence": "controlled-edit-of-real-historical-singing-wrong-text",
+          "model": "ctc-en",
+          "processRepetition": 1,
+          "inputHash": "2488765e91996534c78029e9188f318c8b1eb2750c3498a889a5466f5028f0d0",
+          "lyricsHash": "5321cf01a7b76ab0da52ae8cf38cbd62e1aae4debc67dbd17e14a976522643f3",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 42.30887320000329,
+            "peakRSSBytes": 2096988160,
+            "peakWorkBytes": 23049,
+            "samples": 598,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 23049
+          },
+          "loadSeconds": 6.503001799996127,
+          "prepareSeconds": 0.011330100009217858,
+          "verificationSeconds": 0.2813305000017863,
+          "importSeconds": 1.7192133999924408,
+          "workerSeconds": 41.0584697000013,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 14.610086400003638,
+              "postSeconds": 0.2683571000088705,
+              "quality": {
+                "words": 85,
+                "timedWords": 85,
+                "coverage": 1.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 10,
+                "lineBoundaryErrors": {
+                  "medianMs": 706.5017109765712,
+                  "p90Ms": 3117.057120294815,
+                  "p95Ms": 5558.186364832852,
+                  "maxMs": 6671.229270860749,
+                  "within200ms": 0.15,
+                  "within400ms": 0.25
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 5500,
+                    "endErrorMs": 1257
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 737,
+                    "endErrorMs": 855
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 595,
+                    "endErrorMs": 87
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 667,
+                    "endErrorMs": 407
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 1148,
+                    "endErrorMs": 6671
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 2852,
+                    "endErrorMs": 193
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 1874,
+                    "endErrorMs": 275
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 855,
+                    "endErrorMs": 96
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 676,
+                    "endErrorMs": 417
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 1157,
+                    "endErrorMs": 281
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 17.391511800000444,
+              "postSeconds": 0.2710864999971818,
+              "quality": {
+                "words": 85,
+                "timedWords": 85,
+                "coverage": 1.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 10,
+                "lineBoundaryErrors": {
+                  "medianMs": 706.5017109765712,
+                  "p90Ms": 3117.057120294815,
+                  "p95Ms": 5558.186364832852,
+                  "maxMs": 6671.229270860749,
+                  "within200ms": 0.15,
+                  "within400ms": 0.25
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 5500,
+                    "endErrorMs": 1257
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 737,
+                    "endErrorMs": 855
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 595,
+                    "endErrorMs": 87
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 667,
+                    "endErrorMs": 407
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 1148,
+                    "endErrorMs": 6671
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 2852,
+                    "endErrorMs": 193
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 1874,
+                    "endErrorMs": 275
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 855,
+                    "endErrorMs": 96
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 676,
+                    "endErrorMs": 417
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 1157,
+                    "endErrorMs": 281
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-004",
+          "language": "en",
+          "evidence": "controlled-edit-of-real-historical-singing-wrong-text",
+          "model": "ctc-en",
+          "processRepetition": 2,
+          "inputHash": "2488765e91996534c78029e9188f318c8b1eb2750c3498a889a5466f5028f0d0",
+          "lyricsHash": "5321cf01a7b76ab0da52ae8cf38cbd62e1aae4debc67dbd17e14a976522643f3",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 24.81447520000802,
+            "peakRSSBytes": 1697308672,
+            "peakWorkBytes": 12141,
+            "samples": 370,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 12141
+          },
+          "loadSeconds": 6.760041599991382,
+          "prepareSeconds": 0.0025454999995417893,
+          "verificationSeconds": 0.27249319999828003,
+          "importSeconds": 1.813470099994447,
+          "workerSeconds": 23.53484720000415,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 14.330333999998402,
+              "postSeconds": 0.35414579999633133,
+              "quality": {
+                "words": 85,
+                "timedWords": 85,
+                "coverage": 1.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 10,
+                "lineBoundaryErrors": {
+                  "medianMs": 706.5017109765712,
+                  "p90Ms": 3117.057120294815,
+                  "p95Ms": 5558.186364832852,
+                  "maxMs": 6671.229270860749,
+                  "within200ms": 0.15,
+                  "within400ms": 0.25
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 5500,
+                    "endErrorMs": 1257
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 737,
+                    "endErrorMs": 855
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 595,
+                    "endErrorMs": 87
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 667,
+                    "endErrorMs": 407
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 1148,
+                    "endErrorMs": 6671
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 2852,
+                    "endErrorMs": 193
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 1874,
+                    "endErrorMs": 275
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 855,
+                    "endErrorMs": 96
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 676,
+                    "endErrorMs": 417
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 1157,
+                    "endErrorMs": 281
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-004",
+          "language": "en",
+          "evidence": "controlled-edit-of-real-historical-singing-wrong-text",
+          "model": "qwen",
+          "processRepetition": 1,
+          "inputHash": "2488765e91996534c78029e9188f318c8b1eb2750c3498a889a5466f5028f0d0",
+          "lyricsHash": "5321cf01a7b76ab0da52ae8cf38cbd62e1aae4debc67dbd17e14a976522643f3",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 60.39355340000475,
+            "peakRSSBytes": 6090629120,
+            "peakWorkBytes": 24509,
+            "samples": 893,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 24509
+          },
+          "loadSeconds": 12.75505360000534,
+          "prepareSeconds": 0.0037665999989258125,
+          "verificationSeconds": 1.3182846999989124,
+          "importSeconds": 2.295312100002775,
+          "workerSeconds": 58.629921300002025,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 20.81561600000714,
+              "postSeconds": 0.0002550999925006181,
+              "quality": {
+                "words": 85,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 21.4407249000069,
+              "postSeconds": 0.00024449999909847975,
+              "quality": {
+                "words": 85,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 85,
+            "zeroDuration": 82,
+            "negativeOrReversed": 0
+          }
+        },
+        {
+          "case": "case-004",
+          "language": "en",
+          "evidence": "controlled-edit-of-real-historical-singing-wrong-text",
+          "model": "qwen",
+          "processRepetition": 2,
+          "inputHash": "2488765e91996534c78029e9188f318c8b1eb2750c3498a889a5466f5028f0d0",
+          "lyricsHash": "5321cf01a7b76ab0da52ae8cf38cbd62e1aae4debc67dbd17e14a976522643f3",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 37.306227699999,
+            "peakRSSBytes": 5975846912,
+            "peakWorkBytes": 12805,
+            "samples": 564,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 12805
+          },
+          "loadSeconds": 12.478581999996095,
+          "prepareSeconds": 0.004419699995196424,
+          "verificationSeconds": 1.3021747000020696,
+          "importSeconds": 2.2458426999946823,
+          "workerSeconds": 35.605766299995594,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 19.573984300004668,
+              "postSeconds": 0.0003333999920869246,
+              "modelDiagnostics": {
+                "logitsMin": -12.776246070861816,
+                "logitsMax": 10.402305603027344,
+                "distinctArgmaxClasses": 141
+              },
+              "quality": {
+                "words": 85,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 10,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 85,
+            "zeroDuration": 82,
+            "negativeOrReversed": 0
+          }
+        }
+      ]
+    },
+    "soloistsAndChorus": {
+      "reportVersion": 1,
+      "purpose": "karaoke-research-only",
+      "state": "complete",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.13.1",
+      "execution": "serial",
+      "coldSystemCacheTested": false,
+      "packageTested": false,
+      "productionQualityGateCalibrated": false,
+      "results": [
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "real-operatic-soloists-and-chorus",
+          "model": "ctc-it",
+          "processRepetition": 1,
+          "inputHash": "fc41e5b68f9258de19cf861bdb9aeda864f0232867191c7a0633289f0abd5932",
+          "lyricsHash": "5faadc68351981abe228af617bb23ef523e5e3731b1ef9808ba44f26739aec37",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 113.025432800001,
+            "peakRSSBytes": 3848658944,
+            "peakWorkBytes": 44989,
+            "samples": 1597,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 44989
+          },
+          "loadSeconds": 6.32836810000299,
+          "prepareSeconds": 0.004533100000116974,
+          "verificationSeconds": 0.2697413000132656,
+          "importSeconds": 1.7617146999982651,
+          "workerSeconds": 111.88302380000823,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 50.33053769999242,
+              "postSeconds": 1.1968310000083875,
+              "modelDiagnostics": null,
+              "quality": {
+                "words": 169,
+                "timedWords": 169,
+                "coverage": 1.0,
+                "lineReferenceCount": 35,
+                "measuredLineCount": 35,
+                "lineBoundaryErrors": {
+                  "medianMs": 3327.719054127925,
+                  "p90Ms": 7640.652083105517,
+                  "p95Ms": 11031.589315199559,
+                  "maxMs": 12093.435374521605,
+                  "within200ms": 0.1,
+                  "within400ms": 0.18571428571428572
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 9581,
+                    "endErrorMs": 77
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 155,
+                    "endErrorMs": 311
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 482,
+                    "endErrorMs": 295
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 662,
+                    "endErrorMs": 859
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 431,
+                    "endErrorMs": 392
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 175,
+                    "endErrorMs": 284
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 223,
+                    "endErrorMs": 420
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 171,
+                    "endErrorMs": 421
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 439,
+                    "endErrorMs": 2978
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 2954,
+                    "endErrorMs": 4539
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 4549,
+                    "endErrorMs": 6267
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 6065,
+                    "endErrorMs": 7425
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 5988,
+                    "endErrorMs": 3574
+                  },
+                  {
+                    "line": 13,
+                    "startErrorMs": 3550,
+                    "endErrorMs": 5716
+                  },
+                  {
+                    "line": 14,
+                    "startErrorMs": 5833,
+                    "endErrorMs": 6749
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 6738,
+                    "endErrorMs": 5642
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 2359,
+                    "endErrorMs": 4500
+                  },
+                  {
+                    "line": 17,
+                    "startErrorMs": 4429,
+                    "endErrorMs": 5604
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 5735,
+                    "endErrorMs": 5834
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 5824,
+                    "endErrorMs": 11105
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 11261,
+                    "endErrorMs": 12093
+                  },
+                  {
+                    "line": 21,
+                    "startErrorMs": 12082,
+                    "endErrorMs": 10012
+                  },
+                  {
+                    "line": 22,
+                    "startErrorMs": 10942,
+                    "endErrorMs": 1646
+                  },
+                  {
+                    "line": 23,
+                    "startErrorMs": 1636,
+                    "endErrorMs": 1839
+                  },
+                  {
+                    "line": 24,
+                    "startErrorMs": 1809,
+                    "endErrorMs": 3386
+                  },
+                  {
+                    "line": 25,
+                    "startErrorMs": 3380,
+                    "endErrorMs": 383
+                  },
+                  {
+                    "line": 26,
+                    "startErrorMs": 4,
+                    "endErrorMs": 612
+                  },
+                  {
+                    "line": 27,
+                    "startErrorMs": 679,
+                    "endErrorMs": 1144
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 1057,
+                    "endErrorMs": 181
+                  },
+                  {
+                    "line": 29,
+                    "startErrorMs": 74,
+                    "endErrorMs": 1836
+                  },
+                  {
+                    "line": 30,
+                    "startErrorMs": 1869,
+                    "endErrorMs": 5328
+                  },
+                  {
+                    "line": 31,
+                    "startErrorMs": 5160,
+                    "endErrorMs": 3275
+                  },
+                  {
+                    "line": 32,
+                    "startErrorMs": 3095,
+                    "endErrorMs": 5579
+                  },
+                  {
+                    "line": 33,
+                    "startErrorMs": 5570,
+                    "endErrorMs": 6613
+                  },
+                  {
+                    "line": 34,
+                    "startErrorMs": 5523,
+                    "endErrorMs": 7181
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 50.794999299992924,
+              "postSeconds": 1.1923578999994788,
+              "modelDiagnostics": null,
+              "quality": {
+                "words": 169,
+                "timedWords": 169,
+                "coverage": 1.0,
+                "lineReferenceCount": 35,
+                "measuredLineCount": 35,
+                "lineBoundaryErrors": {
+                  "medianMs": 3327.719054127925,
+                  "p90Ms": 7640.652083105517,
+                  "p95Ms": 11031.589315199559,
+                  "maxMs": 12093.435374521605,
+                  "within200ms": 0.1,
+                  "within400ms": 0.18571428571428572
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 9581,
+                    "endErrorMs": 77
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 155,
+                    "endErrorMs": 311
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 482,
+                    "endErrorMs": 295
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 662,
+                    "endErrorMs": 859
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 431,
+                    "endErrorMs": 392
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 175,
+                    "endErrorMs": 284
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 223,
+                    "endErrorMs": 420
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 171,
+                    "endErrorMs": 421
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 439,
+                    "endErrorMs": 2978
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 2954,
+                    "endErrorMs": 4539
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 4549,
+                    "endErrorMs": 6267
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 6065,
+                    "endErrorMs": 7425
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 5988,
+                    "endErrorMs": 3574
+                  },
+                  {
+                    "line": 13,
+                    "startErrorMs": 3550,
+                    "endErrorMs": 5716
+                  },
+                  {
+                    "line": 14,
+                    "startErrorMs": 5833,
+                    "endErrorMs": 6749
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 6738,
+                    "endErrorMs": 5642
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 2359,
+                    "endErrorMs": 4500
+                  },
+                  {
+                    "line": 17,
+                    "startErrorMs": 4429,
+                    "endErrorMs": 5604
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 5735,
+                    "endErrorMs": 5834
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 5824,
+                    "endErrorMs": 11105
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 11261,
+                    "endErrorMs": 12093
+                  },
+                  {
+                    "line": 21,
+                    "startErrorMs": 12082,
+                    "endErrorMs": 10012
+                  },
+                  {
+                    "line": 22,
+                    "startErrorMs": 10942,
+                    "endErrorMs": 1646
+                  },
+                  {
+                    "line": 23,
+                    "startErrorMs": 1636,
+                    "endErrorMs": 1839
+                  },
+                  {
+                    "line": 24,
+                    "startErrorMs": 1809,
+                    "endErrorMs": 3386
+                  },
+                  {
+                    "line": 25,
+                    "startErrorMs": 3380,
+                    "endErrorMs": 383
+                  },
+                  {
+                    "line": 26,
+                    "startErrorMs": 4,
+                    "endErrorMs": 612
+                  },
+                  {
+                    "line": 27,
+                    "startErrorMs": 679,
+                    "endErrorMs": 1144
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 1057,
+                    "endErrorMs": 181
+                  },
+                  {
+                    "line": 29,
+                    "startErrorMs": 74,
+                    "endErrorMs": 1836
+                  },
+                  {
+                    "line": 30,
+                    "startErrorMs": 1869,
+                    "endErrorMs": 5328
+                  },
+                  {
+                    "line": 31,
+                    "startErrorMs": 5160,
+                    "endErrorMs": 3275
+                  },
+                  {
+                    "line": 32,
+                    "startErrorMs": 3095,
+                    "endErrorMs": 5579
+                  },
+                  {
+                    "line": 33,
+                    "startErrorMs": 5570,
+                    "endErrorMs": 6613
+                  },
+                  {
+                    "line": 34,
+                    "startErrorMs": 5523,
+                    "endErrorMs": 7181
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "real-operatic-soloists-and-chorus",
+          "model": "ctc-it",
+          "processRepetition": 2,
+          "inputHash": "fc41e5b68f9258de19cf861bdb9aeda864f0232867191c7a0633289f0abd5932",
+          "lyricsHash": "5faadc68351981abe228af617bb23ef523e5e3731b1ef9808ba44f26739aec37",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 51.95893110000179,
+            "peakRSSBytes": 3462152192,
+            "peakWorkBytes": 23021,
+            "samples": 746,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 23021
+          },
+          "loadSeconds": 7.1881207000114955,
+          "prepareSeconds": 0.005045199999585748,
+          "verificationSeconds": 0.2589079000026686,
+          "importSeconds": 1.721812100004172,
+          "workerSeconds": 51.02953230000276,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 41.29107099999965,
+              "postSeconds": 0.5628347000019858,
+              "modelDiagnostics": null,
+              "quality": {
+                "words": 169,
+                "timedWords": 169,
+                "coverage": 1.0,
+                "lineReferenceCount": 35,
+                "measuredLineCount": 35,
+                "lineBoundaryErrors": {
+                  "medianMs": 3327.719054127925,
+                  "p90Ms": 7640.652083105517,
+                  "p95Ms": 11031.589315199559,
+                  "maxMs": 12093.435374521605,
+                  "within200ms": 0.1,
+                  "within400ms": 0.18571428571428572
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 9581,
+                    "endErrorMs": 77
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 155,
+                    "endErrorMs": 311
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 482,
+                    "endErrorMs": 295
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 662,
+                    "endErrorMs": 859
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 431,
+                    "endErrorMs": 392
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 175,
+                    "endErrorMs": 284
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 223,
+                    "endErrorMs": 420
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 171,
+                    "endErrorMs": 421
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 439,
+                    "endErrorMs": 2978
+                  },
+                  {
+                    "line": 9,
+                    "startErrorMs": 2954,
+                    "endErrorMs": 4539
+                  },
+                  {
+                    "line": 10,
+                    "startErrorMs": 4549,
+                    "endErrorMs": 6267
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 6065,
+                    "endErrorMs": 7425
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 5988,
+                    "endErrorMs": 3574
+                  },
+                  {
+                    "line": 13,
+                    "startErrorMs": 3550,
+                    "endErrorMs": 5716
+                  },
+                  {
+                    "line": 14,
+                    "startErrorMs": 5833,
+                    "endErrorMs": 6749
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 6738,
+                    "endErrorMs": 5642
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 2359,
+                    "endErrorMs": 4500
+                  },
+                  {
+                    "line": 17,
+                    "startErrorMs": 4429,
+                    "endErrorMs": 5604
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 5735,
+                    "endErrorMs": 5834
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 5824,
+                    "endErrorMs": 11105
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 11261,
+                    "endErrorMs": 12093
+                  },
+                  {
+                    "line": 21,
+                    "startErrorMs": 12082,
+                    "endErrorMs": 10012
+                  },
+                  {
+                    "line": 22,
+                    "startErrorMs": 10942,
+                    "endErrorMs": 1646
+                  },
+                  {
+                    "line": 23,
+                    "startErrorMs": 1636,
+                    "endErrorMs": 1839
+                  },
+                  {
+                    "line": 24,
+                    "startErrorMs": 1809,
+                    "endErrorMs": 3386
+                  },
+                  {
+                    "line": 25,
+                    "startErrorMs": 3380,
+                    "endErrorMs": 383
+                  },
+                  {
+                    "line": 26,
+                    "startErrorMs": 4,
+                    "endErrorMs": 612
+                  },
+                  {
+                    "line": 27,
+                    "startErrorMs": 679,
+                    "endErrorMs": 1144
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 1057,
+                    "endErrorMs": 181
+                  },
+                  {
+                    "line": 29,
+                    "startErrorMs": 74,
+                    "endErrorMs": 1836
+                  },
+                  {
+                    "line": 30,
+                    "startErrorMs": 1869,
+                    "endErrorMs": 5328
+                  },
+                  {
+                    "line": 31,
+                    "startErrorMs": 5160,
+                    "endErrorMs": 3275
+                  },
+                  {
+                    "line": 32,
+                    "startErrorMs": 3095,
+                    "endErrorMs": 5579
+                  },
+                  {
+                    "line": 33,
+                    "startErrorMs": 5570,
+                    "endErrorMs": 6613
+                  },
+                  {
+                    "line": 34,
+                    "startErrorMs": 5523,
+                    "endErrorMs": 7181
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "real-operatic-soloists-and-chorus",
+          "model": "qwen",
+          "processRepetition": 1,
+          "inputHash": "fc41e5b68f9258de19cf861bdb9aeda864f0232867191c7a0633289f0abd5932",
+          "lyricsHash": "5faadc68351981abe228af617bb23ef523e5e3731b1ef9808ba44f26739aec37",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 130.1875762000127,
+            "peakRSSBytes": 7001821184,
+            "peakWorkBytes": 50512,
+            "samples": 1857,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 50512
+          },
+          "loadSeconds": 10.771244799994747,
+          "prepareSeconds": 0.00856970000313595,
+          "verificationSeconds": 2.6814164999959758,
+          "importSeconds": 3.3348866000014823,
+          "workerSeconds": 128.581972999993,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 62.09065910000936,
+              "postSeconds": 0.0006165999948279932,
+              "modelDiagnostics": {
+                "logitsMin": -13.992805480957031,
+                "logitsMax": 11.446077346801758,
+                "distinctArgmaxClasses": 424
+              },
+              "quality": {
+                "words": 169,
+                "timedWords": 59,
+                "coverage": 0.34911242603550297,
+                "lineReferenceCount": 35,
+                "measuredLineCount": 19,
+                "lineBoundaryErrors": {
+                  "medianMs": 13926.5,
+                  "p90Ms": 35614.2,
+                  "p95Ms": 36648.549999999996,
+                  "maxMs": 42763.99999999999,
+                  "within200ms": 0.05263157894736842,
+                  "within400ms": 0.05263157894736842
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 20542,
+                    "endErrorMs": 199
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 632,
+                    "endErrorMs": 1914
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 41,
+                    "endErrorMs": 3068
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 3048,
+                    "endErrorMs": 6377
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 6353,
+                    "endErrorMs": 9816
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 9649,
+                    "endErrorMs": 12348
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 12281,
+                    "endErrorMs": 15505
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 21204,
+                    "endErrorMs": 19303
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 25171,
+                    "endErrorMs": 26551
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 26874,
+                    "endErrorMs": 33161
+                  },
+                  {
+                    "line": 14,
+                    "startErrorMs": 30560,
+                    "endErrorMs": 35484
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 35310,
+                    "endErrorMs": 35918
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 36103,
+                    "endErrorMs": 39740
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 42764,
+                    "endErrorMs": 1245
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 3283,
+                    "endErrorMs": 15878
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 17771,
+                    "endErrorMs": 26337
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 6870,
+                    "endErrorMs": 4761
+                  },
+                  {
+                    "line": 29,
+                    "startErrorMs": 4735,
+                    "endErrorMs": 1757
+                  },
+                  {
+                    "line": 30,
+                    "startErrorMs": 1823,
+                    "endErrorMs": 16118
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 49.69350459999987,
+              "postSeconds": 0.00031060000765137374,
+              "modelDiagnostics": {
+                "logitsMin": -13.992805480957031,
+                "logitsMax": 11.446077346801758,
+                "distinctArgmaxClasses": 424
+              },
+              "quality": {
+                "words": 169,
+                "timedWords": 59,
+                "coverage": 0.34911242603550297,
+                "lineReferenceCount": 35,
+                "measuredLineCount": 19,
+                "lineBoundaryErrors": {
+                  "medianMs": 13926.5,
+                  "p90Ms": 35614.2,
+                  "p95Ms": 36648.549999999996,
+                  "maxMs": 42763.99999999999,
+                  "within200ms": 0.05263157894736842,
+                  "within400ms": 0.05263157894736842
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 20542,
+                    "endErrorMs": 199
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 632,
+                    "endErrorMs": 1914
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 41,
+                    "endErrorMs": 3068
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 3048,
+                    "endErrorMs": 6377
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 6353,
+                    "endErrorMs": 9816
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 9649,
+                    "endErrorMs": 12348
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 12281,
+                    "endErrorMs": 15505
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 21204,
+                    "endErrorMs": 19303
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 25171,
+                    "endErrorMs": 26551
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 26874,
+                    "endErrorMs": 33161
+                  },
+                  {
+                    "line": 14,
+                    "startErrorMs": 30560,
+                    "endErrorMs": 35484
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 35310,
+                    "endErrorMs": 35918
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 36103,
+                    "endErrorMs": 39740
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 42764,
+                    "endErrorMs": 1245
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 3283,
+                    "endErrorMs": 15878
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 17771,
+                    "endErrorMs": 26337
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 6870,
+                    "endErrorMs": 4761
+                  },
+                  {
+                    "line": 29,
+                    "startErrorMs": 4735,
+                    "endErrorMs": 1757
+                  },
+                  {
+                    "line": 30,
+                    "startErrorMs": 1823,
+                    "endErrorMs": 16118
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 169,
+            "zeroDuration": 110,
+            "negativeOrReversed": 0
+          }
+        },
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "real-operatic-soloists-and-chorus",
+          "model": "qwen",
+          "processRepetition": 2,
+          "inputHash": "fc41e5b68f9258de19cf861bdb9aeda864f0232867191c7a0633289f0abd5932",
+          "lyricsHash": "5faadc68351981abe228af617bb23ef523e5e3731b1ef9808ba44f26739aec37",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 60.23649340000702,
+            "peakRSSBytes": 6991323136,
+            "peakWorkBytes": 25780,
+            "samples": 914,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 25780
+          },
+          "loadSeconds": 8.783314200001769,
+          "prepareSeconds": 0.0049303999985568225,
+          "verificationSeconds": 1.3415265999938129,
+          "importSeconds": 1.7606215000123484,
+          "workerSeconds": 58.53306960000191,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 46.6415960000013,
+              "postSeconds": 0.000522699992870912,
+              "modelDiagnostics": {
+                "logitsMin": -13.992805480957031,
+                "logitsMax": 11.446077346801758,
+                "distinctArgmaxClasses": 424
+              },
+              "quality": {
+                "words": 169,
+                "timedWords": 59,
+                "coverage": 0.34911242603550297,
+                "lineReferenceCount": 35,
+                "measuredLineCount": 19,
+                "lineBoundaryErrors": {
+                  "medianMs": 13926.5,
+                  "p90Ms": 35614.2,
+                  "p95Ms": 36648.549999999996,
+                  "maxMs": 42763.99999999999,
+                  "within200ms": 0.05263157894736842,
+                  "within400ms": 0.05263157894736842
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 20542,
+                    "endErrorMs": 199
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 632,
+                    "endErrorMs": 1914
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 41,
+                    "endErrorMs": 3068
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 3048,
+                    "endErrorMs": 6377
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 6353,
+                    "endErrorMs": 9816
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 9649,
+                    "endErrorMs": 12348
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 12281,
+                    "endErrorMs": 15505
+                  },
+                  {
+                    "line": 8,
+                    "startErrorMs": 21204,
+                    "endErrorMs": 19303
+                  },
+                  {
+                    "line": 11,
+                    "startErrorMs": 25171,
+                    "endErrorMs": 26551
+                  },
+                  {
+                    "line": 12,
+                    "startErrorMs": 26874,
+                    "endErrorMs": 33161
+                  },
+                  {
+                    "line": 14,
+                    "startErrorMs": 30560,
+                    "endErrorMs": 35484
+                  },
+                  {
+                    "line": 15,
+                    "startErrorMs": 35310,
+                    "endErrorMs": 35918
+                  },
+                  {
+                    "line": 16,
+                    "startErrorMs": 36103,
+                    "endErrorMs": 39740
+                  },
+                  {
+                    "line": 18,
+                    "startErrorMs": 42764,
+                    "endErrorMs": 1245
+                  },
+                  {
+                    "line": 19,
+                    "startErrorMs": 3283,
+                    "endErrorMs": 15878
+                  },
+                  {
+                    "line": 20,
+                    "startErrorMs": 17771,
+                    "endErrorMs": 26337
+                  },
+                  {
+                    "line": 28,
+                    "startErrorMs": 6870,
+                    "endErrorMs": 4761
+                  },
+                  {
+                    "line": 29,
+                    "startErrorMs": 4735,
+                    "endErrorMs": 1757
+                  },
+                  {
+                    "line": 30,
+                    "startErrorMs": 1823,
+                    "endErrorMs": 16118
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 169,
+            "zeroDuration": 110,
+            "negativeOrReversed": 0
+          }
+        }
+      ]
+    },
+    "oracleWindowsDiagnostic": {
+      "reportVersion": 1,
+      "purpose": "karaoke-research-only",
+      "state": "complete",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.13.1",
+      "execution": "serial",
+      "coldSystemCacheTested": false,
+      "packageTested": false,
+      "productionQualityGateCalibrated": false,
+      "results": [
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "oracle-window-diagnostic-not-whole-song-pipeline",
+          "model": "ctc-it",
+          "processRepetition": 1,
+          "inputHash": "3e6f4207a600a8d6f99201f898ae2bc970497cb27a0d4d443f003646ab72f780",
+          "lyricsHash": "e58215e0d3435b00a08d01277573ec5c9167dd55b2248dfb918e53c88e814630",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 12.508532399995602,
+            "peakRSSBytes": 1183633408,
+            "peakWorkBytes": 7676,
+            "samples": 199,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 7676
+          },
+          "loadSeconds": 4.268472600000678,
+          "prepareSeconds": 0.0011005999986082315,
+          "verificationSeconds": 0.2908614999905694,
+          "importSeconds": 1.625419400006649,
+          "workerSeconds": 11.583807199989678,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 2.6702561999991303,
+              "postSeconds": 0.025057399994693696,
+              "modelDiagnostics": null,
+              "quality": {
+                "words": 25,
+                "timedWords": 25,
+                "coverage": 1.0,
+                "lineReferenceCount": 8,
+                "measuredLineCount": 8,
+                "lineBoundaryErrors": {
+                  "medianMs": 650.8575418994413,
+                  "p90Ms": 1023.0000000000001,
+                  "p95Ms": 1174.4539106145262,
+                  "maxMs": 1197.759776536314,
+                  "within200ms": 0.125,
+                  "within400ms": 0.375
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 358,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 78,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 354,
+                    "endErrorMs": 879
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 392,
+                    "endErrorMs": 709
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 39,
+                    "endErrorMs": 789
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 783,
+                    "endErrorMs": 1198
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1167,
+                    "endErrorMs": 826
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 301,
+                    "endErrorMs": 737
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 2.6655196999927284,
+              "postSeconds": 0.03258119999372866,
+              "modelDiagnostics": null,
+              "quality": {
+                "words": 25,
+                "timedWords": 25,
+                "coverage": 1.0,
+                "lineReferenceCount": 8,
+                "measuredLineCount": 8,
+                "lineBoundaryErrors": {
+                  "medianMs": 650.8575418994413,
+                  "p90Ms": 1023.0000000000001,
+                  "p95Ms": 1174.4539106145262,
+                  "maxMs": 1197.759776536314,
+                  "within200ms": 0.125,
+                  "within400ms": 0.375
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 358,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 78,
+                    "endErrorMs": 593
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 354,
+                    "endErrorMs": 879
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 392,
+                    "endErrorMs": 709
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 39,
+                    "endErrorMs": 789
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 783,
+                    "endErrorMs": 1198
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1167,
+                    "endErrorMs": 826
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 301,
+                    "endErrorMs": 737
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-001",
+          "language": "it",
+          "evidence": "oracle-window-diagnostic-not-whole-song-pipeline",
+          "model": "qwen",
+          "processRepetition": 1,
+          "inputHash": "3e6f4207a600a8d6f99201f898ae2bc970497cb27a0d4d443f003646ab72f780",
+          "lyricsHash": "e58215e0d3435b00a08d01277573ec5c9167dd55b2248dfb918e53c88e814630",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 22.923479100005352,
+            "peakRSSBytes": 6051958784,
+            "peakWorkBytes": 8456,
+            "samples": 367,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 8456
+          },
+          "loadSeconds": 8.40912300000491,
+          "prepareSeconds": 0.0010206000006292015,
+          "verificationSeconds": 1.311691199996858,
+          "importSeconds": 1.5535829000000376,
+          "workerSeconds": 21.609019099996658,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 5.260144099986064,
+              "postSeconds": 0.0001176999940071255,
+              "modelDiagnostics": {
+                "logitsMin": -13.926998138427734,
+                "logitsMax": 12.371289253234863,
+                "distinctArgmaxClasses": 120
+              },
+              "quality": {
+                "words": 25,
+                "timedWords": 12,
+                "coverage": 0.48,
+                "lineReferenceCount": 8,
+                "measuredLineCount": 6,
+                "lineBoundaryErrors": {
+                  "medianMs": 878.0000000000001,
+                  "p90Ms": 2769.4,
+                  "p95Ms": 3157.2999999999993,
+                  "maxMs": 3615.9999999999995,
+                  "within200ms": 0.08333333333333333,
+                  "within400ms": 0.16666666666666666
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 303,
+                    "endErrorMs": 695
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 744,
+                    "endErrorMs": 43
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 571,
+                    "endErrorMs": 861
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 895,
+                    "endErrorMs": 1191
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1080,
+                    "endErrorMs": 2782
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 2656,
+                    "endErrorMs": 3616
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 5.072819900000468,
+              "postSeconds": 0.0001145999995060265,
+              "modelDiagnostics": {
+                "logitsMin": -13.926998138427734,
+                "logitsMax": 12.371289253234863,
+                "distinctArgmaxClasses": 120
+              },
+              "quality": {
+                "words": 25,
+                "timedWords": 12,
+                "coverage": 0.48,
+                "lineReferenceCount": 8,
+                "measuredLineCount": 6,
+                "lineBoundaryErrors": {
+                  "medianMs": 878.0000000000001,
+                  "p90Ms": 2769.4,
+                  "p95Ms": 3157.2999999999993,
+                  "maxMs": 3615.9999999999995,
+                  "within200ms": 0.08333333333333333,
+                  "within400ms": 0.16666666666666666
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 303,
+                    "endErrorMs": 695
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 744,
+                    "endErrorMs": 43
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 571,
+                    "endErrorMs": 861
+                  },
+                  {
+                    "line": 5,
+                    "startErrorMs": 895,
+                    "endErrorMs": 1191
+                  },
+                  {
+                    "line": 6,
+                    "startErrorMs": 1080,
+                    "endErrorMs": 2782
+                  },
+                  {
+                    "line": 7,
+                    "startErrorMs": 2656,
+                    "endErrorMs": 3616
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 25,
+            "zeroDuration": 13,
+            "negativeOrReversed": 0
+          }
+        },
+        {
+          "case": "case-002",
+          "language": "en",
+          "evidence": "oracle-window-diagnostic-not-whole-song-pipeline",
+          "model": "ctc-en",
+          "processRepetition": 1,
+          "inputHash": "598cc2d96fb82122bce0d905d28342c31ded4a017f7531e67c42e08e77bb79c5",
+          "lyricsHash": "0976f699a9bdd3a0988d4cdf99dc471c46c8a55c499abbb82ff783daf1625459",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 16.102687899998273,
+            "peakRSSBytes": 1307095040,
+            "peakWorkBytes": 11845,
+            "samples": 249,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 11845
+          },
+          "loadSeconds": 4.293639899988193,
+          "prepareSeconds": 0.0012302999966777861,
+          "verificationSeconds": 0.2968174999987241,
+          "importSeconds": 1.9083240000036312,
+          "workerSeconds": 15.003704499991727,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 3.9075095000007423,
+              "postSeconds": 0.12435880000703037,
+              "modelDiagnostics": null,
+              "quality": {
+                "words": 40,
+                "timedWords": 40,
+                "coverage": 1.0,
+                "lineReferenceCount": 5,
+                "measuredLineCount": 5,
+                "lineBoundaryErrors": {
+                  "medianMs": 334.0234644582476,
+                  "p90Ms": 1187.8536922015207,
+                  "p95Ms": 1334.4375431331962,
+                  "maxMs": 1481.0213940648725,
+                  "within200ms": 0.3,
+                  "within400ms": 0.6
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 1481,
+                    "endErrorMs": 295
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 165,
+                    "endErrorMs": 551
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 210,
+                    "endErrorMs": 8
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 373,
+                    "endErrorMs": 955
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 1155,
+                    "endErrorMs": 80
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 4.351367499999469,
+              "postSeconds": 0.11269720000564121,
+              "modelDiagnostics": null,
+              "quality": {
+                "words": 40,
+                "timedWords": 40,
+                "coverage": 1.0,
+                "lineReferenceCount": 5,
+                "measuredLineCount": 5,
+                "lineBoundaryErrors": {
+                  "medianMs": 334.0234644582476,
+                  "p90Ms": 1187.8536922015207,
+                  "p95Ms": 1334.4375431331962,
+                  "maxMs": 1481.0213940648725,
+                  "within200ms": 0.3,
+                  "within400ms": 0.6
+                },
+                "perLine": [
+                  {
+                    "line": 0,
+                    "startErrorMs": 1481,
+                    "endErrorMs": 295
+                  },
+                  {
+                    "line": 1,
+                    "startErrorMs": 165,
+                    "endErrorMs": 551
+                  },
+                  {
+                    "line": 2,
+                    "startErrorMs": 210,
+                    "endErrorMs": 8
+                  },
+                  {
+                    "line": 3,
+                    "startErrorMs": 373,
+                    "endErrorMs": 955
+                  },
+                  {
+                    "line": 4,
+                    "startErrorMs": 1155,
+                    "endErrorMs": 80
+                  }
+                ],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ]
+        },
+        {
+          "case": "case-002",
+          "language": "en",
+          "evidence": "oracle-window-diagnostic-not-whole-song-pipeline",
+          "model": "qwen",
+          "processRepetition": 1,
+          "inputHash": "598cc2d96fb82122bce0d905d28342c31ded4a017f7531e67c42e08e77bb79c5",
+          "lyricsHash": "0976f699a9bdd3a0988d4cdf99dc471c46c8a55c499abbb82ff783daf1625459",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 28.56722749999608,
+            "peakRSSBytes": 6032527360,
+            "peakWorkBytes": 12375,
+            "samples": 449,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 12375
+          },
+          "loadSeconds": 9.192245400001411,
+          "prepareSeconds": 0.001216100004967302,
+          "verificationSeconds": 1.3701356999954442,
+          "importSeconds": 1.5550024999974994,
+          "workerSeconds": 27.225271499992232,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 7.893162899999879,
+              "postSeconds": 0.00012179999612271786,
+              "modelDiagnostics": {
+                "logitsMin": -12.617713928222656,
+                "logitsMax": 10.034486770629883,
+                "distinctArgmaxClasses": 103
+              },
+              "quality": {
+                "words": 40,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 5,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 7.212907199995243,
+              "postSeconds": 0.00012549999519251287,
+              "modelDiagnostics": {
+                "logitsMin": -12.617713928222656,
+                "logitsMax": 10.034486770629883,
+                "distinctArgmaxClasses": 103
+              },
+              "quality": {
+                "words": 40,
+                "timedWords": 0,
+                "coverage": 0.0,
+                "lineReferenceCount": 5,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 40,
+            "zeroDuration": 40,
+            "negativeOrReversed": 0
+          }
+        }
+      ]
+    },
+    "syntheticSpeechSDPA": {
+      "reportVersion": 1,
+      "purpose": "karaoke-research-only",
+      "state": "complete",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.13.1",
+      "execution": "serial",
+      "coldSystemCacheTested": false,
+      "packageTested": false,
+      "productionQualityGateCalibrated": false,
+      "results": [
+        {
+          "case": "case-001",
+          "language": "en",
+          "evidence": "synthetic-spoken-sapi-control-no-singing",
+          "model": "qwen",
+          "processRepetition": 1,
+          "inputHash": "3bcca27bcea5553255e10e8d1c7c2ab9e59dfc13c3f56d71c15c8846983fb6e4",
+          "lyricsHash": "a9f85437697ebe83fffd0c590ccd374a955dd4558aa02d29db7d4df59ecba929",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 20.234662899994873,
+            "peakRSSBytes": 5944291328,
+            "peakWorkBytes": 5024,
+            "samples": 250,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 5024
+          },
+          "loadSeconds": 12.265566000001854,
+          "prepareSeconds": 0.0006701000093016773,
+          "verificationSeconds": 1.261955299996771,
+          "importSeconds": 1.6020025999896461,
+          "workerSeconds": 18.595364699998754,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 1.6742453999904683,
+              "postSeconds": 6.10999995842576e-05,
+              "modelDiagnostics": {
+                "logitsMin": -14.006616592407227,
+                "logitsMax": 15.320988655090332,
+                "distinctArgmaxClasses": 55
+              },
+              "quality": {
+                "words": 13,
+                "timedWords": 13,
+                "coverage": 1.0,
+                "lineReferenceCount": 0,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 1.7904298000066774,
+              "postSeconds": 6.259999645408243e-05,
+              "modelDiagnostics": {
+                "logitsMin": -14.006616592407227,
+                "logitsMax": 15.320988655090332,
+                "distinctArgmaxClasses": 55
+              },
+              "quality": {
+                "words": 13,
+                "timedWords": 13,
+                "coverage": 1.0,
+                "lineReferenceCount": 0,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 13,
+            "zeroDuration": 0,
+            "negativeOrReversed": 0
+          }
+        }
+      ]
+    },
+    "syntheticSpeechEager": {
+      "reportVersion": 1,
+      "purpose": "karaoke-research-only",
+      "state": "complete",
+      "platform": "Windows-11-10.0.26300-SP0",
+      "python": "3.13.1",
+      "execution": "serial",
+      "coldSystemCacheTested": false,
+      "packageTested": false,
+      "productionQualityGateCalibrated": false,
+      "results": [
+        {
+          "case": "case-001",
+          "language": "en",
+          "evidence": "synthetic-spoken-sapi-control-no-singing",
+          "model": "qwen",
+          "processRepetition": 1,
+          "inputHash": "3bcca27bcea5553255e10e8d1c7c2ab9e59dfc13c3f56d71c15c8846983fb6e4",
+          "lyricsHash": "a9f85437697ebe83fffd0c590ccd374a955dd4558aa02d29db7d4df59ecba929",
+          "measurement": {
+            "state": "complete",
+            "wallSeconds": 20.467176099991775,
+            "peakRSSBytes": 5980368896,
+            "peakWorkBytes": 5027,
+            "samples": 320,
+            "samplingSeconds": 0.05,
+            "timeoutSeconds": 900,
+            "finalWorkBytesObservedAfterRun": 5027
+          },
+          "loadSeconds": 12.201785400000517,
+          "prepareSeconds": 0.0011675999994622543,
+          "verificationSeconds": 1.2661929999885615,
+          "importSeconds": 1.749072000005981,
+          "workerSeconds": 18.678002499989816,
+          "repetitions": [
+            {
+              "residentRepetition": 1,
+              "inferenceSeconds": 1.6961047999939183,
+              "postSeconds": 6.849999772384763e-05,
+              "modelDiagnostics": {
+                "logitsMin": -14.006616592407227,
+                "logitsMax": 15.320988655090332,
+                "distinctArgmaxClasses": 55
+              },
+              "quality": {
+                "words": 13,
+                "timedWords": 13,
+                "coverage": 1.0,
+                "lineReferenceCount": 0,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            },
+            {
+              "residentRepetition": 2,
+              "inferenceSeconds": 1.7631480999989435,
+              "postSeconds": 5.849999433849007e-05,
+              "modelDiagnostics": {
+                "logitsMin": -14.006616592407227,
+                "logitsMax": 15.320988655090332,
+                "distinctArgmaxClasses": 55
+              },
+              "quality": {
+                "words": 13,
+                "timedWords": 13,
+                "coverage": 1.0,
+                "lineReferenceCount": 0,
+                "measuredLineCount": 0,
+                "lineBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                },
+                "perLine": [],
+                "wordBoundaryAccuracyMeasured": false,
+                "wordReferenceCount": 0,
+                "measuredWordCount": 0,
+                "wordBoundaryErrors": {
+                  "medianMs": null,
+                  "p90Ms": null,
+                  "p95Ms": null,
+                  "maxMs": null,
+                  "within200ms": null,
+                  "within400ms": null
+                }
+              }
+            }
+          ],
+          "rawSpanDiagnostics": {
+            "items": 13,
+            "zeroDuration": 0,
+            "negativeOrReversed": 0
+          }
+        }
+      ]
+    }
+  },
+  "limits": {
+    "experimentalWorkerSeconds": 600,
+    "longestRealSingingTestedSeconds": 182.91675,
+    "timeoutConfiguredSeconds": 900,
+    "memoryJobBytes": 8589934592,
+    "productionMaximumSeconds": null
+  },
+  "remaining": [
+    "independent word annotations IT/EN",
+    "representative clean singing incl rapid/pop",
+    "useful engine/profile and calibrated partial/failure gates",
+    "long-duration resource/timeout validation"
+  ],
+  "packageTested": false,
+  "releaseReady": false,
+  "verification": {
+    "pythonFull": {
+      "passed": 84,
+      "interpreter": "existing-mdx-venv",
+      "command": "python -m unittest discover -s tests -v"
+    },
+    "isolatedKaraokeTests": {
+      "passed": 12,
+      "command": "python -m unittest discover -s tests -p test_karaoke_benchmark.py -v"
+    },
+    "pipCheck": "passed",
+    "node": {
+      "version": "24.16.0",
+      "first": {
+        "passed": 119,
+        "failed": 1,
+        "failure": "fetch bad port in generated-audio temporary backend setup"
+      },
+      "repeat": {
+        "passed": 120,
+        "failed": 0
+      }
+    },
+    "build": "passed",
+    "browserTestsRun": false,
+    "packageTested": false,
+    "modelHashesRechecked": true
+  }
+}

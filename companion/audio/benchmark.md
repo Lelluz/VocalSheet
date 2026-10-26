@@ -1,5 +1,14 @@
 # Evidenze della fase 1 — 22 ottobre 2026
 
+Le nuove prove karaoke del **26 ottobre 2026** sono separate dalla fase MDX
+descritta sotto: [resoconto](karaoke-session1.md), [criteri fissati prima delle prove](karaoke-evaluation.md),
+[misure di allineamento](benchmarks/karaoke-alignment-2026-10-26.json) e
+[mappe/FFmpeg/MDX sintetico](benchmarks/karaoke-controls-2026-10-26.json).
+Veri CTC e Qwen CPU su musica pubblica IT/EN e coro, con ripetizioni e controlli
+diagnostici; **nessun vincitore, sessione 1 incompleta**. I riferimenti di riga
+non costituiscono accuratezza di parola. Il video corto è un prototipo locale,
+non una prova del pacchetto; nessuna integrazione o modifica alla scelta MDX.
+
 Il laboratorio esegue realmente entrambi i candidati. L'utente ha ascoltato lo stesso estratto di 20 secondi e indicato **RoFormer migliore e utilizzabile**. Questa valutazione riguarda quell'estratto; non è una misura su un corpus rappresentativo o la scelta definitiva di un modello distribuibile.
 
 ## Macchina e metodo

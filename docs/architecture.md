@@ -148,6 +148,12 @@ Il player conserva esplicitamente brano, ruolo e ID della scaletta di avvio, anc
 
 ## Laboratorio della separazione locale
 
+La ricerca karaoke è separata dal servizio: [protocollo di valutazione](../companion/audio/karaoke-evaluation.md),
+[evidenze della sessione 1](../companion/audio/karaoke-session1.md), strumenti CLI
+`benchmark_karaoke*` e catalogo sperimentale con chiave distinta. Non aggiunge
+capacità HTTP, persistenza o dipendenze al runtime MDX distribuito. La scelta
+dell'allineatore e il contratto operativo restano aperti dopo le prime prove reali.
+
 La [prima fase](../companion/audio/README.md) del piano è un programma Python autonomo, non una dipendenza del server Node. Il wrapper usa solo i due candidati del catalogo Ed25519 incluso, con configurazioni e hash fissati. Il download a flusso richiede consenso, verifica dimensione/hash prima dell'attivazione e non avviene nel worker. Un processo per elaborazione, in un Job Object Windows con limite di memoria e kill-on-close, consente di terminare anche FFmpeg. Il supervisore impone timeout e budget dei temporanei/log. CPU esplicita, nessuna accelerazione o ripiego GPU implicito; MP3 stereo 256 kbit/s prodotto da FFmpeg privato.
 
 L'avvio senza argomenti oppure `serve` apre la finestra di approvazione e il servizio browser; `--root` sceglie cache e temporanei privati. `lab` e i comandi di separazione lavorano su file scelti e directory dedicate, senza HTTP. Il bundle PyInstaller 0.3.0/protocollo 1 include runtime/codec, non pesi/input; i vecchi bundle 0.1.0 non contengono il servizio aggiornato. La scelta MDX accetta i limiti qualitativi osservati senza altri confronti o ascolti. Il servizio applica cinque minuti al worker, il laboratorio conserva dieci minuti. Inventari, materiali disponibili e hash accompagnano gli artefatti di sviluppo, senza approvare licenze o distribuzione. Il [collaudo Windows pulito](../companion/audio/packaging/windows-clean.md) è separato e non eseguito. Stato delle prove in [benchmark.md](../companion/audio/benchmark.md).
