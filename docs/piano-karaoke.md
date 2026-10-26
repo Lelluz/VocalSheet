@@ -74,6 +74,21 @@ Il player converte il tempo della sorgente nella timeline canonica e usa la mapp
 
 L'export usa la stessa mappa e richiede copertura verificata delle frasi da mostrare sulla base scelta. I casi incompatibili restano ascoltabili normalmente; l'interfaccia spiega perché la sincronizzazione o il video non sono disponibili. La correzione manuale dei tempi dell'originale è distinta dall'adattamento di una base: modificare quest'ultimo non deve sfasare il karaoke dell'originale o di altre basi.
 
+## Consegna e prompt per la sessione successiva
+
+Al termine di ogni sessione effettivamente completata, l'agente deve includere nella risposta finale, dopo risultato, verifiche, limiti e commit, un **Prompt per la sessione successiva** in un blocco di testo pronto da copiare. Il prompt deve essere autosufficiente per un agente che riparte in una nuova conversazione e aggiornato al lavoro realmente svolto.
+
+Il prompt deve contenere:
+
+- Numero, titolo, obiettivo, ambito e criterio di completamento della prossima sessione del piano.
+- Riferimento a questo piano e agli `AGENTS.md` pertinenti, con richiesta di partire da `git status --short` e leggere i diff dei file coinvolti.
+- Stato raggiunto, commit della sessione conclusa, file e contratti rilevanti, decisioni confermate e risultati tecnici da riutilizzare.
+- Attività concrete da svolgere, dipendenze già disponibili, problemi residui e verifiche necessarie, distinguendo fixture simulate e prove reali.
+- Vincoli locali e sui dati, comandi verificati ed eventuali prerequisiti ancora mancanti, senza credenziali, contenuti di `.env` o dati personali.
+- Richiesta di completare la sessione indicata, eseguire le verifiche pertinenti, creare il commit senza push e fornire a sua volta il prompt per la sessione seguente.
+
+Se una sessione è incompleta, dichiararlo e fornire un prompt per riprendere quella stessa sessione con le attività rimaste. Al termine dell'ultima sessione indicare la conclusione del piano ed eventuali limiti residui, senza inventare una sessione successiva.
+
 ## Sessioni di lavoro
 
 ### 1. Fattibilità, scelta dell'allineatore e misure
