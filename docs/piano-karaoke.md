@@ -1,20 +1,22 @@
 # Piano per testi sincronizzati, modalità karaoke e video
 
-**Data:** 26 ottobre 2026. **Stato:** piano accettato come base di lavoro, aggiornato con editor manuale della sincronizzazione e conferma della cancellazione del video al salvataggio di un pitch diverso, richiesti dall'utente. Nessuna implementazione né benchmark dei nuovi motori. Le scelte ancora raccomandate e le questioni aperte sono indicate come tali. Ogni sessione è un incremento verificabile e può richiedere più turni di lavoro; non è una stima in ore.
+**Data:** 26 ottobre 2026. **Stato:** piano e scelte di prodotto confermati dall'utente, inclusi editor manuale, mappe originale/base, conferma al cambio pitch, conservazione della sincronizzazione dopo rimozione dell'originale e video esclusi dai backup portabili. Nessuna implementazione né benchmark dei nuovi motori. Modello, soglie, prestazioni, durata massima e profilo video restano verifiche della sessione 1; non richiedono di riaprire le decisioni funzionali già confermate. Ogni sessione è un incremento verificabile e può richiedere più turni di lavoro; non è una stima in ore.
 
-## Obiettivo e impostazione consigliata
+## Obiettivo e impostazione confermata
 
 Generare i tempi delle lyrics già salvate usando l'originale con voce e VocalSheet Audio in Python. Il backend riceve, valida e salva automaticamente il risultato, poi rende disponibile una notifica persistente. Nella scaletta, **Karaoke** sostituisce l'anteprima A4 con testo animato e controlli dell'unico player. L'originale basta per questa modalità; la base è necessaria solo per l'esportazione video. La modifica del testo avvisa prima del salvataggio e invalida sincronizzazione e video nella stessa transazione.
 
 La tecnica da valutare è il **forced alignment**: audio più testo noto, senza dover prima ritrascrivere tutto il brano. Il testo fornito non garantisce però che il canto coincida con esso. Il primo percorso deve lavorare sull'originale, senza imporre la generazione MDX della base o di una voce isolata.
 
-Raccomando dati temporali strutturati per parola come sorgente canonica e un `.lrc` standard derivato per riga. Il solo timestamp iniziale di ogni riga non basta per conoscere inizio e fine delle parole, le pause interne o la fine della frase. Un riempimento uniforme della riga sarebbe un'approssimazione visiva. Il primo rilascio può evidenziare le parole senza promettere sincronizzazione sillabica.
+Conservare dati temporali strutturati per parola come sorgente canonica e un `.lrc` standard derivato per riga. Quando manca un dettaglio parola affidabile, evidenziare la riga se il suo intervallo è noto. Il solo timestamp iniziale di ogni riga non basta per conoscere inizio e fine delle parole, le pause interne o la fine della frase. Un riempimento uniforme della riga sarebbe un'approssimazione visiva. La sincronizzazione sillabica è esclusa dal primo rilascio.
 
 L'editor manuale dei tempi fa parte del perimetro: deve permettere di correggere righe e parole, ascoltare il risultato e salvare le correzioni nel backend. La generazione continua a salvarsi automaticamente; le modifiche manuali hanno invece una bozza annullabile e un comando di salvataggio. Cambiare i tempi conserva le lyrics e invalida i video dipendenti.
 
-Per i video raccomando un lavoro separato di VocalSheet Audio con FFmpeg, richiesto esplicitamente dall'utente. Il backend coordina, conserva e serve il risultato; il processo Node non esegue l'elaborazione pesante. Il salvataggio automatico dell'LRC non avvia automaticamente un video.
+Per i video usare un lavoro separato di VocalSheet Audio con FFmpeg, richiesto esplicitamente dall'utente. Il backend coordina, conserva e serve il risultato; il processo Node non esegue l'elaborazione pesante. Il salvataggio automatico dell'LRC non avvia automaticamente un video.
 
 Quando esiste un video associato al brano nella scaletta e si tenta di salvare un pitch differente, una dialog deve avvisare che il video verrà eliminato. Soltanto la conferma salva il pitch e invalida il video nella stessa transazione. L'LRC rimane valido perché la trasposizione conserva il tempo. Provare il pitch senza salvarlo non elimina il video.
+
+Eliminare soltanto l'allegato originale conserva tempi, correzioni e riferimenti storici. Se resta una base con mappa verificata, karaoke ed export continuano a usarla; senza audio disponibile i tempi rimangono conservati ma non sono riprodotti. Conservare hash, durata e riferimento storico dell'originale senza tenere i suoi byte o bloccarne la pulizia. La generazione di nuovi tempi richiede comunque una traccia con voce. Sostituire l'originale con contenuto diverso richiede invece verifica o rigenerazione prima di applicare i tempi a quella registrazione: il nuovo collegamento parte **Da verificare**, mentre il documento storico e le mappe delle basi già verificate restano conservati. Un'eventuale rigenerazione sostituisce il documento soltanto al completamento riuscito, secondo le normali regole di invalidazione.
 
 ## Punti di partenza verificati nel checkout
 
@@ -24,19 +26,23 @@ Quando esiste un video associato al brano nella scaletta e si tenta di salvare u
 - Le revisioni del workspace sono globali per account. Un salvataggio LRC in background può rendere obsoleto l'ETag di un editor aperto anche se il testo non è cambiato: la riconciliazione va progettata, senza perdere input o mascherare modifiche concorrenti.
 - Il componente ordinario è Windows/CPU, con un lavoro attivo per istanza; MDX ammette originali fino a cinque minuti/100 MiB. Questi sono limiti esistenti, non prestazioni o limiti già verificati dell'allineatore e del video.
 - Il [worker MDX](../companion/audio/vocalsheet_audio/worker.py) verifica già lo scarto di durata dello stem prima della codifica entro 0,1 secondi; il backend ammette fino a tre secondi sul MP3. Questi controlli di integrità non verificano il posizionamento musicale, il ritardo del codec o la precisione karaoke: servirà una misura della timeline decodificata.
-- I backup portabili sono `.vsb` v2, con importazione JSON v1 senza audio. [Contratto audio](audio.md), [architettura](architecture.md), [decisioni](decisions.md) e [protocollo](../companion/audio/protocol.md) descrivono il comportamento attuale, non queste proposte.
+- I backup portabili sono `.vsb` v2, con importazione JSON v1 senza audio. [Contratto audio](audio.md), [architettura](architecture.md), [decisioni](decisions.md) e [protocollo](../companion/audio/protocol.md) descrivono il comportamento attuale, non le funzionalità ancora da implementare in questo piano.
 
-## Contratto funzionale proposto
+## Contratto funzionale confermato
 
-| Situazione | Comportamento raccomandato |
+| Situazione | Comportamento previsto |
 | --- | --- |
 | Testo salvato e originale con voce presenti | Abilitare **Genera sincronizzazione** se il modello e il componente sono pronti. |
 | Solo base strumentale, nessun riferimento con voce | Non generare tempi dal silenzio vocale; spiegare che serve una traccia cantata corrispondente. |
 | LRC valido e originale, nessuna base | Karaoke completo con originale; esportazione video disabilitata. |
 | LRC e base compatibile presenti | Selettore **Con voce / Base** nel componente, con posizione e pausa/riproduzione conservate. |
+| Originale rimosso e base con mappa verificata presente | Conservare sincronizzazione e video; karaoke ed export sulla base restano disponibili. La versione con voce risulta assente. |
+| Originale rimosso e nessun altro audio presente | Conservare tempi, correzioni e riferimenti storici; riproduzione non disponibile e nuova generazione subordinata a una traccia cantata. |
+| Originale sostituito con una registrazione differente | Segnalare la necessità di verifica o rigenerazione; non applicare automaticamente i tempi della registrazione precedente al nuovo originale. |
 | Nessun LRC | Modalità accessibile con stato vuoto e azione di generazione; niente animazione presentata come sincronizzata. |
 | Nessun audio riproducibile | Testo consultabile e requisiti espliciti; nessun timer autonomo presentato come sincronizzazione sonora. |
 | Generazione conclusa e dipendenze ancora valide | Commit automatico e notifica **Sincronizzazione pronta e salvata**. Nessun pulsante di conferma. |
+| Risultato parziale utilizzabile | Commit automatico e notifica **Sincronizzazione parziale salvata: da correggere**; lacune visibili, nessun tempo inventato e accesso all'editor. |
 | Risultato fallito o ormai superato | Nessuna sostituzione del risultato valido precedente; stato di errore o superato, senza notifica di successo. |
 | Rigenerazione con LRC valido esistente | Conservare il precedente fino al commit atomico del nuovo. Il nuovo successo invalida i video dipendenti. |
 | Correzione manuale della sincronizzazione | Bozza con anteprima e annulla/ripristina; salvataggio esplicito di una nuova revisione, con invalidazione dei video interessati. |
@@ -44,11 +50,11 @@ Quando esiste un video associato al brano nella scaletta e si tenta di salvare u
 | Salvataggio di un pitch diverso con video presente | Dialog **Salva pitch ed elimina video** / **Annulla** prima del commit. Conservare LRC e video degli altri contesti. |
 | Salvataggio dello stesso pitch o delle sole note | Nessun avviso o eliminazione video dovuti al pitch. |
 
-LRC e tempi appartengono al brano condiviso. Il pitch continua ad appartenere alla coppia scaletta–brano. Il primo video proposto riguarda il singolo brano; un video dell'intera scaletta è un requisito ulteriore da stimare separatamente.
+LRC e tempi appartengono al brano condiviso. Il pitch continua ad appartenere alla coppia scaletta–brano. Il primo video previsto riguarda il singolo brano; un video dell'intera scaletta è un requisito ulteriore da stimare separatamente.
 
 ## Originale e base con durate diverse
 
-La soluzione proposta separa i **tempi delle lyrics sull'originale** dalla **mappa tra originale e ciascuna base**. Non si ricava il fattore di correzione dal rapporto tra le durate totali: intro, code, silenzi e tagli lo renderebbero ingannevole. Non si allunga o accorcia automaticamente l'audio per far coincidere i file.
+La soluzione confermata separa i **tempi delle lyrics sull'originale** dalla **mappa tra originale e ciascuna base**. Non si ricava il fattore di correzione dal rapporto tra le durate totali: intro, code, silenzi e tagli lo renderebbero ingannevole. Non si allunga o accorcia automaticamente l'audio per far coincidere i file.
 
 | Caso | Trattamento previsto |
 | --- | --- |
@@ -82,19 +88,21 @@ Scegliere il percorso più rapido che supera soglie fissate sul corpus. Possibil
 
 Provare anche un breve rendering FFmpeg con ASS: verificare filtri, encoder, font e gestione dei caratteri nel binario privato già incluso. Per la mappa originale/base, provare offset noti, padding MP3, velocità uniforme, variazioni locali e tagli, distinguendo basi MDX e basi esterne. Misurare falsi abbinamenti sui ritornelli e costo dell'analisi separatamente dall'LRC. Non scaricare modelli implicitamente né installare nuove dipendenze nel runtime personale.
 
-**Esito:** motore/checkpoint e profilo scelti, soglie e lingue dichiarate, gestione dei casi insufficienti, prova minima del video e rischi del pacchetto. Se i candidati non raggiungono una qualità utile sul canto, fermare la scelta del motore e rivederla prima di costruirvi il resto.
+**Esito:** motore/checkpoint e profilo scelti, soglie che distinguono risultati utilizzabili, parziali e falliti, misure per italiano e inglese, durata massima e budget dichiarati, prova minima del video e rischi del pacchetto. I cinque minuti/100 MiB del percorso MDX restano un riferimento per le prove, non diventano automaticamente il limite dell'allineatore. Se i candidati non raggiungono una qualità utile sul canto, fermare la scelta del motore e rivederla prima di costruirvi il resto.
 
 ### 2. Dati, dipendenze, invalidazione e backup
 
-Progettare migrazioni SQL nuove, senza riscrivere quelle storiche. Separare il documento temporale confermato, le mappe originale/base, i lavori e gli eventuali video. Il documento contiene versione dello schema, testo/hash e revisione delle lyrics, riferimento/hash audio, durata, lingua, motore/profilo/versioni, righe e parole identificabili con inizio/fine, mappa al testo originale e indicatori di qualità. Aggiungere revisione della sincronizzazione e provenienza delle modifiche automatiche/manuali; ogni mappa audio ha hash delle due sorgenti, ancoraggi, intervalli coperti, stato di verifica e revisione propri. Conservare tempi interi in millisecondi; derivare l'LRC UTF-8 solo all'esportazione, con arrotondamenti documentati. Per la base, l'LRC esportato applica esplicitamente la mappa di quella versione.
+Progettare migrazioni SQL nuove, senza riscrivere quelle storiche. Separare il documento temporale confermato, le mappe originale/base, i lavori e gli eventuali video. Il documento contiene versione dello schema, testo/hash e revisione delle lyrics, riferimento/hash audio, durata, lingua, motore/profilo/versioni, righe e parole identificabili con inizio/fine quando disponibili, mappa al testo originale e indicatori di qualità. Rappresentare esplicitamente le lacune e gli elementi da correggere, senza richiedere timestamp fittizi per completare lo schema. Aggiungere revisione della sincronizzazione e provenienza delle modifiche automatiche/manuali; ogni mappa audio ha hash delle due sorgenti, ancoraggi, intervalli coperti, stato di verifica e revisione propri. Conservare tempi interi in millisecondi; derivare l'LRC UTF-8 solo all'esportazione, con arrotondamenti documentati. Per la base, l'LRC esportato applica esplicitamente la mappa di quella versione; omettere le righe prive di un inizio affidabile e dichiarare quando l'export è parziale.
 
 Usare il testo esattamente salvato come riferimento; creare una copia normalizzata solo per il modello, con corrispondenza ai caratteri e alle righe originali. Non cambiare le lyrics per adattarle all'output del motore. Trattare titoli di sezione, righe vuote, apostrofi, accenti, numeri e ripetizioni esplicite. Limitare byte, numero di parole/segmenti e complessità: il massimo editoriale di 200.000 caratteri non è un budget ragionevole implicito per ogni inferenza.
 
 Centralizzare l'invalidazione per ogni writer, comprese PATCH manuali, sincronizzazione Musixmatch, sostituzioni audio, rimozione del brano e restore. Una revisione delle lyrics e un identificativo della generazione corrente impediscono a un lavoro vecchio di tornare valido anche dopo una modifica e successivo ripristino del testo precedente. La consegna deve controllare anche la revisione della sincronizzazione presente all'avvio: una correzione manuale salvata durante il calcolo non può essere sovrascritta da quel lavoro. Lo stesso vale per analisi delle basi e ancoraggi manuali.
 
+Distinguere il riferimento storico del documento dall'allegato attualmente nel ruolo `original`: niente cancellazione a cascata dei tempi o delle mappe quando si rimuove quel file. Conservare ID storico, hash e durata senza foreign key che obblighi a tenere l'asset o i suoi byte. Rimozione/sostituzione interrompe o rende superati i lavori in corso su quel file, preservando il documento già confermato. Un originale diverso non eredita la verifica della registrazione storica; una base sostituita perde la propria mappa e i relativi video, conservando i tempi canonici. Ripristino e nuova associazione non possono attestare la compatibilità sulla sola durata.
+
 Prevedere mutazioni specifiche per correzioni dei tempi e mappe audio con sessione, CSRF, ETag/If-Match e controllo delle revisioni nella transazione. Aggiungere al salvataggio del pitch una precondizione di conferma legata al contesto e alle versioni dei video da invalidare. Pitch, eventuali note e invalidazione dei soli video coinvolti sono atomici; LRC e mappa audio restano validi. Non basta un booleano generico che autorizzi anche la cancellazione di un nuovo video comparso dopo la dialog.
 
-Definire le API specifiche di stato, lettura, generazione, annullamento e download, senza inserire tutti i tempi di tutte le canzoni nel normale workspace. Includere LRC/dati canonici, correzioni confermate e mappe audio nei backup v2, validando hash e rimappando gli ID audio al restore; non esportare bozze dell'editor. Preservare backup precedenti e JSON v1 senza audio. Raccomandazione: i video sono cache rigenerabile, esclusa dal portabile con indicazione esplicita nell'interfaccia; gli snapshot amministrativi devono comunque gestire correttamente tutti i riferimenti ai file privati.
+Definire le API specifiche di stato, lettura, generazione, annullamento e download, senza inserire tutti i tempi di tutte le canzoni nel normale workspace. Includere LRC/dati canonici, correzioni confermate e mappe audio nei backup v2, validando hash e rimappando gli ID audio presenti al restore; non esportare bozze dell'editor. Accettare riferimenti storici all'originale assente e conservare le mappe delle basi incluse e verificate, senza richiedere byte che l'utente ha eliminato. Preservare backup precedenti e JSON v1 senza audio. I video sono cache rigenerabile, esclusa dal portabile con indicazione esplicita nell'interfaccia; gli snapshot amministrativi devono comunque gestire correttamente tutti i riferimenti ai file privati.
 
 **Esito:** contratto e migrazioni verificati su DB/media temporanei; test di isolamento, rollback, Unicode, invalidazione e restore. La scelta di estendere il manifest v2 va verificata sui lettori attuali: un'app vecchia potrebbe ignorare i nuovi campi, non garantire la loro conservazione.
 
@@ -112,11 +120,11 @@ Negoziare una capacità nuova, con nomi e versione da fissare nel contratto. I c
 
 Estendere il flusso durevole esistente con tipi di lavoro e risultato espliciti. Il browser trasferisce audio e snapshot del testo; la presa in carico deve verificare entrambi gli hash. Dopo l'accettazione, il supervisore consegna direttamente al backend con delega limitata al lavoro, senza cookie, CSRF generali, DB o accesso alla directory media.
 
-Il backend valida dimensioni, schema, testo/mappa, tempi finiti e nei limiti dell'audio, ordinamento e sovrapposizioni ammesse. Il validatore deve consentire pause e, solo se supportati dal contratto, voci sovrapposte; non rendere artificialmente contigue tutte le parole. In transazione ricontrolla proprietario/sessione, revisioni del testo e della sincronizzazione, riferimento audio e generazione corrente, poi conferma il documento, invalida il video precedente e registra un evento di notifica. Una correzione manuale concorrente rende superato il risultato automatico precedente.
+Il backend valida dimensioni, schema, testo/mappa, tempi disponibili finiti e nei limiti dell'audio, ordinamento e sovrapposizioni ammesse. Il validatore deve consentire lacune marcate esplicitamente, pause e, solo se supportati dal contratto, voci sovrapposte; non rendere artificialmente contigue tutte le parole. Applicare le soglie della sessione 1: un risultato parziale utilizzabile viene salvato automaticamente con stato parziale e punti da correggere; un risultato complessivamente inaffidabile fallisce conservando il precedente. In transazione ricontrolla proprietario/sessione, revisioni del testo e della sincronizzazione, riferimento audio e generazione corrente, poi conferma il documento, invalida il video precedente e registra un evento di notifica. Una correzione manuale concorrente rende superato il risultato automatico precedente.
 
 La consegna deve avere ricevuta idempotente per job e hash: una risposta persa non produce duplicati e non permette un secondo commit con byte diversi. Riprendere soltanto la consegna di un risultato completo; non promettere ripresa dell'inferenza dopo chiusura del componente. Restore, logout e revoche conservano il comportamento di invalidazione delle deleghe.
 
-Distinguere notifiche **salvato** dalle bozze MDX **da salvare**, con stato letto/archiviato e conservazione limitata. Il polling backend esistente basta inizialmente: non serve introdurre WebSocket. Mostrare successo soltanto dopo il commit, anche se il frontend viene riaperto più tardi.
+Distinguere notifiche **salvato** dalle bozze MDX **da salvare**, con stato letto/archiviato e conservazione limitata. Per i parziali usare **Sincronizzazione parziale salvata: da correggere**, con apertura dell'editor e nessuna conferma di salvataggio aggiuntiva. Il polling backend esistente basta inizialmente: non serve introdurre WebSocket. Mostrare successo soltanto dopo il commit, anche se il frontend viene riaperto più tardi.
 
 Gli avanzamenti non cambiano la revisione del workspace; il commit finale sì. Progettare recupero di metadati ed ETag con `WorkspaceSaver`, senza rimpiazzare form aperti né aggiornare ciecamente l'ETag nascondendo scritture di altre schede. La consegna delegata usa precondizioni specifiche del lavoro verificate in transazione, non un If-Match globale catturato minuti prima; le scritture browser conservano ETag/If-Match.
 
@@ -125,6 +133,8 @@ Gli avanzamenti non cambiano la revisione del workspace; il commit finale sì. P
 ### 5. Generazione nell'interfaccia e protezione delle modifiche
 
 Aggiungere un percorso **Sincronizza testo** nel pannello Audio, con requisiti, avvio, avanzamento, annullamento, rigenerazione e accesso al risultato salvato. Il comando usa le lyrics confermate: se l'editor contiene modifiche non salvate, indicare quale testo verrà usato e richiederne prima il normale salvataggio. Non creare un'altra bozza da confermare alla fine.
+
+Mostrare i risultati parziali con avviso e collegamento ai punti da correggere, conservando il testo integrale. Non presentare come sincronizzate parole prive di tempi; se è noto l'intervallo della riga, usare l'evidenziazione della riga. Una parte senza riferimenti temporali rimane consultabile nell'editor e non riceve tempi interpolati soltanto per completare l'animazione.
 
 Prima di salvare un testo differente, mostrare **Salvando il nuovo testo eliminerai la sincronizzazione e gli eventuali video karaoke del brano in tutte le scalette**. **Annulla** conserva interamente l'input; **Salva ed elimina sincronizzazione** autorizza la singola mutazione. Se una generazione è in corso, avvisare anche che verrà annullata o resa superata. Nessun avviso per un salvataggio senza cambiamenti reali delle lyrics.
 
@@ -180,7 +190,7 @@ Profilo iniziale da misurare: MP4 H.264, `yuv420p`, 1280×720, 24 fps, sfondo un
 
 Condividere le regole di suddivisione e i tempi con la UI, fissando il layout video e provando differenze Canvas/DOM/libass, Unicode e righe troppo lunghe. Inserire crediti/attribuzione necessari. Il video usa la durata completa della base, comprese intro e coda, senza troncare l'audio all'ultima parola.
 
-Il pitch del browser non arriva automaticamente al file: raccomando che l'export dalla scaletta proponga il pitch salvato, lo mostri chiaramente e lo applichi offline senza cambiare durata. Misurare il filtro scelto, la sua disponibilità e le differenze rispetto al player; non usare una semplice variazione di sample rate che altera il tempo.
+Il pitch del browser non arriva automaticamente al file: l'export dalla scaletta propone il pitch salvato, lo mostra chiaramente e lo applica offline senza cambiare durata. Misurare il filtro scelto, la sua disponibilità e le differenze rispetto al player; non usare una semplice variazione di sample rate che altera il tempo. Le lacune di sincronizzazione che impediscono la copertura richiesta sulla base vanno corrette e verificate nell'editor prima dell'export; un salvataggio parziale non dichiara automaticamente il risultato pronto per il video.
 
 **Esito:** video riproducibile e sincronizzato, tempi/dimensioni/RAM misurati, annullamento e limiti reali. Verifica distinta della build FFmpeg, degli encoder/libass, dei font e dei relativi materiali di licenza.
 
@@ -202,31 +212,47 @@ Raccomando una sola elaborazione pesante complessiva tra MDX, LRC e video per is
 
 Eseguire `npm test`, `npm run build`, test Python con `python -m unittest discover -s tests -v` da `companion/audio` e `npm run test:extension`, dopo controllo di server/porte e interprete. Usare DB, media e profili temporanei; niente `.env`, workspace personale, vecchio LocalStorage o account di prova nel DB quotidiano. Aggiornare README, contratto audio, protocollo, architettura e decisioni soltanto per il comportamento effettivamente implementato.
 
-Copertura indispensabile: testo o audio cambiati durante calcolo/consegna; modifica A→B→A; due schede; notifica mentre si modifica; doppio complete; esito di rete incerto; cancellazione brano/restore; revoca; consegna completa ripresa; modello assente; basi incompatibili; pause/cori/parole non allineate; cambio versione con pitch; invalidazione mentre un video viene letto o copiato per un backup. Aggiungere editor con annulla/ripeti, correzione manuale durante generazione, restore dei tempi corretti, mappe con punti incrociati o fuori durata, seek ai confini e audio senza corrispondenza. Per il pitch verificare conferma/annullamento, valore invariato, prova senza salvataggio, note sole, video arrivato dopo apertura dialog, rendering vecchio in consegna, file cache condiviso e indipendenza delle altre scalette. Verificare salvataggio e messaggi dopo commit, senza modifiche parziali.
+Copertura indispensabile: testo o audio cambiati durante calcolo/consegna; modifica A→B→A; due schede; notifica mentre si modifica; doppio complete; esito di rete incerto; cancellazione brano/restore; revoca; consegna completa ripresa; modello assente; basi incompatibili; pause/cori/parole non allineate; cambio versione con pitch; invalidazione mentre un video viene letto o copiato per un backup. Aggiungere editor con annulla/ripeti, correzione manuale durante generazione, restore dei tempi corretti, mappe con punti incrociati o fuori durata, seek ai confini e audio senza corrispondenza. Verificare anche salvataggio/notifica di un risultato parziale, conservazione del precedente in caso di qualità insufficiente, rimozione dell'originale con karaoke/video su base verificata, pulizia effettiva dei suoi byte, backup/restore senza originale e video esclusi dal portabile, nuova registrazione marcata da verificare. Per il pitch verificare conferma/annullamento, valore invariato, prova senza salvataggio, note sole, video arrivato dopo apertura dialog, rendering vecchio in consegna, file cache condiviso e indipendenza delle altre scalette. Verificare salvataggio e messaggi dopo commit, senza scritture applicative parziali.
 
 Separare quattro evidenze: fixture simulate per il protocollo, browser con tempi controllati, vero allineatore su musica autorizzata e vero FFmpeg sul pacchetto ricostruito. Provare l'eseguibile installato e l'aggiornamento preservando cache/dati. Firme e Windows pulito restano attività distinte da concordare se richieste, senza riclassificare come svolti i limiti attuali del companion.
 
 **Esito:** integrazione completa e documentata, commit Conventional Commits senza push e limiti residui espliciti. Nessun hosting o distribuzione è compreso nel piano.
 
-## Dubbi e problemi da decidere
+## Decisioni di prodotto confermate
 
-| Punto | Rischio e scelta raccomandata |
+Le scelte sotto sono state confermate dall'utente e guidano schema dati, API e interfaccia. I valori quantitativi dipendenti dal motore restano nella sezione successiva.
+
+| Punto | Decisione |
 | --- | --- |
-| Righe, parole o sillabe? | Raccomando parole con fallback dichiarato alla riga; i tempi sillabici accurati sono un requisito ulteriore. LRC standard è l'export compatibile, non l'unico dato interno. |
-| Testo diverso dal canto | Un aligner può forzare parole mai cantate. Ritornelli abbreviati con “×2”, ad-lib, censura, live e versioni radio richiedono segnalazioni e spesso correzione del testo. Non espandere o riscrivere automaticamente il testo condiviso. |
-| Risultato incompleto | Salvare automaticamente solo risultati che superano controlli minimi; lacune ammesse devono essere visibili e senza tempi inventati. Con qualità troppo bassa, fallire e conservare il precedente. Le soglie vanno scelte nella sessione 1. |
-| Correzioni manuali | Editor per riga e parola incluso su richiesta, con bozza, anteprima e salvataggio nel backend. Distinguere correzione dei tempi canonici e adattamento di una base; video invalidati al salvataggio, generazioni precedenti impossibilitate a sovrascrivere il lavoro manuale. |
-| Originale/base di versioni diverse | Proposta: mappa per coppia di asset con offset, scala temporale o ancoraggi a tratti, verificata su più punti. DTW è un candidato per suggerire corrispondenze. Tagli di parti cantate e strutture differenti richiedono un adattamento esplicito o una base generata dallo stesso originale. |
-| Sostituzione/rimozione originale | Proposta prudenziale: invalida LRC e video legati a quel riferimento. Impedisce però di cancellare l'originale mantenendo karaoke sulla base derivata; se questo caso serve, conservare una timeline verificata indipendente dall'allegato prima di implementare l'invalidazione. |
-| Limiti dei brani | Proposta iniziale: cinque minuti/100 MiB come il flusso MDX, da confermare con il motore. Non troncare tracce lunghe; supportarle richiede chunking e prove aggiuntive. |
-| Lingue | Italiano e inglese come primo corpus; dichiarare ogni altra lingua solo dopo verifica. Code-switching e voci simultanee richiedono prove specifiche. |
-| Modifica testo e metadati | Qualsiasi cambiamento del testo salvato invalida, inclusi spazi/righe che cambiano la mappa. Titolo/artista/crediti non invalidano i tempi; invalidano il video se vi sono incorporati. Note, impaginazione e ordine delle scalette non cambiano l'LRC. |
-| Modifica base | Conserva l'LRC dell'originale, invalida il video della vecchia base e azzera la sua attestazione di compatibilità/offset. Una nuova base non eredita ciecamente la sincronizzazione. |
-| Pitch ed export | Conferma richiesta dall'utente prima di salvare un pitch diverso se esiste un video del contesto. Conferma: salva pitch ed elimina quel video in transazione. Annulla: conserva pitch salvato e video. LRC e altre scalette restano indipendenti; una prova live non elimina file. |
+| Precisione del karaoke | Tempi per parola, con evidenziazione della riga quando manca il dettaglio parola ma il suo intervallo è noto. LRC standard come export per riga. Sincronizzazione sillabica fuori dal primo rilascio. |
+| Testo diverso dal canto | Conservare il testo salvato, segnalare parole o sezioni problematiche e consentire la correzione manuale. Non espandere ritornelli abbreviati, riscrivere le lyrics o inventare tempi per far coincidere registrazioni differenti. |
+| Risultato incompleto | Salvare automaticamente i parziali utilizzabili, con notifica distinta e lacune esplicite da correggere. Fallire e conservare il precedente quando l'allineamento è complessivamente inaffidabile. Le soglie operative si misurano nella sessione 1. |
+| Editor manuale | Correzioni per riga e parola, bozza annullabile, anteprima e salvataggio nel backend. Separare tempi canonici e adattamento della base; invalidare i video dipendenti al salvataggio. I risultati automatici precedenti non possono sovrascrivere le correzioni. |
+| Rigenerazione dopo correzioni | Avvisare all'avvio che un successo sostituirà le correzioni manuali e invaliderà i video; conservare tutto fino al completamento riuscito. Nessuna conferma aggiuntiva dopo la generazione. |
+| Differenze originale/base | Mappa per coppia di asset con offset, scala temporale o ancoraggi a tratti, verificata su più punti. Tagli di parti cantate e strutture differenti richiedono un adattamento esplicito o una base generata dallo stesso originale. L'algoritmo per suggerire i punti resta da misurare. |
+| Rimozione dell'originale | Conservare sincronizzazione, correzioni e riferimenti storici senza mantenere i byte dell'allegato. Con una base e mappa verificate, karaoke ed export restano disponibili; senza audio conservare i tempi come dati non riproducibili. Interrompere i lavori ancora in corso su quell'originale. |
+| Sostituzione dell'originale | Una registrazione differente parte da verificare rispetto alla timeline storica; richiede verifica o rigenerazione prima di applicarvi i tempi. Conservare nel frattempo il documento storico e l'uso delle basi già verificate. |
+| Sostituzione della base | Conservare i tempi canonici, invalidare mappa e video della vecchia base. La nuova base non eredita la verifica o l'offset precedente. |
+| Modifica testo e metadati | Avviso prima di salvare un testo diverso, poi invalidazione di sincronizzazione e video in transazione. Anche spazi o righe che cambiano la mappa rientrano nella modifica. Titolo/artista/crediti invalidano solo il video se incorporati; note e impaginazione della scaletta non cambiano l'LRC. |
+| Pitch ed export | Conferma prima di salvare un pitch diverso se esiste un video del contesto. Conferma: salva pitch ed elimina quel video in transazione. Annulla: conserva pitch salvato e video. LRC e altre scalette restano indipendenti; una prova live non elimina file. |
+| Backup portabili | Includere tempi, correzioni manuali e mappe confermate, anche con originale storico assente. Escludere i video come cache rigenerabile e dichiararlo nell'interfaccia. Snapshot amministrativi completi e backup portabili restano distinti. |
+| Lingue iniziali | Italiano e inglese come obiettivo di supporto verificato del primo rilascio. Dichiarare altre lingue solo dopo prove dedicate; code-switching e voci simultanee non sono implicitamente coperti. |
 | File già esportati | La cancellazione riguarda i derivati gestiti da VocalSheet. Download, backup già creati o copie esterne non possono essere ritirati o aggiornati dall'app. La rimozione fisica dei file privati resta differita e protetta da pin. |
-| Video nei backup | Raccomando cache video esclusa dal portabile, LRC/dati canonici inclusi. Se il video è un bene da conservare senza rigenerazione, occorrono invece backup, quota e retention espliciti. |
-| Costi nascosti | Pesi, dipendenze Torch/Transformers, caricamento e possibile estrazione vocale possono pesare più dell'allineamento. Il worker attuale non conserva uno stem vocale riutilizzabile: non considerarlo disponibile perché esiste la base MDX. |
-| Uso dei contenuti | L'esportazione con testo impresso e audio è diversa dalla prova locale; conservare attribuzione e verificare i diritti dei contenuti e dei componenti prima di eventuale condivisione/distribuzione. Non è previsto un caricamento automatico online. |
+
+## Verifiche tecniche della sessione 1
+
+Queste voci richiedono misure prima di fissare il contratto tecnico definitivo. Ogni esito deve riportare ambiente, corpus, versione e limiti, distinguendo fixture da musica e motore reali.
+
+| Verifica | Esito da registrare |
+| --- | --- |
+| Modello e checkpoint | Scegliere motore e pesi per italiano/inglese, verificando qualità sul canto, disponibilità, compatibilità CPU Windows, dipendenze e licenze. |
+| Prestazioni e risorse | Misurare tempo totale, caricamento, inferenza, trasferimenti, RAM e spazio; scegliere budget e timeout senza promettere secondi fissi. |
+| Qualità e risultati parziali | Definire soglie di copertura e scarto temporale per risultati utilizzabili, parziali e falliti. Un punteggio del modello non basta da solo a certificare la correttezza. |
+| Durata massima | Stabilire il massimo supportato dopo le prove e verificare eventuale chunking; rispettare i limiti degli allegati. Non ereditare automaticamente i cinque minuti MDX e non troncare brani fuori limite. |
+| Adattamento delle basi | Misurare affidabilità e costo del suggerimento automatico, inclusi falsi abbinamenti sui ritornelli e intervalli senza corrispondenza. La mappa correggibile a mano è già una scelta confermata. |
+| Profilo video | Verificare FFmpeg/libass, encoder, font e pitch offline; misurare risoluzione, qualità, bitrate, dimensione e tempo prima di fissare il profilo e i limiti della cache. |
+
+Pesi, dipendenze Torch/Transformers, caricamento e possibile estrazione vocale possono pesare più dell'allineamento. Il worker attuale non conserva uno stem vocale riutilizzabile: non considerarlo disponibile perché esiste la base MDX. Conservare attribuzione e verifiche dei diritti sui contenuti e sui componenti prima di eventuale condivisione/distribuzione. Il piano non prevede un caricamento automatico online.
 
 ## Browser oppure Audio Studio per il video
 
@@ -236,7 +262,7 @@ Separare quattro evidenze: fixture simulate per il protocollo, browser con tempi
 | WebCodecs + worker | Controllo dei frame e possibile codifica accelerata senza riproduzione realtime. | Richiede demux/mux, gestione dell'audio, code limitate e verifica dei codec/browser. La sola API non produce un MP4 completo. È una possibile ottimizzazione futura, non un fallback gratuito. |
 | FFmpeg nel componente Python | Elaborazione indipendente dalla scheda e profili di uscita controllati, coerenti con l'Audio Studio esistente. | Serve il componente avviato, una build con funzionalità verificate e trasferimento/storage del video. Il tempo reale va misurato; non è automaticamente più veloce su ogni PC. |
 
-La scelta raccomandata è **FFmpeg nell'Audio Studio**, subordinata al prototipo della sessione 1. Eviterei due pipeline complete di export nel primo rilascio. Un backend FFmpeg separato resta possibile, ma aggiungerebbe un secondo ambiente di elaborazione e toglierebbe al companion la responsabilità prevista dall'utente.
+La scelta confermata è **FFmpeg nell'Audio Studio**. La sessione 1 verifica funzionalità del binario e profilo di uscita; non è prevista una seconda pipeline completa nel browser nel primo rilascio. Le alternative nella tabella documentano il confronto che ha portato alla scelta.
 
 ## Fonti tecniche e limiti della ricerca
 
