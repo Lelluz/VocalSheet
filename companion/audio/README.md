@@ -141,6 +141,17 @@ funzioni al servizio o al pacchetto installato. Il catalogo sperimentale,
 firmato con chiave distinta, non modifica i due modelli del catalogo ordinario.
 Ambiente, cache, input e risultati devono restare esterni al checkout.
 
+Il [seguito della ricerca karaoke](karaoke-session1-followup.md) aggiunge
+`tools/prepare_karaoke_jamendo.py`: cache pubbliche fissate nei cataloghi
+`tools/karaoke-assets/jamendo-sources.json` e `italian-sources.json`, hash
+obbligatori e acquisizione soltanto con `--download-sources`. Questi sono
+cataloghi di corpus, separati dal catalogo firmato dei tre checkpoint; non
+installano pesi. Il comando ordinario usa solo file già presenti. Per ogni
+traccia prepara anche un CSV privato vuoto per la revisione umana indipendente.
+`tools/audit_karaoke.py` valuta report già calcolati: le regioni ricavate dai
+riferimenti non sono un rilevatore operativo di qualità. Riproduzione e
+attività rimaste nel resoconto; nessuna capacità karaoke nel servizio 0.4.1.
+
 `tools/benchmark.py` prepara un corpus sintetico deterministico e accetta, separatamente, un file reale autorizzato. I report non contengono il suo percorso o nome. Non aggiungere i file personali al repository o ai pacchetti. I risultati non attestano la qualità su altri brani. Le misure e i limiti delle prove sono in [benchmark.md](benchmark.md).
 
 ```powershell

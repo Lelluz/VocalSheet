@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "purpose": "public-corpus-research-only",
+  "repository": "Felipehonorato/pt_it_jamendolyrics",
+  "revision": "d3a53a2f145abf63351d658c4cbda6453d1c0dfc",
+  "tracks": [
+    {
+      "name": "Per_tutta_la_vita_-_SaraKrdt",
+      "language": "it",
+      "hasWordReferences": false,
+      "metadataFile": "it-metadata.jsonl"
+    },
+    {
+      "name": "CyberTufu_(feat._Federica)_-_Tufu",
+      "language": "it",
+      "hasWordReferences": false,
+      "metadataFile": "it-metadata.jsonl"
+    }
+  ],
+  "files": [
+    {
+      "path": "Per_tutta_la_vita_-_SaraKrdt.mp3",
+      "size": 4537856,
+      "sha256": "1b1dc4b2b20c9af9606fac1bbd5698eae550a680a8db87d6dcdba0fe5a1f7ee9",
+      "url": "https://huggingface.co/datasets/Felipehonorato/pt_it_jamendolyrics/resolve/d3a53a2f145abf63351d658c4cbda6453d1c0dfc/subsets/it/mp3/Per_tutta_la_vita_-_SaraKrdt.mp3"
+    },
+    {
+      "path": "lyrics/Per_tutta_la_vita_-_SaraKrdt.txt",
+      "size": 1183,
+      "sha256": "1dd8de13db090238612641faf40e9fb6edf3e6d33061752e0992b73a8ad8ffc6",
+      "url": "https://huggingface.co/datasets/Felipehonorato/pt_it_jamendolyrics/resolve/d3a53a2f145abf63351d658c4cbda6453d1c0dfc/lyrics/Per_tutta_la_vita_-_SaraKrdt.txt"
+    },
+    {
+      "path": "CyberTufu_(feat._Federica)_-_Tufu.mp3",
+      "size": 5783552,
+      "sha256": "e6ea88469ed8cc4f883f5348bb187a49ccec2b1d51eb9e33aeccea7ffa8e147a",
+      "url": "https://huggingface.co/datasets/Felipehonorato/pt_it_jamendolyrics/resolve/d3a53a2f145abf63351d658c4cbda6453d1c0dfc/subsets/it/mp3/CyberTufu_%28feat._Federica%29_-_Tufu.mp3"
+    },
+    {
+      "path": "lyrics/CyberTufu_(feat._Federica)_-_Tufu.txt",
+      "size": 2175,
+      "sha256": "3f4cb6792316132c96b3f22dcf07ea88a1f62b6eee918b9dc9634e7d4a113a74",
+      "url": "https://huggingface.co/datasets/Felipehonorato/pt_it_jamendolyrics/resolve/d3a53a2f145abf63351d658c4cbda6453d1c0dfc/lyrics/CyberTufu_%28feat._Federica%29_-_Tufu.txt"
+    },
+    {
+      "path": "it-metadata.jsonl",
+      "size": 29441,
+      "sha256": "067dbd675520e92ac2305b9b1bdf796ddef45789647e565007ec0cdbda1050e3",
+      "url": "https://huggingface.co/datasets/Felipehonorato/pt_it_jamendolyrics/resolve/d3a53a2f145abf63351d658c4cbda6453d1c0dfc/subsets/it/metadata.jsonl"
+    },
+    {
+      "path": "it-README.md",
+      "size": 697,
+      "sha256": "cd73b292d57f6169dede5c4e5c35733ba86511e94f5e43a4d5b50e3bb57bca4e",
+      "url": "https://huggingface.co/datasets/Felipehonorato/pt_it_jamendolyrics/resolve/d3a53a2f145abf63351d658c4cbda6453d1c0dfc/README.md"
+    }
+  ],
+  "referenceProvenance": "Lyrics only; no word or line timing references published. All human timing review remains pending."
+}

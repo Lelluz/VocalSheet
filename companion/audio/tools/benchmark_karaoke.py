@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vocalsheet_audio.process import WindowsJob, child_environment
 from karaoke_catalog import sha256
-from karaoke_alignment import summary
+from karaoke_alignment import summary, words
 
 CHECKOUT = Path(__file__).resolve().parents[3]
 
@@ -88,10 +88,18 @@ def measured_process(command, work, *, timeout=900, memory=8 * 1024 ** 3):
 def benchmark(args):
     output = external_new(args.output)
     manifest = json.loads(args.manifest.read_text(encoding='utf-8'))
+    manifest_hash = sha256(args.manifest)
+    # Validare riferimenti e testo prima di qualsiasi inferenza; mai passarli al worker.
+    for case in manifest['cases']:
+        with Path(case['lyrics']).open(encoding='utf-8', newline='') as source:
+            original = words(source.read())
+        summary(original, case.get('lineReferences', []), case.get('wordReferences', []),
+                case.get('expectedAbsentWordIds', []))
     report = {'reportVersion': 1, 'purpose': 'karaoke-research-only', 'state': 'running',
               'platform': platform.platform(), 'python': platform.python_version(),
               'execution': 'serial', 'coldSystemCacheTested': False, 'packageTested': False,
               'productionQualityGateCalibrated': False, 'results': []}
+    report['manifestHash'] = manifest_hash
     save(output / 'benchmark.json', report)
     for case_index, case in enumerate(manifest['cases']):
         audio, lyrics = Path(case['audio']), Path(case['lyrics'])
@@ -117,12 +125,15 @@ def benchmark(args):
                           'inputHash': audio_hash, 'lyricsHash': lyrics_hash, 'measurement': measure}
                 if sha256(audio) != audio_hash or sha256(lyrics) != lyrics_hash:
                     measure['state'] = 'input-changed'
+                if sha256(args.manifest) != manifest_hash:
+                    measure['state'] = 'manifest-changed'
                 if measure['state'] == 'complete':
                     private = json.loads((work / 'result.json').read_text(encoding='utf-8'))
                     result.update({k: v for k, v in private.items() if k != 'results'})
                     result['repetitions'] = [{k: v for k, v in r.items() if k != 'aligned'} |
                                              {'quality': summary(r['aligned'], case.get('lineReferences', []),
-                                                                 case.get('wordReferences', []))}
+                                                                 case.get('wordReferences', []),
+                                                                 case.get('expectedAbsentWordIds', []))}
                                              for r in private['results']]
                 report['results'].append(result)
                 save(output / 'benchmark.json', report)

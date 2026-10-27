@@ -9,6 +9,13 @@ diagnostici; **nessun vincitore, sessione 1 incompleta**. I riferimenti di riga
 non costituiscono accuratezza di parola. Il video corto è un prototipo locale,
 non una prova del pacchetto; nessuna integrazione o modifica alla scelta MDX.
 
+Il [seguito karaoke del 27 ottobre](karaoke-session1-followup.md) aggiunge brani
+moderni completi, riferimenti manuali pubblicati EN, materiale IT da annotare
+e controlli negativi per parola. La versione 2 delle metriche evita di usare
+parole interne per i confini di riga mancanti. Gli audit con riferimenti restano
+separati da un gate operativo; la sessione 1 rimane incompleta e la sessione 2
+non è avviata. I report storici sotto non sono riscritti.
+
 Il laboratorio esegue realmente entrambi i candidati. L'utente ha ascoltato lo stesso estratto di 20 secondi e indicato **RoFormer migliore e utilizzabile**. Questa valutazione riguarda quell'estratto; non è una misura su un corpus rappresentativo o la scelta definitiva di un modello distribuibile.
 
 ## Macchina e metodo

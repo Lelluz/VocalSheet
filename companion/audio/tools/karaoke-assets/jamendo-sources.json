@@ -1,0 +1,143 @@
+{
+  "version": 1,
+  "purpose": "public-corpus-research-only",
+  "repository": "jamendolyrics/jamendolyrics",
+  "revision": "de188c963fd4539bc769b3feb83582e5a9595e36",
+  "tracks": [
+    {
+      "name": "Cortez_-_Feel__Stripped_",
+      "language": "en"
+    },
+    {
+      "name": "JASON_MILLER_-_CROWD_PLEASER",
+      "language": "en"
+    },
+    {
+      "name": "Lower_Loveday_-_Is_It_Right_",
+      "language": "en"
+    }
+  ],
+  "files": [
+    {
+      "path": "Cortez_-_Feel__Stripped_.mp3",
+      "size": 5947904,
+      "sha256": "beefa48e4520bb290e739faa7c0a91e4e7296fb239577966b2129934ccf86b31",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/subsets/en/mp3/Cortez_-_Feel__Stripped_.mp3"
+    },
+    {
+      "path": "lyrics/Cortez_-_Feel__Stripped_.txt",
+      "size": 1577,
+      "sha256": "e065dd05dcdafc080d0d17d8a312b13036fcc62577b3699a959f3d5baf16cf4a",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/lyrics/Cortez_-_Feel__Stripped_.txt"
+    },
+    {
+      "path": "lyrics/Cortez_-_Feel__Stripped_.words.txt",
+      "size": 1569,
+      "sha256": "558091d2eff3db13e0167a9e72774c627cbc20ac80419a54b31536d9a64192ec",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/lyrics/Cortez_-_Feel__Stripped_.words.txt"
+    },
+    {
+      "path": "annotations/words/Cortez_-_Feel__Stripped_.csv",
+      "size": 11996,
+      "sha256": "5f8f43dd1443b0fe53962491e9a268f13ee3a1b277a9e92d4b962c3a2d9863e4",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/annotations/words/Cortez_-_Feel__Stripped_.csv"
+    },
+    {
+      "path": "annotations/lines/Cortez_-_Feel__Stripped_.csv",
+      "size": 2782,
+      "sha256": "bfd0eceed60b1529022d6777f3bafd0dbdc28e309266b296844ba1644449df41",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/annotations/lines/Cortez_-_Feel__Stripped_.csv"
+    },
+    {
+      "path": "JASON_MILLER_-_CROWD_PLEASER.mp3",
+      "size": 4212755,
+      "sha256": "dcb3a02dd11827dab6d94da5f20091321288038cd533c7e25f0a0c6b353a9ad5",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/subsets/en/mp3/JASON_MILLER_-_CROWD_PLEASER.mp3"
+    },
+    {
+      "path": "lyrics/JASON_MILLER_-_CROWD_PLEASER.txt",
+      "size": 2668,
+      "sha256": "12e545162177179193f23c6048dc41e8fc43ef2a7d308c45b1f3a95003aabc4d",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/lyrics/JASON_MILLER_-_CROWD_PLEASER.txt"
+    },
+    {
+      "path": "lyrics/JASON_MILLER_-_CROWD_PLEASER.words.txt",
+      "size": 2659,
+      "sha256": "4c9b05419e8a651f596f911344f18d97785fc6c624cf7792f622dcac8c2b194a",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/lyrics/JASON_MILLER_-_CROWD_PLEASER.words.txt"
+    },
+    {
+      "path": "annotations/words/JASON_MILLER_-_CROWD_PLEASER.csv",
+      "size": 17793,
+      "sha256": "b4a1dd32f42a88f6f556c7885dfc3ab6562167c4c81dfc99a33aa4f04b5db69c",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/annotations/words/JASON_MILLER_-_CROWD_PLEASER.csv"
+    },
+    {
+      "path": "annotations/lines/JASON_MILLER_-_CROWD_PLEASER.csv",
+      "size": 4979,
+      "sha256": "2677b4545771881ff352cefe8b6fb39e7fca52fe193e4796215a89e5cc073b8c",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/annotations/lines/JASON_MILLER_-_CROWD_PLEASER.csv"
+    },
+    {
+      "path": "Lower_Loveday_-_Is_It_Right_.mp3",
+      "size": 4521984,
+      "sha256": "84e344829620711e39f9c189f15671f7ffd184946cf03e269c23c6061c05e1eb",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/subsets/en/mp3/Lower_Loveday_-_Is_It_Right_.mp3"
+    },
+    {
+      "path": "lyrics/Lower_Loveday_-_Is_It_Right_.txt",
+      "size": 1117,
+      "sha256": "5441f14e41ea4a3bbdd70d73e4e9a03a5e1de7849c1674bb22925269fa74cf01",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/lyrics/Lower_Loveday_-_Is_It_Right_.txt"
+    },
+    {
+      "path": "lyrics/Lower_Loveday_-_Is_It_Right_.words.txt",
+      "size": 1110,
+      "sha256": "b4813ae07f52d387cb581038369c31711337004c07dcc1438c5e93738e76c75b",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/lyrics/Lower_Loveday_-_Is_It_Right_.words.txt"
+    },
+    {
+      "path": "annotations/words/Lower_Loveday_-_Is_It_Right_.csv",
+      "size": 7134,
+      "sha256": "7f1f7744622e7dad945be9f501ce2638cfbb79cbd579e46a1dbe3e98ca5998c9",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/annotations/words/Lower_Loveday_-_Is_It_Right_.csv"
+    },
+    {
+      "path": "annotations/lines/Lower_Loveday_-_Is_It_Right_.csv",
+      "size": 1863,
+      "sha256": "fe1b4b3ddac1abf3e7eefe4aea44bda51097045df8e60f5dc470667d8363985b",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/annotations/lines/Lower_Loveday_-_Is_It_Right_.csv"
+    },
+    {
+      "path": "en-metadata.jsonl",
+      "size": 539767,
+      "sha256": "daedfe6f5f7445276f4742ebdd633816ecae7ab810baf853e8216ab03d89d705",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/subsets/en/metadata.jsonl"
+    },
+    {
+      "path": "README.md",
+      "size": 7593,
+      "sha256": "a7da5d5f12d0f941388061e343bc176947443245e21b88787a4dd0255873ebe6",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/README.md"
+    },
+    {
+      "path": "LICENSE",
+      "size": 1337,
+      "sha256": "813dce6d4ec5987ec6aa8ff9548f18a6b6f43b1c7c362cbb4252e757123faa89",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/LICENSE"
+    },
+    {
+      "path": "JamendoLyrics.csv",
+      "size": 12775,
+      "sha256": "a4649131242fa5f0750df547a5ceaaaa7c04329c249dd5287799e6d8ac69ed68",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/JamendoLyrics.csv"
+    },
+    {
+      "path": "jamendo-converter.py",
+      "size": 5642,
+      "sha256": "22dc3c5927202c45c0626578cb8863d0f2aae040361f8e79d2cc9161e5900868",
+      "url": "https://huggingface.co/datasets/jamendolyrics/jamendolyrics/resolve/de188c963fd4539bc769b3feb83582e5a9595e36/create_hf_dataset.py"
+    }
+  ],
+  "referenceProvenance": "Independent manual annotations by dataset authors; no new human listening review in this session; annotator uncertainty not published."
+}

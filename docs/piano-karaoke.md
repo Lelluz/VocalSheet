@@ -1,6 +1,6 @@
 # Piano per testi sincronizzati, modalità karaoke e video
 
-**Data:** 26 ottobre 2026. **Stato:** piano e scelte di prodotto confermati dall'utente, inclusi editor manuale, mappe originale/base, conferma al cambio pitch, conservazione della sincronizzazione dopo rimozione dell'originale e video esclusi dai backup portabili. Sessione 1 avviata con veri motori CPU, musica pubblica e prototipi locali; **incompleta, nessun allineatore scelto**. Le [evidenze](../companion/audio/karaoke-session1.md) distinguono risultati negativi, riferimenti di riga e confini di parola ancora mancanti. Nessuna integrazione applicativa. Modello, soglie operative e durata massima restano aperti; non richiedono di riaprire le decisioni funzionali già confermate. Ogni sessione è un incremento verificabile e può richiedere più turni di lavoro; non è una stima in ore.
+**Data:** 26 ottobre 2026; ricerca aggiornata il 27 ottobre. **Stato:** piano e scelte di prodotto confermati dall'utente, inclusi editor manuale, mappe originale/base, conferma al cambio pitch, conservazione della sincronizzazione dopo rimozione dell'originale e video esclusi dai backup portabili. Sessione 1 **incompleta, nessun allineatore scelto**. Alle [prime evidenze](../companion/audio/karaoke-session1.md) si aggiunge il [seguito su musica moderna](../companion/audio/karaoke-session1-followup.md): riferimenti manuali pubblicati per l'inglese, materiale italiano preparato ma ancora senza confini di parola. Nessuna integrazione applicativa. Modello, soglie operative e durata massima restano aperti; non richiedono di riaprire le decisioni funzionali già confermate. Ogni sessione è un incremento verificabile e può richiedere più turni di lavoro; non è una stima in ore.
 
 ## Obiettivo e impostazione confermata
 
@@ -105,11 +105,20 @@ Provare anche un breve rendering FFmpeg con ASS: verificare filtri, encoder, fon
 
 **Esito:** motore/checkpoint e profilo scelti, soglie che distinguono risultati utilizzabili, parziali e falliti, misure per italiano e inglese, durata massima e budget dichiarati, prova minima del video e rischi del pacchetto. I cinque minuti/100 MiB del percorso MDX restano un riferimento per le prove, non diventano automaticamente il limite dell'allineatore. Se i candidati non raggiungono una qualità utile sul canto, fermare la scelta del motore e rivederla prima di costruirvi il resto.
 
+**Ripresa del 27 ottobre:** il [seguito](../companion/audio/karaoke-session1-followup.md)
+separa l'audit contro riferimenti manuali pubblicati dalla calibrazione di un gate
+senza riferimenti. Le regioni trovate usando l'errore rispetto al riferimento sono
+diagnostica dell'oracolo: non autorizzano il salvataggio automatico dei parziali.
+Non usare il P95 delle sole parole disponibili per nascondere lacune o outlier,
+né associare annotazioni di un'aria a una registrazione diversa. Servono ancora
+confini IT verificati, incertezza d'ascolto e un rilevatore affidabile dei mismatch.
+
 ### 2. Dati, dipendenze, invalidazione e backup
 
 **Prerequisito ancora aperto:** riprendere la sessione 1 dal suo
-[resoconto](../companion/audio/karaoke-session1.md). I checkpoint attuali non
-superano le soglie sui casi misurati; sottotitoli grossolani e copertura non
+[resoconto iniziale](../companion/audio/karaoke-session1.md) e dal
+[seguito](../companion/audio/karaoke-session1-followup.md). Nessun candidato è
+approvato per il salvataggio automatico; sottotitoli grossolani e copertura non
 calibrano il salvataggio automatico. Non fissare schema/limiti del motore da
 queste sole prove o trattare il prototipo video come pacchetto collaudato.
 

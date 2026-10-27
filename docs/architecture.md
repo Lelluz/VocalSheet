@@ -153,6 +153,10 @@ La ricerca karaoke è separata dal servizio: [protocollo di valutazione](../comp
 `benchmark_karaoke*` e catalogo sperimentale con chiave distinta. Non aggiunge
 capacità HTTP, persistenza o dipendenze al runtime MDX distribuito. La scelta
 dell'allineatore e il contratto operativo restano aperti dopo le prime prove reali.
+Il [seguito del 27 ottobre](../companion/audio/karaoke-session1-followup.md)
+aggiunge preparazione di corpus moderni e audit dei riferimenti da CLI:
+nessuna nuova capacità del servizio o dipendenza applicativa. Gli esiti
+dell'audit con ground truth non sono gate di salvataggio del worker.
 
 La [prima fase](../companion/audio/README.md) del piano è un programma Python autonomo, non una dipendenza del server Node. Il wrapper usa solo i due candidati del catalogo Ed25519 incluso, con configurazioni e hash fissati. Il download a flusso richiede consenso, verifica dimensione/hash prima dell'attivazione e non avviene nel worker. Un processo per elaborazione, in un Job Object Windows con limite di memoria e kill-on-close, consente di terminare anche FFmpeg. Il supervisore impone timeout e budget dei temporanei/log. CPU esplicita, nessuna accelerazione o ripiego GPU implicito; MP3 stereo 256 kbit/s prodotto da FFmpeg privato.
 

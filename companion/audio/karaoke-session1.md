@@ -1,5 +1,10 @@
 # Sessione 1 karaoke — evidenze locali del 26 ottobre 2026
 
+Questo documento conserva le prove del 26 ottobre. Il
+[seguito del 27 ottobre](karaoke-session1-followup.md) riparte da `6586198`,
+aggiunge musica moderna e riferimenti manuali pubblicati EN e aggiorna i limiti.
+I report del 26 ottobre restano invariati; la sessione 1 non è conclusa.
+
 Partenza pulita da `d7cd3bb`. Ricerca e prototipi separati dal prodotto 0.4.1:
 nessuna capacità HTTP, migrazione, UI o nuovo modello nel catalogo MDX ordinario.
 Il [protocollo di valutazione](karaoke-evaluation.md) precede le inferenze.

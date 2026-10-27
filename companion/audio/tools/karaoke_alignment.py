@@ -146,32 +146,85 @@ def boundary_statistics(errors):
              'within400ms': float(np.mean(np.array(errors) <= .4)) if errors else None})
 
 
-def summary(aligned, references, word_references=()):
+def valid_interval(word):
+    a, b = word.get('start'), word.get('end')
+    return (isinstance(a, (int, float)) and not isinstance(a, bool)
+            and isinstance(b, (int, float)) and not isinstance(b, bool)
+            and math.isfinite(a) and math.isfinite(b) and 0 <= a < b)
+
+
+def summary(aligned, references, word_references=(), absent_word_ids=()):
     errors = []
     line_errors = []
+    fully_timed_lines = 0
+    partial_lines = 0
+    reference_lines = set()
     for ref in references:
-        current = [w for w in aligned if w['line'] == ref['line'] and w['start'] is not None]
-        if current:
-            pair = [abs(current[0]['start'] - ref['start']), abs(current[-1]['end'] - ref['end'])]
+        if ref['line'] in reference_lines or not valid_interval(ref):
+            raise ValueError('Riferimenti di riga duplicati o non validi.')
+        reference_lines.add(ref['line'])
+        all_words = [w for w in aligned if w['line'] == ref['line']]
+        current = [w for w in all_words if valid_interval(w)]
+        fully_timed_lines += bool(current) and len(current) == len(all_words)
+        partial_lines += bool(current) and len(current) < len(all_words)
+        # Una parola interna non può sostituire il confine mancante della riga.
+        if all_words and valid_interval(all_words[0]) and valid_interval(all_words[-1]):
+            pair = [abs(all_words[0]['start'] - ref['start']), abs(all_words[-1]['end'] - ref['end'])]
             errors.extend(pair)
             line_errors.append({'line': ref['line'], 'startErrorMs': round(pair[0] * 1000),
-                                'endErrorMs': round(pair[1] * 1000)})
+                                'endErrorMs': round(pair[1] * 1000),
+                                'timedWords': len(current), 'words': len(all_words)})
     word_errors = []
     by_id = {w.get('id'): w for w in aligned}
-    if len(by_id) != len(aligned) and word_references:
+    if len(by_id) != len(aligned) and (word_references or absent_word_ids):
         raise ValueError('ID di parola duplicati: riferimenti ambigui.')
     measured_words = 0
+    per_word = []
+    reference_ids = set()
     for ref in word_references:
+        if ref['id'] in reference_ids or not valid_interval(ref):
+            raise ValueError('Riferimenti di parola duplicati o non validi.')
+        reference_ids.add(ref['id'])
         word = by_id.get(ref['id'])
-        if word and word['start'] is not None:
-            word_errors.extend((abs(word['start'] - ref['start']), abs(word['end'] - ref['end'])))
+        if word is None or ('text' in ref and ref['text'] != word.get('text')):
+            raise ValueError('Riferimento non corrispondente all\'occorrenza originale.')
+        if valid_interval(word):
+            pair = (abs(word['start'] - ref['start']), abs(word['end'] - ref['end']))
+            word_errors.extend(pair)
+            per_word.append({'id': ref['id'], 'startErrorMs': pair[0] * 1000,
+                             'endErrorMs': pair[1] * 1000})
             measured_words += 1
-    return {'words': len(aligned), 'timedWords': sum(w['start'] is not None for w in aligned),
-            'coverage': sum(w['start'] is not None for w in aligned) / max(1, len(aligned)),
+    if len(set(absent_word_ids)) != len(absent_word_ids) or reference_ids.intersection(absent_word_ids):
+        raise ValueError('Controlli negativi duplicati o presenti nei riferimenti positivi.')
+    if any(index not in by_id for index in absent_word_ids):
+        raise ValueError('Controllo negativo senza occorrenza.')
+    timed = sum(valid_interval(w) for w in aligned)
+    gaps = None
+    # Diagnostica dell'oracolo: un sottoinsieme di riferimenti non prova una pausa.
+    if word_references and len(word_references) == len(aligned) and not absent_word_ids:
+        gaps = []
+        cursor = 0
+        for ref in sorted(word_references, key=lambda ref: ref['start']):
+            if ref['start'] - cursor >= 1:
+                gaps.append((cursor, ref['start']))
+            cursor = max(cursor, ref['end'])
+    in_gaps = (sum(valid_interval(w) and any(a + .2 < (w['start'] + w['end']) / 2 < b - .2
+                                            for a, b in gaps) for w in aligned)
+               if gaps is not None else None)
+    return {'summaryVersion': 2, 'words': len(aligned), 'timedWords': timed,
+            'coverage': timed / max(1, len(aligned)),
             'lineReferenceCount': len(references), 'measuredLineCount': len(line_errors),
+            'fullyTimedLineCount': fully_timed_lines,
+            'partiallyTimedLineCount': partial_lines,
             'lineBoundaryErrors': boundary_statistics(errors), 'perLine': line_errors,
             'wordBoundaryAccuracyMeasured': bool(word_errors), 'wordReferenceCount': len(word_references),
-            'measuredWordCount': measured_words, 'wordBoundaryErrors': boundary_statistics(word_errors)}
+            'measuredWordCount': measured_words, 'untimedReferenceWords': len(word_references) - measured_words,
+            'wordBoundaryErrors': boundary_statistics(word_errors), 'perWord': per_word,
+            'expectedAbsentWords': len(absent_word_ids),
+            'timedAbsentWords': sum(valid_interval(by_id[index]) for index in absent_word_ids),
+            'referenceGapCount': len(gaps) if gaps is not None else None,
+            'timedWordMidpointsInReferenceGaps': in_gaps,
+            'referenceGapScope': 'intro-and-internal-only-minimum-1s-margin-200ms'}
 
 
 def main(spec_path):

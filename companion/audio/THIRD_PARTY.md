@@ -12,6 +12,21 @@ native e web da inventariare prima di qualsiasi packaging. Le inferenze locali,
 il consenso ai download e la disponibilità delle wheel non approvano una
 distribuzione o modificano `releaseReady: false`.
 
+Il [seguito karaoke del 27 ottobre](karaoke-session1-followup.md) usa soltanto
+corpus pubblici esterni: JamendoLyrics EN (Cortez: BY; Jason Miller: BY-NC-SA;
+Lower Loveday: BY-SA) e il sottoinsieme IT di Felipehonorato (SaraKrdt e Tufu:
+CC BY). Sono le sigle dichiarate nei metadati fissati, senza dedurre una
+versione CC non specificata. La licenza MIT di JamendoLyrics esclude audio e
+lyrics; non la si estende a questi contenuti. Attribuzione, URL e hash sono nei
+cataloghi di corpus e nel report, senza audio o testi nel checkout.
+
+Aria Dataset pubblica annotazioni, senza distribuire l'audio corrispondente;
+non è stato abbinato a esecuzioni diverse. GTSinger non è stato acquisito:
+il `dataset_license.md` della revisione
+`4426c862beed558b7e1cb8a4dce7e8c0c83bb208` aggiunge manleva e rappresentanza
+del datore di lavoro alla CC BY-NC-SA 4.0. Non sono state accettate tali clausole
+per conto dell'utente. Nessun nuovo peso, contatto con autori o pacchetto.
+
 | Parte | Versione fissata | Evidenza / attività rimasta |
 | --- | --- | --- |
 | Audio Separator | 0.47.1 | [Repository upstream](https://github.com/nomadkaraoke/python-audio-separator/tree/v0.47.1), codice MIT; crediti a UVR e agli autori originali richiesti. |

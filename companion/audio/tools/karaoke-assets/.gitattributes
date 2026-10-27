@@ -1,3 +1,7 @@
 # La firma Ed25519 copre i byte esatti, incluse le terminazioni di riga.
 catalog.json -text
 catalog.sig -text
+# I cataloghi di corpus non sono firmati; anche i loro hash identificano byte esatti.
+# Conservare i CRLF già misurati, riconoscendoli come terminazioni di riga.
+jamendo-sources.json -text whitespace=cr-at-eol
+italian-sources.json -text whitespace=cr-at-eol

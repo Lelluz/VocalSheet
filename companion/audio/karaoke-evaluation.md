@@ -53,3 +53,45 @@ Pitch +3 semitoni con rubberband, durata e frequenza misurate separatamente.
 Verificare frame prima/dopo gli eventi noti (tolleranza un frame + 10 ms ASS),
 layout, dimensione, tempo e RSS. Un clip breve non stabilisce durata massima,
 timeout, quota o compatibilità del futuro pacchetto.
+
+## Estensione del 27 ottobre: riferimenti indipendenti e audit
+
+Corpus moderno e risultati nel [seguito della sessione](karaoke-session1-followup.md).
+I confini JamendoLyrics EN provengono dagli annotatori del dataset, fissati per
+revisione e hash prima dell'inferenza; non dall'output CTC/Qwen. L'incertezza
+degli annotatori non è pubblicata: `null` significa sconosciuta, mai zero.
+Il controllo d'ascolto aggiuntivo locale resta distinto dalla curatela upstream.
+Il corpus IT moderno pubblica solo testi: le metriche temporali rimangono `null`.
+
+Il preparatore verifica ogni occorrenza contro il testo e conserva separatamente
+quattro sostituzioni e sei parole di strofa non cantata nei controlli EN.
+Il supervisore congela l'hash del manifest, verifica i riferimenti prima di
+iniziare e non li passa allo spec del worker. Intervalli invertiti, non finiti
+o incompleti non aumentano la copertura; una riga temporizzata solo in parte
+non è conteggiata come completamente coperta. I report mostrano anche errori
+per occorrenza e parole negative a cui il modello ha assegnato tempi.
+La versione 2 delle metriche misura un confine di riga solo quando le sue
+parole iniziale e finale hanno tempi validi; non usa una parola interna al loro
+posto. `rescore_karaoke.py` può ricalcolare queste metriche dagli output privati
+conservati, verificando manifest e input e lasciando invariati costi e fallimenti.
+Con riferimenti per tutte le parole, l'audit conta inoltre i punti medi temporizzati
+nelle lacune dei riferimenti: intro e intervalli interni di almeno un secondo,
+escludendo 200 ms ai bordi. È una diagnostica con oracolo, non un VAD; la coda
+non è misurata. Con riferimenti sparsi o testo modificato il conteggio è `null`,
+perché una parola non annotata non dimostra una pausa.
+
+`audit_karaoke.py` applica gli obiettivi numerici già fissati. La ricerca
+esplorativa di almeno cinque occorrenze consecutive con entrambi i confini
+entro 400 ms localizza regioni corrette **usando i riferimenti**. Questa regola
+è introdotta dopo il primo risultato moderno e non è una validazione su un
+insieme indipendente. Le etichette `utilizzabile-solo-secondo-riferimenti` e
+`parziale-solo-secondo-riferimenti` non certificano un gate operativo;
+`operationallyAcceptable` resta falso. Un controllo negativo temporizzato è
+`fallito-mismatch`; senza riferimenti lo stato è `non-valutabile`.
+Per non promuovere percentili di poche righe, l'audit aggiunge un filtro
+prudenziale del 90% di righe misurabili, distinto dagli obiettivi preregistrati.
+Per l'etichetta parziale richiede inoltre almeno metà delle parole di riferimento
+in quelle sequenze corrette: pochi token riusciti non riscattano una traccia
+globalmente errata. Anche questo filtro è esplorativo e introdotto dopo aver
+osservato i casi moderni; non è una soglia operativa validata su un holdout.
+Non trasformare queste etichette in autorizzazioni al salvataggio del prodotto.
