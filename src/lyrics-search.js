@@ -37,7 +37,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   let request, timer, previewButton;
   const find = selector => root.querySelector(selector);
   root.innerHTML = `<div class="lyrics-search">
-    ${back ? '<button class="text-button" type="button" data-back>Torna alla modifica</button>' : ''}
+    ${back ? `<button class="text-button" type="button" data-back>${icon('arrow-left')} Torna alla modifica</button>` : ''}
     <form id="lyrics-search" autocomplete="off">
       <div class="lyrics-search-row">
         <input type="search" name="q" required maxlength="2606" value="${escape(initial)}"
@@ -48,7 +48,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
       </div>
       <p id="lyrics-format"></p>
       <div class="lyrics-tools">
-        <button type="button" class="text-button" data-stop hidden>Annulla ricerca</button>
+        <button type="button" class="text-button" data-stop hidden>${icon('x')} Annulla ricerca</button>
         <span class="lyrics-limit" role="status"></span>
       </div>
     </form>
@@ -110,10 +110,11 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     message.textContent = notice || (request ? 'Ricerca in corso…' : !current ? '' :
       count ? `${count} ${count === 1 ? 'risultato' : 'risultati'} su ${lyricsSources[source]}` : 'Nessun risultato su ' + lyricsSources[source]);
     find('.lyrics-history').innerHTML = [...history].filter(([key]) => key !== source || !current).map(([key, saved]) =>
-      `<button class="text-button" type="button" data-history="${key}">Rivedi ${lyricsSources[key]} (${saved.results.length})</button>`).join('');
+      `<button class="text-button" type="button" data-history="${key}">${icon('history')} Rivedi ${lyricsSources[key]} (${saved.results.length})</button>`).join('');
     list.innerHTML = !current || request ? '' : entry.results.map((item, index) =>
       `<article>${details(item)}${item.status === 'available' ?
-        `<button type="button" class="button secondary" data-preview="${index}" aria-label="Anteprima ${index + 1} · ${escape(item.metadata.title || lyricsSources[source])}">Anteprima</button>` : ''}</article>`).join('');
+        `<button type="button" class="button secondary square-button" title="Anteprima del testo" data-preview="${index}" aria-label="Anteprima ${index + 1} · ${escape(item.metadata.title || lyricsSources[source])}">${icon('eye')}</button>` : ''}</article>`).join('');
+    refreshIcons(panel);
   }
 
   async function search(event) {
@@ -174,8 +175,8 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
         <p>Il testo nell’editor sarà sostituito. Le modifiche varranno per tutte le scalette dopo il salvataggio.</p>`
         : '<p>Nel prossimo passaggio verifica titolo, artista e album e completa i dati mancanti.</p>'}
       <div class="modal-actions"><button type="button" class="button secondary" data-return>Annulla</button>
-        <button type="button" class="button primary" data-choose>${song ? 'Sostituisci nell’editor' : 'Verifica e modifica'}</button></div>`;
-    refreshIcons();
+        <button type="button" class="button primary" data-choose>${icon(song ? 'check' : 'pencil')} ${song ? 'Sostituisci nell’editor' : 'Verifica e modifica'}</button></div>`;
+    refreshIcons(preview);
     preview.querySelector('[data-return]').focus();
     preview.querySelectorAll('[data-return]').forEach(el => el.onclick = closePreview);
     preview.querySelector('[data-choose]').onclick = () => {
@@ -212,7 +213,6 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     else back();
   };
   showResults();
-  refreshIcons();
   field.focus();
   return () => { cancel(); history.clear(); root.onkeydown = null; root.replaceChildren(); };
 }

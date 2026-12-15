@@ -23,11 +23,7 @@ export class AudioPlayer {
     this.pitch = new AudioPitch(this.audio, error => { this.error.textContent = error.message; });
     this.playGeneration = 0; this.pitchValue = 0; this.savedPitch = 0;
     this.toggle = document.createElement('button'); this.toggle.className = 'audio-player-toggle'; this.toggle.type = 'button';
-    this.toggle.addEventListener('click', () => {
-      if (this.starting) { this.playGeneration++; if (this.versionSwitch) this.versionSwitch.resume = false; this.starting = false; this.pitch.reset(); this.updatePlayback(); }
-      else if (this.audio.paused) void this.play();
-      else this.audio.pause();
-    });
+    this.toggle.addEventListener('click', () => this.togglePlayback());
     this.position = document.createElement('span'); this.position.className = 'audio-player-time audio-player-position';
     this.duration = document.createElement('span'); this.duration.className = 'audio-player-time';
     this.seek = document.createElement('input'); this.seek.type = 'range'; this.seek.min = '0'; this.seek.max = '0'; this.seek.step = '0.1'; this.seek.value = '0';
@@ -93,11 +89,23 @@ export class AudioPlayer {
     document.defaultView.addEventListener('resize', measureHeight);
     this.observer.observe(this.root);
   }
+  togglePlayback() {
+    if (this.starting) { this.playGeneration++; if (this.versionSwitch) this.versionSwitch.resume = false; this.starting = false; this.pitch.reset(); this.updatePlayback(); }
+    else if (this.audio.paused) return this.play();
+    else this.audio.pause();
+  }
+  get playbackLabel() {
+    return this.starting ? 'Annulla avvio' : this.audio.paused ? 'Riproduci' : 'Pausa';
+  }
+  isPlayingSong(id, setlistId, role) {
+    return this.kind === 'song' && this.songId === id && this.setlistId === setlistId
+      && (!role || this.select.value === role) && (this.starting || !this.audio.paused);
+  }
   updatePlayback() {
-    const paused = this.audio.paused;
-    const label = this.starting ? 'Annulla avvio' : paused ? 'Riproduci' : 'Pausa';
-    this.toggle.replaceChildren(playerIcon(paused && !this.starting ? Play : Pause));
+    const label = this.playbackLabel;
+    this.toggle.replaceChildren(playerIcon(this.audio.paused && !this.starting ? Play : Pause));
     this.toggle.setAttribute('aria-label', label); this.toggle.title = label;
+    this.onPlaybackChange?.();
   }
   updateProgress() {
     if (this.kind === 'generated') {

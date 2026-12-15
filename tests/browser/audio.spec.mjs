@@ -241,6 +241,8 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.original.id).toBe(firstAsset);
     // Explicitly discard the failed temporary selection, retaining the stored original.
     await page.locator('[data-audio-role="original"] [data-file-discard]').click();
+    await expect(page.locator('[data-audio-file="original"]')).toBeFocused();
+    await expect(page.locator('[data-audio-remove="original"]')).toBeVisible();
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].audio.original.id).toBe(firstAsset);
     await page.getByRole('tab', { name: 'Cerca e scarica', exact: true }).click();
     await page.getByLabel('Servizio audio').selectOption('deezer');
@@ -350,6 +352,63 @@ test('dedicated audio panel, explicit Deezer choice, card playback, mobile stage
     await expect(page.locator('.audio-player')).toBeHidden();
     await page.locator('[data-action="play-song"][data-id="first"]').click(); await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
     await page.locator('[data-action="logout"]').click(); await expect(page.locator('.audio-player')).toBeHidden();
+  } finally { await context.close(); await backend.close(); }
+});
+
+test('play e pausa restano sincronizzati fra file, scheda e player anche su schermo stretto', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
+    await client.request('/songs', { method: 'POST', body: { id: 'studio', title: 'Prova', artist: 'Duo', lyrics: '' } });
+    await client.request('/songs', { method: 'POST', body: { id: 'intro', title: 'Apertura', artist: 'Duo', lyrics: 'Intro' } });
+    await client.request('/setlists', { method: 'POST', body: { id: 'live', name: 'Concerto', songIds: ['intro', 'studio'] } });
+    await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: 'intro' } });
+    await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
+    const panel = page.getByRole('tabpanel', { name: 'File salvati' });
+    const open = page.getByRole('button', { name: 'Audio di Prova', exact: true });
+    await open.press('Enter');
+    for (const [role, label] of [['original', 'traccia con voce'], ['instrumental', 'base senza voce']]) {
+      await panel.getByLabel(`Carica ${label} dal computer`).setInputFiles({
+        name: `${role}.wav`, mimeType: 'audio/wav', buffer: wav(30),
+      });
+      await expect(panel.getByLabel(`Sostituisci ${label} dal computer`)).toBeEnabled();
+    }
+    await page.keyboard.press('Escape');
+    await open.press('Enter');
+    const voice = panel.getByRole('button', { name: 'Riproduci traccia con voce' });
+    const backing = panel.getByRole('button', { name: 'Riproduci base senza voce' });
+    const audio = page.locator('.audio-player audio');
+    await page.setViewportSize({ width: 1305, height: 688 });
+    await voice.press('Enter');
+    await expect.poll(() => audio.evaluate(element => element.paused)).toBe(false);
+    await expect(panel.getByRole('button', { name: 'Pausa traccia con voce' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Pausa Prova' })).toBeVisible();
+    await expect(backing).toBeVisible();
+    await expect(page.locator('.audio-storage summary')).toBeInViewport();
+    await page.keyboard.press('Space');
+    await expect.poll(() => audio.evaluate(element => element.paused)).toBe(true);
+    await expect(voice).toBeFocused();
+    await page.setViewportSize({ width: 360, height: 800 });
+    await backing.press('Enter');
+    await expect(page.getByLabel('Versione audio')).toHaveValue('instrumental');
+    await expect(panel.getByRole('button', { name: 'Pausa base senza voce' })).toBeFocused();
+    await expect(voice).toBeVisible();
+    await page.getByRole('button', { name: 'Pausa', exact: true }).press('Enter');
+    await expect(backing).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Riproduci Prova' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: 'Rimuovi audio · Base senza voce' })).toBeVisible();
+    expect(await page.locator('.audio-panel-content').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(open).toBeFocused();
+    await page.locator('.audio-player-close').click();
+    await page.locator('.mobile-menu').click();
+    await page.locator('.setlist-nav[data-id="live"]').click();
+    await page.getByRole('button', { name: 'Riproduci Prova' }).press('Enter');
+    const pause = page.getByRole('button', { name: 'Pausa Prova' });
+    await expect(pause).toBeFocused();
+    await expect(pause).toBeInViewport();
+    await page.keyboard.press('Space');
+    await expect.poll(() => audio.evaluate(element => element.paused)).toBe(true);
   } finally { await context.close(); await backend.close(); }
 });
 

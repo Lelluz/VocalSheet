@@ -83,12 +83,12 @@ Keep the database and media directory together, outside `public/` and `dist/`. E
 2. **Add a song.** Select **Aggiungi un brano → Scrivila tu**. Enter the title, artist and lyrics, then choose **Crea brano**. Put headings like `[VERSE 1]` and `[CHORUS]` on their own lines.
 3. **Add a cue.** Open the sliders on the song card, enter a note such as *Guitar intro · 4 bars* under **Note per il live** and choose **Salva nella scaletta**. Long notes appear abbreviated on the sheet.
 4. **Check the page.** Select **A4 verticale** to choose a font, size, one or two columns, and whether to show notes. The pencil on the sheet edits the shared lyrics.
-5. **Perform or print.** Open **Modalità palco** for stage mode. Choose **Stampa** to print or **Esporta PDF** to export the entire set, the current page or a range such as `1-3, 5`.
+5. **Perform or print.** Open **Modalità palco** for stage mode. Choose the printer icon (**Stampa**) to print or **Esporta PDF** to export the entire set, the current page or a range such as `1-3, 5`.
 
 To reuse a song, open **Libreria brani**, press **+** on its card and select one or more setlists. **Già presente** marks existing entries. Duplicating a setlist copies its layout, cues and pitch settings. Removing a song from a setlist keeps it in the library but clears its settings for that show. Deleting it from the library removes it from every setlist.
 
 > [!TIP]
-> **Need selectable text?** Choose **Stampa** and use your browser’s *Save as PDF*. The built-in PDF export renders each page as an image. Preview, print and export all use the same page breaks.
+> **Need selectable text?** Choose the printer icon and use your browser’s *Save as PDF*. The built-in PDF export renders each page as an image. Preview, print and export all use the same page breaks.
 
 <details>
 <summary><strong>Keyboard shortcuts and reading preferences</strong></summary>
@@ -112,8 +112,8 @@ Open **Aggiungi brano → Cerca online**. Type any combination of title, artist 
 
 To compare versions, select **Better Lyrics**, **QQ Music** or **KuGou**. In the same box, enter the title alone or separate the details with spaced hyphens, as in `Title - Artist - Album`. The album is optional. **Rivedi** recalls the last successful search for each source while the panel is open. The lyrics services do not include cover art in their search results.
 
-- **New song** — Open **Anteprima** to check the edition and credits. Choose **Verifica e modifica**, confirm any missing details, optionally select the active setlist and press **Salva in libreria**.
-- **Existing song** — Open **Modifica → Cerca testo**. Keep your credits, use the supplied ones or combine them. **Sostituisci nell’editor** changes the draft. **Salva modifiche** updates every setlist that uses the song.
+- **New song** — Select the eye icon (**Anteprima**) to check the edition and credits. Choose **Verifica e modifica**, confirm any missing details, optionally select the active setlist and press **Salva in libreria**.
+- **Existing song** — Select the pencil on the library card and choose **Cerca testo**. Keep your credits, use the supplied ones or combine them. **Sostituisci nell’editor** changes the draft. **Salva modifiche** updates every setlist that uses the song.
 
 VocalSheet sends only the metadata needed for each search you request. Better Lyrics, QQ Music and KuGou share one service and rate limit. Some searches require a key that VocalSheet does not supply. Try LRCLIB or enter the lyrics manually. See the [provider checks and limits](docs/piano-ricerca-testi.md).
 
@@ -121,7 +121,7 @@ Use material you have permission to store, edit, print and export. **Crediti / c
 
 ## Audio and rehearsal
 
-Open **Audio del brano → File salvati** to attach an **original** and a **backing track**. Press play on the song card, then switch versions in the player to practice a difficult passage. Playback continues as you browse. Selecting another lyric sheet stops it.
+Select the waveform on a song card to open **Audio del brano → File salvati**. Choose **Carica file** to attach an **original** or a **backing track**. The round button on a saved file or song card plays and pauses the track. Use the version selector in the bottom player to switch tracks at the same point in the song. Playback continues as you browse. Selecting another lyric sheet stops it.
 
 Use **− / +** to try a shift of up to **12 semitones** in either direction. Press the number to reset. From a setlist, open **PITCH → Salva nella scaletta** to keep the setting for both tracks. A dot marks an unsaved change. Library trials are temporary. Pitch changes leave the files, lyrics and chords intact.
 
@@ -139,7 +139,7 @@ Switching tracks preserves the position and playback state. A shorter track stop
 <details>
 <summary><strong>Optional catalog downloads · YouTube Music and Deezer</strong></summary>
 
-Open **Cerca e scarica**, select a result and choose **Scarica MP3** to save an original. **Altre opzioni** lets you link the catalog entry without downloading. A successful download saves the audio and provider link together. It preserves the lyrics, backing track and other provider link. A failed download leaves the existing file in place.
+Open **Cerca e scarica** and press **Enter** or the magnifying glass to search. When Deezer offers a preview, use the round play button beside the result to listen. Choose **Scarica MP3** to save an original. **Altre opzioni** lets you link the catalog entry without downloading. A successful download saves the audio and provider link together. It preserves the lyrics, backing track and other provider link. A failed download leaves the existing file in place.
 
 | Provider | Search | Full download |
 | --- | --- | --- |

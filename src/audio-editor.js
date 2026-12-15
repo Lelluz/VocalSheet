@@ -1,29 +1,51 @@
 import { formatDuration, isDeezerTrack, isYouTubeMusicTrack } from './model.js';
 import { rankDeezerTracks as rankAudioTracks } from './deezer-client.js';
+import { icon, refreshIcons } from './icons.js';
 import { safeAudioArtwork } from './audio-artwork.js';
 import { audioCompanionSettingsHTML, bindAudioCompanionSettings } from './audio-companion-settings.js';
 
 const roles = [['original', 'Traccia con voce'], ['instrumental', 'Base senza voce']];
 const mib = bytes => `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
-const sections = [['files', 'File salvati'], ['catalog', 'Cerca e scarica'], ['generation', 'Crea una base']];
+const sections = [['files', 'File salvati', 'folder-open'], ['catalog', 'Cerca e scarica', 'search'], ['generation', 'Crea una base', 'wand-sparkles']];
+
+function audioFileHTML([role, label]) {
+  const original = role === 'original';
+  const shortcut = original ? 'Cerca MP3 nel catalogo' : 'Crea base dalla traccia con voce';
+  return `<fieldset data-audio-role="${role}">
+    <legend>${icon(original ? 'mic-2' : 'music-2')} ${label}</legend>
+    <div class="audio-file-row">
+      <button type="button" class="audio-listen" data-audio-preview="${role}" data-play-target="${label.toLowerCase()}" hidden></button>
+      <div data-audio-details></div>
+    </div>
+    <div data-audio-pending></div>
+    <div class="audio-file-actions">
+      <label class="audio-file-label">${icon('upload')}<span data-audio-upload-label></span><input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" data-audio-file="${role}" /></label>
+      <button type="button" class="text-button audio-file-shortcut" data-audio-go="${original ? 'catalog' : 'generation'}" title="${shortcut}" aria-label="${shortcut}">${icon(original ? 'search' : 'wand-sparkles')} ${original ? 'Cerca MP3' : 'Crea base'}</button>
+      <button type="button" class="text-button audio-remove" data-audio-remove="${role}" title="Rimuovi audio · ${label}" aria-label="Rimuovi audio · ${label}" hidden>${icon('trash-2')}<span>Rimuovi</span></button>
+    </div>
+    <p data-audio-status role="status"></p>
+  </fieldset>`;
+}
+
 export const audioEditorHTML = () => `<section class="audio-editor" aria-label="Audio del brano">
-  <div class="audio-tabs" role="tablist" aria-label="Gestisci audio">${sections.map(([id, label], index) => `<button type="button" role="tab" id="audio-tab-${id}" aria-controls="audio-section-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" data-audio-tab="${id}">${label}</button>`).join('')}</div>
+  <div class="audio-tabs" role="tablist" aria-label="Gestisci audio">${sections.map(([id, label, symbol], index) => `<button type="button" role="tab" id="audio-tab-${id}" aria-controls="audio-section-${id}" aria-selected="${index === 0}" tabindex="${index === 0 ? 0 : -1}" data-audio-tab="${id}">${icon(symbol)} ${label}</button>`).join('')}</div>
   <div class="audio-operation" hidden><p data-audio-operation-status role="status"></p><button type="button" class="text-button" data-audio-operation-open>Mostra operazione</button></div>
   <section class="audio-catalog" id="audio-section-catalog" role="tabpanel" aria-labelledby="audio-tab-catalog" tabindex="0" hidden>
     <div class="audio-section-heading"><h3 id="audio-catalog-title">Cerca e scarica un MP3</h3><p>Scegli la versione da usare come traccia con voce.</p></div>
     <div data-deezer-panel>
       <div class="audio-search-controls"><label class="audio-provider-label">Servizio audio<select data-audio-provider><option value="youtube-music">YouTube Music</option><option value="deezer">Deezer</option></select></label>
-      <div class="audio-search-row"><label><span data-catalog-label>Titolo o artista</span><input data-deezer-query maxlength="300" placeholder="Titolo del brano o artista" /></label><button type="button" class="button primary" data-deezer-search>Cerca</button></div></div>
-      <div class="audio-search-tools"><button type="button" class="text-button" data-deezer-broad>Cerca solo il titolo</button><span data-deezer-count></span></div>
+      <div class="audio-search-row"><label><span data-catalog-label>Titolo o artista</span><input data-deezer-query maxlength="300" placeholder="Titolo del brano o artista" /></label><button type="button" class="button primary" data-deezer-search>${icon('search')}</button></div></div>
+      <div class="audio-search-tools"><button type="button" class="text-button" data-deezer-broad>${icon('search')} Cerca solo il titolo</button><span data-deezer-count></span></div>
       <p data-deezer-capability role="status">Verifica disponibilità download…</p>
-      <p data-deezer-status role="status" aria-live="polite"></p><button type="button" class="text-button" data-audio-cancel hidden>Annulla operazione</button>
-      <div data-deezer-results><div class="audio-search-empty"><span aria-hidden="true">♫</span><strong>Trova la versione giusta</strong><p>La ricerca è già pronta con titolo e artista.<br>Premi Cerca per vedere i risultati.</p></div></div>
-      <details class="audio-association" data-deezer-association><summary>Collegamento al catalogo <span data-association-badge></span></summary><div data-deezer-selected></div><button type="button" class="text-button" data-deezer-remove>Rimuovi associazione</button></details>
+      <p data-deezer-status role="status" aria-live="polite"></p><button type="button" class="text-button" data-audio-cancel hidden>${icon('x')} Annulla operazione</button>
+      <div data-deezer-results><div class="audio-search-empty"><span aria-hidden="true">♫</span><strong>Trova la versione giusta</strong><p>La ricerca è già pronta con titolo e artista.<br>Premi Invio o la lente per cercare.</p></div></div>
+      <details class="audio-association" data-deezer-association><summary>Collegamento al catalogo <span data-association-badge></span></summary><div data-deezer-selected></div><button type="button" class="text-button" data-deezer-remove>${icon('unlink')} Rimuovi associazione</button></details>
     </div>
   </section>
-  <section class="audio-files" id="audio-section-files" role="tabpanel" aria-labelledby="audio-tab-files" tabindex="0"><div class="audio-section-heading"><h3>File salvati nel brano</h3><p>Ascolta le due versioni o carica un file dal computer. Ogni modifica vale in tutte le scalette.</p></div>
-    ${roles.map(([role, label]) => `<fieldset data-audio-role="${role}"><legend>${label}</legend><div data-audio-details></div><label class="audio-file-label"><span data-audio-upload-label>Carica dal computer</span><input type="file" accept=".mp3,.wav,audio/mpeg,audio/wav" data-audio-file="${role}" aria-label="Carica ${label.toLowerCase()} dal computer" /></label><button type="button" class="text-button audio-remove" data-audio-remove="${role}" hidden>Rimuovi audio</button><p data-audio-status role="status"></p><button type="button" class="text-button audio-file-shortcut" data-audio-go="${role === 'original' ? 'catalog' : 'generation'}">${role === 'original' ? 'Cerca e scarica un MP3' : 'Crea una base dalla traccia con voce'} →</button></fieldset>`).join('')}
-    <button type="button" class="text-button" data-audio-file-cancel hidden>Annulla caricamento</button>
+  <section class="audio-files" id="audio-section-files" role="tabpanel" aria-labelledby="audio-tab-files" tabindex="0">
+    <p class="audio-files-note">${icon('info')} Le modifiche audio valgono per tutte le scalette.</p>
+    ${roles.map(audioFileHTML).join('')}
+    <button type="button" class="text-button" data-audio-file-cancel hidden>${icon('x')} Annulla caricamento</button>
   </section>
   <section id="audio-section-generation" role="tabpanel" aria-labelledby="audio-tab-generation" tabindex="0" hidden>${audioCompanionSettingsHTML(true)}</section>
   <details class="audio-storage"><summary>Formati e spazio disponibile</summary><p>MP3 o WAV PCM. I file sono condivisi fra le scalette.</p><p data-audio-usage role="status"></p></details>
@@ -64,29 +86,43 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
   let providerGeneration = 0;
   const associationField = () => provider === 'deezer' ? 'deezer' : 'youtubeMusic';
   const paint = () => {
-    for (const [role] of roles) {
+    for (const [role, label] of roles) {
       const asset = song()?.audio?.[role];
-      const details = $(`[data-audio-role="${role}"] [data-audio-details]`);
-      details.innerHTML = (asset ? `<strong class="audio-file-name">${escape(asset.name)}</strong><p class="audio-file-meta">${formatDuration(asset.duration)} · ${mib(asset.size)}<br>Origine: ${escape(names[asset.source] || '')}</p><button type="button" class="button secondary audio-listen" data-audio-preview="${role}">Ascolta audio salvato</button>` : `<p class="audio-file-empty">Nessun audio salvato.<br>${role === 'original' ? 'Scarica dal catalogo o carica un file.' : 'Carica la tua base strumentale.'}</p>`)
-        + (pending[role] ? `<p>Selezionato: ${escape(pending[role].name)} · ${mib(pending[role].size)}</p><div class="settings-buttons"><button type="button" class="text-button" data-file-preview>Prova file selezionato</button><button type="button" class="text-button" data-file-retry ${busy ? 'disabled' : ''}>Riprova caricamento</button><button type="button" class="text-button" data-file-discard ${busy ? 'disabled' : ''}>Annulla selezione</button></div>` : '');
-      details.querySelector('[data-audio-preview]')?.addEventListener('click', () => preview(song(), role));
-      details.querySelector('[data-file-preview]')?.addEventListener('click', () => previewFile(pending[role], song()));
-      details.querySelector('[data-file-retry]')?.addEventListener('click', async () => { try { await send(role, pending[role]); } catch {} });
-      details.querySelector('[data-file-discard]')?.addEventListener('click', () => {
+      const field = $(`[data-audio-role="${role}"]`);
+      field.querySelector('[data-audio-preview]').hidden = !asset;
+      field.querySelector('[data-audio-details]').innerHTML = asset
+        ? `<strong class="audio-file-name">${escape(asset.name)}</strong><p class="audio-file-meta">${formatDuration(asset.duration)} · ${mib(asset.size)}<br>Origine: ${escape(names[asset.source] || '')}</p>`
+        : '<p class="audio-file-empty">Nessun audio salvato.</p>';
+      const selection = field.querySelector('[data-audio-pending]');
+      selection.innerHTML = pending[role] ? `<p>Selezionato: ${escape(pending[role].name)} · ${mib(pending[role].size)}</p>
+        <div class="audio-pending-actions">
+          <button type="button" class="audio-listen" data-file-preview aria-label="Prova file selezionato · ${label}" title="Prova file selezionato">${icon('play')}</button>
+          <button type="button" class="icon-button" data-file-retry aria-label="Riprova caricamento · ${label}" title="Riprova caricamento" ${busy ? 'disabled' : ''}>${icon('refresh-cw')}</button>
+          <button type="button" class="icon-button" data-file-discard aria-label="Annulla selezione · ${label}" title="Annulla selezione" ${busy ? 'disabled' : ''}>${icon('x')}</button>
+        </div>` : '';
+      selection.querySelector('[data-file-preview]')?.addEventListener('click', () => previewFile(pending[role], song()));
+      selection.querySelector('[data-file-retry]')?.addEventListener('click', async () => { try { await send(role, pending[role]); } catch {} });
+      selection.querySelector('[data-file-discard]')?.addEventListener('click', () => {
         delete pending[role]; $(`[data-audio-file="${role}"]`).value = '';
         $(`[data-audio-role="${role}"] [data-audio-status]`).textContent = 'Selezione annullata.'; paint();
+        field.querySelector('[data-audio-file]').focus();
       });
       $(`[data-audio-remove="${role}"]`).disabled = busy || !asset;
       $(`[data-audio-remove="${role}"]`).hidden = !asset;
-      $(`[data-audio-role="${role}"] [data-audio-upload-label]`).textContent = asset ? 'Sostituisci dal computer' : 'Carica dal computer';
+      field.querySelector('[data-audio-upload-label]').textContent = asset ? 'Sostituisci' : 'Carica file';
+      const input = field.querySelector('[data-audio-file]');
+      input.title = `${asset ? 'Sostituisci' : 'Carica'} ${label.toLowerCase()} dal computer`;
+      input.setAttribute('aria-label', input.title);
     }
     $('[data-audio-provider]').value = provider;
-    $('[data-deezer-search]').setAttribute('aria-label', `Cerca su ${names[provider]}`);
+    $('[data-deezer-search]').title = `Cerca su ${names[provider]}`;
+    $('[data-deezer-search]').setAttribute('aria-label', $('[data-deezer-search]').title);
     const deezer = song()?.[associationField()];
-    $('[data-deezer-selected]').innerHTML = deezer ? `<p>Associato: <strong>${escape(deezer.title)}</strong><br>${escape(deezer.artist)}${deezer.album ? ` · ${escape(deezer.album)}` : ''}</p><button type="button" class="button secondary" data-deezer-current ${busy || !canDownload ? 'disabled' : ''}>Scarica versione associata</button>` : `<p>Nessuna associazione ${names[provider]}.</p>`;
+    $('[data-deezer-selected]').innerHTML = deezer ? `<p>Associato: <strong>${escape(deezer.title)}</strong><br>${escape(deezer.artist)}${deezer.album ? ` · ${escape(deezer.album)}` : ''}</p><button type="button" class="button secondary" data-deezer-current ${busy || !canDownload ? 'disabled' : ''}>${icon('download')} Scarica versione associata</button>` : `<p>Nessuna associazione ${names[provider]}.</p>`;
     $('[data-association-badge]').textContent = deezer ? 'Associato' : 'Facoltativo';
     $('[data-deezer-remove]').hidden = !deezer;
     $('[data-deezer-current]')?.addEventListener('click', () => download(deezer));
+    refreshIcons(root);
     companionBinding?.refresh();
   };
   const refreshUsage = () => api.request('/audio/usage').then(({ used, limits }) => {
@@ -145,6 +181,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     finally { upload = null; setBusy(false); }
   };
   for (const [role] of roles) {
+    $(`[data-audio-preview="${role}"]`).addEventListener('click', () => preview(song(), role));
     $(`[data-audio-file="${role}"]`).addEventListener('change', async event => {
       const file = event.target.files[0];
       if (!file) { delete pending[role]; $(`[data-audio-role="${role}"] [data-audio-status]`).textContent = ''; paint(); return; }
@@ -153,12 +190,17 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     });
     $(`[data-audio-remove="${role}"]`).addEventListener('click', async () => {
       if (busy) return;
+      const status = $(`[data-audio-role="${role}"] [data-audio-status]`);
       operationSection = 'files'; setBusy(true);
       try {
         if (song()?.audio?.[role]) await mutate(() => api.request(`/songs/${song().id}/audio/${role}`, { method: 'DELETE', revision: true }));
         delete pending[role]; $(`[data-audio-file="${role}"]`).value = ''; paint(); refreshUsage();
-      } catch (error) { $(`[data-audio-role="${role}"] [data-audio-status]`).textContent = error.message; }
-      finally { setBusy(false); }
+        status.textContent = 'Audio rimosso.';
+      } catch (error) { status.textContent = error.message; }
+      finally {
+        setBusy(false);
+        if (document.activeElement === document.body && activeSection === 'files') $(`[data-audio-file="${role}"]`).focus();
+      }
     });
   }
   $('[data-audio-cancel]').addEventListener('click', () => upload?.abort());
@@ -193,9 +235,17 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
         return `<article class="deezer-result" aria-label="${escape(track.title)} — ${escape(track.artist)}">
           <div class="audio-result-cover"><span aria-hidden="true">♪</span>${artwork ? `<img src="${escape(artwork)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : ''}</div>
           <div class="audio-result-info"><strong>${escape(track.title)}</strong><p>${escape(track.artist)}</p>${track.album ? `<p class="audio-result-album">${escape(track.album)}</p>` : ''}<span class="audio-version">${escape(version)}</span></div><span class="audio-result-duration">${formatDuration(track.duration)}</span>
-          <div class="audio-result-actions"><button type="button" class="button primary" data-deezer-download="${index}" aria-label="Scarica MP3: ${escape(track.title)} — ${escape(track.artist)}" ${busy || !canDownload ? 'disabled' : ''}>Scarica MP3</button><details class="audio-result-options"><summary>Altre opzioni</summary><div><button type="button" class="text-button" data-deezer-choose="${index}">Associa senza scaricare</button>${provider === 'deezer' && track.preview ? `<button type="button" class="text-button" data-deezer-preview="${index}">Ascolta anteprima Deezer</button>` : ''}<a href="${provider === 'deezer' ? `https://www.deezer.com/track/${track.id}` : `https://music.youtube.com/watch?v=${track.id}`}" target="_blank" rel="noopener noreferrer">Apri su ${names[provider]} ↗</a></div></details></div>
+          <div class="audio-result-actions">
+            ${provider === 'deezer' && track.preview ? `<button type="button" class="audio-listen" data-deezer-preview="${index}" aria-label="Ascolta anteprima Deezer · ${escape(track.title)}" title="Ascolta anteprima Deezer">${icon('play')}</button>` : ''}
+            <button type="button" class="button primary" data-deezer-download="${index}" aria-label="Scarica MP3: ${escape(track.title)} — ${escape(track.artist)}" ${busy || !canDownload ? 'disabled' : ''}>${icon('download')} Scarica MP3</button>
+            <details class="audio-result-options"><summary>Altre opzioni</summary><div>
+              <button type="button" class="text-button" data-deezer-choose="${index}">${icon('link-2')} Associa senza scaricare</button>
+              <a href="${provider === 'deezer' ? `https://www.deezer.com/track/${track.id}` : `https://music.youtube.com/watch?v=${track.id}`}" target="_blank" rel="noopener noreferrer">Apri su ${names[provider]} ${icon('arrow-up-right')}</a>
+            </div></details>
+          </div>
         </article>`;
       }).join('');
+      refreshIcons($('[data-deezer-results]'));
       for (const image of root.querySelectorAll('.audio-result-cover img')) image.addEventListener('error', () => image.remove(), { once: true });
       for (const button of root.querySelectorAll('[data-deezer-download]')) button.addEventListener('click', () => download(ranked[Number(button.dataset.deezerDownload)]));
       for (const button of root.querySelectorAll('[data-deezer-choose]')) {
