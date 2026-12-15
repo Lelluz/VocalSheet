@@ -13,6 +13,18 @@ const qq = lyrics => ({ provider: 'qq', lyrics });
 const kugou = lyrics => ({ provider: 'kugou', lyrics });
 const invalid = { status: 502, code: 'LYRICS_INVALID' };
 
+test('una ricerca per solo titolo omette artista e album anche quando mancano nella risposta', async () => {
+  let params;
+  const find = createLyricsSearch({ fetchImpl: async url => {
+    params = Object.fromEntries(url.searchParams);
+    return Response.json({ ttml: xml('<p>Qui</p>') });
+  } });
+  const result = await find({ source: 'better-lyrics', title: query.title });
+  assert.deepEqual(params, { s: query.title });
+  assert.deepEqual(result.requested, { title: query.title });
+  assert.deepEqual(result.results[0].metadata, {});
+});
+
 test('una richiesta esplicita con soli metadati, percorsi fissi e durata arrotondata solo in uscita', async () => {
   for (const [source, path, data] of [['better-lyrics', '', { ttml: xml('<p>Qui</p>') }],
     ['qq', 'qq/', qq(qrc('[15,90]Qui(15,90)'))], ['kugou', 'kugou/', kugou('[00:01]Qui')]]) {

@@ -102,11 +102,14 @@ Il proprietario deriva dalla sessione, mai dal body. ID estranei non sono access
 
 | Operazione | Corpo JSON di esempio |
 | --- | --- |
-| Ricerca | `{"source":"lrclib","title":"Fari","artist":"Isole","album":"Mare","duration":180.5}` |
+| Ricerca libera | `{"source":"lrclib","q":"isole fari mare"}` |
+| Ricerca per campi | `{"source":"lrclib","title":"Fari","artist":"Isole","album":"Mare","duration":180.5}` |
 | Dettaglio | `{"source":"lrclib","externalId":"37"}` |
 | Altra fonte | `{"source":"qq","title":"Fari","artist":"Isole"}` |
 
-[index.mjs](../server/lyrics/index.mjs) seleziona la fonte abilitata. [common.mjs](../server/lyrics/common.mjs) limita titolo e artista obbligatori a 300 caratteri ciascuno, album facoltativo a 2000, durata facoltativa a 0–86400 secondi. Rifiuta campi aggiuntivi. La durata è un indizio transitorio del catalogo o dell’originale. [lrclib.mjs](../server/lyrics/lrclib.mjs) invia a `/api/search` solo titolo, artista ed eventuale album. Conserva fino a 20 versioni nell’ordine della fonte. Il dettaglio esplicito usa `/api/get/{id}` e verifica l’ID decimale positivo, intero sicuro e identico a quello richiesto.
+[index.mjs](../server/lyrics/index.mjs) seleziona la fonte abilitata. Per LRCLIB, [common.mjs](../server/lyrics/common.mjs) accetta `q` non vuoto fino a 2606 caratteri (titolo, artista, album e due separatori). La ricerca libera esclude altri parametri oltre a `source`. La ricerca per campi richiede il titolo e, per LRCLIB, anche l’artista. Titolo e artista hanno un limite di 300 caratteri ciascuno, l’album facoltativo di 2000. La durata facoltativa (0–86400 secondi) è un indizio transitorio del catalogo o dell’originale. Sono rifiutati i campi aggiuntivi.
+
+[lrclib.mjs](../server/lyrics/lrclib.mjs) invia a `/api/search` il solo `q` per cercare parole in titolo, artista e album. Resta disponibile la ricerca per campi con `track_name`, `artist_name` ed eventuale `album_name`. Conserva fino a 20 versioni nell’ordine della fonte. Il dettaglio esplicito usa `/api/get/{id}` e verifica l’ID decimale positivo, intero sicuro e identico a quello richiesto.
 
 La risposta è `{source, requested, results}`. `requested` contiene i campi di ricerca normalizzati oppure il solo ID. Un elenco vuoto indica nessuna corrispondenza. Il dettaglio riuscito restituisce un elenco di un elemento. Ogni risultato contiene
 
@@ -116,7 +119,7 @@ La risposta è `{source, requested, results}`. `requested` contiene i campi di r
 
 LRCLIB preferisce `plainLyrics`, con ripiego su `syncedLyrics` senza marcatori temporali LRC. Il testo conserva spazi, strofe e ripetizioni, con terminatori LF e limite di 200000 caratteri. Tutti i campi sono dati esterni da rendere con `escape()`.
 
-Le sole altre fonti accettate passano da [better-lyrics.mjs](../server/lyrics/better-lyrics.mjs) su `https://api.betterlyrics.org`. Una GET per ricerca con `s`, `a` e, se disponibili, `al` e `d` arrotondato al secondo intero. Nessun dettaglio per ID, chiave, ricerca alternativa automatica o cache locale. Si verifica anche `X-Provider` quando presente.
+Le sole altre fonti accettate passano da [better-lyrics.mjs](../server/lyrics/better-lyrics.mjs) su `https://api.betterlyrics.org`. Una GET per ricerca con `s` e, se disponibili, `a`, `al` e `d` arrotondato al secondo intero. Nessun dettaglio per ID, chiave, ricerca alternativa automatica o cache locale. Si verifica anche `X-Provider` quando presente.
 
 | `source` | Endpoint | Dati letti |
 | --- | --- | --- |
@@ -141,7 +144,9 @@ Un 404 di queste tre ricerche restituisce `results: []`. Con HTTP 200 il campo p
 
 ### Dalla ricerca alla bozza
 
-**Cerca online** e **Cerca testo** condividono [lo stesso pannello](../src/lyrics-search.js). Ogni apertura parte da LRCLIB. Per il brano esistente si leggono i campi dell’editor, con eventuale album dal catalogo e durata dall’originale o dal catalogo. Il corpo della POST è costruito campo per campo. Un cambio di fonte o criteri annulla la richiesta. L’identità del controller e la generazione della sessione proteggono dalle risposte tardive. Il client applica i secondi di `Retry-After` per servizio anche riaprendo il pannello, senza ripetere chiamate.
+**Cerca online** e **Cerca testo** condividono [un campo unico](../src/lyrics-search.js). Ogni apertura parte dalla ricerca libera di LRCLIB. Per Better Lyrics, QQ Music e KuGou il campo accetta il solo titolo oppure `Titolo - Artista - Album`, con album facoltativo e trattini circondati da spazi. Per il brano esistente si precompila il campo con i dati dell’editor e l’eventuale album dal catalogo. Se la stringa resta invariata si conservano i valori originali per le fonti che li richiedono separati, anche in presenza di trattini. Queste fonti ricevono anche l’eventuale durata dall’originale o dal catalogo.
+
+Un cambio di fonte o criteri annulla la richiesta. L’identità del controller e la generazione della sessione proteggono dalle risposte tardive. Il client applica i secondi di `Retry-After` per servizio anche riaprendo il pannello, senza ripetere chiamate.
 
 Si conserva solo l’ultima risposta riuscita per fonte nel pannello, insieme ai criteri. **Rivedi** ripristina esplicitamente quei campi. Un indice vale solo per la risposta della fonte e dei criteri correnti. Uscendo si scartano le risposte. Il testo normalizzato viene visualizzato con escape e spazi preservati. Si assegna il valore della textarea direttamente per conservare anche la prima riga vuota. Nessuna immagine è richiesta alla fonte.
 
@@ -168,7 +173,7 @@ Dopo un errore la coda si ferma. Riprova legge prima la revisione: se è cambiat
 
 ## Copertine e crediti
 
-La ricerca dei testi non propone immagini. `src/cover.js` accetta solo percorsi privati del tipo `/api/covers/:id` e mostra un segnaposto anche in caso di errore. L’upload manuale verifica dimensione, firma e MIME di JPEG, PNG e WebP. Lo stesso controllo protegge i ripristini. Gli URL temporanei dei risultati audio restano separati. La verifica degli IP pubblici in `server/covers.mjs` è usata dal download audio.
+I formati di risposta di [LRCLIB](https://lrclib.net/docs.txt) e [Better Lyrics, QQ Music e KuGou](https://docs.betterlyrics.org/docs/providers) non includono miniature. La ricerca dei testi non interroga altri cataloghi per recuperarle. `src/cover.js` accetta solo percorsi privati del tipo `/api/covers/:id` e mostra un segnaposto anche in caso di errore. L’upload manuale verifica dimensione, firma e MIME di JPEG, PNG e WebP. Lo stesso controllo protegge i ripristini. Gli URL temporanei dei risultati audio restano separati. La verifica degli IP pubblici in `server/covers.mjs` è usata dal download audio.
 
 I fogli usano solo i crediti salvati in `copyright` e le eventuali note live. La fonte della trascrizione non genera un credito di ripiego.
 

@@ -108,7 +108,9 @@ New setlists use DM Sans at 17 px, one column and visible notes. Choose **Impost
 
 ## Find and compare lyrics
 
-Open **Aggiungi brano → Cerca online**. Enter a title and artist, optionally an album, and choose **Cerca su LRCLIB**. To compare versions, pick **Better Lyrics**, **QQ Music** or **KuGou** under **Cerca anche su…** and run another search. **Rivedi** recalls the last successful search for each source while the panel is open.
+Open **Aggiungi brano → Cerca online**. Type any combination of title, artist and album in the search box and press **Enter** or **Cerca**. LRCLIB accepts keywords in any order, such as `my one and only love hartman`.
+
+To compare versions, select **Better Lyrics**, **QQ Music** or **KuGou**. In the same box, enter the title alone or separate the details with spaced hyphens, as in `Title - Artist - Album`. The album is optional. **Rivedi** recalls the last successful search for each source while the panel is open. The lyrics services do not include cover art in their search results.
 
 - **New song** — Open **Anteprima** to check the edition and credits. Choose **Verifica e modifica**, confirm any missing details, optionally select the active setlist and press **Salva in libreria**.
 - **Existing song** — Open **Modifica → Cerca testo**. Keep your credits, use the supplied ones or combine them. **Sostituisci nell’editor** changes the draft. **Salva modifiche** updates every setlist that uses the song.

@@ -8,11 +8,18 @@ const field = (value, limit) => typeof value === 'string' && value.length <= lim
 const duration = value => Number.isFinite(value) && value >= 0 && value <= 86400;
 
 export function searchMetadata(input) {
+  if (Object.hasOwn(input, 'q')) {
+    if (input.source !== 'lrclib' || Object.keys(input).length !== 2
+      || !field(input.q, 2606) || !input.q.trim()) throw invalidQuery();
+    return { q: input.q.trim() };
+  }
   if (!Object.keys(input).every(key => ['source', 'title', 'artist', 'album', 'duration'].includes(key))
-    || !field(input.title, 300) || !input.title.trim() || !field(input.artist, 300) || !input.artist.trim()
+    || !field(input.title, 300) || !input.title.trim()
+    || ((input.source === 'lrclib' || input.artist !== undefined) && (!field(input.artist, 300) || !input.artist.trim()))
     || (input.album !== undefined && !field(input.album, 2000))
     || (input.duration !== undefined && !duration(input.duration))) throw invalidQuery();
-  const requested = { title: input.title.trim(), artist: input.artist.trim() };
+  const requested = { title: input.title.trim() };
+  if (input.artist !== undefined) requested.artist = input.artist.trim();
   if (input.album?.trim()) requested.album = input.album.trim();
   if (input.duration !== undefined) requested.duration = input.duration;
   return requested;

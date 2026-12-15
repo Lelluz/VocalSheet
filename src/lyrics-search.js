@@ -33,22 +33,21 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   if (song?.audio?.original?.source === 'deezer') catalogs.reverse();
   const duration = song && (songDuration(song) || catalogs.find(track => track?.duration)?.duration);
   const albumHint = fields.album || catalogs.find(track => track?.album)?.album;
+  const initial = [fields.title, fields.artist, albumHint].filter(Boolean).join(' - ').trim();
   let request, timer, previewButton;
   const find = selector => root.querySelector(selector);
   root.innerHTML = `<div class="lyrics-search">
     ${back ? '<button class="text-button" type="button" data-back>Torna alla modifica</button>' : ''}
     <form id="lyrics-search" autocomplete="off">
-      <div class="form-row">
-        <label>Titolo<input name="title" required maxlength="300" value="${escape(fields.title)}" placeholder="Titolo del brano"></label>
-        <label>Artista<input name="artist" required maxlength="300" value="${escape(fields.artist)}" placeholder="Nome dell’artista"></label>
-      </div>
-      <div class="form-row">
-        <label>Album (facoltativo)<input name="album" maxlength="2000" value="${escape(albumHint)}" placeholder="Album o edizione"></label>
-        <label>Cerca anche su…<select name="source">${Object.entries(lyricsSources).map(([id, name]) =>
-          `<option value="${id}">${name}</option>`).join('')}</select></label>
-      </div>
-      <div class="lyrics-tools">
+      <div class="lyrics-search-row">
+        <input type="search" name="q" required maxlength="2606" value="${escape(initial)}"
+          aria-label="Titolo, artista o album" aria-describedby="lyrics-format" placeholder="Titolo, artista o album…">
+        <select name="source" aria-label="Fonte del testo">${Object.entries(lyricsSources).map(([id, name]) =>
+          `<option value="${id}">${name}</option>`).join('')}</select>
         <button type="submit" class="button primary">${icon('search')} <span></span></button>
+      </div>
+      <p id="lyrics-format"></p>
+      <div class="lyrics-tools">
         <button type="button" class="text-button" data-stop hidden>Annulla ricerca</button>
         <span class="lyrics-limit" role="status"></span>
       </div>
@@ -58,21 +57,30 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     <div class="lyrics-results"></div>
     <p class="lyrics-hint">Verifica versione e crediti. Usa solo testi che puoi conservare, modificare e stampare. Mantieni le attribuzioni dovute.</p>
   </div><div class="lyrics-preview" hidden></div>`;
-  const form = find('form'), select = form.elements.source, submit = find('[type="submit"]');
+  const form = find('form'), field = form.elements.q, select = form.elements.source, submit = find('[type="submit"]');
   const stop = find('[data-stop]'), message = find('.lyrics-message');
   const list = find('.lyrics-results'), preview = find('.lyrics-preview'), panel = find('.lyrics-search');
-  const query = () => {
-    const { title, artist, album } = form.elements;
-    return { source: select.value, title: title.value.trim(), artist: artist.value.trim(),
-      ...(album.value.trim() ? { album: album.value.trim() } : {}), ...(duration > 0 && duration <= 86400 ? { duration } : {}) };
-  };
   const wait = () => Math.ceil(((deadlines.get(service(select.value)) || 0) - Date.now()) / 1000);
+
+  function query(term) {
+    const source = select.value;
+    if (source === 'lrclib') return { source, q: term };
+    // I dati dell’editor possono già contenere trattini nel titolo o nell’artista.
+    const [title, artist, ...rest] = term === initial && fields.title && fields.artist
+      ? [fields.title, fields.artist, albumHint] : term.split(/\s+[-–—]\s+/);
+    const album = rest.join(' - ');
+    return { source, title, ...(artist ? { artist } : {}), ...(album ? { album } : {}),
+      ...(duration > 0 && duration <= 86400 ? { duration } : {}) };
+  }
 
   function controls() {
     clearTimeout(timer);
     const seconds = wait();
     submit.disabled = Boolean(request) || seconds > 0;
-    submit.querySelector('span').textContent = request ? 'Ricerca in corso…' : 'Cerca su ' + lyricsSources[select.value];
+    submit.querySelector('span').textContent = request ? 'Cerco…' : 'Cerca';
+    const free = select.value === 'lrclib';
+    field.placeholder = free ? 'Titolo, artista o album…' : 'Titolo - Artista - Album';
+    find('#lyrics-format').textContent = free ? '' : 'Scrivi il titolo oppure usa il formato «Titolo - Artista - Album». L’album è facoltativo.';
     stop.hidden = !request;
     find('.lyrics-limit').textContent = seconds > 0 ? `Riprova tra ${seconds} s` : '';
     if (seconds > 0) timer = setTimeout(controls, 1000);
@@ -97,7 +105,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   function showResults(notice = '') {
     controls();
     const source = select.value, entry = history.get(source);
-    const current = entry && JSON.stringify(entry.query) === JSON.stringify(query());
+    const current = entry?.term === field.value.trim();
     const count = entry?.results.length;
     message.textContent = notice || (request ? 'Ricerca in corso…' : !current ? '' :
       count ? `${count} ${count === 1 ? 'risultato' : 'risultati'} su ${lyricsSources[source]}` : 'Nessun risultato su ' + lyricsSources[source]);
@@ -111,8 +119,9 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   async function search(event) {
     event.preventDefault();
     if (request || wait() > 0) return;
-    const input = query(), { source } = input;
-    if (!input.title || !input.artist) return showResults('Inserisci titolo e artista.');
+    const term = field.value.trim();
+    if (!term) return showResults('Inserisci un titolo, un artista o un album.');
+    const input = query(term), { source } = input;
     const controller = new AbortController();
     request = controller;
     showResults();
@@ -123,7 +132,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
         || !data.results.every(item => validResult(item, source))) {
         throw new SyntaxError();
       }
-      history.set(source, { query: input, results: data.results });
+      history.set(source, { term, query: input, results: data.results });
       request = null;
       showResults();
     } catch (error) {
@@ -133,7 +142,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
       const reason = error.status === 401 ? 'Sessione scaduta. Accedi di nuovo.' :
         errors[error.code] || (error instanceof SyntaxError ? errors.LYRICS_INVALID : errors.LYRICS_UNAVAILABLE);
       showResults(reason + (history.has(source) ? ' Restano disponibili i risultati precedenti.' : ''));
-      if (wait() <= 0) submit.querySelector('span').textContent = 'Riprova su ' + lyricsSources[source];
+      if (wait() <= 0) submit.querySelector('span').textContent = 'Riprova';
     }
   }
 
@@ -148,7 +157,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   function openPreview(button) {
     const entry = history.get(select.value);
     const item = entry?.results[button.dataset.preview];
-    if (request || item?.status !== 'available' || JSON.stringify(query()) !== JSON.stringify(entry.query)) return;
+    if (request || item?.status !== 'available' || field.value.trim() !== entry.term) return;
     previewButton = button;
     panel.hidden = true;
     preview.hidden = false;
@@ -163,14 +172,14 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
           ${fields.copyright && combined.length <= 4000 ? '<option value="both">Conserva entrambi</option>' : ''}
         </select></label>` : ''}
         <p>Il testo nell’editor sarà sostituito. Le modifiche varranno per tutte le scalette dopo il salvataggio.</p>`
-        : '<p>Nel prossimo passaggio verifica titolo, artista e album. I dati mancanti saranno proposti dalla tua ricerca.</p>'}
+        : '<p>Nel prossimo passaggio verifica titolo, artista e album e completa i dati mancanti.</p>'}
       <div class="modal-actions"><button type="button" class="button secondary" data-return>Annulla</button>
         <button type="button" class="button primary" data-choose>${song ? 'Sostituisci nell’editor' : 'Verifica e modifica'}</button></div>`;
     refreshIcons();
     preview.querySelector('[data-return]').focus();
     preview.querySelectorAll('[data-return]').forEach(el => el.onclick = closePreview);
     preview.querySelector('[data-choose]').onclick = () => {
-      if (!button.isConnected || button !== previewButton || JSON.stringify(query()) !== JSON.stringify(entry.query)) return;
+      if (!button.isConnected || button !== previewButton || field.value.trim() !== entry.term || select.value !== item.source) return;
       const choice = preview.querySelector('select')?.value;
       choose({ lyrics: item.lyrics, lyricsOrigin: { source: item.source, externalId: item.externalId },
         copyright: choice === 'both' ? combined : !song || choice === 'use' ? item.credits || '' : fields.copyright },
@@ -188,8 +197,8 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     if (button.dataset.preview) openPreview(button);
     if (button.dataset.history) {
       cancel();
-      const saved = history.get(button.dataset.history).query;
-      for (const key of ['title', 'artist', 'album', 'source']) form.elements[key].value = saved[key] || '';
+      select.value = button.dataset.history;
+      field.value = history.get(select.value).term;
       showResults();
       select.focus();
     }
@@ -204,6 +213,6 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   };
   showResults();
   refreshIcons();
-  form.elements.title.focus();
+  field.focus();
   return () => { cancel(); history.clear(); root.onkeydown = null; root.replaceChildren(); };
 }

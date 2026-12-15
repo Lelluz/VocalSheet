@@ -14,7 +14,7 @@ export async function betterLyrics(source, requested, { getJson, signal }) {
   const { path, provider, key, parse } = sources.get(source);
   const url = new URL(path, 'https://api.betterlyrics.org');
   url.searchParams.set('s', requested.title);
-  url.searchParams.set('a', requested.artist);
+  if (requested.artist) url.searchParams.set('a', requested.artist);
   if (requested.album) url.searchParams.set('al', requested.album);
   if (requested.duration !== undefined) url.searchParams.set('d', Math.round(requested.duration));
 

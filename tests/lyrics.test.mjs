@@ -10,6 +10,21 @@ const track = { id: 37, trackName: 'È qui & ora? (Live)', artistName: 'Città',
   duration: 182.5, instrumental: false, plainLyrics: 'È sera  🌙\r\n\r\n  Qui\rQui', syncedLyrics: '[00:01.00] Altro' };
 const fixture = value => createLyricsSearch({ fetchImpl: async () => Response.json(value) });
 
+test('ricerca libera per parole in qualsiasi ordine senza dedurre titolo, artista o album', async () => {
+  const q = '海 & Città + È qui? #1';
+  const calls = [];
+  const find = createLyricsSearch({ fetchImpl: async url => {
+    calls.push(url);
+    return Response.json([{ ...track, albumName: null }]);
+  } });
+  const result = await find({ source: 'lrclib', q: '  ' + q + '  ' });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].origin + calls[0].pathname, 'https://lrclib.net/api/search');
+  assert.deepEqual([...calls[0].searchParams], [['q', q]]);
+  assert.deepEqual(result.requested, { q });
+  assert.deepEqual(result.results[0].metadata, { title: track.trackName, artist: track.artistName, duration: track.duration });
+});
+
 test('ricerca una sola volta, separa i metadati richiesti e conserva versioni, strofe e spazi', async () => {
   const calls = [];
   const find = createLyricsSearch({ fetchImpl: async (url, options) => {
@@ -58,7 +73,10 @@ test('il dettaglio usa soltanto l’ID selezionato e respinge un’identità div
 test('rifiuta fonti, parametri privati, campi fuori limite e ID ambigui prima della rete', async () => {
   let calls = 0;
   const find = createLyricsSearch({ fetchImpl: async () => { calls++; } });
-  for (const body of [null, {}, ...[{ source: 'constructor' }, { source: 'https://example.test' }, { title: ' ' },
+  for (const body of [null, {}, { source: 'qq', q: 'test' }, { ...query, q: 'test' }, { ...detail, q: 'test' },
+    { source: 'lrclib', q: 'test', lyrics: 'privato' },
+    ...[null, [], '  ', 'a\nb', '\ud800', 'a'.repeat(2607)].map(q => ({ source: 'lrclib', q })),
+    ...[{ source: 'constructor' }, { source: 'https://example.test' }, { title: ' ' },
     { title: 'a'.repeat(301) }, { title: 'a\nb' }, { artist: null }, { artist: '\ud800' }, { album: [] },
     { duration: '180' }, { duration: -1 }, { lyrics: 'privato' }, { externalId: '1' }].map(fields => ({ ...query, ...fields })),
     ...[37, '037', '0', '-1', '1e2', '1/2', '9007199254740992', ' 37', null].map(externalId => ({ ...detail, externalId }))]) {

@@ -35,9 +35,12 @@ export async function lrclib(requested, { getJson, signal }) {
     return [record(track, id)];
   }
   const url = new URL('https://lrclib.net/api/search');
-  url.searchParams.set('track_name', requested.title);
-  url.searchParams.set('artist_name', requested.artist);
-  if (requested.album) url.searchParams.set('album_name', requested.album);
+  if (requested.q) url.searchParams.set('q', requested.q);
+  else {
+    url.searchParams.set('track_name', requested.title);
+    url.searchParams.set('artist_name', requested.artist);
+    if (requested.album) url.searchParams.set('album_name', requested.album);
+  }
   const tracks = await getJson(url, { signal });
   if (!Array.isArray(tracks) || tracks.length > 20) throw invalidResponse();
   return tracks.map(track => record(track));

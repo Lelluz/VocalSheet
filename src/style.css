@@ -533,7 +533,7 @@
 .setlist-destination:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .modal .setlist-destination:has(input:disabled) { cursor: default; }
 
-/* Impostazioni: categorie persistenti e contenuto con scorrimento indipendente. */
+/* Ricerca dei testi e confronto delle versioni. */
 .lyrics-editor-tools, .lyrics-tools, .lyrics-history, .lyrics-results article {
   display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
 }
@@ -541,15 +541,17 @@
 .lyrics-editor-tools:has(span:empty:only-child) { display: none; }
 .lyrics-editor-tools, .lyrics-search > .text-button, .lyrics-preview > .text-button { margin-bottom: 16px; }
 .lyrics-search, .lyrics-preview, #song-form { overflow-wrap: anywhere; }
-.lyrics-search .form-row, #song-form .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.lyrics-search label { margin-bottom: 14px; }
-.lyrics-search select { height: 100%; }
-.lyrics-hint, .lyrics-limit, .lyrics-preview p, .lyrics-info small {
+#song-form .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lyrics-search-row { display: grid; grid-template-columns: minmax(0, 1fr) 145px auto; gap: 10px; }
+.lyrics-search-row > * { min-height: 44px; }
+.lyrics-search-row .button { min-width: 104px; }
+#lyrics-format:not(:empty), .lyrics-tools > :not([hidden], :empty) { margin-top: 8px; }
+#lyrics-format, .lyrics-hint, .lyrics-limit, .lyrics-preview p, .lyrics-info small {
   font-size: 12px; line-height: 1.6; color: var(--muted);
 }
 .lyrics-hint, .lyrics-history:not(:empty), .lyrics-message:not(:empty) { margin-top: 14px; }
 .lyrics-message { font-size: 13px; font-weight: 600; }
-.lyrics-results { max-height: min(36dvh, 360px); overflow: auto; margin-top: 8px; }
+.lyrics-results { max-height: min(40dvh, 420px); overflow: auto; margin-top: 8px; }
 .lyrics-results article { border-top: 1px solid var(--line); padding: 14px 5px; }
 .lyrics-results .button { padding: 9px 14px; }
 .lyrics-info { flex: 1 1 210px; min-width: 0; display: grid; gap: 4px; font-size: 13px; }
@@ -562,14 +564,18 @@
 }
 .lyrics-text:focus-visible { outline: 2px solid var(--theme-focus); }
 .lyrics-preview label { margin: 12px 0; }
+@media (max-width: 560px) {
+  .lyrics-search-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .lyrics-search-row input { grid-column: 1 / -1; }
+  .lyrics-results { max-height: 34dvh; }
+}
 @media (max-width: 500px) {
   #add-song-search .modal-tabs { justify-content: space-between; gap: 6px; flex-wrap: wrap; }
   #add-song-search .modal-tabs .icon { display: none; }
-  .lyrics-search .form-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .lyrics-search label { gap: 4px; font-size: 12px; margin-bottom: 10px; }
   .lyrics-preview .button, .lyrics-results .button { width: 100%; }
 }
 
+/* Impostazioni: categorie persistenti e contenuto con scorrimento indipendente. */
 .settings-modal { max-width: 980px; height: 720px; display: flex; flex-direction: column; overflow: hidden; }
 .settings-modal > .modal-header { flex-shrink: 0; border-bottom: 1px solid var(--line); }
 .settings-modal > .modal-content { display: flex; flex: 1; min-height: 0; padding: 0; }

@@ -7,6 +7,8 @@ import { fail } from '../../server/auth.mjs';
 
 const text = '\n  Città  海 🌙\n\n' + 'Una voce\n'.repeat(160) + 'Fine  ';
 const fields = { title: 'Riva', artist: 'Isole', album: 'Porto' };
+const keywords = 'riva isole porto';
+const signature = 'Riva - Isole - Porto';
 const result = (source, overrides = {}) => ({ source, externalId: null, status: 'available', metadata: {},
   lyrics: text, credits: '© Voci <img src=x>', ...overrides });
 const post = body => ({ method: 'POST', body });
@@ -15,8 +17,10 @@ async function open(page) {
   await page.locator('[data-action="add-song"]').first().click();
   await page.getByRole('tab', { name: 'Cerca online' }).press('Enter');
   const form = page.locator('#lyrics-search');
-  await expect(form.locator('[name=title]')).toBeFocused();
-  for (const [key, value] of Object.entries(fields)) await form.locator(`[name=${key}]`).fill(value);
+  const search = form.getByRole('searchbox', { name: 'Titolo, artista o album' });
+  await expect(form.locator('input')).toHaveCount(1);
+  await expect(search).toBeFocused();
+  await search.fill(keywords);
   return form;
 }
 
@@ -39,7 +43,7 @@ test('quattro fonti, omonimi e anteprima da tastiera, salvataggio atomico e riap
     await page.goto('/'); await login(page);
     const form = await open(page);
     await expect(form.locator('select')).toHaveValue('lrclib');
-    await form.locator('[name=artist]').press('Enter');
+    await form.getByRole('searchbox').press('Enter');
     const list = page.locator('.lyrics-results');
     await expect(list).toContainText('Testo mancante');
     await expect(list).toContainText('Brano strumentale');
@@ -49,12 +53,16 @@ test('quattro fonti, omonimi e anteprima da tastiera, salvataggio atomico e riap
     for (const source of ['better-lyrics', 'qq', 'kugou']) {
       await form.locator('select').selectOption(source);
       await expect(list.locator('button')).toHaveCount(0);
+      await expect(form).toContainText('Titolo - Artista - Album');
+      await form.getByRole('searchbox').fill(signature);
       await form.locator('[type=submit]').click();
       await expect(list).toContainText('Titolo non confermato');
       await expect(list).not.toContainText(fields.title);
     }
-    expect(calls).toEqual(['lrclib', 'better-lyrics', 'qq', 'kugou'].map(source => ({ source, ...fields })));
+    expect(calls).toEqual([{ source: 'lrclib', q: keywords },
+      ...['better-lyrics', 'qq', 'kugou'].map(source => ({ source, ...fields }))]);
     await page.locator('[data-history="lrclib"]').click();
+    await expect(form.getByRole('searchbox')).toHaveValue(keywords);
     await expect(list).toContainText('Live <script>');
     await list.locator('button').first().press('Enter');
     await expect(page.locator('.lyrics-text')).toHaveText('Altra versione');
@@ -66,6 +74,8 @@ test('quattro fonti, omonimi e anteprima da tastiera, salvataggio atomico e riap
     await page.locator('[data-choose]').press('Enter');
     const edit = page.locator('#song-form');
     await expect(edit.locator('[name=lyrics]')).toHaveValue(text);
+    await expect(edit.locator('[name=title]')).toHaveValue(fields.title);
+    await expect(edit.locator('[name=artist]')).toHaveValue(fields.artist);
     await expect(edit.locator('[name=album]')).toHaveValue('Live <script>');
     await edit.locator('[data-include]').check();
     expect(saved().songs).toEqual([]);
@@ -104,6 +114,7 @@ test('mobile scuro, metadati assenti, annullamento e sostituzione con scelta cre
     const form = await open(page);
     const fits = async () => expect(await page.locator('.modal-content').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await form.locator('select').selectOption('qq');
+    await form.getByRole('searchbox').fill(signature);
     await form.locator('[type=submit]').click();
     await expect(page.locator('.lyrics-results')).toContainText('Album non confermato');
     await fits();
@@ -112,7 +123,8 @@ test('mobile scuro, metadati assenti, annullamento e sostituzione con scelta cre
     await page.locator('[data-choose]').click();
     const edit = page.locator('#song-form');
     await expect(edit.locator('[name=title]')).toHaveValue(fields.title);
-    await edit.locator('[name=title]').fill('Titolo mio');
+    const ownTitle = 'Titolo mio - Live';
+    await edit.locator('[name=title]').fill(ownTitle);
     await edit.locator('[name=lyrics]').fill('Prima');
     await edit.locator('[name=copyright]').fill('Miei');
     await edit.locator('[type=submit]').click();
@@ -131,16 +143,16 @@ test('mobile scuro, metadati assenti, annullamento e sostituzione con scelta cre
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
     await page.locator('[data-action="edit-song"]').click();
     await edit.locator('[name=lyrics]').fill('Bozza');
-    const search = async () => {
+    const search = async (title = 'Solo ricerca') => {
       await page.locator('[data-action="search-lyrics"]').click();
-      await expect(form.locator('[name=title]')).toHaveValue('Titolo mio');
-      await form.locator('[name=title]').fill('Solo ricerca');
+      await expect(form.getByRole('searchbox')).toHaveValue(ownTitle + ' - Isole - Porto');
+      if (title !== ownTitle) await form.getByRole('searchbox').fill(title + ' - Isole - Porto');
       await form.locator('select').selectOption('kugou');
       await form.locator('[type=submit]').click();
       await page.locator('[data-preview]').click();
-      expect(input).toEqual({ ...fields, title: 'Solo ricerca', duration: 90, source: 'kugou' });
+      expect(input).toEqual({ ...fields, title, duration: 90, source: 'kugou' });
     };
-    await search();
+    await search(ownTitle);
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
     await expect(edit.locator('[name=lyrics]')).toHaveValue('Bozza');
     await search();
@@ -152,7 +164,7 @@ test('mobile scuro, metadati assenti, annullamento e sostituzione con scelta cre
     await page.locator('[data-choose]').click();
     await edit.locator('[type=submit]').click();
     await expect(edit).toHaveCount(0);
-    expect(saved()).toMatchObject({ ...fields, title: 'Titolo mio', lyrics: text, copyright: 'Miei · © Voci <img src=x>',
+    expect(saved()).toMatchObject({ ...fields, title: ownTitle, lyrics: text, copyright: 'Miei · © Voci <img src=x>',
       lyricsOrigin: { source: 'kugou', externalId: null } });
     expect(await page.locator('audio').evaluate(audio => audio.paused)).toBe(false);
   } finally { await backend.close(); }
@@ -169,14 +181,14 @@ test('errori distinti, limite comune con Retry-After, risultati precedenti e acc
       const code = errors[count++][0];
       throw Object.assign(fail(code === 'LYRICS_RATE' ? 429 : 502, code, 'Fixture'), { retryAfter: 3 });
     }
-    return { source, requested, results: requested.title === fields.title ? [result(source)] : [] };
+    return { source, requested, results: requested.q === keywords ? [result(source)] : [] };
   } });
   try {
     await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();
     const form = await open(page), submit = form.locator('[type=submit]'), status = page.locator('.lyrics-message');
     await submit.click();
     await expect(page.locator('[data-preview]')).toBeVisible();
-    await form.locator('[name=title]').fill('Altra');
+    await form.getByRole('searchbox').fill('Altra');
     await expect(page.locator('[data-preview]')).toHaveCount(0);
     await submit.click(); await expect(status).toContainText('Nessun risultato');
     await form.locator('select').selectOption('better-lyrics');
@@ -308,8 +320,7 @@ test('libreria senza scaletta e ricerca da tastiera usano solo la pagina locale'
     await expect(tabs.last()).toBeFocused();
     await page.keyboard.press('Enter');
     const form = page.locator('#lyrics-search');
-    await form.locator('[name=title]').fill(fields.title);
-    await form.locator('[name=artist]').fill(fields.artist);
+    await form.getByRole('searchbox').fill(fields.artist);
     expect(calls).toEqual([]);
     await form.locator('[type=submit]').press('Enter');
     await page.locator('[data-preview]').press('Enter');

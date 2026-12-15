@@ -145,7 +145,7 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
 
   await click('[data-action="add-song"]');
   await click('[data-source="online"]');
-  assert.equal(document.activeElement, document.querySelector('#lyrics-search [name="title"]'));
+  assert.equal(document.activeElement, document.querySelector('#lyrics-search [type="search"]'));
   await click('[data-source="library"]');
   assert.equal(document.activeElement, document.querySelector('#add-local-search'));
   await click('[data-action="new-song-for-set"]');
