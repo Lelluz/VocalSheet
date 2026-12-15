@@ -1,6 +1,6 @@
 import { invalidQuery, invalidResponse, lyricsResult } from './common.mjs';
+import { stripLrcTimes } from './timed-text.mjs';
 
-const userAgent = 'VocalSheet/1.0.0 (http://127.0.0.1:3000/)';
 const validId = id => Number.isSafeInteger(id) && id > 0;
 
 function plainText(track) {
@@ -13,8 +13,7 @@ function plainText(track) {
   if (raw.length > 200000) throw invalidResponse();
   return raw.replace(/^\uFEFF/, '').split(/\r\n?|\n/)
     .filter(line => !/^\s*\[(?:ar|al|ti|au|by|length|offset|re|ve|la):[^\]]*\]\s*$/i.test(line))
-    .map(line => line.replace(/\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\] ?/g, '')
-      .replace(/<\d{1,3}:\d{2}(?:[.:]\d{1,3})?>/g, ''))
+    .map(stripLrcTimes)
     .join('\n');
 }
 
@@ -32,14 +31,14 @@ export async function lrclib(requested, { getJson, signal }) {
   if (requested.externalId !== undefined) {
     const id = requested.externalId;
     if (typeof id !== 'string' || !validId(Number(id)) || String(Number(id)) !== id) throw invalidQuery();
-    const track = await getJson(new URL('https://lrclib.net/api/get/' + id), { signal, userAgent });
+    const track = await getJson(new URL('https://lrclib.net/api/get/' + id), { signal });
     return [record(track, id)];
   }
   const url = new URL('https://lrclib.net/api/search');
   url.searchParams.set('track_name', requested.title);
   url.searchParams.set('artist_name', requested.artist);
   if (requested.album) url.searchParams.set('album_name', requested.album);
-  const tracks = await getJson(url, { signal, userAgent });
+  const tracks = await getJson(url, { signal });
   if (!Array.isArray(tracks) || tracks.length > 20) throw invalidResponse();
   return tracks.map(track => record(track));
 }

@@ -37,9 +37,64 @@
 
 Sei candidati su 120 non avevano titolo e artista entrambi esatti. Nessun errore di rete nel campione. Questi controlli non certificano la trascrizione integrale o l’edizione musicale. La [specifica LRCLIB](https://lrclib.net/docs.txt) descrive accesso, identificazione e limiti. Restano da chiarire provenienza a monte e permessi per conservazione, modifica, stampa e PDF delle singole opere.
 
+## Sessione 2 — Better Lyrics, QQ Music e KuGou
+
+**Completata il 15 dicembre 2026.** Il [backend di sola lettura](architecture.md#ricerca-dei-testi) gestisce le quattro fonti su due servizi HTTP. Interfaccia, dati personali, salvataggio, audio e backup invariati. Nessuna riscrittura Git.
+
+### Contratto e accesso
+
+Il [secondo connettore](../server/lyrics/better-lyrics.mjs) usa i tre [endpoint documentati](https://docs.betterlyrics.org/docs/providers) e i parametri della [specifica OpenAPI](https://api.betterlyrics.org/openapi.json). Titolo e artista sono obbligatori nell’app. Se disponibili si inviano anche album e durata in secondi interi. Entrambi possono cambiare la chiave della [cache remota](https://docs.betterlyrics.org/docs/caching). Nessuna durata viene salvata.
+
+La [guida di accesso](https://docs.betterlyrics.org/docs/authentication) dichiara sospesa l’emissione di chiavi e limita la richiesta di chiave alle letture TTML fuori cache. Il [gestore pubblico delle richieste](https://github.com/better-lyrics/api/blob/adcc05580540af47993a9f67b7acbce57f571039/internal/httpapi/lyrics.go) prevede un controllo anche sulle altre fonti. Le prove hanno rilevato 401 con richiesta di chiave e `MISS` per tutte e tre. La rotta locale risponde 502 `LYRICS_AUTH` e la sessione rimane valida. Non vengono inviate chiavi né avviati tentativi alternativi. I [limiti per IP](https://docs.betterlyrics.org/docs/rate-limiting) variano su due livelli, con accesso ristretto alla cache nel secondo. Il client comune applica il limite locale e rispetta `Retry-After` per tutte e tre le fonti. LRCLIB resta indipendente.
+
+### Valutazione dei parser
+
+- Provato [@braccato/parsers](https://docs.betterlyrics.org/braccato/parsers) 0.4.3 con import ESM su Node 24.16 in una directory temporanea. TTML, QRC e LRC letti senza DOM del browser. Pacchetto di 35807 byte non compressi, 10 pacchetti MIT inclusi `@braccato/types` e `fast-xml-parser` 5.12.1, circa 1,99 MB installati. Nessun avviso npm nella prova isolata.
+- Con fixture originali ha restituito versi anche con una chiusura TTML errata e QRC troncato, espanso un’entità interna e accettato TTML di oltre 2 MiB. Ha scartato un credito QRC, perso separazioni fra strofe e generato righe per pause musicali. Per questo caso d’uso servirebbe comunque una seconda validazione.
+- Scelto [saxes](https://github.com/lddubeau/saxes) 6.0.0 (ISC, unica dipendenza `xmlchars` 2.2.0 MIT), già presente con jsdom, dichiarato tramite npm per l’uso diretto solo nel server. Nessuna nuova versione nel lockfile. [Lettura XML](../server/lyrics/xml.mjs) e [conversione delle righe](../server/lyrics/timed-text.mjs) limitate, senza DTD o risoluzione esterna. Restano significativi gli spazi tra le sillabe [TTML](https://docs.betterlyrics.org/docs/response-format) e i ritorni a capo dell’attributo [QRC](https://docs.betterlyrics.org/docs/qrc-format). Le etichette di credito conservano il ruolo dichiarato. Il tag `by` può indicare il curatore del file. Nessuna attribuzione dedotta da nome dell’interprete, titolo richiesto o pause.
+
+### Verifiche reali
+
+Richieste sequenziali senza credenziali esterne dal server compilato con account ordinario temporaneo. Per le prime sei righe solo titolo e artista. Per le altre tre anche album e secondi indicati, solo verso Better Lyrics. LRCLIB ricontrollato per titolo e artista su tutte e nove. Le prove preliminari dirette degli endpoint hanno verificato stato HTTP e formato. La tabella conta una sola ricerca applicativa per brano e fonte.
+
+| Brano · artista | LRCLIB | Better Lyrics TTML | QQ Music QRC | KuGou LRC |
+| --- | --- | --- | --- | --- |
+| Albachiara · Vasco Rossi | 200 | 401 | 401 | 401 |
+| La cura · Franco Battiato | 200 | 401 | 401 | 401 |
+| Volare · Domenico Modugno | 200 | 401 | 401 | 401 |
+| Imagine · John Lennon | 200 | 200 | 401 | 401 |
+| Yellow · Coldplay | 200 | 200 | 401 | 401 |
+| Hello · Adele | 200 | 401 | 401 | 401 |
+| Wanderlust · The Weeknd · Kiss Land (Deluxe), 307 s | 200 | 200 | 200 | 401 |
+| Bohemian Rhapsody · Queen · A Night at the Opera, 354 s | 200 | 200 | 200 | 200 |
+| E85 · Don Toliver · OCTANE, 154 s | 200 | 200 | 200 | 401 |
+
+| Fonte | Testi pertinenti su 9 brani | 401 | Assenti o vuoti | Brani aggiunti oltre a LRCLIB |
+| --- | ---: | ---: | ---: | ---: |
+| LRCLIB | 9 | 0 | 0 | — |
+| Better Lyrics | 5 | 4 | 0 | 0 |
+| QQ Music | 3 | 6 | 0 | 0 |
+| KuGou | 1 | 8 | 0 | 0 |
+
+**Come leggere i dati.** Per ogni 200 sono stati trovati due riscontri lessicali. LRCLIB ha fornito 20 candidati per ricerca, con almeno un candidato pertinente. Per le nuove fonti sono stati confrontati anche i vocaboli con quelli dei candidati LRCLIB in memoria e controllata l’assenza di tempi e marcatori nel testo. Nessuna opera palesemente diversa, nessun altro errore HTTP o di rete. Un 401 non dimostra l’assenza di un testo. Il campione era già coperto da LRCLIB e non misura il vantaggio su brani che vi mancano. Nessun testo reale conservato.
+
+**Edizioni.** I cinque TTML riportano durata, senza titolo e artista confermati. Quattro hanno autori espliciti. KuGou non ha identificato l’edizione. QQ riporta per Wanderlust l’album senza indicazione Deluxe, per Bohemian Rhapsody una rimasterizzazione 2011 dalla colonna sonora e per E85 la versione Explicit. Sono testi pertinenti all’opera con edizione diversa o da confermare. Nessuna certificazione di completezza, esattezza integrale o corrispondenza all’audio.
+
+### Provenienza e diritti
+
+Il [codice pubblico dei connettori](https://github.com/better-lyrics/api/tree/adcc05580540af47993a9f67b7acbce57f571039/services/providers) indica Apple Music per TTML e i rispettivi cataloghi per QQ e KuGou. Nessun passaggio esplicito dal servizio escluso è emerso nei percorsi esaminati. Si interrogano solo i tre percorsi approvati. La versione in esercizio, le singole copie in cache e la filiera a monte delle trascrizioni non sono dimostrabili dalle risposte.
+
+La guida tecnica suggerisce la [cache lato client](https://docs.betterlyrics.org/docs/best-practices). Non è stata individuata un’autorizzazione generale per conservare le opere in libreria, modificarle, stamparle o distribuirle in PDF. I termini di [Apple](https://www.apple.com/legal/internet-services/itunes/it/terms.html), [QQ Music](https://y.qq.com/i/user_terms.html) e [KuGou](https://m.kugou.com/html/service.html) pongono limiti alla riproduzione o alla modifica. Anche [LRCLIB](https://lrclib.net/terms) rimanda ai diritti di terzi. Le licenze del software riguardano il codice. Usare solo materiale per cui si dispone dei diritti necessari e conservare le attribuzioni dovute.
+
+### Fixture e infrastruttura locale
+
+- [10 nuovi test](../tests/better-lyrics.test.mjs), 20/20 mirati, `npm test` 140/140 e `npm run build` riuscita nella copia isolata senza ambiente personale. `npm audit` segnala una vulnerabilità alta preesistente in DOMPurify 3.4.17 tramite jsPDF, nessuna segnalazione per la catena XML. Nessuna correzione automatica.
+- Server compilato in ascolto su `127.0.0.1:3000`. Pagina 200, anonimo 401, fonte errata 400, CSRF assente 403. Workspace ed ETag invariati dopo le ricerche. Vite di prova su `127.0.0.1:5173`. DB, media e profili temporanei. Rimossa la directory di prova della Sessione 1 dopo aver scollegato la sola junction e verificato l’assenza di altri reparse point.
+- Chromium, due file di test esistenti, 5/7 al primo passaggio. Il test dell’estensione reale su sito simulato è passato invariato al secondo tentativo dopo un timeout. Il controllo A4 legge `src` sul contenitore `.paper-cover`. Con `.paper-cover img` nella sola copia temporanea sono passati cover offline, colonne, stampa, PDF e palco. Il selettore nel checkout resta da aggiornare con i test UI. Nessuna prova del vecchio sito reale.
+
 ### Prossimi passi
 
-**Sessione 2 — Better Lyrics, QQ Music e KuGou.** Completare il secondo connettore, valutare i parser e confrontare le tre fonti con il campione sopra, distinguendo versioni errate, indisponibilità e copertura aggiuntiva. Seguiranno interfaccia e salvataggio, conversione verificata dei dati e dei backup, ritiro del sistema precedente e infine una sessione dedicata alla storia Git. Prima della conversione reale servono copie private di recupero con custodia e scadenza definite. Ogni sessione aggiorna il piano, documenta prove e limiti, crea il commit locale senza push e consegna il prompt autonomo per la successiva fino alla chiusura.
+**Sessione 3 — Ricerca online, confronto e salvataggio.** Implementare i punti 5 e 6 della sezione 3 e i contratti minimi per nuovi brani e sostituzione. Verificare anche la separazione fra fonte scelta e risultati precedenti. Seguiranno conversione verificata dei dati e dei backup, ritiro del sistema precedente e infine una sessione dedicata alla storia Git. Prima della conversione reale servono copie private di recupero con custodia e scadenza definite. Ogni sessione aggiorna il piano, documenta prove e limiti, crea il commit locale senza push e consegna il prompt autonomo per la successiva fino alla chiusura.
 
 ## 1. Perimetro deciso
 

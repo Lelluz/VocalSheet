@@ -31,7 +31,7 @@ async function readJson(response, signal) {
 export function lyricsClient({ fetchImpl = fetch, now = Date.now, timeoutMs = 10000 } = {}) {
   let nextRequest = 0;
   let pending = false;
-  return async (url, { signal, userAgent }) => {
+  return async (url, { signal, provider }) => {
     signal?.throwIfAborted();
     const start = now();
     if (pending || start < nextRequest) throw limited(Math.max(1, Math.ceil((nextRequest - start) / 1000)));
@@ -42,7 +42,7 @@ export function lyricsClient({ fetchImpl = fetch, now = Date.now, timeoutMs = 10
     let response;
     try {
       response = await fetchImpl(url, { signal: combined, redirect: 'error', credentials: 'omit',
-        headers: { Accept: 'application/json', 'User-Agent': userAgent } });
+        headers: { Accept: 'application/json', 'User-Agent': 'VocalSheet/1.0.0 (http://127.0.0.1:3000/)' } });
       combined.throwIfAborted();
       if (response.status === 429 || response.status === 503) {
         const time = now();
@@ -54,6 +54,7 @@ export function lyricsClient({ fetchImpl = fetch, now = Date.now, timeoutMs = 10
       if (response.status === 403) throw fail(502, 'LYRICS_FORBIDDEN', 'Accesso negato dalla fonte dei testi.');
       if (response.status === 404) throw fail(404, 'LYRICS_NOT_FOUND', 'La versione richiesta non è disponibile.');
       if (response.status !== 200 || response.redirected) throw unavailable();
+      if (provider && response.headers.has('x-provider') && response.headers.get('x-provider') !== provider) throw invalidResponse();
       return await readJson(response, combined);
     } catch (error) {
       signal?.throwIfAborted();

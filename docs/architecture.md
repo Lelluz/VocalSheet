@@ -106,6 +106,7 @@ Il proprietario deriva dalla sessione, mai dal body. ID estranei non sono access
 | --- | --- |
 | Ricerca | `{"source":"lrclib","title":"Fari","artist":"Isole","album":"Mare","duration":180.5}` |
 | Dettaglio | `{"source":"lrclib","externalId":"37"}` |
+| Altra fonte | `{"source":"qq","title":"Fari","artist":"Isole"}` |
 
 [index.mjs](../server/lyrics/index.mjs) seleziona la fonte abilitata. [common.mjs](../server/lyrics/common.mjs) limita titolo e artista obbligatori a 300 caratteri ciascuno, album facoltativo a 2000, durata facoltativa a 0–86400 secondi. Rifiuta campi aggiuntivi. La durata è un indizio transitorio del catalogo o dell’originale. [lrclib.mjs](../server/lyrics/lrclib.mjs) invia a `/api/search` solo titolo, artista ed eventuale album. Conserva fino a 20 versioni nell’ordine della fonte. Il dettaglio esplicito usa `/api/get/{id}` e verifica l’ID decimale positivo, intero sicuro e identico a quello richiesto.
 
@@ -117,7 +118,19 @@ La risposta è `{source, requested, results}`. `requested` contiene i campi di r
 
 LRCLIB preferisce `plainLyrics`, con ripiego su `syncedLyrics` senza marcatori temporali LRC. Il testo conserva spazi, strofe e ripetizioni, con terminatori LF e limite di 200000 caratteri. Tutti i campi sono dati esterni da rendere con `escape()`.
 
-[http.mjs](../server/lyrics/http.mjs) usa un client per servizio nel processo. Una richiesta alla volta, almeno un secondo fra gli avvii, nessuna coda o ripetizione automatica. HTTPS a destinazione fissa, client identificato, nessun redirect o credenziale, scadenza complessiva di 10 s e JSON UTF-8 limitato a 2 MiB durante la lettura. La chiusura della connessione annulla la richiesta.
+Le sole altre fonti accettate passano da [better-lyrics.mjs](../server/lyrics/better-lyrics.mjs) su `https://api.betterlyrics.org`. Una GET per ricerca con `s`, `a` e, se disponibili, `al` e `d` arrotondato al secondo intero. Nessun dettaglio per ID, chiave, ricerca alternativa automatica o cache locale. Si verifica anche `X-Provider` quando presente.
+
+| `source` | Endpoint | Dati letti |
+| --- | --- | --- |
+| `better-lyrics` | `/getLyrics` | `ttml`, paragrafi e strofe del corpo, eventuale durata del documento, titolo, autori e copyright espliciti |
+| `qq` | `/qq/getLyrics` | `provider: qq`, `lyrics` in XML QRC con `Lyric_1.LyricContent` multilinea |
+| `kugou` | `/kugou/getLyrics` | `provider: kugou`, `lyrics` in LRC |
+
+Un 404 di queste tre ricerche restituisce `results: []`. Con HTTP 200 il campo previsto deve esistere. Un valore nullo o vuoto, oppure un documento senza versi, produce un solo risultato `missing`. Serve un flag booleano esplicito per `instrumental`. Un testo disponibile può avere `metadata: {}` ed `externalId: null`. La durata TTML descrive il documento e può differire dalla registrazione. Nessun interprete viene dedotto dal nome di una voce.
+
+[xml.mjs](../server/lyrics/xml.mjs) legge eventi XML con `saxes` solo sul server. Rifiuta DTD, istruzioni di elaborazione, entità non definite, errori XML, oltre 32 livelli, 30000 elementi o 64 attributi per elemento. Converte i ritorni a capo nell’attributo QRC in riferimenti numerici prima della normalizzazione XML. [timed-text.mjs](../server/lyrics/timed-text.mjs) conserva titolo, artista e album dichiarati nelle intestazioni, separa crediti riconoscibili e ricompone le parole. Le ripetizioni LRC con più tempi vengono espanse entro il limite del testo e di 20000 righe. Limite iniziale di 500000 unità UTF-16 per ciascuno dei tre formati.
+
+[http.mjs](../server/lyrics/http.mjs) usa due client nel processo. LRCLIB ha un limite indipendente. Le tre fonti di Better Lyrics condividono richiesta in corso e attesa dopo 429/503. Per servizio si ammette una richiesta alla volta, almeno un secondo fra gli avvii, nessuna coda o ripetizione automatica. HTTPS a destinazione fissa, client identificato, nessun redirect o credenziale, scadenza complessiva di 10 s e JSON UTF-8 limitato a 2 MiB durante la lettura. La chiusura della connessione annulla la richiesta.
 
 | HTTP locale | Codice | Significato |
 | --- | --- | --- |

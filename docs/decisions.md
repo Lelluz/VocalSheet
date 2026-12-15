@@ -283,8 +283,14 @@ La selezione del controller segue il brano aperto e non impedisce nuovi lavori q
 
 ## D24 — Ricerca dei testi separata dal salvataggio
 
-Dal 15 dicembre 2026 il backend espone [una ricerca autenticata](architecture.md#ricerca-dei-testi) con LRCLIB. D04 e D09 descrivono ancora il flusso usato nell’interfaccia durante la transizione. D05 resta separata.
+Dal 15 dicembre 2026 il backend espone [una ricerca autenticata](architecture.md#ricerca-dei-testi) con LRCLIB, Better Lyrics, QQ Music e KuGou. D04 e D09 descrivono ancora il flusso usato nell’interfaccia durante la transizione. D05 resta separata.
 
-La POST trasporta solo i parametri ammessi, con origine e CSRF anche se non modifica il workspace. La ricerca restituisce le versioni già disponibili senza richiedere ogni dettaglio. Fonte, ID esterno facoltativo e metadati della risposta sono distinti dai criteri inviati. Così un album richiesto non diventa un’attribuzione e una durata di catalogo non modifica i totali delle scalette. Nessuna selezione automatica, memorizzazione dei tempi o nuova dipendenza.
+La POST trasporta solo i parametri ammessi, con origine e CSRF anche se non modifica il workspace. La ricerca restituisce le versioni già disponibili senza richiedere ogni dettaglio. Fonte, ID esterno facoltativo e metadati della risposta sono distinti dai criteri inviati. Così un album richiesto non diventa un’attribuzione e una durata di catalogo non modifica i totali delle scalette. Nessuna selezione automatica o memorizzazione dei tempi.
 
 Il limite è condiviso nel processo per servizio HTTP, perché più utenti locali possono uscire dallo stesso indirizzo. I rifiuti di accesso del fornitore restano distinti dal 401 che chiuderebbe la sessione dell’app. [Test automatici](../tests/lyrics.test.mjs) e [prove reali](piano-ricerca-testi.md#sessione-1--inventario-e-fondamenta) coprono separatamente questi vincoli e la disponibilità osservata.
+
+## D25 — Conversione dei testi sul server
+
+Better Lyrics, QQ Music e KuGou condividono il secondo client HTTP. Anche QQ e KuGou hanno chiesto una chiave su ricerche reali. Nessun tentativo di autenticazione esterna. Un rifiuto lascia disponibili la sessione locale e LRCLIB. Ogni ricerca può restituire una versione senza identità verificabile o con un album diverso. L’anteprima dovrà distinguere i criteri dai dati attestati e chiedere una scelta esplicita.
+
+Per TTML e QRC si usa `saxes` con limiti espliciti. Era già nel lockfile di sviluppo e ora è dichiarato a runtime. Le prove con `@braccato/parsers` hanno mostrato tolleranza di XML corrotto, perdita di crediti e separatori di strofa. La conversione locale conserva questi dati ed evita il modello temporale e le righe sintetiche per il karaoke. [Valutazione e limiti](piano-ricerca-testi.md#sessione-2--better-lyrics-qq-music-e-kugou) e [regressioni](../tests/better-lyrics.test.mjs).

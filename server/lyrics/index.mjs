@@ -1,19 +1,24 @@
 import { invalidQuery, searchMetadata } from './common.mjs';
 import { lyricsClient } from './http.mjs';
 import { lrclib } from './lrclib.mjs';
+import { betterLyrics, isBetterSource } from './better-lyrics.mjs';
 
 export function createLyricsSearch(options) {
-  const getJson = lyricsClient(options);
+  const getLibrary = lyricsClient(options);
+  const getBetter = lyricsClient(options);
   return async (input, { signal } = {}) => {
-    if (input?.source !== 'lrclib') throw invalidQuery();
+    const source = input?.source;
+    if (source !== 'lrclib' && !isBetterSource(source)) throw invalidQuery();
     let requested;
     if (Object.hasOwn(input, 'externalId')) {
-      if (Object.keys(input).length !== 2 || typeof input.externalId !== 'string') throw invalidQuery();
+      if (source !== 'lrclib' || Object.keys(input).length !== 2 || typeof input.externalId !== 'string') throw invalidQuery();
       requested = { externalId: input.externalId };
     } else requested = searchMetadata(input);
-    const results = await lrclib(requested, { getJson, signal });
+    const results = source === 'lrclib'
+      ? await lrclib(requested, { getJson: getLibrary, signal })
+      : await betterLyrics(source, requested, { getJson: getBetter, signal });
     signal?.throwIfAborted();
-    return { source: input.source, requested, results };
+    return { source, requested, results };
   };
 }
 

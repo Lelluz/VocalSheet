@@ -323,7 +323,7 @@ Restore refuses an existing database destination. Never copy only the main file 
 
 No UI framework or TypeScript is required. Missing covers use a CSS placeholder. Fonts load from Google Fonts when online, with system-font fallback offline. Keep the local server running for offline use; VocalSheet is not a service-worker PWA.
 
-The [lyrics search rework](docs/piano-ricerca-testi.md) starts with an authenticated, read-only [backend API](docs/architecture.md#ricerca-dei-testi). Only LRCLIB is enabled there. The current import interface remains unchanged during this transition. The automated tests use fixtures and require no provider account.
+The [lyrics search rework](docs/piano-ricerca-testi.md) provides an authenticated, read-only [backend API](docs/architecture.md#ricerca-dei-testi). Each request selects LRCLIB, Better Lyrics, QQ Music or KuGou. The last three share Better Lyrics infrastructure and can require a key on a cache miss. VocalSheet sends no key. The current import interface remains unchanged during this transition. Automated tests use fixtures. See the [live checks and usage limits](docs/piano-ricerca-testi.md#sessione-2--better-lyrics-qq-music-e-kugou) before using any lyrics.
 
 ### Commands and verification
 
