@@ -107,7 +107,9 @@ test('delayed version switches preserve the latest intent and cannot resume afte
     await context.route('**/api/audio/*', async route => { blocked++; await gate; await route.fallback().catch(() => {}); });
     await select.selectOption('instrumental'); await expect.poll(() => blocked).toBeGreaterThan(0);
     await select.selectOption('original'); await select.selectOption('instrumental');
+    await expect(page.locator('.audio-player-toggle .loading-wave')).toBeVisible();
     await page.getByRole('button', { name: 'Annulla avvio', exact: true }).click();
+    await expect(page.locator('.audio-player-toggle .loading-wave')).toHaveCount(0);
     release();
     await expect.poll(() => audio.evaluate(audio => audio.currentTime)).toBeCloseTo(10, 0);
     expect(await audio.evaluate(audio => audio.paused)).toBe(true);

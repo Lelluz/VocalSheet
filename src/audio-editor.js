@@ -1,6 +1,7 @@
 import { formatDuration, isDeezerTrack, isYouTubeMusicTrack } from './model.js';
 import { rankDeezerTracks as rankAudioTracks } from './deezer-client.js';
 import { icon, refreshIcons } from './icons.js';
+import { bindSearchStatus, loadingWave, setStatus } from './loading.js';
 import { safeAudioArtwork } from './audio-artwork.js';
 import { audioCompanionSettingsHTML, bindAudioCompanionSettings } from './audio-companion-settings.js';
 
@@ -35,9 +36,13 @@ export const audioEditorHTML = () => `<section class="audio-editor" aria-label="
     <div data-deezer-panel>
       <div class="audio-search-controls"><label class="audio-provider-label">Servizio audio<select data-audio-provider><option value="youtube-music">YouTube Music</option><option value="deezer">Deezer</option></select></label>
       <div class="audio-search-row"><label><span data-catalog-label>Titolo o artista</span><input data-deezer-query maxlength="300" placeholder="Titolo del brano o artista" /></label><button type="button" class="button primary" data-deezer-search>${icon('search')}</button></div></div>
-      <div class="audio-search-tools"><button type="button" class="text-button" data-deezer-broad>${icon('search')} Cerca solo il titolo</button><span data-deezer-count></span></div>
-      <p data-deezer-capability role="status">Verifica disponibilità download…</p>
-      <p data-deezer-status role="status" aria-live="polite"></p><button type="button" class="text-button" data-audio-cancel hidden>${icon('x')} Annulla operazione</button>
+      <div class="audio-search-tools"><button type="button" class="text-button" data-deezer-broad>${icon('search')} Cerca solo il titolo</button><span data-deezer-count role="status"></span></div>
+      <p data-deezer-capability role="status"></p>
+      <div class="search-feedback">
+        <p data-deezer-status role="status"></p>
+        <button type="button" class="text-button" data-search-cancel aria-label="Annulla ricerca" hidden>${icon('x')} Annulla</button>
+        <button type="button" class="text-button" data-audio-cancel hidden>${icon('x')} Annulla operazione</button>
+      </div>
       <div data-deezer-results><div class="audio-search-empty"><span aria-hidden="true">♫</span><strong>Trova la versione giusta</strong><p>La ricerca è già pronta con titolo e artista.<br>Premi Invio o la lente per cercare.</p></div></div>
       <details class="audio-association" data-deezer-association><summary>Collegamento al catalogo <span data-association-badge></span></summary><div data-deezer-selected></div><button type="button" class="text-button" data-deezer-remove>${icon('unlink')} Rimuovi associazione</button></details>
     </div>
@@ -48,13 +53,23 @@ export const audioEditorHTML = () => `<section class="audio-editor" aria-label="
     <button type="button" class="text-button" data-audio-file-cancel hidden>${icon('x')} Annulla caricamento</button>
   </section>
   <section id="audio-section-generation" role="tabpanel" aria-labelledby="audio-tab-generation" tabindex="0" hidden>${audioCompanionSettingsHTML(true)}</section>
-  <details class="audio-storage"><summary>Formati e spazio disponibile</summary><p>MP3 o WAV PCM. I file sono condivisi fra le scalette.</p><p data-audio-usage role="status"></p></details>
+  <details class="audio-storage"><summary>Formati e spazio disponibile</summary><p>MP3 o WAV PCM. I file sono condivisi fra le scalette.</p><p data-audio-usage role="status">${loadingWave}Verifica dello spazio disponibile…</p></details>
 </section>`;
 
 export function bindAudioEditor(root, { api, song, escape, mutate, preview, previewFile, previewDeezer, associate, companion, songs, previewGenerated }) {
-  let pending = {}; let search; let upload; let disposed = false; let requestId = 0; let busy = false; let canDownload = false;
+  let pending = {}; let search; let upload; let disposed = false; let busy = false; let canDownload = false;
   let companionBinding;
   const $ = selector => root.querySelector(selector);
+  const query = $('[data-deezer-query]'), results = $('[data-deezer-results]');
+  const status = $('[data-deezer-status]'), cancel = $('[data-search-cancel]');
+  const setSearchStatus = bindSearchStatus({ status, results, cancel, field: query, submit: $('[data-deezer-search]') });
+  const resetSearch = (message = '') => {
+    search?.abort();
+    search = null;
+    results.replaceChildren();
+    $('[data-deezer-count]').textContent = '';
+    setSearchStatus(null, message);
+  };
   let activeSection = 'files';
   let operationSection = 'catalog';
   const showSection = (id, focus = false) => {
@@ -127,17 +142,19 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
   };
   const refreshUsage = () => api.request('/audio/usage').then(({ used, limits }) => {
     if (!disposed) $('[data-audio-usage]').textContent = `Spazio usato: ${mib(used)} / ${mib(limits.quota)}. Massimo ${mib(limits.file)} e ${Math.floor(limits.duration / 60)} minuti per file.`;
-  }).catch(() => {});
+  }).catch(() => {
+    if (!disposed) $('[data-audio-usage]').textContent = 'Spazio disponibile non verificato.';
+  });
   const setBusy = value => {
     busy = value;
     $('.audio-operation').hidden = !value || activeSection === operationSection;
-    $('[data-audio-operation-status]').textContent = value ? `Operazione in corso in ${operationSection === 'files' ? 'File salvati' : 'Cerca e scarica'}.` : '';
+    setStatus($('[data-audio-operation-status]'), value ? `Operazione in corso in ${operationSection === 'files' ? 'File salvati' : 'Cerca e scarica'}.` : '', value);
     for (const input of root.querySelectorAll('[data-audio-provider], [data-audio-file], [data-audio-remove], [data-deezer-choose], [data-deezer-remove], [data-file-retry], [data-file-discard], [data-deezer-download], [data-deezer-current], [data-deezer-query], [data-deezer-search], [data-deezer-broad]')) {
       input.disabled = value || input.hasAttribute('data-audio-remove') && !song()?.audio?.[input.dataset.audioRemove]
         || (input.hasAttribute('data-deezer-download') || input.hasAttribute('data-deezer-current')) && !canDownload;
     }
-    $('[data-audio-cancel]').hidden = !value;
-    $('[data-audio-file-cancel]').hidden = !value || operationSection !== 'files';
+    $('[data-audio-cancel]').hidden = !upload || operationSection !== 'catalog';
+    $('[data-audio-file-cancel]').hidden = !upload || operationSection !== 'files';
     companionBinding?.refresh();
   };
   const capability = data => {
@@ -150,15 +167,18 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
   };
   const download = async track => {
     if (busy || !canDownload) return;
-    const status = $('[data-deezer-status]');
+    if (search) resetSearch();
     const selectedProvider = provider, name = names[provider];
-    operationSection = 'catalog'; upload = new AbortController(); setBusy(true); status.textContent = `Preparazione del download ${name}…`;
+    operationSection = 'catalog'; upload = new AbortController(); setBusy(true);
+    setStatus(status, `Preparazione del download ${name}…`, true);
+    status.parentElement.scrollIntoView({ block: 'nearest' });
     try {
       await mutate(() => api.downloadAudio(selectedProvider, song().id, track.id, { signal: upload.signal, onProgress: progress => {
         if (disposed) return;
-        status.textContent = progress.phase === 'prepare' ? `Preparazione della traccia ${name}…`
+        const message = progress.phase === 'prepare' ? `Preparazione della traccia ${name}…`
           : progress.phase === 'verify' ? 'Verifica e salvataggio della traccia completa…'
             : `Download ${name}: ${progress.total ? Math.min(99, Math.floor(progress.received / progress.total * 100)) + '%' : mib(progress.received || 0)}`;
+        setStatus(status, message, true);
       } }));
       if (!disposed) {
         delete pending.original; $('[data-audio-file="original"]').value = '';
@@ -171,10 +191,14 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     if (busy) return;
     const status = $(`[data-audio-role="${role}"] [data-audio-status]`);
     operationSection = 'files'; upload = new AbortController(); setBusy(true);
+    setStatus(status, 'Caricamento audio…', true);
     try {
       const mime = /\.wav$/i.test(file.name) ? 'audio/wav' : 'audio/mpeg';
       await mutate(() => api.upload(`/songs/${song().id}/audio/${role}`, file, { mime, signal: upload.signal,
-        onProgress: percentage => { if (!disposed) status.textContent = percentage === 100 ? 'Verifica e salvataggio…' : `Caricamento: ${percentage ?? 0}%`; } }));
+        onProgress: percentage => {
+          if (disposed || percentage === null) return;
+          setStatus(status, percentage === 100 ? 'Verifica e salvataggio…' : `Caricamento: ${percentage}%`, true);
+        } }));
       delete pending[role]; $(`[data-audio-file="${role}"]`).value = '';
       status.textContent = 'Audio salvato.'; refreshUsage(); paint();
     } catch (error) { status.textContent = error.message; throw error; }
@@ -192,6 +216,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
       if (busy) return;
       const status = $(`[data-audio-role="${role}"] [data-audio-status]`);
       operationSection = 'files'; setBusy(true);
+      setStatus(status, 'Rimozione audio…', true);
       try {
         if (song()?.audio?.[role]) await mutate(() => api.request(`/songs/${song().id}/audio/${role}`, { method: 'DELETE', revision: true }));
         delete pending[role]; $(`[data-audio-file="${role}"]`).value = ''; paint(); refreshUsage();
@@ -207,29 +232,33 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
   $('[data-audio-file-cancel]').addEventListener('click', () => upload?.abort());
   const saveAssociation = async track => {
     if (busy) return;
+    if (search) resetSearch();
     operationSection = 'catalog'; setBusy(true);
+    setStatus(status, track ? 'Salvataggio associazione…' : 'Rimozione associazione…', true);
     try {
       const { artworkUrl, ...metadata } = track || {};
       await associate(track ? metadata : null, provider);
-      if (!disposed) { paint(); $('[data-deezer-status]').textContent = track ? 'Associazione salvata.' : 'Associazione rimossa.'; }
-    } catch (error) { if (!disposed) $('[data-deezer-status]').textContent = error.message; }
+      if (!disposed) { paint(); status.textContent = track ? 'Associazione salvata.' : 'Associazione rimossa.'; }
+    } catch (error) { if (!disposed) status.textContent = error.message; }
     finally { setBusy(false); }
   };
   const find = async () => {
-    if (busy) return;
-    const query = $('[data-deezer-query]');
-    if (!query.value.trim()) { $('[data-deezer-status]').textContent = 'Inserisci un titolo o un artista.'; query.focus(); return; }
-    search?.abort(); search = new AbortController(); const id = ++requestId;
-    $('[data-deezer-results]').setAttribute('aria-busy', 'true'); $('[data-deezer-count]').textContent = '';
-    $('[data-deezer-results]').innerHTML = ''; $('[data-deezer-status]').textContent = 'Ricerca in corso…';
+    if (busy || search) return;
+    if (!query.value.trim()) { status.textContent = 'Inserisci un titolo o un artista.'; query.focus(); return; }
+    search = new AbortController();
+    const { signal } = search;
+    setSearchStatus(names[provider]);
+    $('[data-deezer-count]').textContent = '';
+    results.replaceChildren();
+    let message = '';
     try {
-      const result = await api.request(`/${provider}/search?q=${encodeURIComponent($('[data-deezer-query]').value)}`, { signal: search.signal });
-      if (disposed || id !== requestId) return;
+      const result = await api.request(`/${provider}/search?q=${encodeURIComponent(query.value)}`, { signal });
+      if (signal.aborted) return;
       capability(result);
       const ranked = rankAudioTracks(result.tracks.filter(provider === 'deezer' ? isDeezerTrack : isYouTubeMusicTrack), song());
       $('[data-deezer-count]').textContent = `${ranked.length} ${ranked.length === 1 ? 'risultato' : 'risultati'}`;
-      $('[data-deezer-status]').textContent = ranked.length ? '' : 'Nessun risultato. Modifica la ricerca o prova con il solo titolo.';
-      $('[data-deezer-results]').innerHTML = ranked.map((track, index) => {
+      if (!ranked.length) message = 'Nessun risultato. Modifica la ricerca o prova con il solo titolo.';
+      results.innerHTML = ranked.map((track, index) => {
         const artwork = safeAudioArtwork(track.artworkUrl, provider);
         const version = track.version || track.title.match(/\b(live|remix|radio edit|remaster\w*)\b/i)?.[0] || (provider === 'deezer' ? 'Versione originale' : 'Versione da verificare');
         return `<article class="deezer-result" aria-label="${escape(track.title)} — ${escape(track.artist)}">
@@ -245,7 +274,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
           </div>
         </article>`;
       }).join('');
-      refreshIcons($('[data-deezer-results]'));
+      refreshIcons(results);
       for (const image of root.querySelectorAll('.audio-result-cover img')) image.addEventListener('error', () => image.remove(), { once: true });
       for (const button of root.querySelectorAll('[data-deezer-download]')) button.addEventListener('click', () => download(ranked[Number(button.dataset.deezerDownload)]));
       for (const button of root.querySelectorAll('[data-deezer-choose]')) {
@@ -255,33 +284,39 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
       for (const button of root.querySelectorAll('[data-deezer-preview]')) button.addEventListener('click', () => {
         const track = ranked[Number(button.dataset.deezerPreview)]; previewDeezer(track, song());
       });
-    } catch (error) { if (!disposed && id === requestId && error.code !== 'ABORTED') $('[data-deezer-status]').textContent = error.message; }
-    finally { if (!disposed && id === requestId) $('[data-deezer-results]').setAttribute('aria-busy', 'false'); }
+    } catch (error) { message = error.message; }
+    finally {
+      if (!signal.aborted) {
+        search = null;
+        setSearchStatus(null, message);
+      }
+    }
   };
   $('[data-deezer-search]').addEventListener('click', find);
-  $('[data-deezer-query]').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); find(); } });
-  $('[data-deezer-query]').addEventListener('input', () => {
-    search?.abort(); requestId++; $('[data-deezer-status]').textContent = ''; $('[data-deezer-results]').innerHTML = '';
-    $('[data-deezer-count]').textContent = ''; $('[data-deezer-results]').setAttribute('aria-busy', 'false');
+  query.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); find(); } });
+  query.addEventListener('input', () => resetSearch());
+  cancel.addEventListener('click', () => { resetSearch('Ricerca annullata.'); query.focus(); });
+  $('.audio-catalog').addEventListener('keydown', event => {
+    if (event.key === 'Escape' && search) { event.preventDefault(); cancel.click(); }
   });
-  $('[data-deezer-broad]').addEventListener('click', () => { $('[data-deezer-query]').value = song().title.slice(0, 300); find(); });
+  $('[data-deezer-broad]').addEventListener('click', () => {
+    resetSearch(); query.value = song().title.slice(0, 300); find();
+  });
   $('[data-deezer-remove]').addEventListener('click', () => saveAssociation(null));
   const loadCapability = () => {
     const generation = providerGeneration;
+    setStatus($('[data-deezer-capability]'), 'Verifica disponibilità download…', true);
     api.request(`/${provider}/status`).then(data => { if (!disposed && generation === providerGeneration) capability(data); }).catch(() => {
       if (!disposed && generation === providerGeneration) $('[data-deezer-capability]').textContent = `Impossibile verificare il download ${names[provider]}. Puoi continuare con il caricamento dal computer.`;
     });
   };
   $('[data-audio-provider]').addEventListener('change', event => {
     if (busy) { event.target.value = provider; return; }
-    search?.abort(); requestId++; providerGeneration++;
+    resetSearch(); providerGeneration++;
     provider = event.target.value === 'youtube-music' ? 'youtube-music' : 'deezer'; canDownload = false;
-    $('[data-deezer-results]').innerHTML = ''; $('[data-deezer-status]').textContent = ''; $('[data-deezer-count]').textContent = '';
-    $('[data-deezer-capability]').textContent = 'Verifica disponibilità download…';
     paint(); setBusy(false); loadCapability();
-    $('[data-deezer-results]').setAttribute('aria-busy', 'false');
   });
-  $('[data-deezer-query]').value = `${song().title} ${song().artist}`.trim().slice(0, 300);
+  query.value = `${song().title} ${song().artist}`.trim().slice(0, 300);
   if (companion) companionBinding = bindAudioCompanionSettings($('[data-companion-settings]'), companion, {
     api, songs, mutate, songId: song().id, preview: previewGenerated, busy: () => busy,
   });

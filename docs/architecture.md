@@ -8,6 +8,7 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | --- | --- |
 | `index.html` | Contenitori, lingua italiana e font. |
 | `src/main.js` | Stato in memoria, accesso, gestione utenti, rendering/azioni, editor, palco, backup, stampa e PDF. |
+| [`src/loading.js`](../src/loading.js) | Indicatore di attività condiviso per messaggi di stato, ricerche e pulsanti. |
 | [`src/lyrics-search.js`](../src/lyrics-search.js) | Ricerca esplicita, confronto in memoria e anteprima del testo. |
 | `src/api-client.js` | HTTP sulla stessa origine, CSRF, annullamento per sessione, ETag e coda di operazioni specifiche. |
 | `src/model.js` | Validazione condivisa di brani, workspace, impostazioni e formato backup; riordino, intervalli e durata. |
@@ -39,6 +40,12 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 Su schermo `#app` occupa `100dvh`; il contenuto principale usa flex e grid con `min-height: 0`. Il documento della pagina non scorre: libreria, elenco scalette, lista brani e account hanno aree di scorrimento proprie, raggiungibili da tastiera. Nel dettaglio della scaletta lista e anteprima condividono l’altezza disponibile; su mobile si impilano in due righe flessibili. In Solo lettura e sul palco l’anteprima prende lo spazio rimanente.
 
 `.preview-scroll` gestisce lo scorrimento nativo intorno a `.preview-canvas`, che continua a isolare zoom e trascinamento del foglio. Il ridimensionamento conserva la geometria A4; stampa e PDF restano separati dalle regole `@media screen`. I contenitori con `data-scroll-region` recuperano la posizione dopo un rendering della stessa vista, per esempio selezionando un brano. Il player riserva la propria altezza nel contenitore principale. Accesso, modali e pannello audio limitano lo scorrimento ai contenuti; le impostazioni mantengono categorie e pannello indipendenti. Su finestre basse si riducono gli spazi e si nascondono suggerimento di riordino e riepilogo ridondante della scaletta.
+
+## Attese nell’interfaccia
+
+L’onda a cinque barre accompagna un messaggio di stato o sostituisce l’icona di un pulsante. È decorativa e resta ferma con movimento ridotto. `setStatus()` aggiorna il testo senza riavviare l’animazione quando arrivano percentuali o nuove fasi. `loadingButton()` disabilita il comando durante l’attesa e restituisce una funzione per ripristinarlo.
+
+Le ricerche audio e testi usano `bindSearchStatus()` per indicare il servizio, segnare i risultati con `aria-busy` e mostrare **Annulla**. Il messaggio resta fuori dall’elenco occupato. Nel campo di ricerca, Esc interrompe la richiesta e lascia aperto il pannello. Cambiare i criteri o la fonte invalida la risposta pendente. I filtri locali istantanei non introducono attese.
 
 ## Database e workspace
 

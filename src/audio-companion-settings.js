@@ -1,5 +1,6 @@
 import { companionModelMessage } from './audio-companion-client.js';
 import { icon } from './icons.js';
+import { loadingButton, loadingWave, setStatus } from './loading.js';
 
 const audioGenerationPanelHTML = () => `<div class="settings-section audio-generation audio-generation-panel" data-companion-settings>
   <div class="audio-section-heading"><h3>Crea una base senza voce</h3><p>Usa la traccia con voce del brano, poi ascolta e salva il risultato.</p></div>
@@ -13,7 +14,7 @@ const audioGenerationPanelHTML = () => `<div class="settings-section audio-gener
     <div class="audio-generation-setup-body">
       <p>Apri il componente sul PC e collega questa scheda. Alla prima installazione, prepara il modello dalla finestra del programma.</p>
       <div class="audio-generation-actions"><button type="button" class="button primary" data-companion-connect>${icon('link-2')} Collega VocalSheet Audio</button><button type="button" class="button secondary" data-companion-disconnect hidden>${icon('unlink')}<span>Revoca collegamento audio</span></button><a class="button secondary" href="/api/downloads/audio-installer" data-companion-installer hidden>${icon('download')} Scarica installer Windows</a></div>
-      <p class="muted" data-companion-installer-status role="status">Verifica disponibilità installer…</p>
+      <p class="muted" data-companion-installer-status role="status">${loadingWave}Verifica disponibilità installer…</p>
       <p data-companion-model-status role="status" aria-live="polite"></p>
       <button type="button" class="button secondary square-button" data-companion-model-refresh hidden aria-label="Aggiorna stato modello" title="Aggiorna stato modello">${icon('refresh-cw')}</button>
       <details><summary>Prima installazione e collegamento</summary><ol><li>Installa e apri VocalSheet Audio sullo stesso PC.</li><li>Nel passo <strong>1. Prepara il modello</strong>, premi <strong>Installa modello</strong>, conferma il download e attendi <strong>Modello MDX pronto</strong>.</li><li>Premi <strong>Collega VocalSheet Audio</strong> qui sopra e approva nella finestra del programma confrontando origine e codice.</li></ol><p>Dalla versione 0.4.1 tutto si gestisce nella stessa finestra. Se manca il passo 1, aggiorna il programma. Consenti l’accesso alla rete locale nel browser se richiesto. Nessun modello viene scaricato automaticamente.</p></details>
@@ -43,7 +44,7 @@ export const audioCompanionSettingsHTML = (panel = false) => panel ? audioGenera
   <p>Solo MDX su CPU: originale salvato entro cinque minuti e 100 MiB; MP3 stereo 44,1 kHz / 256 kbit/s. Elaborazione fino a trenta minuti. Almeno 868 MiB liberi per sorgente e temporanei, oltre al modello.</p>
   <p>La base può contenere residui vocali, fruscii o strumenti attenuati. Ascoltala prima di salvarla.</p>
   <div class="settings-buttons"><a class="button secondary" href="/api/downloads/audio-installer" data-companion-installer hidden>${icon('download')} Scarica installer Windows</a></div>
-  <p data-companion-installer-status role="status">Verifica disponibilità installer…</p>
+  <p data-companion-installer-status role="status">${loadingWave}Verifica disponibilità installer…</p>
   <details><summary>Come preparare e collegare VocalSheet Audio</summary><ol><li>Installa e apri VocalSheet Audio sullo stesso PC.</li><li>Nella sua finestra, al passo <strong>1. Prepara il modello</strong>, premi <strong>Installa modello</strong> e conferma il download. Attendi <strong>Modello MDX pronto</strong>.</li><li>Qui premi <strong>Collega VocalSheet Audio</strong>, poi approva nella finestra del programma confrontando origine e codice.</li></ol><p>Installazione del modello, collegamenti e generazioni si gestiscono nella stessa finestra dalla versione 0.4.1. Se manca il passo 1, aggiorna il programma con il nuovo installer. Consenti l’accesso alla rete locale nel browser se richiesto. L’upload manuale resta sempre disponibile; nessun modello viene scaricato automaticamente.</p></details>
   <p data-companion-model-status role="status" aria-live="polite"></p>
   <button type="button" class="button secondary square-button" data-companion-model-refresh hidden aria-label="Aggiorna stato modello" title="Aggiorna stato modello">${icon('refresh-cw')}</button>
@@ -88,11 +89,14 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     const connection = state.connectionStatus || state.status;
     const linked = connection === 'linked';
     const ownJob = !songId || source?.songId === songId;
-    const ready = state.status === 'job' && state.job?.phase === 'ready';
+    const job = state.status === 'job';
+    const phase = state.job?.phase;
+    const stopped = job && ['error', 'interrupted', 'cancelled', 'expired'].includes(phase);
+    const ready = job && phase === 'ready';
     const song = currentSong(), asset = song?.audio?.original;
     const sourceValid = asset && asset.duration <= 300 && asset.size <= 104857600;
     const modelReady = !state.model || state.model.status === 'ready';
-    $('[data-companion-model-status]').textContent = companionModelMessage(state.model);
+    setStatus($('[data-companion-model-status]'), companionModelMessage(state.model), ['checking', 'downloading'].includes(state.model?.status));
     $('[data-companion-model-refresh]').hidden = !state.model || !linked;
     $('[data-companion-identity]').textContent = source && state.status === 'job'
       ? `Lavoro per «${source.title || source.songId}» · ${source.artist || ''}. Originale: ${source.name || source.assetId}${panel ? '' : ` (${source.assetId})`}.${!ownJob ? ' È un altro brano: riapri il suo pannello Audio per ascoltare o salvare.' : ''}`
@@ -100,7 +104,8 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
         : song ? `Sorgente: «${song.title}» · ${song.artist || ''}${asset ? ` · ${asset.name}` : ''}` : '';
     $('[data-companion-source-status]').textContent = state.sourceChanged ? state.saveMessage
       : !sourceValid ? 'Per generare, salva una traccia con voce entro cinque minuti e 100 MiB. Puoi continuare a caricare una base manualmente.' : '';
-    $('[data-companion-status]').textContent = `${!panel && state.version ? `Versione ${state.version} · ` : ''}${state.message}`;
+    const loading = job ? !ready && !stopped : ['connecting', 'pairing', 'transfer'].includes(state.status);
+    setStatus($('[data-companion-status]'), `${!panel && state.version ? `Versione ${state.version} · ` : ''}${state.message}`, loading);
     $('[data-companion-connect]').hidden = connection !== 'disconnected';
     $('[data-companion-disconnect]').hidden = connection === 'disconnected';
     $('[data-companion-disconnect] span').textContent = connection === 'pairing' || connection === 'connecting' ? 'Annulla abbinamento audio' : 'Scollega questa scheda';
@@ -126,12 +131,9 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     if (state.status !== 'job') $('[data-companion-download-status]').textContent = '';
     if (state.saveMessage !== lastSaveMessage) {
       lastSaveMessage = state.saveMessage;
-      $('[data-companion-download-status]').textContent = state.saveMessage || '';
+      setStatus($('[data-companion-download-status]'), state.saveMessage || '', state.saving);
     }
     if (panel) {
-      const job = state.status === 'job';
-      const phase = state.job?.phase;
-      const stopped = job && ['error', 'interrupted', 'cancelled', 'expired'].includes(phase);
       const stage = job ? ready ? 'result' : 'generate' : state.status === 'linked' && modelReady ? 'generate' : 'setup';
       for (const step of root.querySelectorAll('[data-companion-step]')) {
         if (step.dataset.companionStep === stage) step.setAttribute('aria-current', 'step');
@@ -187,7 +189,7 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     if (!song || songId && song.id !== songId || busy() || client.state.saving || client.state.saveUncertain || client.state.saved || client.state.sourceChanged) return;
     if (song.audio?.instrumental && !window.confirm('Sostituire la base salvata? La precedente resta disponibile fino al salvataggio riuscito.')) return;
     const status = $('[data-companion-download-status]');
-    status.textContent = 'Salvataggio della base in corso…';
+    setStatus(status, 'Salvataggio della base in corso…', true);
     try {
       await mutate(() => client.saveGenerated(api, Boolean(song.audio?.instrumental)));
       if (client.state.job?.id === id) status.textContent = 'Base salvata nel brano.';
@@ -201,13 +203,14 @@ export function bindAudioCompanionSettings(root, client, { api, songs = () => []
     const id = client.state.job?.id;
     const status = $('[data-companion-download-status]');
     if (!window.showSaveFilePicker) { status.textContent = 'Questo browser non supporta il salvataggio a flusso. Usa Chrome o Edge per questa prova.'; return; }
-    downloading = true; $('[data-companion-save]').disabled = true;
+    downloading = true;
+    const restore = loadingButton($('[data-companion-save]'), 'Download MP3…');
     try {
       const handle = await window.showSaveFilePicker({ suggestedName: 'base-mdx.mp3', types: [{ description: 'Audio MP3', accept: { 'audio/mpeg': ['.mp3'] } }] });
       await client.downloadResult(await handle.createWritable(), id);
       if (client.state.job?.id === id) status.textContent = 'Copia MP3 verificata e salvata sul computer.';
     } catch (error) { if (error.name !== 'AbortError' && client.state.job?.id === id) status.textContent = error.message; }
-    finally { downloading = false; $('[data-companion-save]').disabled = false; }
+    finally { downloading = false; restore(); }
   });
   return unsubscribe;
 }

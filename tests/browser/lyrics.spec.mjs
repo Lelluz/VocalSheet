@@ -225,11 +225,15 @@ test('annullamento, cambio fonte, chiusura e logout ignorano anche risposte già
     const pending = async form => {
       await form.locator('[type=submit]').click();
       await expect(form.locator('[data-stop]')).toBeVisible();
+      await expect(page.locator('.lyrics-results')).toHaveAttribute('aria-busy', 'true');
+      await expect(page.locator('.lyrics-message .loading-wave')).toBeVisible();
       await page.waitForFunction(() => window.release);
     };
     const release = async () => {
       expect(await page.evaluate(() => { window.release(); delete window.release; return window.cancelled; })).toBe(true);
       await expect(page.locator('[data-preview]')).toHaveCount(0);
+      await expect(page.locator('.lyrics-message .loading-wave')).toHaveCount(0);
+      await expect(page.locator('.lyrics-results[aria-busy="true"]')).toHaveCount(0);
     };
     const form = await open(page);
     await pending(form);

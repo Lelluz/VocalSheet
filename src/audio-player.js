@@ -3,6 +3,7 @@ import { createElement, Play, Pause, Volume2, VolumeX, X, ChevronDown, Mic2, Mus
 import { GeneratedAudioPreview } from './audio-generated-preview.js';
 import { AudioPitch } from './audio-pitch.js';
 import { pitchOffset } from './model.js';
+import { loadingWave } from './loading.js';
 
 const timeLabel = value => {
   const seconds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
@@ -74,7 +75,7 @@ export class AudioPlayer {
     const controls = document.createElement('div'); controls.className = 'audio-player-controls'; controls.append(this.label, this.pitchControls);
     this.root.append(this.toggle, timeline, volume, track, controls, close, this.error, this.audio); document.body.append(this.root);
     this.select.addEventListener('change', () => { this.switchVersion(); this.updateVersion(); });
-    for (const event of ['play', 'pause', 'ended', 'emptied']) this.audio.addEventListener(event, () => this.updatePlayback());
+    for (const event of ['play', 'playing', 'waiting', 'pause', 'ended', 'emptied']) this.audio.addEventListener(event, () => this.updatePlayback());
     for (const event of ['timeupdate', 'durationchange', 'loadedmetadata', 'emptied']) this.audio.addEventListener(event, () => this.updateProgress());
     this.audio.addEventListener('volumechange', () => this.updateVolume());
     this.audio.addEventListener('pause', () => { if (this.audio.paused && !this.starting) this.pitch.pause(); });
@@ -103,7 +104,10 @@ export class AudioPlayer {
   }
   updatePlayback() {
     const label = this.playbackLabel;
-    this.toggle.replaceChildren(playerIcon(this.audio.paused && !this.starting ? Play : Pause));
+    const buffering = !this.audio.paused && !this.audio.error && this.audio.readyState < this.audio.HAVE_FUTURE_DATA;
+    if (this.starting || buffering) {
+      if (!this.toggle.querySelector('.loading-wave')) this.toggle.innerHTML = loadingWave;
+    } else this.toggle.replaceChildren(playerIcon(this.audio.paused ? Play : Pause));
     this.toggle.setAttribute('aria-label', label); this.toggle.title = label;
     this.onPlaybackChange?.();
   }

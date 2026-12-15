@@ -1,6 +1,7 @@
 import './style.css';
 import { coverHTML, coverUrl, failCover } from './cover.js';
 import { icon, refreshIcons } from './icons.js';
+import { loadingButton, loadingWave, setStatus } from './loading.js';
 import { lyricsSearch, lyricsSources } from './lyrics-search.js';
 import { createInitialState } from './data.js';
 import { localSong } from './model.js';
@@ -113,13 +114,12 @@ function toast(message, type = 'success') {
   toastTimer = setTimeout(() => { el.className = ''; }, 4200);
 }
 
-function saveLabel() {
-  return saveError ? 'Salvataggio non riuscito' : pendingSaves ? 'Salvataggio in corso…' : '';
-}
-
 function paintSaveStatus() {
   const status = $('#save-status');
-  if (status) { status.textContent = saveLabel(); status.hidden = !status.textContent; }
+  if (status) {
+    status.hidden = !pendingSaves && !saveError;
+    setStatus(status, saveError ? 'Salvataggio non riuscito' : pendingSaves ? 'Salvataggio in corso…' : '', pendingSaves && !saveError);
+  }
   const banner = $('#save-banner');
   if (banner) banner.innerHTML = saveError ? `<span role="alert">${escape(saveError.message)}</span><button data-action="retry-save">Riprova</button><button data-action="emergency">Copia di emergenza</button><button data-action="reload-workspace">Ricarica studio</button>` : '';
   let feedback = $('#modal-save-feedback');
@@ -270,7 +270,7 @@ function render() {
       ${view === 'admin' ? renderAdmin() : view === 'library' ? renderLibrary() : view === 'setlists' ? renderSetlists() : `
         <div class="page-heading"><div><div class="title-row"><h1>${escape(current?.name || 'La tua prossima scaletta')}</h1>${current ? `<button class="icon-button title-menu" data-action="setlist-menu" title="Gestisci scaletta">${icon('more-horizontal')}</button>` : ''}</div>${current?.description?.trim() ? `<p class="setlist-description">${escape(current.description)}</p>` : ''}</div><div class="heading-actions"><button class="button secondary square-button" data-action="print" aria-label="Stampa" title="Stampa" ${!pages.length ? 'disabled' : ''}>${icon('printer')}</button><button class="button primary" data-action="export" title="Esporta PDF" aria-label="Esporta PDF" ${!pages.length ? 'disabled' : ''}>${icon('file-down')}<span><span class="export-verb">Esporta </span>PDF</span></button></div></div>
         <div class="studio-layout ${selectedTab === 'reader' ? 'reader-layout' : ''}">
-          <div class="setlist-meta"><span>${icon('music-2')}<strong>${songs.length}</strong> brani</span><span>${icon('clock-3')}<strong>${Math.floor(totalDuration / 60)}</strong> min ${totalDuration % 60 ? `${totalDuration % 60} sec` : ''}</span><span id="save-status" ${!pendingSaves && !saveError ? 'hidden' : ''}>${saveLabel()}</span></div>
+          <div class="setlist-meta"><span>${icon('music-2')}<strong>${songs.length}</strong> brani</span><span>${icon('clock-3')}<strong>${Math.floor(totalDuration / 60)}</strong> min ${totalDuration % 60 ? `${totalDuration % 60} sec` : ''}</span><span id="save-status" role="status" hidden></span></div>
           <div class="workspace-tabs"><div role="tablist" aria-label="Visualizzazione"><button class="workspace-tab ${selectedTab === 'preview' ? 'active' : ''}" role="tab" aria-selected="${selectedTab === 'preview'}" data-action="tab-preview">${icon('layout-template')} Scaletta e anteprima</button><button class="workspace-tab ${selectedTab === 'reader' ? 'active' : ''}" role="tab" aria-selected="${selectedTab === 'reader'}" data-action="tab-reader">${icon('book-open')} Solo lettura</button></div><button class="subtle-button" data-action="stage" title="Modalità palco">${icon('maximize-2')} Modalità palco</button></div>
           <section class="songs-panel" aria-label="Brani nella scaletta"><div class="panel-title"><h2>I tuoi brani <span>${songs.length}</span></h2><button class="button primary setlist-add-song" data-action="add-song" aria-label="Aggiungi un brano" title="Aggiungi un brano">${icon('plus')}</button></div><div class="song-search">${icon('search')}<input id="setlist-search" placeholder="Cerca nella scaletta…" aria-label="Cerca nella scaletta" value="${escape(searchTerm)}" /><kbd>⌘ K</kbd></div><div class="song-list" id="song-list" data-scroll-region="songs" tabindex="0" role="region" aria-label="Lista dei brani">${renderSongList()}</div><div class="setlist-summary"><div><span>LA TUA SCALETTA, IN NUMERI</span><strong>${String(songs.length).padStart(2, '0')} <small>brani</small><span class="summary-divider">/</span>${Math.floor(totalDuration / 60)}<small> min di musica</small></strong></div><div class="mini-wave">${[14, 23, 34, 20, 42, 29, 49, 33, 21, 37, 26, 14].map(h => `<i style="height:${h}px"></i>`).join('')}</div></div></section>
           <section class="preview-panel" aria-label="Anteprima del foglio A4"><div class="preview-toolbar"><div class="preview-toolbar-label">${icon('file-down')}<strong>Anteprima A4</strong><span class="live-dot"></span></div><div class="preview-toolbar-actions"><span>210 × 297 mm</span><button class="icon-button" data-action="layout" title="Impostazioni di impaginazione">${icon('sliders-horizontal')}</button><button class="icon-button" data-action="reader" title="Ingrandisci anteprima">${icon('maximize-2')}</button></div></div><div class="preview-scroll" data-scroll-region="paper" tabindex="0" role="region" aria-label="Documento A4 scorrevole"><div class="preview-canvas"><button class="preview-reset" data-action="reset-paper" title="Ripristina posizione e zoom" hidden>${icon('locate-fixed')}<span>Ricentra foglio</span></button><div class="paper-holder" id="paper-holder"></div></div></div><div class="preview-footer"><div class="page-navigation"><button class="icon-button" data-action="prev-page" title="Pagina precedente" ${currentPage <= 0 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>Pagina <strong>${pages.length ? currentPage + 1 : 0}</strong> di ${pages.length}</span><button class="icon-button" data-action="next-page" title="Pagina successiva" ${currentPage >= pages.length - 1 ? 'disabled' : ''}>${icon('chevron-right')}</button></div><button class="paper-size" data-action="layout">A4 verticale ${icon('chevron-down')}</button><div class="zoom-info">${icon('check')} Pronto per la stampa</div></div></section>
@@ -504,6 +504,12 @@ function closeModal() {
   document.body.classList.remove('modal-open');
 }
 
+async function saveForm(form, message = 'Salvataggio…') {
+  const restore = loadingButton($('[type="submit"]', form), message);
+  try { return await persist(); }
+  finally { restore(); }
+}
+
 function setlistEditor(isNew = false) {
   const current = isNew ? {} : setlist();
   if (!current) return setlistEditor(true);
@@ -517,7 +523,7 @@ function setlistEditor(isNew = false) {
     const existing = state.setlists.find(set => set.id === draftId);
     if (existing) Object.assign(existing, form);
     else { const s = { id: draftId, ...form, songIds: [], layout: normalizeLayout() }; state.setlists.push(s); state.activeSetId = s.id; state.selectedSongId = null; }
-    currentPage = 0; view = 'setlist'; searchTerm = ''; if (!await persist()) return; closeModal(); render(); toast(isNew ? 'La tua nuova scaletta è pronta' : 'Dettagli aggiornati');
+    currentPage = 0; view = 'setlist'; searchTerm = ''; if (!await saveForm(event.target)) return; closeModal(); render(); toast(isNew ? 'La tua nuova scaletta è pronta' : 'Dettagli aggiornati');
   });
 }
 
@@ -543,7 +549,7 @@ function addLibrarySongModal(id) {
     const count = inputs.filter(input => input.checked).length;
     inputs.forEach(input => { input.disabled = saving || Boolean(saveError); });
     submit.disabled = saving || Boolean(saveError) || !count;
-    submit.querySelector('span').textContent = saving ? 'Aggiunta in corso…' : saveError ? 'Aggiunta non riuscita' : count ? `Aggiungi a ${count} ${count === 1 ? 'scaletta' : 'scalette'}` : 'Aggiungi alle scalette';
+    submit.querySelector('span').textContent = saveError ? 'Aggiunta non riuscita' : count ? `Aggiungi a ${count} ${count === 1 ? 'scaletta' : 'scalette'}` : 'Aggiungi alle scalette';
   };
   update(); paintSaveStatus();
   form.addEventListener('change', update);
@@ -555,7 +561,7 @@ function addLibrarySongModal(id) {
     if (!targets.length || !songById(id)) return;
     for (const target of targets) if (!target.songIds.includes(id)) target.songIds.push(id);
     saving = true; update();
-    const saved = await persist();
+    const saved = await saveForm(form, 'Aggiunta in corso…');
     saving = false; update();
     if (!saved || !form.isConnected) return;
     closeModal(); render();
@@ -589,8 +595,9 @@ function paintSetlistItemSettings() {
   $('#setlist-item-reset').disabled = draft.saving || !target || input.value === '0';
   $('#setlist-item-save').disabled = draft.saving || !target || !valid || !changed;
   $('#setlist-item-saved').textContent = `Salvato in ${target?.name || 'questa scaletta'}: ${saved > 0 ? '+' : ''}${saved} ${Math.abs(saved) === 1 ? 'semitono' : 'semitoni'}`;
-  $('#setlist-item-status').textContent = !target ? 'Il brano non appartiene più a questa scaletta.'
+  const message = !target ? 'Il brano non appartiene più a questa scaletta.'
     : draft.saving ? 'Salvataggio in corso…' : draft.error || (valid && changed ? 'Modifiche non salvate.' : '');
+  setStatus($('#setlist-item-status'), message, target && draft.saving);
 }
 
 function openSetlistItemSettings(songId, setlistId) {
@@ -663,7 +670,8 @@ function coverEditor(id) {
   });
   const commit = async deleting => {
     if (!deleting && !selected) return;
-    input.disabled = save.disabled = remove.disabled = true; feedback.textContent = 'Salvataggio della cover…';
+    input.disabled = save.disabled = remove.disabled = true;
+    setStatus(feedback, deleting ? 'Rimozione della cover…' : 'Salvataggio della cover…', true);
     try {
       await mutateAttachments(() => api.request(`/songs/${id}/cover`, { method: deleting ? 'DELETE' : 'PUT', ...(deleting ? {} : { body: selected }), revision: true }));
       if (generation !== sessionGeneration) return;
@@ -709,7 +717,7 @@ function songEditor(id, addToSet = false, initial = null) {
     savingSong = true;
     form.inert = true;
     const generation = sessionGeneration;
-    const saved = await persist();
+    const saved = await saveForm(form);
     if (sessionGeneration !== generation) return;
     savingSong = false;
     form.inert = false;
@@ -943,7 +951,7 @@ function layoutModal() {
     const destination = state.setlists.find(set => set.id === target.id);
     if (!destination) return toast('La scaletta non è più disponibile.', 'error');
     destination.layout = { fontSize: Number(data.get('fontSize')), font: data.get('font'), columns: Number(data.get('columns')), showNotes: data.has('showNotes') };
-    if (!await persist()) return; closeModal(); render(); toast('Impaginazione aggiornata');
+    if (!await saveForm(event.target)) return; closeModal(); render(); toast('Impaginazione aggiornata');
   });
 }
 
@@ -965,10 +973,10 @@ function exportModal(print = false) {
       if (generation !== sessionGeneration) return;
       window.print();
     } else {
-      const button = $('#export-submit'); button.disabled = true; button.innerHTML = `${icon('loader-circle', 'spinning')} Preparazione PDF…`; refreshIcons();
+      const restore = loadingButton($('#export-submit'), 'Preparazione PDF…');
       try { await exportPDF(indices); closeModal(); toast('PDF scaricato. Buona musica!'); }
       catch { if ($('#export-error')) $('#export-error').textContent = 'Non è stato possibile generare il PDF. Riprova o usa Stampa → Salva come PDF.'; }
-      finally { if (button.isConnected) { button.disabled = false; button.innerHTML = `${icon('download')} Scarica PDF`; refreshIcons(); } }
+      finally { restore(); }
     }
   });
 }
@@ -1095,7 +1103,8 @@ function renderAccess(changePassword = false) {
     const form = Object.fromEntries(new FormData(event.target));
     const button = $('button[type="submit"]', event.target); const errorEl = $('#access-error');
     const cancelButton = $('[data-action="cancel-password-change"]', event.target);
-    button.disabled = true; if (cancelButton) cancelButton.disabled = true; errorEl.textContent = '';
+    const restore = loadingButton(button, change ? 'Cambio password…' : 'Accesso in corso…');
+    if (cancelButton) cancelButton.disabled = true; errorEl.textContent = '';
     try {
       if (change && form.newPassword !== form.confirmation) throw new Error('Le nuove password non coincidono.');
       const result = await api.request(change ? '/auth/change-password' : '/auth/login', {
@@ -1103,7 +1112,7 @@ function renderAccess(changePassword = false) {
       });
       user = result.user;
       if (user.mustChangePassword) renderAccess(); else await loadWorkspace();
-    } catch (error) { if (errorEl.isConnected) { errorEl.textContent = error.message; button.disabled = false; if (cancelButton) cancelButton.disabled = false; } }
+    } catch (error) { if (errorEl.isConnected) { errorEl.textContent = error.message; restore(); if (cancelButton) cancelButton.disabled = false; } }
   });
   refreshIcons(); requestAnimationFrame(() => $('#access-form input')?.focus());
 }
@@ -1126,7 +1135,7 @@ function renderAdmin() {
 }
 
 function renderAdminResults() {
-  if (adminLoading) return '<p class="admin-empty" role="status">Caricamento degli utenti…</p>';
+  if (adminLoading) return `<p class="admin-empty" role="status">${loadingWave}Caricamento degli utenti…</p>`;
   if (adminError) return `<div class="admin-empty"><p role="alert">${escape(adminError)}</p><button class="button secondary" data-action="admin-refresh">${icon('refresh-cw')} Riprova</button></div>`;
   const query = adminQuery.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it');
   const accounts = adminAccounts.filter(account => `${account.name} ${account.email}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('it').includes(query) && (adminStatus === 'all' || account.active === (adminStatus === 'active')) && (adminRole === 'all' || account.role === adminRole)).sort((a, b) => a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }) || a.email.localeCompare(b.email));
@@ -1195,7 +1204,8 @@ function createAdminUser() {
   openModal('Nuovo utente', 'Crea un account ordinario con libreria e scalette private.', `<form id="create-user-form"><label>Nome<input name="name" autocomplete="name" required maxlength="100" /></label><label>Email<input name="email" type="email" autocomplete="email" required maxlength="254" /></label><p class="field-hint">La password temporanea sarà mostrata una sola volta. L’utente dovrà cambiarla al primo accesso.</p><p class="inline-error" role="alert" id="admin-error"></p><div class="modal-actions"><button class="button secondary" type="button" data-action="close-modal">Annulla</button><button class="button primary" type="submit">${icon('plus')} Crea utente</button></div></form>`);
   $('#create-user-form').addEventListener('submit', async event => {
     event.preventDefault();
-    const form = event.target; const button = $('[type="submit"]', form); button.disabled = true;
+    const form = event.target;
+    const restore = loadingButton($('[type="submit"]', form), 'Creazione utente…');
     const generation = sessionGeneration;
     try {
       const result = await api.request('/admin/users', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
@@ -1204,7 +1214,7 @@ function createAdminUser() {
       if (generation !== sessionGeneration) return;
       $('[data-action="admin-create"]')?.focus();
       showTemporaryPassword(result.temporaryPassword);
-    } catch (error) { if (form.isConnected) { $('#admin-error').textContent = error.message; button.disabled = false; } }
+    } catch (error) { if (form.isConnected) { $('#admin-error').textContent = error.message; restore(); } }
   });
 }
 
@@ -1230,7 +1240,8 @@ function manageAdminAccount(id) {
       openModal('Modifica nome', account.email, `<form id="rename-user"><label>Nome<input name="name" required maxlength="100" value="${escape(account.name)}" /></label><button class="button primary" type="submit">${icon('check')} Salva nome</button><p id="rename-error" role="alert"></p></form>`);
       $('#rename-user').addEventListener('submit', async event => {
         event.preventDefault();
-        const form = event.target; const submit = $('[type="submit"]', form); submit.disabled = true;
+        const form = event.target;
+        const restore = loadingButton($('[type="submit"]', form), 'Salvataggio…');
         const generation = sessionGeneration;
         try {
           const name = new FormData(form).get('name');
@@ -1241,7 +1252,7 @@ function manageAdminAccount(id) {
           if (generation !== sessionGeneration) return;
           $(`[data-action="admin-account"][data-id="${account.id}"]`)?.focus();
           toast('Nome aggiornato');
-        } catch (error) { if (form.isConnected) { $('#rename-error').textContent = error.message; submit.disabled = false; } }
+        } catch (error) { if (form.isConnected) { $('#rename-error').textContent = error.message; restore(); } }
       });
     } else confirmDialog($('strong', button).textContent + '?', `${account.email}. I dati musicali saranno conservati.${['reset-password', 'revoke-sessions', 'disable'].includes(operation) ? ' Le sessioni attive saranno terminate.' : ''}`, async () => {
       const generation = sessionGeneration;
@@ -1317,6 +1328,7 @@ function settingsModal(category = 'appearance') {
     const file = event.target.files[0]; if (!file) return;
     const archive = /\.vsb$/i.test(file.name);
     if (!archive && file.size > BACKUP_LIMIT) return toast('Il backup JSON supera il limite di 100 MiB.', 'error');
+    const restoreImport = loadingButton($('[data-action="import"]'), 'Lettura backup…');
     try {
       let imported;
       if (archive) {
@@ -1332,18 +1344,24 @@ function settingsModal(category = 'appearance') {
       }
       openModal('Ripristina il tuo studio', `Il backup contiene ${imported.workspace.setlists.length} scalette e ${imported.workspace.songs.length} brani. Sostituirà i dati del tuo account, incluse cover e associazioni audio. Il server controllerà tutti gli allegati prima di sostituire i dati.${imported.incomplete ? ' Questa copia è incompleta: gli audio esclusi non verranno ripristinati.' : ''}`, `<div class="info-box">${icon('info')}<span>Prima di procedere puoi esportare una copia dei dati attuali.</span></div><div class="modal-actions"><button class="button secondary" data-action="backup">${icon('download')} Backup attuale</button><button class="button primary" id="confirm-import">${icon('upload')} Ripristina dati</button></div>`);
       $('#confirm-import').addEventListener('click', async event => {
-        event.target.disabled = true;
+        const button = event.currentTarget;
+        const restore = loadingButton(button, 'Ripristino…');
         try {
           if (pendingSaves || saveError) throw new Error('Completa i salvataggi o scarica una copia di emergenza e ricarica prima del ripristino.');
           const generation = sessionGeneration;
-          const restored = await mutateAttachments(() => archive ? api.upload('/restore/archive', file, { method: 'POST' }) : api.request('/restore', { method: 'POST', body: imported, revision: true }));
+          const restored = await mutateAttachments(() => archive ? api.upload('/restore/archive', file, {
+            method: 'POST', onProgress: percentage => {
+              if (percentage !== null) setStatus(button, percentage === 100 ? 'Ripristino…' : `Caricamento ${percentage}%`, true);
+            },
+          }) : api.request('/restore', { method: 'POST', body: imported, revision: true }));
           if (generation !== sessionGeneration) return;
           state = restored; saver = new WorkspaceSaver(api, state);
           cachedAttachments = (await api.request('/backup?metadata=1')).attachments;
           currentPage = 0; searchTerm = ''; view = 'setlist'; closeModal(); render(); toast('Il tuo studio è stato ripristinato');
-        } catch (error) { toast(error.message, 'error'); if (event.target.isConnected) event.target.disabled = false; }
+        } catch (error) { toast(error.message, 'error'); restore(); }
       });
     } catch { toast('Questo file non è un backup VocalSheet valido. I tuoi dati sono al sicuro.', 'error'); }
+    finally { restoreImport(); }
   });
 }
 
@@ -1489,7 +1507,8 @@ window.addEventListener('afterprint', () => { $('#print-root').innerHTML = ''; }
 document.addEventListener('error', event => { if (event.target instanceof HTMLImageElement) failCover(event.target); }, true);
 window.addEventListener('beforeunload', event => { if (pendingSaves || saveError) { event.preventDefault(); event.returnValue = ''; } });
 
-render();
+applyTheme();
+$('#app').innerHTML = `<main class="access-page"><p class="studio-loading" role="status">${loadingWave}Apertura dello studio…</p></main>`;
 api.request('/auth/me').then(async result => {
   user = result.user;
   if (user.mustChangePassword) render(); else await loadWorkspace();

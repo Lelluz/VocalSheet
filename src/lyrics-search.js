@@ -1,5 +1,6 @@
 import { formatDuration, isLyricsOrigin, songDuration } from './model.js';
 import { icon, refreshIcons } from './icons.js';
+import { bindSearchStatus } from './loading.js';
 
 export const lyricsSources = { lrclib: 'LRCLIB', 'better-lyrics': 'Better Lyrics', qq: 'QQ Music', kugou: 'KuGou' };
 const availability = { available: 'Testo disponibile', missing: 'Testo mancante', instrumental: 'Brano strumentale' };
@@ -47,12 +48,12 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
         <button type="submit" class="button primary">${icon('search')} <span></span></button>
       </div>
       <p id="lyrics-format"></p>
-      <div class="lyrics-tools">
-        <button type="button" class="text-button" data-stop hidden>${icon('x')} Annulla ricerca</button>
+      <div class="search-feedback">
+        <div class="lyrics-message" role="status"></div>
+        <button type="button" class="text-button" data-stop aria-label="Annulla ricerca" hidden>${icon('x')} Annulla</button>
         <span class="lyrics-limit" role="status"></span>
       </div>
     </form>
-    <div class="lyrics-message" role="status"></div>
     <div class="lyrics-history" role="group" aria-label="Ricerche precedenti"></div>
     <div class="lyrics-results"></div>
     <p class="lyrics-hint">Verifica versione e crediti. Usa solo testi che puoi conservare, modificare e stampare. Mantieni le attribuzioni dovute.</p>
@@ -60,6 +61,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   const form = find('form'), field = form.elements.q, select = form.elements.source, submit = find('[type="submit"]');
   const stop = find('[data-stop]'), message = find('.lyrics-message');
   const list = find('.lyrics-results'), preview = find('.lyrics-preview'), panel = find('.lyrics-search');
+  const setSearchStatus = bindSearchStatus({ status: message, results: list, cancel: stop, field, submit });
   const wait = () => Math.ceil(((deadlines.get(service(select.value)) || 0) - Date.now()) / 1000);
 
   function query(term) {
@@ -76,12 +78,11 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   function controls() {
     clearTimeout(timer);
     const seconds = wait();
-    submit.disabled = Boolean(request) || seconds > 0;
-    submit.querySelector('span').textContent = request ? 'Cerco…' : 'Cerca';
+    submit.disabled = seconds > 0;
+    submit.querySelector('span').textContent = 'Cerca';
     const free = select.value === 'lrclib';
     field.placeholder = free ? 'Titolo, artista o album…' : 'Titolo - Artista - Album';
     find('#lyrics-format').textContent = free ? '' : 'Scrivi il titolo oppure usa il formato «Titolo - Artista - Album». L’album è facoltativo.';
-    stop.hidden = !request;
     find('.lyrics-limit').textContent = seconds > 0 ? `Riprova tra ${seconds} s` : '';
     if (seconds > 0) timer = setTimeout(controls, 1000);
   }
@@ -107,14 +108,14 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     const source = select.value, entry = history.get(source);
     const current = entry?.term === field.value.trim();
     const count = entry?.results.length;
-    message.textContent = notice || (request ? 'Ricerca in corso…' : !current ? '' :
-      count ? `${count} ${count === 1 ? 'risultato' : 'risultati'} su ${lyricsSources[source]}` : 'Nessun risultato su ' + lyricsSources[source]);
+    const summary = !current ? '' : count ? `${count} ${count === 1 ? 'risultato' : 'risultati'} su ${lyricsSources[source]}` : 'Nessun risultato su ' + lyricsSources[source];
     find('.lyrics-history').innerHTML = [...history].filter(([key]) => key !== source || !current).map(([key, saved]) =>
       `<button class="text-button" type="button" data-history="${key}">${icon('history')} Rivedi ${lyricsSources[key]} (${saved.results.length})</button>`).join('');
     list.innerHTML = !current || request ? '' : entry.results.map((item, index) =>
       `<article>${details(item)}${item.status === 'available' ?
         `<button type="button" class="button secondary square-button" title="Anteprima del testo" data-preview="${index}" aria-label="Anteprima ${index + 1} · ${escape(item.metadata.title || lyricsSources[source])}">${icon('eye')}</button>` : ''}</article>`).join('');
     refreshIcons(panel);
+    setSearchStatus(request && lyricsSources[source], notice || summary);
   }
 
   async function search(event) {
