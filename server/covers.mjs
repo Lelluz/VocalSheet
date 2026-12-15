@@ -1,11 +1,8 @@
-import { lookup } from 'node:dns/promises';
-import { request } from 'node:https';
 import { BlockList, isIP } from 'node:net';
 import { createHash, randomUUID } from 'node:crypto';
 import { COVER_LIMIT } from '../src/model.js';
 import { fail } from './auth.mjs';
 
-export const COVER_HOSTS = new Set(['s.mxmcdn.net']);
 const blocked = new BlockList();
 for (const [address, prefix] of [['0.0.0.0',8], ['10.0.0.0',8], ['100.64.0.0',10], ['127.0.0.0',8],
   ['169.254.0.0',16], ['172.16.0.0',12], ['192.0.0.0',24], ['192.0.2.0',24], ['192.168.0.0',16],
@@ -24,48 +21,6 @@ export function validateImage(bytes, declaredMime) {
     && ['VP8 ', 'VP8L', 'VP8X'].includes(bytes.toString('ascii',12,16)) && bytes.readUInt32LE(4) + 8 === bytes.length) mime = 'image/webp';
   if (!mime || mime !== declaredMime) throw fail(400, 'COVER_FORMAT', 'Firma o tipo della cover non valido. Usa JPEG, PNG o WebP.');
   return { bytes, mime, hash: contentHash(bytes) };
-}
-
-export function validateCoverUrl(value) {
-  let url;
-  try { url = new URL(value); } catch { throw fail(400, 'COVER_URL', 'URL della cover non valido.'); }
-  if (url.protocol !== 'https:' || !COVER_HOSTS.has(url.hostname) || url.username || url.password || url.port || url.hash) {
-    throw fail(400, 'COVER_URL', 'Dominio o URL della cover non consentito.');
-  }
-  return url;
-}
-
-export async function downloadCover(value, { resolveHost = lookup, transport = request } = {}) {
-  const url = validateCoverUrl(value);
-  let timer; let activeRequest; let expired = false;
-  try {
-    return await Promise.race([
-      new Promise((_, reject) => { timer = setTimeout(() => {
-        expired = true; const error = fail(504, 'COVER_TIMEOUT', 'Tempo scaduto per la cover.');
-        activeRequest?.destroy(error); reject(error);
-      }, 12000); }),
-      (async () => {
-        const addresses = await resolveHost(url.hostname, { all: true, family: 4 });
-        if (expired) throw fail(504, 'COVER_TIMEOUT', 'Tempo scaduto per la cover.');
-        if (!addresses.length || addresses.some(item => !isPublicAddress(item.address))) throw fail(400, 'COVER_ADDRESS', 'Indirizzo della cover non consentito.');
-        return new Promise((resolve, reject) => {
-          const req = transport(url, { method: 'GET', agent: false,
-            lookup: (_host, options, callback) => callback(null, options.all ? [addresses[0]] : addresses[0].address, 4),
-            headers: { Accept: 'image/jpeg,image/png,image/webp' } }, res => {
-            if (res.statusCode !== 200) { res.resume(); return reject(fail(502, 'COVER_DOWNLOAD', 'Cover non disponibile. Riprova o scegli di salvare senza cover.')); }
-            if (Number(res.headers['content-length']) > COVER_LIMIT) { req.destroy(); return reject(fail(413, 'COVER_SIZE', 'La cover supera 5 MiB.')); }
-            const chunks = []; let size = 0;
-            res.on('data', chunk => { size += chunk.length; if (size > COVER_LIMIT) req.destroy(fail(413, 'COVER_SIZE', 'La cover supera 5 MiB.')); else chunks.push(chunk); });
-            res.on('error', reject);
-            res.on('end', () => { try { resolve(validateImage(Buffer.concat(chunks), (res.headers['content-type'] || '').split(';')[0].trim())); } catch (error) { reject(error); } });
-          });
-          activeRequest = req;
-          req.setTimeout(10000, () => req.destroy(fail(504, 'COVER_TIMEOUT', 'Tempo scaduto per la cover.')));
-          req.on('error', reject); req.end();
-        });
-      })(),
-    ]);
-  } finally { clearTimeout(timer); }
 }
 
 export function storeCover(db, userId, image) {

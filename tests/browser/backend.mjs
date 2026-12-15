@@ -1,10 +1,9 @@
-import { testBackend, password, png } from '../helpers/database.mjs';
-import { validateImage, validateCoverUrl } from '../../server/covers.mjs';
+import { testBackend, password } from '../helpers/database.mjs';
 
-// The page and real extension use Vite; API requests are forwarded to a temporary
+// The page uses Vite; API requests are forwarded to a temporary
 // real HTTP/SQLite server. Never create fixture accounts in the running user's DB.
 export async function attachBackend(context, options = {}) {
-  const backend = await testBackend({ fetchCover: async value => { validateCoverUrl(value); return validateImage(png, 'image/png'); }, ...options });
+  const backend = await testBackend(options);
   await context.route('http://127.0.0.1:5173/api/**', async route => {
     const request = route.request();
     const headers = { ...request.headers(), origin: backend.origin };

@@ -18,7 +18,7 @@ test('settings categories preserve controls, support keyboard navigation and fit
     const dialog = page.getByRole('dialog', { name: 'Impostazioni', exact: true });
     const category = name => dialog.getByRole('button', { name, exact: true });
     await expect(category('Aspetto')).toBeFocused();
-    await expect(dialog.locator('.settings-category')).toHaveCount(5);
+    await expect(dialog.locator('.settings-category')).toHaveCount(4);
     await expect(category('Fogli A4')).toHaveCount(0);
     await expect(dialog.locator('[data-action="layout"]')).toHaveCount(0);
     expect((await dialog.boundingBox()).width).toBeGreaterThan(900);
@@ -38,8 +38,6 @@ test('settings categories preserve controls, support keyboard navigation and fit
     await page.keyboard.press('Tab');
     await expect(dialog.getByRole('button', { name: 'Chiudi finestra' })).toBeFocused();
 
-    await category('Musixmatch').click();
-    await expect(dialog.locator('[data-musixmatch-status]')).toBeVisible();
     await category('Audio locale').click();
     await expect(dialog.locator('[data-companion-connect]')).toBeVisible();
     await page.screenshot({ path: 'test-results/impostazioni-audio-desktop.png', animations: 'disabled' });
@@ -59,7 +57,7 @@ test('settings categories preserve controls, support keyboard navigation and fit
 
     await page.setViewportSize({ width: 360, height: 740 });
     await trigger.click();
-    for (const name of ['Aspetto', 'Musixmatch', 'Audio locale', 'Dati e backup', 'Account']) {
+    for (const name of ['Aspetto', 'Audio locale', 'Dati e backup', 'Account']) {
       await category(name).click();
       await expect(dialog.getByRole('heading', { name, exact: true })).toBeVisible();
       expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);

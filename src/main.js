@@ -4,10 +4,9 @@ import { icon, refreshIcons } from './icons.js';
 import { lyricsSearch, lyricsSources } from './lyrics-search.js';
 import { createInitialState } from './data.js';
 import { localSong } from './model.js';
-import { isDatabaseBackup, COVER_LIMIT, BACKUP_LIMIT, newSongId, moveSong, parsePageRange, formatDuration, songDuration, musixmatchSongLocation, musixmatchSongUpdate, pitchOffset, isPitchSemitones, normalizeLayout, liveNote } from './model.js';
+import { isDatabaseBackup, COVER_LIMIT, BACKUP_LIMIT, newSongId, moveSong, parsePageRange, formatDuration, songDuration, pitchOffset, isPitchSemitones, normalizeLayout, liveNote } from './model.js';
 import { PAPER, paginateSong } from './pagination.js';
 import { PaperViewport } from './paper-viewport.js';
-import { extensionRequest } from './musixmatch-client.js';
 import { ApiClient, WorkspaceSaver } from './api-client.js';
 import { AudioPlayer } from './audio-player.js';
 import { audioEditorHTML, bindAudioEditor } from './audio-editor.js';
@@ -92,13 +91,10 @@ let setlistsQuery = '';
 let setlistsSort = 'name-asc';
 let setlistsPage = 0;
 const SETLISTS_PAGE_SIZE = 20;
-let musixmatchConnection = { installed: false, tabOpen: false };
-let connectionCheck;
 let toastTimer;
 let dragFrom = null;
 let isExporting = false;
 let modalCleanup = null;
-let committingMusixmatch = false;
 const measureCanvas = document.createElement('canvas');
 const measureContext = measureCanvas.getContext('2d');
 const setlist = () => state.setlists.find(s => s.id === state.activeSetId);
@@ -125,7 +121,7 @@ function paintSaveStatus() {
   const status = $('#save-status');
   if (status) { status.textContent = saveLabel(); status.hidden = !status.textContent; }
   const banner = $('#save-banner');
-  if (banner) banner.innerHTML = saveError ? `<span role="alert">${escape(saveError.message)}</span><button data-action="retry-save">Riprova</button><button data-action="emergency">Copia di emergenza</button><button data-action="reload-workspace">Ricarica studio</button>${saveError.code?.startsWith('COVER_') ? '<button data-action="without-cover">Salva senza cover</button>' : ''}` : '';
+  if (banner) banner.innerHTML = saveError ? `<span role="alert">${escape(saveError.message)}</span><button data-action="retry-save">Riprova</button><button data-action="emergency">Copia di emergenza</button><button data-action="reload-workspace">Ricarica studio</button>` : '';
   let feedback = $('#modal-save-feedback');
   if (saveError && $('.modal-content') && !feedback) {
     feedback = document.createElement('div'); feedback.id = 'modal-save-feedback'; feedback.className = 'save-banner';
@@ -379,7 +375,7 @@ function renderSongList() {
 
 function renderLibrary() {
   const songs = state.songs.filter(s => `${s.title} ${s.artist} ${s.album}`.toLowerCase().includes(searchTerm.toLowerCase()));
-  return `<div class="page-heading"><div><div class="eyebrow">LE CANZONI CHE TI ACCOMPAGNANO</div><h1>Libreria brani</h1><p>Tutte le tue canzoni, pronte per la prossima scaletta.</p></div><div class="heading-actions library-heading-actions"><button class="button secondary" data-action="new-song">${icon('pencil')} Scrivi un brano</button><button class="button primary" data-action="add-song">${icon('plus')} Aggiungi brano</button></div></div><div class="library-tools"><div class="song-search">${icon('search')}<input id="library-search" placeholder="Cerca per titolo, artista o album…" aria-label="Cerca nella libreria" value="${escape(searchTerm)}" /></div></div><div class="library-grid" data-scroll-region="library" tabindex="0" role="region" aria-label="Brani della libreria">${songs.map(song => `<article class="library-card">${cover(song)}<div class="library-song-info"><span class="eyebrow" title="${escape(song.album || (song.lyricsOrigin ? lyricsSources[song.lyricsOrigin.source] : 'BRANO PERSONALE'))}">${escape(song.album || (song.lyricsOrigin ? lyricsSources[song.lyricsOrigin.source] : 'BRANO PERSONALE'))}</span><h2 title="${escape(song.title)}">${escape(song.title)}</h2><p title="${escape(song.artist)}">${escape(song.artist)}</p><div class="library-card-meta"><span>${songDuration(song) ? formatDuration(songDuration(song)) : '—'}</span></div></div><div class="library-card-actions">${songAudioButtons(song)}<button class="icon-button" data-action="edit-cover" data-id="${escape(song.id)}" aria-label="Modifica cover di ${escape(song.title)}" title="Modifica cover">${icon('image')}</button>${musixmatchSongLocation(song) ? `<button class="icon-button" data-action="sync-musixmatch" data-id="${escape(song.id)}" title="Sincronizza con Musixmatch">${icon('refresh-cw')}</button>` : ''}<button class="button secondary" data-action="edit-song" data-id="${escape(song.id)}">${icon('pencil')} Modifica</button><button class="icon-button" data-action="add-library-song" data-id="${escape(song.id)}" title="Aggiungi ${escape(song.title)} alle scalette" aria-label="Aggiungi ${escape(song.title)} alle scalette">${icon('plus')}</button><button class="icon-button" data-action="delete-library-song" data-id="${escape(song.id)}" title="Elimina dalla libreria">${icon('trash-2')}</button></div>${songAudioIndicators(song)}</article>`).join('') || `<div class="empty-list">${icon('search')}<h3>Nessun brano trovato</h3><p>Cambia ricerca o crea il tuo primo brano.</p></div>`}</div><p class="library-footnote">${icon('info')} La tua musica è salvata nel database locale del tuo account. Puoi esportare un backup dalle impostazioni.</p>`;
+  return `<div class="page-heading"><div><div class="eyebrow">LE CANZONI CHE TI ACCOMPAGNANO</div><h1>Libreria brani</h1><p>Tutte le tue canzoni, pronte per la prossima scaletta.</p></div><div class="heading-actions library-heading-actions"><button class="button secondary" data-action="new-song">${icon('pencil')} Scrivi un brano</button><button class="button primary" data-action="add-song">${icon('plus')} Aggiungi brano</button></div></div><div class="library-tools"><div class="song-search">${icon('search')}<input id="library-search" placeholder="Cerca per titolo, artista o album…" aria-label="Cerca nella libreria" value="${escape(searchTerm)}" /></div></div><div class="library-grid" data-scroll-region="library" tabindex="0" role="region" aria-label="Brani della libreria">${songs.map(song => `<article class="library-card">${cover(song)}<div class="library-song-info"><span class="eyebrow" title="${escape(song.album || (song.lyricsOrigin ? lyricsSources[song.lyricsOrigin.source] : 'BRANO PERSONALE'))}">${escape(song.album || (song.lyricsOrigin ? lyricsSources[song.lyricsOrigin.source] : 'BRANO PERSONALE'))}</span><h2 title="${escape(song.title)}">${escape(song.title)}</h2><p title="${escape(song.artist)}">${escape(song.artist)}</p><div class="library-card-meta"><span>${songDuration(song) ? formatDuration(songDuration(song)) : '—'}</span></div></div><div class="library-card-actions">${songAudioButtons(song)}<button class="icon-button" data-action="edit-cover" data-id="${escape(song.id)}" aria-label="Modifica cover di ${escape(song.title)}" title="Modifica cover">${icon('image')}</button><button class="button secondary" data-action="edit-song" data-id="${escape(song.id)}">${icon('pencil')} Modifica</button><button class="icon-button" data-action="add-library-song" data-id="${escape(song.id)}" title="Aggiungi ${escape(song.title)} alle scalette" aria-label="Aggiungi ${escape(song.title)} alle scalette">${icon('plus')}</button><button class="icon-button" data-action="delete-library-song" data-id="${escape(song.id)}" title="Elimina dalla libreria">${icon('trash-2')}</button></div>${songAudioIndicators(song)}</article>`).join('') || `<div class="empty-list">${icon('search')}<h3>Nessun brano trovato</h3><p>Cambia ricerca o crea il tuo primo brano.</p></div>`}</div><p class="library-footnote">${icon('info')} La tua musica è salvata nel database locale del tuo account. Puoi esportare un backup dalle impostazioni.</p>`;
 }
 
 function paperFootnotes(song) {
@@ -497,7 +493,6 @@ function openModal(title, subtitle, content, options = {}) {
 }
 
 function closeModal() {
-  if (committingMusixmatch) return;
   if (savingSong && user) return;
   disposeSearch?.();
   disposeSearch = null;
@@ -576,7 +571,7 @@ function setlistMenu() {
 function songMenu(id) {
   const song = songById(id); if (!song) return;
   const index = setlist().songIds.indexOf(id);
-  openModal(song.title, song.artist, `<div class="action-list"><button data-action="edit-cover" data-id="${escape(id)}">${icon('image')}<span>Modifica cover<small>Copertina condivisa in tutte le scalette</small></span>${icon('chevron-right')}</button><button data-action="edit-song" data-id="${escape(id)}">${icon('pencil')}<span>Modifica brano<small>Testo e metadati condivisi</small></span>${icon('chevron-right')}</button>${musixmatchSongLocation(song) ? `<button data-action="sync-musixmatch" data-id="${escape(id)}">${icon('refresh-cw')}<span>Sincronizza con Musixmatch<small>Controlla e aggiorna il brano originale</small></span></button>` : ''}<button data-action="move-up" data-id="${escape(id)}" ${index === 0 ? 'disabled' : ''}>${icon('arrow-up')}<span>Sposta verso l’alto</span></button><button data-action="move-down" data-id="${escape(id)}" ${index === setlist().songIds.length - 1 ? 'disabled' : ''}>${icon('arrow-down')}<span>Sposta verso il basso</span></button><button class="danger-text" data-action="remove-song" data-id="${escape(id)}">${icon('trash-2')}<span>Rimuovi dalla scaletta<small>Il brano rimarrà nella libreria</small></span></button></div>`);
+  openModal(song.title, song.artist, `<div class="action-list"><button data-action="edit-cover" data-id="${escape(id)}">${icon('image')}<span>Modifica cover<small>Copertina condivisa in tutte le scalette</small></span>${icon('chevron-right')}</button><button data-action="edit-song" data-id="${escape(id)}">${icon('pencil')}<span>Modifica brano<small>Testo e metadati condivisi</small></span>${icon('chevron-right')}</button><button data-action="move-up" data-id="${escape(id)}" ${index === 0 ? 'disabled' : ''}>${icon('arrow-up')}<span>Sposta verso l’alto</span></button><button data-action="move-down" data-id="${escape(id)}" ${index === setlist().songIds.length - 1 ? 'disabled' : ''}>${icon('arrow-down')}<span>Sposta verso il basso</span></button><button class="danger-text" data-action="remove-song" data-id="${escape(id)}">${icon('trash-2')}<span>Rimuovi dalla scaletta<small>Il brano rimarrà nella libreria</small></span></button></div>`);
 }
 
 function paintSetlistItemSettings() {
@@ -695,7 +690,7 @@ function songEditor(id, addToSet = false, initial = null) {
       <span data-origin></span>
       ${song ? `<button type="button" class="button secondary" data-action="search-lyrics">${icon('search')} Cerca testo</button>` : ''}
     </div>
-    <div class="form-row"><label>Titolo<input name="title" required maxlength="300" value="${escape(song?.title || '')}" placeholder="Il titolo del brano" /></label><label>Artista<input name="artist" required maxlength="300" value="${escape(song?.artist || '')}" placeholder="Nome dell’artista" /></label></div><label>Album<input name="album" maxlength="2000" value="${escape(song?.album || '')}" placeholder="Nome dell’album (facoltativo)" /></label><label>Crediti / copyright<span class="field-hint">Autori e attribuzione riportati sul foglio A4. Verifica le attribuzioni prima di salvare.</span><input name="copyright" maxlength="4000" value="${escape(song?.copyright || '')}" placeholder="Autori o dicitura di copyright (facoltativo)" /></label>${song?.source === 'musixmatch' ? `<div class="info-box" data-historical>${icon('info')}<span>Origine: Musixmatch${song.trackId ? ` · ID ${escape(song.trackId)}` : ''}. ${musixmatchSongLocation(song) ? `<a href="https://www.musixmatch.com${escape(musixmatchSongLocation(song))}" target="_blank" rel="noopener noreferrer">Apri il brano originale</a>.` : 'Collegamento originale non disponibile.'} Il testo può essere parziale. Per recuperarlo di nuovo usa “Sincronizza con Musixmatch” dalla libreria o dal menu del brano.</span></div>` : ''}<label>Testo del brano <span class="field-hint">Usa [STROFA], [RITORNELLO] o [BRIDGE] per indicare le sezioni.</span><textarea name="lyrics" rows="12" maxlength="200000" placeholder="[STROFA 1]&#10;La prima riga della tua canzone…"></textarea></label>
+    <div class="form-row"><label>Titolo<input name="title" required maxlength="300" value="${escape(song?.title || '')}" placeholder="Il titolo del brano" /></label><label>Artista<input name="artist" required maxlength="300" value="${escape(song?.artist || '')}" placeholder="Nome dell’artista" /></label></div><label>Album<input name="album" maxlength="2000" value="${escape(song?.album || '')}" placeholder="Nome dell’album (facoltativo)" /></label><label>Crediti / copyright<span class="field-hint">Autori e attribuzione riportati sul foglio A4. Verifica le attribuzioni prima di salvare.</span><input name="copyright" maxlength="4000" value="${escape(song?.copyright || '')}" placeholder="Autori o dicitura di copyright (facoltativo)" /></label><label>Testo del brano <span class="field-hint">Usa [STROFA], [RITORNELLO] o [BRIDGE] per indicare le sezioni.</span><textarea name="lyrics" rows="12" maxlength="200000" placeholder="[STROFA 1]&#10;La prima riga della tua canzone…"></textarea></label>
     ${online && destination ? `<label class="checkbox-label"><input type="checkbox" data-include> Aggiungi anche a «${escape(destination.name)}»</label>` : ''}
     <div class="modal-actions"><button type="button" class="button secondary" data-action="close-modal">Annulla</button><button type="submit" class="button primary">${icon('check')} ${online ? 'Salva in libreria' : song ? 'Salva modifiche' : 'Crea brano'}</button></div></form>`, { wide: true });
   const form = $('#song-form');
@@ -729,8 +724,6 @@ function paintLyricsOrigin() {
   const origin = songDraft.origin;
   const label = $('#song-form [data-origin]');
   label.textContent = origin ? 'Testo importato da ' + lyricsSources[origin.source] + (origin.externalId ? ' · ' + origin.externalId : '') : '';
-  const historical = $('#song-form [data-historical]');
-  if (historical) historical.hidden = Boolean(origin);
 }
 
 function applySongDraft(workspace) {
@@ -856,156 +849,9 @@ async function mutateAttachments(operation) {
   } finally { if (generation === sessionGeneration) { pendingSaves--; paintSaveStatus(); } }
 }
 
-function musixmatchControls() {
-  return `<div class="musixmatch-connection"><span class="connection-badge" data-musixmatch-status role="status">Verifica estensione…</span><div class="settings-buttons"><button class="button secondary" data-action="connect-musixmatch">${icon('external-link')} Collega Musixmatch</button><button class="text-button" data-action="check-musixmatch">Verifica collegamento</button><button class="text-button" data-action="install-musixmatch">Come installare l’estensione</button><button class="text-button" data-action="disconnect-musixmatch">Scollega</button></div><p>Accedi nella scheda Musixmatch, poi torna qui e cerca il brano. La sessione rimane nel browser.</p></div>`;
-}
-
-function paintMusixmatchStatus() {
-  const status = musixmatchConnection;
-  const label = !status.installed ? 'Estensione da installare o abilitare' : !status.tabOpen ? 'Estensione pronta · collega Musixmatch' : status.needsLogin ? 'Completa il login nella scheda Musixmatch' : 'Scheda Musixmatch collegata';
-  $$('[data-musixmatch-status]').forEach(el => {
-    el.classList.toggle('connected', Boolean(status.tabOpen));
-    el.textContent = label;
-  });
-  $$('[data-musixmatch-alert]').forEach(el => {
-    el.hidden = Boolean(status.installed && status.tabOpen && !status.needsLogin);
-    if (el.dataset.label === label) return;
-    el.dataset.label = label;
-    el.innerHTML = el.hidden ? '' : `<button type="button" data-action="show-musixmatch-connection">${icon('info')}<span>${escape(label)}. <strong>Gestisci collegamento</strong></span>${icon('chevron-right')}</button>`;
-  });
-  refreshIcons();
-}
-
-async function refreshMusixmatchStatus() {
-  if (connectionCheck) return connectionCheck;
-  const generation = sessionGeneration;
-  connectionCheck = extensionRequest('STATUS').then(data => { if (generation === sessionGeneration) musixmatchConnection = data; })
-    .catch(() => { if (generation === sessionGeneration) musixmatchConnection = { installed: false, tabOpen: false }; })
-    .finally(() => { if (generation === sessionGeneration) { paintMusixmatchStatus(); connectionCheck = null; } });
-  return connectionCheck;
-}
-
-async function connectMusixmatch(button) {
-  button.disabled = true;
-  try {
-    musixmatchConnection = await extensionRequest('CONNECT', {}, 5000);
-    paintMusixmatchStatus();
-    toast('Accedi su Musixmatch, poi torna a VocalSheet e cerca il brano.');
-  } catch (error) {
-    if (error.code === 'EXTENSION_UNAVAILABLE' || error.code === 'EXTENSION_RELOADED') installMusixmatchModal();
-    else toast(error.message, 'error');
-  } finally { if (button.isConnected) button.disabled = false; }
-}
-
-async function disconnectMusixmatch() {
-  try {
-    musixmatchConnection = await extensionRequest('DISCONNECT', {}, 2000);
-    paintMusixmatchStatus();
-    toast('Collegamento rimosso. La sessione sul sito Musixmatch resta nel browser.');
-  } catch (error) { toast(error.message, 'error'); }
-}
-
-function musixmatchInstallGuide() {
-  return `<div class="extension-install"><p><a class="button secondary" href="/api/extensions/musixmatch/download">Scarica estensione ZIP</a></p><ol><li>Scarica lo ZIP ed estrailo in una cartella stabile sul tuo computer. Conserva la cartella anche dopo l’installazione.</li><li>Apri la gestione estensioni del browser che usi per Musixmatch: <code>brave://extensions</code>, <code>chrome://extensions</code> oppure <code>edge://extensions</code>.</li><li>Attiva <strong>Modalità sviluppatore</strong>, premi <strong>Carica estensione non pacchettizzata</strong> e seleziona la cartella estratta <code>vocalsheet-musixmatch</code>, quella che contiene <code>manifest.json</code>.</li><li>Ricarica questa pagina e premi <strong>Collega Musixmatch</strong>. Completa il login nella scheda del sito, poi torna qui per cercare.</li></ol><p>L’estensione legge soltanto risultati e testi dalle pagine Musixmatch. Cookie e credenziali restano nel browser. Se il sito richiede un nuovo accesso, lo completi nella stessa scheda.</p><p>Dopo un aggiornamento dell’estensione premi “Ricarica” nella gestione estensioni e ricarica anche VocalSheet.</p></div>`;
-}
-
-function installMusixmatchModal() {
-  const guide = $('#connection-install-guide');
-  if (guide) {
-    guide.innerHTML = musixmatchInstallGuide();
-    guide.hidden = false;
-    guide.scrollIntoView?.({ block: 'nearest' });
-    return;
-  }
-  openModal('Collega il tuo browser.', 'Installa una volta l’estensione locale VocalSheet · Musixmatch.', `${musixmatchInstallGuide()}<div class="modal-actions"><button class="button primary" data-action="close-modal">Ho capito</button></div>`, { wide: true });
-}
-
-async function musixmatchRequest(action, payload) {
-  const generation = sessionGeneration;
-  const status = await extensionRequest('STATUS');
-  if (generation !== sessionGeneration) throw Object.assign(new Error('Sessione cambiata.'), { code: 'ABORTED' });
-  musixmatchConnection = status;
-  paintMusixmatchStatus();
-  let result;
-  try { result = await extensionRequest(action, payload); }
-  catch (error) { if (generation === sessionGeneration) refreshMusixmatchStatus(); throw error; }
-  if (generation !== sessionGeneration) throw Object.assign(new Error('Sessione cambiata.'), { code: 'ABORTED' });
-  return result;
-}
-
-function syncMusixmatchModal(id) {
-  const song = songById(id);
-  const path = musixmatchSongLocation(song);
-  if (!path) return toast('Questo brano non ha un collegamento Musixmatch valido.', 'error');
-  if (pendingSaves || saveError) return toast('Completa il salvataggio o conserva la copia di emergenza e ricarica prima di sincronizzare.', 'error');
-  const original = JSON.stringify(song);
-  const generation = sessionGeneration;
-  openModal('Sincronizzare con Musixmatch?', `Vuoi controllare gli aggiornamenti di “${song.title}”?`, `${musixmatchControls()}<div class="info-box">${icon('info')}<span>Il testo, il titolo, l’artista, l’album e la cover disponibili su Musixmatch sostituiranno quelli attuali, anche se modificati a mano. Gli audio e le impostazioni dei brani nelle scalette saranno conservati. L’aggiornamento vale in tutte le scalette.</span></div><p id="sync-feedback" role="status" aria-live="polite"></p><div class="modal-actions"><button class="button secondary" data-action="close-modal">Annulla</button><button class="button primary" id="confirm-sync">${icon('refresh-cw')} Controlla e aggiorna</button></div>`);
-  refreshMusixmatchStatus();
-  const button = $('#confirm-sync');
-  const feedback = $('#sync-feedback');
-  button.addEventListener('click', async () => {
-    button.disabled = true; feedback.textContent = 'Recupero del brano da Musixmatch…';
-    let saving = false;
-    try {
-      const result = await musixmatchRequest('LYRICS', { path, ...(song.trackId ? { trackId: song.trackId } : {}) });
-      if (generation !== sessionGeneration || !button.isConnected) return;
-      if (pendingSaves || saveError || JSON.stringify(songById(id)) !== original) throw new Error('Il brano è cambiato durante il controllo. Riapri la sincronizzazione per riprovare.');
-      musixmatchSongUpdate(song, result);
-      committingMusixmatch = true; saving = true; pendingSaves++; paintSaveStatus();
-      $$('.modal button').forEach(el => { el.disabled = true; });
-      feedback.textContent = 'Verifica e salvataggio degli aggiornamenti…';
-      const updated = await api.request(`/songs/${id}/musixmatch`, { method: 'POST', body: result, revision: true });
-      if (generation !== sessionGeneration) return;
-      state = updated.workspace; saver = new WorkspaceSaver(api, state);
-      api.request('/backup?metadata=1').then(backup => { if (generation === sessionGeneration) cachedAttachments = backup.attachments; }).catch(() => {});
-      committingMusixmatch = false; closeModal(); render();
-      toast(updated.changed ? 'Brano aggiornato da Musixmatch' : 'Il brano è già aggiornato');
-    } catch (error) {
-      if (generation !== sessionGeneration || error.code === 'ABORTED') return;
-      if (feedback.isConnected) feedback.textContent = error.message;
-      if ([401, 412].includes(error.status)) { saveError = error; paintSaveStatus(); }
-    } finally {
-      committingMusixmatch = false;
-      if (saving && generation === sessionGeneration) { pendingSaves--; paintSaveStatus(); }
-      if (button.isConnected) $$('.modal button').forEach(el => { el.disabled = false; });
-    }
-  });
-}
-
 function addSongModal() {
   if (!setlist() && view === 'setlist') return setlistEditor(true);
-  openModal('Aggiungi brano', '', `<div id="add-song-search"><div class="modal-tabs" role="tablist" aria-label="Origine del brano"><button class="active" data-source="library" role="tab" aria-selected="true">${icon('library')} La tua libreria</button><button data-source="online" role="tab" aria-selected="false">${icon('search')} Cerca online</button><button data-source="musixmatch" role="tab" aria-selected="false">${icon('search')} Musixmatch</button></div><div id="add-song-content"></div><div class="create-song-prompt"><span>La tua canzone non c’è ancora?</span><button class="text-button" data-action="new-song-for-set">Scrivila tu ${icon('arrow-up-right')}</button></div></div><div id="add-song-connection" hidden></div>`, { wide: true });
-  const searchPanel = $('#add-song-search');
-  const connectionPanel = $('#add-song-connection');
-  let connectionTrigger;
-  function returnToSearch() {
-    connectionPanel.hidden = true;
-    connectionPanel.innerHTML = '';
-    searchPanel.hidden = false;
-    refreshMusixmatchStatus();
-    (connectionTrigger?.isConnected && !connectionTrigger.closest('[hidden]') ? connectionTrigger : $('#musixmatch-search [name="title"]'))?.focus();
-  }
-  $('.modal-content').addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (button?.dataset.action === 'show-musixmatch-connection') {
-      connectionTrigger = button;
-      searchPanel.hidden = true;
-      connectionPanel.hidden = false;
-      connectionPanel.innerHTML = `<h3>Collegamento Musixmatch</h3>${musixmatchControls()}<div id="connection-install-guide" hidden></div><button type="button" class="button secondary" data-action="return-to-search">${icon('arrow-left')} Torna alla ricerca</button>`;
-      refreshIcons();
-      refreshMusixmatchStatus();
-      $('[data-action="connect-musixmatch"]', connectionPanel).focus();
-    } else if (button?.dataset.action === 'return-to-search') {
-      returnToSearch();
-    }
-  });
-  $('.modal').addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !connectionPanel.hidden) {
-      event.stopPropagation();
-      returnToSearch();
-    }
-  });
+  openModal('Aggiungi brano', '', `<div id="add-song-search"><div class="modal-tabs" role="tablist" aria-label="Origine del brano"><button class="active" data-source="library" role="tab" aria-selected="true">${icon('library')} La tua libreria</button><button data-source="online" role="tab" aria-selected="false">${icon('search')} Cerca online</button></div><div id="add-song-content"></div><div class="create-song-prompt"><span>La tua canzone non c’è ancora?</span><button class="text-button" data-action="new-song-for-set">Scrivila tu ${icon('arrow-up-right')}</button></div></div>`, { wide: true });
   function showLocal() {
     $('#add-song-content').innerHTML = `<div class="song-search modal-search">${icon('search')}<input id="add-local-search" placeholder="Titolo, artista o album…" aria-label="Cerca brani da aggiungere" /></div><div class="add-results" id="add-results"></div>`;
     const renderResults = () => {
@@ -1014,32 +860,6 @@ function addSongModal() {
       refreshIcons();
     };
     $('#add-local-search').addEventListener('input', renderResults); renderResults(); refreshIcons();
-  }
-  function showMusixmatch() {
-    $('#add-song-content').innerHTML = `<div class="musixmatch-alert" data-musixmatch-alert role="alert" hidden></div><form id="musixmatch-search"><div class="form-row"><label>Titolo del brano<input name="title" placeholder="Cerca un titolo…" maxlength="200" /></label><label>Artista<input name="artist" placeholder="Cerca un artista…" maxlength="200" /></label></div><button type="submit" class="button primary">${icon('search')} Cerca brani</button></form><div class="api-notice">${icon('info')}<span>Ricerca e testi vengono letti nella scheda Musixmatch collegata, usando la sessione del tuo browser.</span></div><div class="add-results" id="add-results"><div class="search-empty">${icon('audio-lines')}<p>La prossima canzone è a una ricerca di distanza.</p><small>Lyrics powered by Musixmatch</small></div></div>`;
-    refreshIcons();
-    refreshMusixmatchStatus();
-    $('#musixmatch-search').addEventListener('submit', async event => {
-      event.preventDefault();
-      const data = Object.fromEntries(new FormData(event.target));
-      if (!data.title.trim() && !data.artist.trim()) return toast('Inserisci almeno un titolo o un artista.', 'error');
-      const button = $('button[type="submit"]', event.target);
-      button.disabled = true; button.innerHTML = `${icon('loader-circle', 'spinning')} Ricerca in corso…`; refreshIcons();
-      const resultEl = $('#add-results');
-      try {
-        const result = await musixmatchRequest('SEARCH', data);
-        if (!resultEl.isConnected) return;
-        const unique = [...new Map(result.tracks.map(s => [s.id, s])).values()];
-        musixmatchResults = unique;
-        resultEl.innerHTML = unique.map(resultHTML).join('') || '<div class="empty-list"><p>Nessun risultato. Prova con un altro titolo o artista.</p></div>';
-      } catch (error) {
-        if (resultEl.isConnected) {
-          resultEl.innerHTML = `<div class="inline-error" role="alert">${icon('info')}<span>${escape(error.message)} <button type="button" class="text-button" data-action="show-musixmatch-connection">Gestisci collegamento</button></span></div>`;
-          refreshMusixmatchStatus();
-        }
-      }
-      finally { if (button.isConnected) { button.disabled = false; button.innerHTML = `${icon('search')} Cerca brani`; refreshIcons(); } }
-    });
   }
   const tabs = $$('.modal-tabs button');
   $('.modal-tabs').addEventListener('keydown', event => {
@@ -1057,52 +877,29 @@ function addSongModal() {
       disposeSearch = lyricsSearch($('#add-song-content'), { api, escape,
         choose: (version, { title, artist, album }) => songEditor(null, false, { title, artist, album, ...version }),
       });
-    } else if (button.dataset.source === 'library') {
+    } else {
       showLocal();
       $('#add-local-search').focus();
-    } else showMusixmatch();
+    }
   }));
   showLocal();
 }
 
-let musixmatchResults = [];
 function resultHTML(song) {
   const added = setlist()?.songIds.includes(song.id);
-  return `<article class="search-result">${cover(song)}<div><strong>${escape(song.title)}</strong><span>${escape(song.artist)}</span><small>${escape(song.album || 'Album non disponibile')}</small></div><button class="button ${added ? 'added-button' : 'secondary'}" data-action="add-result" data-id="${escape(song.id)}" ${added ? 'disabled' : ''}>${icon(added ? 'check' : 'plus')}<span>${added ? 'Aggiunto' : setlist() ? 'Aggiungi' : 'Salva in libreria'}</span></button></article>`;
+  return `<article class="search-result">${cover(song)}<div><strong>${escape(song.title)}</strong><span>${escape(song.artist)}</span><small>${escape(song.album || 'Album non disponibile')}</small></div><button class="button ${added ? 'added-button' : 'secondary'}" data-action="${setlist() ? 'add-result' : 'edit-song'}" data-id="${escape(song.id)}" ${added ? 'disabled' : ''}>${icon(added ? 'check' : setlist() ? 'plus' : 'pencil')}<span>${added ? 'Aggiunto' : setlist() ? 'Aggiungi' : 'Modifica'}</span></button></article>`;
 }
 
-async function addResult(id, button, withoutLyrics = false) {
-  if (button.disabled) return;
-  const generation = sessionGeneration;
-  let song = songById(id);
-  if (setlist()?.songIds.includes(id)) return;
-  let lyricError = '';
-  if (!song) {
-    const result = musixmatchResults.find(s => s.id === id); if (!result) return;
-    button.disabled = true; button.innerHTML = `${icon('loader-circle', 'spinning')} Aggiungo…`; refreshIcons();
-    song = { ...result };
-    try { if (!withoutLyrics) song = musixmatchSongUpdate(song, await musixmatchRequest('LYRICS', { path: song.lyricsPath, trackId: song.trackId })); }
-    catch (error) {
-      if (error.code === 'ABORTED' || generation !== sessionGeneration || !button.isConnected) return;
-      button.disabled = false; button.innerHTML = `${icon('plus')} Riprova`; refreshIcons();
-      let feedback = $('.lyrics-import-error', button.closest('.search-result'));
-      if (!feedback) {
-        feedback = document.createElement('div'); feedback.className = 'lyrics-import-error';
-        $('div', button.closest('.search-result')).append(feedback);
-      }
-      feedback.innerHTML = `<p role="alert">${escape(error.message)}</p><button class="text-button" data-action="add-without-lyrics" data-id="${escape(id)}">Aggiungi senza testo</button>`;
-      return;
-    }
-    if (withoutLyrics) lyricError = 'Potrai aggiungere il testo dall’editor.';
-    if (generation !== sessionGeneration || !button.isConnected) return;
-    id = song.id = newSongId();
-    state.songs.push(song);
-  }
-  if (setlist()) { setlist().songIds.push(id); state.selectedSongId = id; }
-  if (!await persist()) { if (button.isConnected) button.disabled = false; return; }
+async function addResult(id, button) {
+  const song = songById(id);
+  const target = setlist();
+  if (button.disabled || !song || !target || target.songIds.includes(id)) return;
+  target.songIds.push(id);
+  state.selectedSongId = id;
+  if (!await persist()) return;
   render();
   if (button.isConnected) { button.disabled = true; button.className = 'button added-button'; button.innerHTML = `${icon('check')} Aggiunto`; refreshIcons(); }
-  toast(lyricError ? `Brano aggiunto senza testo. ${lyricError}` : `${song.title}: ${setlist() ? 'aggiunto alla scaletta' : 'salvato nella libreria'}`, lyricError ? 'error' : 'success');
+  toast(`${song.title}: aggiunto alla scaletta`);
 }
 
 function layoutModal() {
@@ -1232,8 +1029,7 @@ function clearAccount() {
   savingSong = false;
   sessionGeneration++; api.reset(); user = null; saver = null;
   state = createInitialState(); pendingSaves = 0; saveError = null; cachedAttachments = [];
-  musixmatchResults = []; musixmatchConnection = { installed: false, tabOpen: false };
-  connectionCheck = null; currentPage = 0; pages = []; searchTerm = ''; view = 'setlist';
+  currentPage = 0; pages = []; searchTerm = ''; view = 'setlist';
   adminAccounts = []; adminQuery = ''; adminStatus = 'all'; adminRole = 'all'; adminPage = 0; adminLoading = false; adminError = ''; adminRequest++;
   setlistsQuery = ''; setlistsSort = 'name-asc'; setlistsPage = 0;
   selectedTab = 'preview'; stageMode = false; sidebarOpen = false; dragFrom = null;
@@ -1471,8 +1267,6 @@ function settingsModal(category = 'appearance') {
   const categories = [
     { id: 'appearance', title: 'Aspetto', icon: 'sun', group: 'Preferenze', description: 'Scegli come visualizzare il tuo studio.',
       content: `<div class="settings-section"><h3>Tema dell’interfaccia</h3><label class="theme-setting" for="theme-select">Tema<select id="theme-select" name="theme">${[['system', 'Sistema'], ['light', 'Chiaro'], ['dark', 'Scuro']].map(([value, label]) => `<option value="${value}" ${state.settings.theme === value ? 'selected' : ''}>${label}</option>`).join('')}</select></label><p>Con Sistema il tema segue le preferenze del dispositivo. I fogli A4 restano bianchi anche con il tema scuro.</p></div>` },
-    { id: 'musixmatch', title: 'Musixmatch', icon: 'audio-lines', group: 'Collegamenti', description: 'Gestisci il collegamento per cercare e importare i testi.',
-      content: `<div class="settings-section"><h3>Estensione del browser</h3>${musixmatchControls()}<p>La ricerca usa la tua scheda Musixmatch. Non serve una chiave API e non devi copiare cookie.</p><p class="muted">La disponibilità dei testi dipende dal sito. Se il testo non è disponibile, puoi inserirlo manualmente.</p></div>` },
     { id: 'audio', title: 'Audio locale', icon: 'mic-2', group: 'Collegamenti', description: 'Collega il componente locale e gestisci la generazione delle basi.',
       content: audioCompanionSettingsHTML() },
     { id: 'backup', title: 'Dati e backup', icon: 'folder-open', group: 'Il tuo studio', description: 'Conserva una copia della tua musica e delle tue scalette.',
@@ -1486,7 +1280,6 @@ function settingsModal(category = 'appearance') {
     preview: (resource, song) => audioPlayer.previewGenerated(resource, song) });
   const cleanup = modalCleanup;
   modalCleanup = () => { unbindCompanion(); cleanup?.(); };
-  refreshMusixmatchStatus();
   $('#theme-select').addEventListener('change', event => setTheme(event.target.value));
   $('#import-file').addEventListener('change', async event => {
     const file = event.target.files[0]; if (!file) return;
@@ -1569,11 +1362,6 @@ const actions = {
     }
   },
   'reload-workspace': () => confirmDialog('Ricaricare lo studio?', 'Scarica prima la copia di emergenza: ricaricare scarta le modifiche non confermate.', () => loadWorkspace().catch(error => toast(error.message, 'error')), 'Ricarica'),
-  'without-cover': async () => {
-    for (const song of state.songs) if (song.id === saveError?.songId) song.cover = '/covers/fallback.svg';
-    saver.error = null; saveError = null;
-    if (await persist()) { closeModal(); render(); toast('Brano salvato senza cover'); }
-  },
   home: showSetlists,
   'view-setlist': showSetlists,
   'clear-setlists-search': () => { setlistsQuery = ''; setlistsPage = 0; $('#setlists-search').value = ''; paintSetlistsResults(); $('#setlists-search').focus(); },
@@ -1599,8 +1387,6 @@ const actions = {
   'new-song': () => songEditor(),
   'new-song-for-set': () => songEditor(null, true),
   'add-result': el => addResult(el.dataset.id, el),
-  'add-without-lyrics': el => addResult(el.dataset.id, el.closest('.search-result').querySelector('[data-action="add-result"]'), true),
-  'sync-musixmatch': el => syncMusixmatchModal(el.dataset.id),
   'add-library-song': el => addLibrarySongModal(el.dataset.id),
   'delete-library-song': el => {
     const song = songById(el.dataset.id);
@@ -1631,10 +1417,6 @@ const actions = {
     for (const panel of $$('.settings-panel', $('#modal-root'))) panel.hidden = panel.id !== `settings-panel-${el.dataset.category}`;
     $('.settings-panels', $('#modal-root')).scrollTop = 0;
   },
-  'connect-musixmatch': connectMusixmatch,
-  'check-musixmatch': refreshMusixmatchStatus,
-  'install-musixmatch': installMusixmatchModal,
-  'disconnect-musixmatch': disconnectMusixmatch,
   backup,
   import: () => $('#import-file')?.click(),
   'close-modal': closeModal,
@@ -1681,4 +1463,3 @@ api.request('/auth/me').then(async result => {
   if (user.mustChangePassword) render(); else await loadWorkspace();
 }).catch(error => { renderAccess(); if (error.status !== 401) toast(error.message, 'error'); });
 document.fonts.ready.then(() => { if (saver) render(); });
-window.addEventListener('focus', () => { if (user && $('[data-musixmatch-status], [data-musixmatch-alert]')) refreshMusixmatchStatus(); });

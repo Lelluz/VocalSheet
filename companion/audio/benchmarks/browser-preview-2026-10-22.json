@@ -197,7 +197,7 @@
     "Solo input sintetici, cache MDX già verificata copiata, DB/media/profili browser temporanei. Nessun download o reinstallazione.",
     "Inferenze seriali; nessuna build o altra inferenza dell’agente sovrapposta.",
     "Tk reale nascosto, pulsanti azionati dal solo harness stdin. Selettore download sostituito da sink controllato.",
-    "Permesso locale negato, incompatibilità, guasti/provider e Musixmatch simulati. Nessuna verifica del servizio esterno reale.",
+    "Permesso locale negato, incompatibilità, guasti/provider audio e sito dei testi simulati. Nessuna verifica del servizio esterno reale.",
     "Regressioni MSE native su MP3 silenzioso di circa 75 secondi; SourceBuffer simulato su 150 secondi di byte. Nessuna misura RSS.",
     "Primo passaggio E2E: porta temporanea vietata da Fetch (bad port). Passaggio successivo: teardown del nuovo test manuale in attesa; fixture provider e ordine di chiusura corretti. Suite completa finale 30/30.",
     "Nessun nuovo pacchetto, installer, firma, verifica licenze o Windows pulito."

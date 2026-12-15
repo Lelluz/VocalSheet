@@ -10,17 +10,16 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
     "start": "node --env-file-if-exists=.env server/index.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:extension": "playwright test --config=playwright.config.mjs",
     "admin:init": "node --env-file-if-exists=.env server/cli.mjs admin:init",
     "admin:recover": "node --env-file-if-exists=.env server/cli.mjs admin:recover",
     "db:backup": "node --env-file-if-exists=.env server/cli.mjs db:backup",
-    "db:restore": "node --env-file-if-exists=.env server/cli.mjs db:restore"
+    "db:restore": "node --env-file-if-exists=.env server/cli.mjs db:restore",
+    "test:browser": "playwright test --config=playwright.config.mjs"
   },
   "dependencies": {
     "@soundtouchjs/worklet-base": "2.1.1",
     "better-sqlite3": "13.0.3",
     "egoroof-blowfish": "4.0.3",
-    "fflate": "0.8.3",
     "jspdf": "^4.2.1",
     "lucide": "^0.468.0",
     "saxes": "6.0.0"

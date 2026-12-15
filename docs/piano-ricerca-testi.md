@@ -23,7 +23,7 @@
 
 ### Verifiche ed esiti
 
-- **Fixture e infrastruttura locale.** `npm test` 130/130, inclusi [10 casi nuovi](../tests/lyrics.test.mjs), ripristini v1/v2 e snapshot DB/media. `npm run build` riuscita. Tre casi mirati con `npm run test:extension` in Chromium, tutti superati (importazione con estensione reale su sito simulato, copertina e ripristino portabile, archivio con audio). Server della build su `127.0.0.1:3000` con pagina 200, anonimo 401, fonte errata 400 e dettaglio reale 200. Copie di lavoro temporanee senza file di ambiente personale, account, DB, media e profili di prova isolati.
+- **Fixture e infrastruttura locale.** `npm test` 130/130, inclusi [10 casi nuovi](../tests/lyrics.test.mjs), ripristini v1/v2 e snapshot DB/media. `npm run build` riuscita. Tre casi mirati con `npm run test:browser` in Chromium, tutti superati (importazione con estensione reale su sito simulato, copertina e ripristino portabile, archivio con audio). Server della build su `127.0.0.1:3000` con pagina 200, anonimo 401, fonte errata 400 e dettaglio reale 200. Copie di lavoro temporanee senza file di ambiente personale, account, DB, media e profili di prova isolati.
 - **LRCLIB reale.** Richieste sequenziali dalla nuova API con account ordinario temporaneo. Per ogni brano, confronto di titolo e artista senza distinzione di maiuscole, due riscontri lessicali e controllo dei tempi nel testo. In tutti e sei i casi un dettaglio per ID ha restituito lo stesso risultato della ricerca. Nessun cambiamento a workspace o revisione. Nessun testo conservato.
 
 | Brano pubblico | Candidati | Titolo, artista e riscontri positivi | ID verificato |
@@ -124,7 +124,7 @@ Riscontri lessicali su otto brani, incluso un secondo controllo per Albachiara. 
 
 Prove in copie isolate senza file di ambiente personale. 27/27 mirati, `npm test` 143/143 e `npm run build` riuscita. Primo passaggio Node 142/143 durante prove concorrenti, poi superato invariato il test della finestra di un secondo del catalogo audio. Per il browser usare l’ambiente Python già predisposto nel [componente audio](../companion/audio/README.md) e preservare i byte del catalogo firmato, anche i terminatori di riga. Riservare la porta 3000 ai test che la richiedono. Vite di prova su `127.0.0.1:5173`. Nessun collaudo del sito storico reale.
 
-Con `npm run test:extension` il primo passaggio sugli 82 casi esistenti ha dato 54 successi, 20 errori e 8 prove opzionali escluse. I problemi comprendevano ambiente Python incompleto, sovrapposizione con la porta del collaudo reale, terminatori alterati nella copia del catalogo firmato, controlli superati delle bozze e visualizzazione al reload. Dopo correzioni e ripetizioni mirate, 74 casi esistenti e 5 nuovi superati cumulativamente. Ultimo gruppo 15/15, comprese tastiera, 360 px, temi, player, palco, A4 a una e due colonne, stampa simulata con intervallo e PDF scaricato. Estensione reale soltanto su sito simulato. Restano escluse le otto prove opzionali su pacchetti, motore o catalogo audio reale.
+Con `npm run test:browser` il primo passaggio sugli 82 casi esistenti ha dato 54 successi, 20 errori e 8 prove opzionali escluse. I problemi comprendevano ambiente Python incompleto, sovrapposizione con la porta del collaudo reale, terminatori alterati nella copia del catalogo firmato, controlli superati delle bozze e visualizzazione al reload. Dopo correzioni e ripetizioni mirate, 74 casi esistenti e 5 nuovi superati cumulativamente. Ultimo gruppo 15/15, comprese tastiera, 360 px, temi, player, palco, A4 a una e due colonne, stampa simulata con intervallo e PDF scaricato. Estensione reale soltanto su sito simulato. Restano escluse le otto prove opzionali su pacchetti, motore o catalogo audio reale.
 
 ## Sessione 4 — Conversione verificata dei dati e dei backup
 
@@ -144,13 +144,68 @@ JSON v1 e manifest v2 vengono controllati prima della rimappatura e convalidati 
 
 Server compilato su `127.0.0.1:3000` con installazione sintetica precedente alla 009. Pagina, login, workspace e ripristini v1/v2 200. Anonimo 401, origine e CSRF 403, fonte errata 400, scrittura obsoleta 412. Vite verificato sulla copia isolata a `127.0.0.1:5173`. Nessuna nuova prova diretta di cataloghi esterni, download reali o inferenza reale. Restano validi i limiti osservati nella Sessione 3.
 
-Node 24.16.0, due copie isolate senza configurazione personale, catalogo firmato copiato byte per byte e runtime Python di sviluppo già presente. Prove mirate 34/34 e poi 8/8 con il controllo della selezione orfana. `npm test` 149/149, `npm run build` riuscita. `npm run test:extension` su Chromium ha superato 80 prove su 88, con 8 opzionali escluse per componenti o accesso reale. Estensione caricata su sito simulato. Dopo gli ultimi controlli su manifest, riferimenti e copia di emergenza, ripetute 9/9 prove sui sorgenti finali, incluse tastiera, mobile, player, riapertura, A4, stampa simulata, PDF e ripristini.
+Node 24.16.0, due copie isolate senza configurazione personale, catalogo firmato copiato byte per byte e runtime Python di sviluppo già presente. Prove mirate 34/34 e poi 8/8 con il controllo della selezione orfana. `npm test` 149/149, `npm run build` riuscita. `npm run test:browser` su Chromium ha superato 80 prove su 88, con 8 opzionali escluse per componenti o accesso reale. Estensione caricata su sito simulato. Dopo gli ultimi controlli su manifest, riferimenti e copia di emergenza, ripetute 9/9 prove sui sorgenti finali, incluse tastiera, mobile, player, riapertura, A4, stampa simulata, PDF e ripristini.
 
 Le prime prove hanno evidenziato la perdita dell’ID esterno durante il tentativo senza testo. Ora l’ID locale nasce alla conferma. Aggiornate le aspettative sul pitch dopo la conversione e usate sessioni temporanee valide per evitare cancellazioni e scadenze dei lavori durante il collaudo. Una porta effimera rifiutata da Node ha richiesto una ripetizione del test, poi superato. Dopo il blocco della cancellazione permanente, la cartella temporanea della Sessione 4 è stata trasferita nel Cestino di Windows, verificando percorsi, collegamenti, processi e assenza finale nella destinazione di lavoro. Resta recuperabile.
 
-### Prossimi passi
+## Sessione 5 — Ritiro dalle due punte mantenute
 
-**Sessione 5 — Ritiro completo dell’integrazione.** Seguire la sezione 5 preservando la conversione degli input storici, le cover private e le prove dei flussi attuali. Le verifiche sui dati reali richiedono autorizzazione, coppia certa, scrittori fermi, copie private esterne recuperabili inclusi i riferimenti Git, custode e scadenza. Nessun inventario dei contenuti personali è stato eseguito. Restano da classificare testi, crediti, immagini e archivi, pagine SQLite, WAL, snapshot e copie esterne. Le copie di collaudo della Sessione 3 nel Cestino restano recuperabili. `docs/wip.txt` resta escluso. La Sessione 6 è riservata alla storia Git. Ogni sessione aggiorna il piano, crea il commit locale senza push e consegna il prompt autonomo per la successiva fino alla chiusura.
+**15 dicembre 2026.** Il codice corrente offre **Aggiungi brano → Cerca online**, **Modifica → Cerca testo**, libreria e scrittura manuale. Senza scaletta attiva il risultato locale apre l’editor. Nessuna scheda esterna, richiesta automatica o installazione nel browser. La ricerca esplicita usa la sola API autenticata delle quattro fonti. Restano confronto, annullamento, anteprima integrale, scelta della versione, metadati da confermare e crediti editoriali, anche per palco, stampa e PDF. Usare soltanto materiale autorizzato.
+
+### Codice e compatibilità
+
+- Eliminati manifest, permessi, ponte, script, client, parser esclusivi, proxy diagnostico, importazione e sincronizzazione dedicate, archivio e download, configurazioni, marcatori, messaggi, comandi, stili e test esclusivi. Le prove condivise ora usano brani locali e risposte simulate. Il comando generale è `npm run test:browser`. Nei resoconti precedenti i nomi dei comandi e delle funzionalità sono aggiornati per leggibilità, i dati misurati sono quelli originali.
+- La cover del brano proviene da un BLOB privato o dal segnaposto. Restano caricamento manuale, proprietario, firme, MIME, hash, limiti e validazione delle destinazioni pubbliche necessaria all’audio. Le immagini temporanee dei risultati audio restano indipendenti. Nessuna attribuzione aggiunta al contenuto salvato.
+- [Modello](../src/model.js) e [decisione D27](decisions.md#d27--identità-locale-e-conversione-in-transazione) separano i campi persistenti dalla compatibilità in ingresso. Impronte SHA-256 dei prefissi esatti e della provenienza storica, struttura dei due segmenti e limiti sui caratteri mantengono restrittivo il ripristino senza URL operativi. La [009](../server/song-migration.mjs) continua a distinguere proprietari, ID locali o ambigui e lavori orfani. Restano invariati ordine, selezioni, note, pitch, layout, testi anche vuoti, crediti personali, provenienza valida, riferimenti audio, revisioni, controllo del manifest e rollback. Supportati JSON v1, archivi v2 ed emergenza.
+- Due commit locali indipendenti. All’ingresso `main` era 14 commit avanti e il ramo `feature/docker-compose-migration-for-cloud` era allineato al suo remoto. Base comune `df8afb0`, divergenza 33/2. Al ramo container mancavano ricerca e conversione. Vi sono state portate anche le modifiche necessarie delle prime quattro sessioni mantenendo configurazione HTTPS, proxy fidato, cookie, versione del componente e interfaccia del ramo. I due commit portano l’anticipo rispettivamente a 15 e 1, con divergenza 34/3, senza push o modifica della storia precedente.
+
+### Inventario delle superfici
+
+Il dizionario temporaneo esterno è ricavato dai sorgenti rimossi. Comprende nome e sigle, prefissi, domini e CDN, URL, intestazioni, configurazione, canali, permessi, HTML, crediti, nomi, comandi e varianti codificate. Controllati nomi e contenuti anche ignorando maiuscole, con verifiche di escape, percentuali, entità HTML, Unicode, UTF-16, esadecimale e Base64. I conteggi con il dizionario esteso non sono direttamente confrontabili con i 54/59 della prima ricognizione.
+
+| Superficie | Risultato |
+| --- | --- |
+| `main` | Prima 46 file con nome o sigla, 55/241 col dizionario esteso, 13 percorsi. Ora 0/227 file tracciati, nessun percorso. |
+| Ramo container | Prima 51 file con nome o sigla, 60/202 col dizionario esteso, 13 percorsi. Ora 0/207 file tracciati, nessun percorso. |
+| Distribuzione e file generati | Tre file con riferimenti effettivi nella vecchia build. Sostituiti HTML e bundle, tolti quattro asset superati. 11 file per build, senza mappe né corrispondenze, 11 hash verificati nel checkout. Tra i 64 file locali inclusi 36 cache Python, 16 schermate e un rapporto resta solo una sequenza casuale nei dati compressi di una schermata delle scalette, verificata anche visivamente. Nessun pacchetto ZIP nel progetto. Fra 74 file di prova temporanei del ramo container, inclusi 66 PNG, due immagini identiche della navigazione mobile contenevano una sequenza casuale. Controllati anche hash e resa visiva. |
+| Dipendenze | 10.456 file in `node_modules`, di cui 1.988 mappe. Stessi 35 riscontri prima e dopo, tutti estranei al servizio. Sono frammenti di identificatori, tipi MIME, intestazioni comuni, funzionalità generiche degli strumenti, dati codificati e binari. Nelle cache Vite di entrambe le prove due mappe di jsPDF e Lucide su 18 file. |
+| Docker locale | Immagine Linux `vocalsheet:session5-d90c097f` ricostruita. Esaminati configurazione, nomi e contenuti dei livelli estratti. 0/56 file applicativi, 23/8.211 file di dipendenze con sequenze casuali (1.869 mappe totali). Per i 5.718 file della base, 27 coincidenze dei marcatori principali in binari, dati codificati e sottostringhe XML. Nessuna immagine precedente identificata per nome. Cache condivise e immagini senza associazione certa escluse. |
+| Fuori dal progetto | Un riscontro noto nel file personale non tracciato `docs/wip.txt`, escluso e preservato. Nei nomi di primo livello di Download, Desktop e cartella locale dei download dell’app nessun archivio o cartella identificabile del vecchio componente. Tre eseguibili del componente audio distinti per collocazione, esclusi. Installazioni nei browser, copie rinominate, contenuti personali e altri percorsi non verificati. |
+
+### Collaudo della Sessione 5
+
+Copie temporanee senza configurazione personale, Node 24.16.0, npm 11.13, installazione dal lockfile, DB e media abbinati, utenti e profili di prova. Il worktree Windows aveva convertito i fine riga del catalogo firmato. Le prove usano i byte originali. Due regole Git limitate a catalogo e firma ne conservano i byte, verificati con un’estrazione dall’indice su entrambi i rami.
+
+| Verifica | main | Ramo container |
+| --- | --- | --- |
+| Node | 49/49 mirati, 135/135 complessivi | 137/137 complessivi |
+| Build Vite | Superata | Superata |
+| Chromium, casi distinti | 78 superati, 8 esclusi su 86 | 62 superati, 8 esclusi su 70 |
+| Componente Python | 94/94 | 67/67 |
+
+Su `main` il primo giro Node ha dato 134/135 per la finestra temporale del limite di ricerca audio. Il secondo giro completo è passato. La prima esecuzione Chromium ha dato 76 superati, un timeout all’avvio del componente e 8 esclusi su 85. Ripetendo audio e testi e aggiungendo la prova di navigazione e traffico sono passati 8 casi su 10, con 2 esclusi.
+
+Sul ramo container il primo giro ha dato 59 superati, 3 falliti e 8 esclusi. Corretti due presupposti dei test precedenti, l’ordine dei comandi del menu (cover, brano, audio) e l’attesa di una voce nascosta dopo il login mobile. Al secondo giro sono passati questi due casi.
+
+La prova audio autonoma richiede il passaggio reale dalla finestra del browser alla finestra nativa di Windows. Le ripetizioni, compresi quattro tentativi isolati (tre con varianti diagnostiche nella copia di prova), hanno rilevato il browser minimizzato ma il componente non in primo piano. Windows ha confermato il blocco della sessione. Una quinta prova isolata, con lo stesso errore registrato senza interrompere i controlli, ha completato recupero, ascolto e ripristino dopo oltre 20 secondi a browser chiuso. A sessione sbloccata il caso è passato senza modifiche alla prova audio.
+
+Le esclusioni riguardano pacchetti Windows, motore MDX reale e anteprima Deezer reale, da abilitare esplicitamente.
+
+Su `main` sono passate anche tre prove ripetute con log diagnostico. Una richiesta tardiva dello stato YouTube Music ha tentato di verificare la sessione dopo la chiusura del DB temporaneo. La traccia diagnostica è rimasta nella copia di prova. Nessun nuovo collaudo dei cataloghi esterni.
+
+Le prove coprono le quattro fonti simulate, ricerca e confronto, sostituzione in bozza, annullamento, salvataggio condiviso, riapertura senza provider, manuale, tastiera, focus, mobile e temi. Incluse cover private, rifiuto dei file non validi, player, palco, A4 lungo a una e due colonne, stampa simulata, selezione pagine e download PDF. Verificati anche isolamento e conflitti, migrazione dalla 008, rollback, idempotenza, backup alterati, riferimenti incoerenti e copia di emergenza.
+
+Su ciascun ramo la prova API su server temporaneo ha dato 404 per le sette combinazioni ritirate di metodo e percorso anche con sessione amministrativa e vecchia opzione abilitata. Fixture storiche esterne hanno verificato prefisso esatto, sorgenti orfane di due proprietari, conservazione dei testi modificati e vuoti, ripristino e riesportazione v1/v2. Rifiutati 11 input alterati. Le stesse prove hanno verificato il binding esclusivo su `127.0.0.1` con server compilato (3000), Vite (5173) e anteprima (4173) di entrambi i rami. Verificati anche 401, origine e CSRF, conflitto 412 e chiavi esterne.
+
+Sul ramo container superati controllo Compose locale e HTTPS, build e prova end-to-end Docker Desktop con account sintetico, processo non privilegiato, persistenza, proxy e limiti di accesso, CSRF, conflitto, upload da 100 MiB, Range, archivio, rifiuto di una fonte sconosciuta, ripristino su volume vuoto, hash completo e arresto ordinato.
+
+`fflate` 0.8.3 resta transitiva tramite jsPDF 4.2.1. Su entrambi i rami `npm audit` segnala un pacchetto ad alta severità, DOMPurify 3.4.17, con due avvisi relativi a `SAFE_FOR_TEMPLATES`. L’esportazione raster usa `addImage`. Non risulta una chiamata al percorso HTML segnalato. La dipendenza resta da aggiornare e collaudare separatamente.
+
+### Passi successivi
+
+La rimozione riguarda le punte locali. All’ingresso erano raggiungibili 88 commit, due rami, tre riferimenti di tracking compreso HEAD e otto ref di strumenti, senza tag, note o stash rilevati. Il remoto esponeva le due punte precedenti. **Sessione 6** dedicata alla sezione 6, con copia indipendente verificata, trattamento del lavoro privato e autorizzazioni distinte per operazioni distruttive e pubblicazione. Nessuna bonifica ancora per cronologia, ref di strumenti, remoto, copie e superfici di terzi.
+
+I dati personali non sono stati aperti né convertiti. Seguire la [procedura di recupero](conversione-brani.md) con consenso, coppia certa, scrittori fermi, copia privata a freddo verificata, custode e scadenza. Restano contenuti creativi, crediti, immagini, audio, metadati, vecchie pagine SQLite, WAL, snapshot, esportazioni, backup e materiali esterni. Le copie delle Sessioni 3 e 4 restano recuperabili nel Cestino Windows. Anche per la Sessione 5 il controllo automatico ha bloccato la cancellazione permanente delle cartelle di prova. La pulizia usa il Cestino dopo controllo di percorsi, collegamenti e processi. Considerare recuperabili anche gli strumenti di verifica, il dizionario esterno, gli archivi di collaudo e le fixture della sessione. Ogni sessione aggiorna il piano, crea i commit locali pertinenti senza push e consegna il prompt autonomo per la successiva fino alla chiusura.
 
 ## 1. Perimetro deciso
 

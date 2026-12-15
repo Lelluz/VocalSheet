@@ -65,7 +65,7 @@ test('library fits five compact cards on Full HD with centered fallbacks and vis
     const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
     for (let i = 0; i < 10; i++) {
       await client.request('/songs', { method: 'POST', body: { id: `card-${i}`, title: `Brano ${i} con un titolo molto lungo`, artist: 'Artista', lyrics: 'Testo',
-        source: 'musixmatch', trackId: 42, lyricsPath: '/lyrics/21/84' } });
+        source: 'custom', lyricsOrigin: { source: 'lrclib', externalId: '42' } } });
     }
     await page.setViewportSize({ width: 1920, height: 1080 });
     await page.goto('/'); await login(page); await page.locator('[data-action="view-library"]').click();

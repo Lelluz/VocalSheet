@@ -38,7 +38,7 @@ Il download Deezer resta un requisito esplicito. La ricerca e l'associazione al 
 
 ## Interfaccia e suggerimenti Deezer
 
-Aggiungere una sezione Audio nell'editor del brano e nel percorso di aggiunta, utilizzabile anche dopo l'importazione da Musixmatch. I due allegati rimangono facoltativi e il salvataggio del testo non dipende dalla disponibilità di Deezer.
+Aggiungere una sezione Audio nell'editor del brano e nel percorso di aggiunta, utilizzabile anche dopo l'importazione online del testo. I due allegati rimangono facoltativi e il salvataggio del testo non dipende dalla disponibilità di Deezer.
 
 Aprendo la sezione Deezer, proporre una ricerca con titolo e artista già presenti. Usare album e durata per ordinare i candidati; usare l'ISRC soltanto quando effettivamente disponibile. La ricerca deve poter essere modificata liberamente, con una ricerca più ampia quando quella iniziale è troppo restrittiva.
 
@@ -46,7 +46,7 @@ Mostrare titolo, artista, album, durata e versione, evidenziando differenze come
 
 Annullare richieste superate quando cambiano query, brano o sessione; limitare frequenza e numero di risultati. Gli errori del provider non devono bloccare caricamento da PC, lettura e modifica del testo.
 
-Conservare l'associazione Deezer separatamente dalla provenienza del testo e dagli identificativi Musixmatch. Associare un risultato non deve sovrascrivere titolo, artista, testo o cover. La durata editoriale del brano è stata rimossa dalla migrazione 008: card e totali usano esclusivamente la durata effettiva della traccia completa salvata. Conservare separatamente la durata effettiva di ciascun audio.
+Conservare l'associazione Deezer separatamente dalla provenienza del testo. Associare un risultato non deve sovrascrivere titolo, artista, testo o cover. La durata editoriale del brano è stata rimossa dalla migrazione 008: card e totali usano esclusivamente la durata effettiva della traccia completa salvata. Conservare separatamente la durata effettiva di ciascun audio.
 
 Quando il connettore di acquisizione sarà disponibile, la scelta esplicita di un risultato permetterà di avviare download e associazione alla versione con voce. Mostrare preparazione, avanzamento, annullamento ed errori; confermare il salvataggio soltanto dopo la persistenza del file e del collegamento.
 
@@ -148,7 +148,7 @@ Gli snapshot amministrativi SQLite da soli non conterranno i file esterni. Aggiu
 | `vite.config.js` e `.env.example` | Percorso media e blocco dell'accesso statico. |
 | Test e documentazione | Fixture audio, DB temporanei, browser, procedure e decisioni effettivamente implementate. |
 
-L'estensione Musixmatch conserva il proprio ruolo e i propri permessi. La sincronizzazione dei metadati del testo deve preservare allegati e associazione Deezer.
+La modifica dei metadati del testo deve preservare allegati e associazione Deezer.
 
 ## Ordine di implementazione
 
@@ -172,4 +172,4 @@ Le fasi con upload, player e backup possono essere verificate senza dipendere da
 - Backup completo e ripristino su DB e directory temporanei, compatibilità versione 1, hash errati, archivio incompleto, percorsi ostili e rollback.
 - Per l'acquisizione: file completo riproducibile, formato e durata verificati, gestione dell'indisponibilità senza sostituire l'audio esistente; registrare separatamente una prova reale da una risposta simulata.
 
-Durante l'implementazione eseguire `npm test`, `npm run build` e i controlli browser coinvolti tramite la suite esistente `npm run test:extension`, con fixture e profili temporanei. Non usare account o database personali per i test automatici. Le simulazioni di Deezer e Musixmatch non provano la disponibilità dei servizi reali.
+Durante l'implementazione eseguire `npm test`, `npm run build` e i controlli browser coinvolti tramite la suite esistente `npm run test:browser`, con fixture e profili temporanei. Non usare account o database personali per i test automatici. Le simulazioni di Deezer e dei servizi di testi non provano la disponibilità dei servizi reali.

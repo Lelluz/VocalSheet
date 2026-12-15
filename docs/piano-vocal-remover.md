@@ -33,7 +33,7 @@ Il contratto attuale è descritto in [audio.md](audio.md), [architecture.md](arc
 - Il backend deriva il proprietario dalla sessione, valida i byte e salva tramite staging, file immutabili, quota e transazione con revisione.
 - Il backup portabile è `.vsb` versione 2; i JSON versione 1 restano importabili senza audio.
 - Nessuna lettura o scrittura del vecchio LocalStorage, nessuna modifica a credenziali o `.env`, nessun accesso al DB personale nelle prove.
-- Associazioni Deezer/YouTube Music, provenienza del testo e origine dell'audio restano indipendenti. La generazione non contatta i provider e non amplia i permessi dell'estensione Musixmatch.
+- Associazioni Deezer/YouTube Music, provenienza del testo e origine dell'audio restano indipendenti. La generazione non contatta i provider.
 
 ## Architettura attuale e incremento previsto
 
@@ -102,7 +102,7 @@ Ogni rotta operativa verifica token, origine e `Host` atteso. CORS concede solta
 
 I permessi del browser per accesso locale vanno verificati separatamente da CORS, provando concessione, rifiuto e revoca nelle origini locali del primo rilascio. Per un eventuale frontend HTTPS pubblico servirà una verifica aggiuntiva verso loopback, inizialmente con un harness temporaneo e poi sul dominio reale: riguarda il futuro uso cloud e non è prerequisito dell'integrazione locale. Non chiedere di disabilitare protezioni del browser o installare certificati locali come soluzione ordinaria.
 
-Se il collegamento diretto non risulta affidabile nei browser obiettivo, rivalutare un'estensione dedicata con Native Messaging prima della distribuzione. È un'alternativa da decidere sulla base delle prove, non un ampliamento implicito dell'estensione Musixmatch.
+Se il collegamento diretto non risulta affidabile nei browser obiettivo, rivalutare un'estensione dedicata con Native Messaging prima della distribuzione. È un'alternativa da decidere sulla base delle prove.
 
 ## Flusso utente e ciclo di vita
 
@@ -277,7 +277,7 @@ Procedere in questo ordine: contratto e migrazioni di lavori/deleghe/bozze; API 
 | Limiti, pulizia e compatibilità | Quote, massimo lavori/bozze, scadenze, disco pieno, crash nei passaggi fra stato e file, arresto figli, ripristino backup e componente protocollo 1: errori espliciti, nessun segreto persistente in chiaro e upload manuale utilizzabile. |
 | Percorso reale completo | MDX già scelto con cache verificata e input sintetico: presa in carico, browser chiuso, bozza nel backend, riapertura, ascolto, salvataggio e backup/restore della base. Nessun nuovo confronto o ascolto musicale richiesto. |
 
-Le suite Python, `npm test`, `npm run build` e `npm run test:extension` sono state applicate agli incrementi con dati/profili temporanei; comandi ed esiti sono nel benchmark. Sono distinti backend e worker di fixture, inferenza MDX reale e browser effettivamente provati. Il nuovo percorso non dipende più dal lease della scheda dopo la presa in carico; i casi di collaudo non eseguiti e il bundle precedente non sono dichiarati superati per effetto di questa modifica.
+Le suite Python, `npm test`, `npm run build` e `npm run test:browser` sono state applicate agli incrementi con dati/profili temporanei; comandi ed esiti sono nel benchmark. Sono distinti backend e worker di fixture, inferenza MDX reale e browser effettivamente provati. Il nuovo percorso non dipende più dal lease della scheda dopo la presa in carico; i casi di collaudo non eseguiti e il bundle precedente non sono dichiarati superati per effetto di questa modifica.
 
 ### 6. Confezionamento per la distribuzione
 
@@ -297,7 +297,7 @@ La chiusura della fase 6 richiede ancora installazione, disinstallazione, upgrad
 
 ## Verifiche e criteri di accettazione
 
-Per l'implementazione applicativa eseguire `npm test`, `npm run build` e `npm run test:extension`, che comprende i flussi browser esistenti. Controllare prima l'eventuale server sulla porta 5173 e usare DB/media e profili temporanei. Aggiungere i test Python appropriati con comando riproducibile scelto insieme al package del componente.
+Per l'implementazione applicativa eseguire `npm test`, `npm run build` e `npm run test:browser`, che comprende i flussi browser esistenti. Controllare prima l'eventuale server sulla porta 5173 e usare DB/media e profili temporanei. Aggiungere i test Python appropriati con comando riproducibile scelto insieme al package del componente.
 
 Separare tre livelli di evidenza: worker simulato per errori e transazioni; motore reale per qualità e consumo risorse; installer reale su macchina pulita per usabilità e dipendenze. Un test simulato non dimostra qualità della separazione, accelerazione GPU o compatibilità con un futuro dominio cloud.
 

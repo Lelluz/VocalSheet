@@ -13,7 +13,7 @@ prepare A4 lyric sheets, and rehearse with private audio tracks.
 ![Local only](https://img.shields.io/badge/Runs-locally-16803c?style=flat-square)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
-[Quick start](#quick-start) · [Features](#features) · [Musixmatch](#musixmatch) · [Audio](#audio-and-rehearsal) · [Backups](#backups) · [Development](#development)
+[Quick start](#quick-start) · [Features](#features) · [Lyrics](#find-and-compare-lyrics) · [Audio](#audio-and-rehearsal) · [Backups](#backups) · [Development](#development)
 
 </div>
 
@@ -48,7 +48,7 @@ New accounts start with an empty library and no setlists.
 
 - **Node.js 22.9+** for the server. The full development suite requires **22.22.2+, 24.15+, or 26+** because of jsdom. Development has been verified on Windows with Node 24.16.
 - **npm**, included with Node.js.
-- A current browser. **Chrome, Edge, or Brave** is recommended for the Musixmatch extension and AudioWorklet pitch processing.
+- A current browser. **Chrome, Edge, or Brave** is recommended for AudioWorklet pitch processing.
 
 Run these commands from the checkout root in **PowerShell**:
 
@@ -61,7 +61,7 @@ npm run dev
 
 Open **[127.0.0.1:5173](http://127.0.0.1:5173)** and sign in with the administrator account you just created.
 
-`admin:init` prompts for email, name, and a hidden password. It only runs when no administrator exists; there are no default credentials. Keep an existing `.env` file intact. Musixmatch does not require an API key.
+`admin:init` prompts for email, name, and a hidden password. It only runs when no administrator exists; there are no default credentials. Keep an existing `.env` file intact.
 
 ### Run the local build
 
@@ -137,44 +137,9 @@ The round pencil button on the A4 preview opens **Modifica testo**. Editing cont
 
 Only search metadata goes to the providers. Saved lyrics remain editable with the local server running even when external services are offline. Check that you have permission to store, edit, print and export each work and keep required credits. A provider response does not establish those rights or guarantee the correct edition.
 
-## Musixmatch
+### Credits and artwork
 
-This separate, transitional import option uses a local browser extension for **Brave, Chrome, or Edge**. Sign in normally on Musixmatch in your browser; VocalSheet needs no API key, copied cookies, or Google credentials.
-
-### Install and connect
-
-1. After signing in to VocalSheet, open **Come installare l’estensione**, choose **Scarica estensione ZIP**, and extract it to a permanent folder.
-2. Open `brave://extensions`, `chrome://extensions`, or `edge://extensions` in the same browser.
-3. Enable developer mode and choose **Load unpacked**. Select the extracted `vocalsheet-musixmatch` folder containing `manifest.json`. Developers can select [`extension/musixmatch`](extension/musixmatch) directly.
-4. Reload VocalSheet and open **Impostazioni → Musixmatch**.
-5. Press **Collega Musixmatch**, complete any sign-in request in the opened tab, then return to VocalSheet and search.
-
-Keep the extension folder after installation. After updating its files, reload the extension in the browser's extensions manager and reload VocalSheet.
-
-Each VocalSheet tab uses a dedicated Musixmatch tab. Leave it open while searching or importing; other Musixmatch tabs remain available. Reloading VocalSheet can recover the link, while restarting the browser or extension may require reconnecting. **Scollega** removes the link without signing out of Musixmatch or closing its tab.
-
-The **Aggiungi brano → Musixmatch** tab checks the connection when opened and when you return to VocalSheet. **Gestisci collegamento** opens connection controls; **Torna alla ricerca** or **Esc** returns without losing search fields or results.
-
-### Transitional imports
-
-- The transitional tab saves a local song with the supplied lyrics and credits. External links and track identifiers are discarded. Use **Modifica → Cerca testo** to replace lyrics. Existing songs can no longer be synchronized through the old connection.
-- **Crediti / copyright** supplies attribution on preview, stage, print, and PDF. Check the credits even for partial texts and keep required attribution.
-- Failed lyric retrieval offers **Riprova** or **Aggiungi senza testo**. Failed cover import offers retry or **Salva senza cover**. **Modifica cover** accepts JPEG, PNG, or WebP up to **5 MiB**, or removes the current image.
-
-<details>
-<summary><strong>Connection, privacy, and provider limits</strong></summary>
-
-The extension navigates Musixmatch search and lyric pages and parses `__NEXT_DATA__`, preserving lyric line breaks and attribution. Canonical lyric redirects are accepted only when the returned identity matches the requested song.
-
-Only normalized metadata and the requested lyrics return to VocalSheet. The extension does not request the `cookies` permission or send cookies, tokens, passwords, or complete provider responses to the local app or Node server. Session storage holds linked tab IDs. The bridge runs only in the main frame of marked VocalSheet pages on local HTTP `127.0.0.1` or `localhost`; provider permissions cover `https://www.musixmatch.com/*`.
-
-Saved covers are private database BLOBs served through authenticated `/api/covers/:id` requests. Provider cover acquisition permits only the exact HTTPS CDN `s.mxmcdn.net`, with no redirects, public DNS pinned to the connection, and size, MIME, and file-signature checks. Unsaved search results may display remote images.
-
-This option uses the extension with no implicit Node proxy fallback. Diagnostic `/api/search` and `/api/lyrics` endpoints are disabled by default; `VOCALSHEET_DIAGNOSTICS=1` enables them for authenticated administrators without sharing the browser session. Legacy `MUSIXMATCH_API_KEY` and UI `VITE_API_BASE` settings are ignored.
-
-Musixmatch requires Internet access and may request sign-in or restrict content. The extension does not bypass site checks or guarantee that `403` responses disappear. Use lyrics you have the right to use. Library editing, setlists, and PDF export do not require Musixmatch.
-
-</details>
+**Crediti / copyright** appears on preview, stage, print and PDF. Check the attribution before saving. Songs without artwork show a placeholder. **Modifica cover** accepts JPEG, PNG or WebP up to **5 MiB** and lets you remove an image. Saved artwork stays in your account as a private database BLOB, available through authenticated `/api/covers/:id` requests.
 
 ## Audio and rehearsal
 
@@ -334,7 +299,7 @@ Restore refuses an existing database destination. Never copy only the main file 
 
 No UI framework or TypeScript is required. Missing covers use a CSS placeholder. Fonts load from Google Fonts when online, with system-font fallback offline. Keep the local server running for offline use; VocalSheet is not a service-worker PWA.
 
-The [lyrics search rework](docs/piano-ricerca-testi.md) provides an authenticated, read-only [backend API](docs/architecture.md#ricerca-dei-testi). Each request selects LRCLIB, Better Lyrics, QQ Music or KuGou. The last three share Better Lyrics infrastructure and can require a key on a cache miss. VocalSheet sends no key. The separate extension tab remains available during the transition. Automated tests use fixtures. See the [live checks and usage limits](docs/piano-ricerca-testi.md#sessione-2--better-lyrics-qq-music-e-kugou) before using any lyrics.
+The [lyrics search rework](docs/piano-ricerca-testi.md) provides an authenticated, read-only [backend API](docs/architecture.md#ricerca-dei-testi). Each request selects LRCLIB, Better Lyrics, QQ Music or KuGou. The last three share Better Lyrics infrastructure and can require a key on a cache miss. VocalSheet sends no key. Automated tests use fixtures. See the [live checks and usage limits](docs/piano-ricerca-testi.md#sessione-2--better-lyrics-qq-music-e-kugou) before using any lyrics.
 
 ### Commands and verification
 
@@ -346,7 +311,7 @@ The [lyrics search rework](docs/piano-ricerca-testi.md) provides an authenticate
 | `npm run build` | Build locally into `dist/` |
 | `npm run preview` | Preview the local build with Vite |
 | `npm start` | Serve the built app and API locally |
-| `npm run test:extension` | Run Playwright browser and extension tests |
+| `npm run test:browser` | Run Playwright browser tests |
 | `npm run admin:init` | Create the first administrator interactively |
 | `npm run admin:recover` | Recover an administrator and revoke sessions |
 | `npm run db:backup -- PATH` | Create an installation snapshot |
@@ -359,9 +324,9 @@ Install the browser **only if missing**:
 npx playwright install chromium
 ```
 
-Node tests cover pagination/Unicode, ordering, database isolation, sessions, CSRF, revisions, backups, simulated rollback, provider fixtures, and DOM flows. Browser tests cover authentication, administration, conflicts, keyboard/mobile use, offline covers, A4, print, PDF, and the actual extension against a **simulated Musixmatch site**.
+Node tests cover pagination/Unicode, ordering, database isolation, sessions, CSRF, revisions, backups, simulated rollback, provider fixtures, and DOM flows. Browser tests cover authentication, administration, conflicts, keyboard/mobile use, offline covers, A4, print, PDF, and lyric comparison with simulated providers.
 
-Playwright starts Vite or reuses port 5173: verify any existing server belongs to this checkout. Test API requests are forwarded to temporary HTTP/SQLite servers, and browser profiles are temporary. Do not create test accounts in the personal database, clear personal storage, or import test backups there. DOM tests cannot verify real layout, and simulated provider tests do not establish real-service availability. Testing live Musixmatch requires the extension and a signed-in browser session.
+Playwright starts Vite or reuses port 5173: verify any existing server belongs to this checkout. Test API requests are forwarded to temporary HTTP/SQLite servers, and browser profiles are temporary. Do not create test accounts in the personal database, clear personal storage, or import test backups there. DOM tests cannot verify real layout, and simulated provider tests do not establish real-service availability.
 
 ### Project map
 
@@ -374,20 +339,16 @@ src/
   pagination.js           Page and column layout
   data.js                 Empty initial state
   api-client.js           HTTP, CSRF, revisions, and mutation queue
-  musixmatch-client.js     App-to-extension bridge
-extension/musixmatch/     Unpacked browser extension
 server/
   db.mjs                  SQLite and numbered migrations
   auth.mjs                Passwords, sessions, CSRF, and users
   app-api.mjs              Workspace and administration API
   lyrics/                 Read-only lyrics search, validation, and provider adapters
-  covers.mjs              Restricted CDN acquisition and private BLOBs
+  covers.mjs              Manual uploads and private BLOBs
   backups.mjs             Portable backups and restore
   cli.mjs                 Administrator tools and installation snapshots
-  api.mjs                 Optional diagnostic Musixmatch proxy
   index.mjs               Local built-app server
 companion/audio/          Optional Windows audio companion
-public/covers/            Original SVG cover placeholders
 tests/                    Logic, API, DOM, and browser tests
 ```
 
@@ -405,7 +366,6 @@ Most internal documentation is currently in Italian.
 | [Vocal removal plan](docs/piano-vocal-remover.md) | Generation phases and packaging status |
 | [Karaoke implementation plan](docs/piano-karaoke.md) | Proposed lyric alignment, karaoke mode, video export, and open questions |
 | [Agent instructions](AGENTS.md) | Local workflow, constraints, and proportionate checks |
-| [Extension instructions](extension/musixmatch/AGENTS.md) | Additional rules for extension changes |
 
 ## License
 

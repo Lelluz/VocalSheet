@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { attachBackend, login } from './backend.mjs';
-import { apiSession, password } from '../helpers/database.mjs';
+import { apiSession, password, png } from '../helpers/database.mjs';
 import { readWorkspace } from '../../server/db.mjs';
-import { fail } from '../../server/auth.mjs';
 
 test('login, admin create, forced password change, keyboard focus and narrow screens', async ({ page, context }) => {
   const backend = await attachBackend(context);
@@ -63,12 +62,12 @@ test('offline cover, long A4, columns, print selection and real PDF download sha
     const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
     const lyrics = Array.from({ length: 150 }, (_, index) => `Riga ${index + 1}: testo lungo con accenti è così 🌟`).join('\n');
     await client.request('/setlists', { method: 'POST', body: { id: 'live', name: 'Serata lunga', songIds: [] } });
-    await client.request('/imports/musixmatch', { method: 'POST', body: { setlistId: 'live', song: {
-      id: 'mxm-42', title: 'Brano con cover', artist: 'Artista', lyrics, cover: 'https://s.mxmcdn.net/images-storage/cover.png', source: 'musixmatch', copyright: '© Fixture', partial: true,
-    } } });
+    await client.request('/songs', { method: 'POST', body: { setlistId: 'live',
+      id: 'long', title: 'Brano con cover', artist: 'Artista', lyrics, source: 'custom', copyright: '© Fixture',
+    } });
+    await client.request('/songs/long/cover', { method: 'PUT', body: { mime: 'image/png', base64: png.toString('base64') } });
     await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: readWorkspace(backend.db, backend.admin.id).songs[0].id, settings: { theme: 'dark' } } });
-    await context.route('https://s.mxmcdn.net/**', route => route.abort());
-    await context.route('https://www.musixmatch.com/**', route => route.abort());
+    await context.route('https://**/*', route => route.abort());
     await page.goto('/'); await login(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('.paper')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -178,30 +177,26 @@ test('two tabs keep conflicting input and a failed save offers an emergency copy
   } finally { await backend.close(); }
 });
 
-test('cover failure requires an explicit choice, and portable backup restores through the UI', async ({ page, context }) => {
-  const backend = await attachBackend(context, { fetchCover: async () => { throw fail(502, 'COVER_DOWNLOAD', 'Cover di prova non disponibile.'); } });
+test('manual song with placeholder, rejected image and portable backup restore through the UI', async ({ page, context }) => {
+  const backend = await attachBackend(context);
   try {
-    // Simulate only the extension response; HTTP, sessions and SQLite are real.
-    await page.addInitScript(() => {
-      window.addEventListener('message', event => {
-        const message = event.data;
-        if (message?.direction !== 'request' || message.channel !== 'vocalsheet-musixmatch-v1') return;
-        const data = message.action === 'SEARCH' ? { tracks: [{ id: 'mxm-cover', title: 'Cover mancante', artist: 'Artista', lyrics: '', source: 'musixmatch', lyricsPath: '/lyrics/21/84', cover: 'https://s.mxmcdn.net/images-storage/cover.png' }] }
-          : message.action === 'LYRICS' ? { lyrics: 'Testo conservato integralmente\nè così', copyright: '© Fixture', partial: false }
-          : { installed: true, tabOpen: true };
-        window.postMessage({ channel: message.channel, direction: 'response', id: message.id, response: { ok: true, data } }, window.location.origin);
-      });
-    });
+    await context.route('https://**/*', route => route.abort());
     await page.goto('/'); await login(page);
     await page.locator('[data-action="view-library"]').click();
-    await page.locator('[data-action="add-song"]').click();
-    await page.locator('[data-source="musixmatch"]').click();
-    await page.locator('#musixmatch-search [name="title"]').fill('Cover mancante');
-    await page.locator('#musixmatch-search button[type="submit"]').click();
-    await page.locator('[data-action="add-result"]').click();
-    await expect(page.locator('#modal-save-feedback')).toContainText('Cover di prova non disponibile');
-    expect(readWorkspace(backend.db, backend.admin.id).songs).toHaveLength(0);
-    await page.locator('#modal-save-feedback [data-action="without-cover"]').click();
+    await page.locator('[data-action="add-song"]').first().click();
+    await expect(page.getByRole('tab')).toHaveCount(2);
+    await page.locator('[data-action="new-song-for-set"]').press('Enter');
+    const form = page.locator('#song-form');
+    await expect(form.locator('[name=key], [name=notes], [name=bpm], [name=duration]')).toHaveCount(0);
+    await form.locator('[name=title]').fill('Cover mancante');
+    await form.locator('[name=artist]').fill('Artista');
+    await form.locator('[type=submit]').press('Enter');
+    await page.locator('[data-action="edit-cover"]').click();
+    await page.getByLabel('Nuova cover').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: Buffer.from('invalid') });
+    await page.locator('#save-cover').click();
+    await expect(page.locator('#cover-feedback')).toContainText('Firma o tipo');
+    await expect(page.locator('#save-cover')).toBeEnabled();
+    await page.keyboard.press('Escape');
     await expect(page.locator('.library-card h2')).toHaveText('Cover mancante');
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].cover).toBe('/covers/fallback.svg');
     await page.getByRole('button', { name: 'Impostazioni', exact: true }).click();
@@ -215,5 +210,20 @@ test('cover failure requires an explicit choice, and portable backup restores th
     await page.locator('#confirm-import').click();
     await expect(page.locator('#toast')).toContainText('ripristinato');
     expect(readWorkspace(backend.db, backend.admin.id)).toEqual(original);
+  } finally { await backend.close(); }
+});
+
+test('new accounts ignore old and corrupted browser storage without modifying it', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    await page.goto('/');
+    await page.evaluate(() => localStorage.setItem('vocalsheet.workspace.v1', '{corrotto: dati personali da conservare}'));
+    await login(page);
+    await expect(page.locator('.nav-count')).toHaveText(['0', '0']);
+    await expect(page.locator('.song-card')).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.nav-count')).toHaveText(['0', '0']);
+    expect(await page.evaluate(() => localStorage.getItem('vocalsheet.workspace.v1'))).toBe('{corrotto: dati personali da conservare}');
+    expect(readWorkspace(backend.db, backend.admin.id).songs).toEqual([]);
   } finally { await backend.close(); }
 });

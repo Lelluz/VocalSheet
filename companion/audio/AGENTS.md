@@ -1,6 +1,6 @@
 # VocalSheet Audio
 
-Questo componente è separato da Node, SQLite e dall'estensione Musixmatch.
+Questo componente è separato da Node, SQLite e dalla ricerca dei testi.
 
 - Leggi `README.md` in questa cartella prima di modificarlo.
 - Esegui i test con `python -m unittest discover -s tests -v` da questa cartella. I test del motore reale sono comandi separati, richiedono consenso al download e non sono fixture simulate.

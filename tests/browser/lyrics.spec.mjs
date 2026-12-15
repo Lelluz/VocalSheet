@@ -276,3 +276,47 @@ test('risposta persa dopo il commit, copia di emergenza e nessuna ripetizione su
     expect(await page.evaluate(() => window.writes)).toBe(1);
   } finally { await backend.close(); }
 });
+
+test('libreria senza scaletta e ricerca da tastiera usano solo la pagina locale', async ({ page, context }) => {
+  const calls = [];
+  const backend = await attachBackend(context, { findLyrics: async ({ source, ...requested }) => {
+    calls.push(source);
+    return { source, requested, results: [result(source)] };
+  } });
+  try {
+    const client = apiSession(backend.origin);
+    await client.login(); await client.request('/workspace');
+    await client.request('/songs', post({ id: 'local', ...fields, lyrics: 'Una strofa' }));
+    await context.route('https://**/*', route => route.abort());
+    await page.goto('/'); await login(page);
+    await page.locator('[data-action="view-library"]').click();
+    const pages = [], requests = [];
+    context.on('page', opened => pages.push(opened.url()));
+    page.on('request', request => {
+      const url = new URL(request.url());
+      if (url.origin !== new URL(page.url()).origin || url.pathname.startsWith('/api/')) requests.push(url.pathname);
+    });
+    const add = page.locator('[data-action="add-song"]').first();
+    await add.press('Enter');
+    await page.locator('#add-results').getByRole('button', { name: 'Modifica' }).press('Enter');
+    await expect(page.locator('#song-form [name=lyrics]')).toHaveValue('Una strofa');
+    await page.keyboard.press('Escape');
+    await add.press('Enter');
+    const tabs = page.getByRole('tab');
+    await expect(tabs).toHaveText(['La tua libreria', 'Cerca online']);
+    await tabs.first().press('ArrowRight');
+    await expect(tabs.last()).toBeFocused();
+    await page.keyboard.press('Enter');
+    const form = page.locator('#lyrics-search');
+    await form.locator('[name=title]').fill(fields.title);
+    await form.locator('[name=artist]').fill(fields.artist);
+    expect(calls).toEqual([]);
+    await form.locator('[type=submit]').press('Enter');
+    await page.locator('[data-preview]').press('Enter');
+    await expect(page.locator('.lyrics-text')).toHaveText(text);
+    expect(calls).toEqual(['lrclib']);
+    expect(requests).toEqual(['/api/lyrics/search']);
+    expect(pages).toEqual([]);
+    expect(readWorkspace(backend.db, backend.admin.id).songs).toHaveLength(1);
+  } finally { await backend.close(); }
+});

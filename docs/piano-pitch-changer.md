@@ -109,7 +109,7 @@ If-Match: <revisione corrente>
 
 L'handler in [app-api.mjs](../server/app-api.mjs) verifica sessione, origine, CSRF, proprietà, esistenza dell'associazione e revisione nella transazione. Aggiornare [api-client.js](../src/api-client.js) e WorkspaceSaver con operazioni serializzate, mantenendo stato confermato e gestione dei successi parziali. Il riordino conserva i valori degli elementi rimasti; nuovi elementi partono a `0`; creazione e duplicazione accettano e conservano la mappa validata.
 
-La rimozione dalla scaletta elimina il relativo valore; riaggiungere il brano parte a `0`. Duplicare la scaletta copia le variazioni, poi le due copie restano indipendenti. Sostituzione degli audio e sincronizzazione Musixmatch conservano le variazioni della scaletta, che restano relative agli audio disponibili.
+La rimozione dalla scaletta elimina il relativo valore; riaggiungere il brano parte a `0`. Duplicare la scaletta copia le variazioni, poi le due copie restano indipendenti. Sostituzione degli audio e sostituzione del testo conservano le variazioni della scaletta, che restano relative agli audio disponibili.
 
 **Criterio di uscita:** persistenza indipendente per scaletta e proprietario, senza perdita durante le operazioni già presenti e senza riscritture dell'intero workspace.
 
@@ -149,8 +149,8 @@ Aggiornare [README](../README.md), [audio.md](audio.md), [architecture.md](archi
 | Regressioni | Anteprime Deezer e MDX, audio locali, A4/stampa/PDF e risorse rilasciate. |
 | Qualità e prestazioni | Ascolti musicali separati dai test sintetici; CPU, latenza e memoria misurate su browser e macchina dichiarati. |
 
-Eseguire `npm test`, `npm run build` e `npm run test:extension` per i flussi browser e le regressioni UI/A4/PDF, aggiungendo casi mirati alle suite esistenti. Per le misure audio acquisire realmente l'uscita elaborata: controllare il solo parametro o un mock del processore non dimostra la trasposizione. Verificare il player anche con il server locale della build, incluse disponibilità del worklet e rotte audio autenticate.
+Eseguire `npm test`, `npm run build` e `npm run test:browser` per i flussi browser e le regressioni UI/A4/PDF, aggiungendo casi mirati alle suite esistenti. Per le misure audio acquisire realmente l'uscita elaborata: controllare il solo parametro o un mock del processore non dimostra la trasposizione. Verificare il player anche con il server locale della build, incluse disponibilità del worklet e rotte audio autenticate.
 
-Usare soltanto database, media e profili temporanei. Prima di riusare la porta 5173 controllare che il server appartenga a questo checkout; non cambiare automaticamente porta e non fermare processi sconosciuti. Distinguere fixture, misure sintetiche, ascolti reali e disponibilità dei provider: questa funzionalità elabora gli audio riproducibili e non dimostra la disponibilità di Musixmatch, Deezer o YouTube Music.
+Usare soltanto database, media e profili temporanei. Prima di riusare la porta 5173 controllare che il server appartenga a questo checkout; non cambiare automaticamente porta e non fermare processi sconosciuti. Distinguere fixture, misure sintetiche, ascolti reali e disponibilità dei provider: questa funzionalità elabora gli audio riproducibili e non dimostra la disponibilità dei servizi di testi, di Deezer o di YouTube Music.
 
 Le fasi tecniche comprendono motore, integrazione del player, dati per scaletta, UI, backup, documentazione e controlli proporzionati. Il prototipo ha verificato il segnale sintetico prima dei controlli di regressione; la successiva indicazione dell’utente autorizza l’integrazione completa prima dell’ascolto musicale, che resta a suo carico nell’interfaccia.

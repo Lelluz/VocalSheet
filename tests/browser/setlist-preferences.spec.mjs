@@ -9,7 +9,7 @@ test('layout, live notes and pitch stay independent across setlists, A4, print, 
   const backend = await attachBackend(context);
   try {
     const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
-    await client.request('/songs', { method: 'POST', body: { id: 'shared', title: 'Brano condiviso', artist: 'Artista', source: 'musixmatch',
+    await client.request('/songs', { method: 'POST', body: { id: 'shared', title: 'Brano condiviso', artist: 'Artista', source: 'custom',
       lyrics: Array.from({ length: 150 }, (_, index) => `Riga ${index + 1} con accenti è così 🌟`).join('\n'), copyright: '© Autore', key: 'Re', bpm: '92', duration: 239 } });
     const uploaded = await fetch(`${backend.origin}/api/songs/shared/audio/original`, { method: 'PUT', body: wav(179.75),
       headers: { Cookie: client.cookie, Origin: backend.origin, 'X-CSRF-Token': client.csrf, 'If-Match': client.etag, 'Content-Type': 'audio/wav', 'X-File-Name': 'voce.wav' } });

@@ -22,7 +22,7 @@
       "passed": 32,
       "skipped": 1,
       "skip": "historical bundle opt-in not requested",
-      "command": "npm run test:extension (explicit existing MDX runtime)"
+      "command": "npm run test:browser (explicit existing MDX runtime)"
     },
     "additionalProcessRecovery": true,
     "chromeAndEdgeBackgroundAndRealClosedBrowser": true

@@ -1,5 +1,7 @@
 # Evidenze della fase 1 — 22 ottobre 2026
 
+I comandi Playwright sono indicati con il nome attuale `npm run test:browser`, anche nei rapporti JSON. Conteggi, date, scenari ed esiti si riferiscono alle versioni provate allora.
+
 Le nuove prove karaoke del **26 ottobre 2026** sono separate dalla fase MDX
 descritta sotto: [resoconto](karaoke-session1.md), [criteri fissati prima delle prove](karaoke-evaluation.md),
 [misure di allineamento](benchmarks/karaoke-alignment-2026-10-26.json) e
@@ -70,9 +72,9 @@ Il bundle con runtime incluso ha completato separazioni **reali MDX e RoFormer**
 
 Dopo le correzioni di arresto/pulizia è stato ricostruito un bundle di **933.120.302 byte**, pesi esclusi. `check-bundle.py` ha verificato manifest/hash, corrispondenza dei sorgenti incorporati e una nuova separazione MDX reale su tono stereo di un secondo con PATH ripulito. La prova RoFormer nel bundle resta quella precedente; non è stata ripetuta per questa modifica al supervisore.
 
-Nel proseguimento passano **24 test Python**, **59 test Node** e `npm run build`. I **14 test browser** con `npm run test:extension` erano stati eseguiti nella prima implementazione; non sono stati ripetuti per questo intervento limitato al laboratorio Python. I test automatici distinguono fixture dei processi da inferenza reale: catalogo manomesso, destinazioni ostili, cache corrotta, download incompleto/annullato, blocco rete, annullamento/timeout con figli, memoria limitata, log eccessivi, concorrenza, conservazione dei file e pulizia dei propri temporanei. I test Tk usano una finestra nascosta e un worker simulato, senza attestare l'accessibilità visiva o il layout su schermi diversi. I test browser usano server/SQLite/media e profili temporanei; Musixmatch è simulato, non una prova della disponibilità del sito reale.
+Nel proseguimento passano **24 test Python**, **59 test Node** e `npm run build`. I **14 test browser** con `npm run test:browser` erano stati eseguiti nella prima implementazione; non sono stati ripetuti per questo intervento limitato al laboratorio Python. I test automatici distinguono fixture dei processi da inferenza reale: catalogo manomesso, destinazioni ostili, cache corrotta, download incompleto/annullato, blocco rete, annullamento/timeout con figli, memoria limitata, log eccessivi, concorrenza, conservazione dei file e pulizia dei propri temporanei. I test Tk usano una finestra nascosta e un worker simulato, senza attestare l'accessibilità visiva o il layout su schermi diversi. I test browser usano server/SQLite/media e profili temporanei; il sito dei testi era simulato, non una prova della disponibilità del sito reale.
 
-In quello stato la condizione di avanzamento della fase 1 **non era superata**: mancavano licenze certe dei pesi, collaudo su Windows pulito, prova d'installazione e tempi su tracce complete con qualità rappresentativa. Il proseguimento sotto aggiunge misure musicali complete MDX e giudizi d'ascolto, senza chiudere automaticamente le altre condizioni. Vedi [THIRD_PARTY.md](THIRD_PARTY.md). Non è promettibile che dieci minuti di audio RoFormer completino entro il timeout sperimentale di trenta minuti su questa CPU. Non sono stati implementati servizio di abbinamento, collegamento browser, salvataggio generato, provenienza nel DB o pannello completo. Nessun servizio reale Musixmatch/Deezer/YouTube è stato usato come prova della separazione.
+In quello stato la condizione di avanzamento della fase 1 **non era superata**: mancavano licenze certe dei pesi, collaudo su Windows pulito, prova d'installazione e tempi su tracce complete con qualità rappresentativa. Il proseguimento sotto aggiunge misure musicali complete MDX e giudizi d'ascolto, senza chiudere automaticamente le altre condizioni. Vedi [THIRD_PARTY.md](THIRD_PARTY.md). Non è promettibile che dieci minuti di audio RoFormer completino entro il timeout sperimentale di trenta minuti su questa CPU. Non sono stati implementati servizio di abbinamento, collegamento browser, salvataggio generato, provenienza nel DB o pannello completo. Nessun catalogo reale di testi o audio è stato usato come prova della separazione.
 
 ## Revisione del confezionamento e verifiche ripetute
 
@@ -139,7 +141,7 @@ Riutilizzato il venv Python **3.13.1** in `%TEMP%/vocalsheet-audio-development`;
 | `python -m unittest discover -s tests -v` da `companion/audio`, interprete del venv precedente | **38/38**, inclusi HTTP loopback, catalogo/worker simulati, pulizia e veri pulsanti Tk in finestre nascoste |
 | `npm test` | **64/64**, inclusi cinque nuovi casi del controller: blocchi, credenziali omesse, risposte fuori limite e risposte tardive dopo revoca/nuovo abbinamento |
 | `npm run build` | Riuscita, build locale Vite |
-| `npm run test:extension` | **18/18**, inclusi quattro nuovi E2E, flussi audio, DB, A4/PDF, tema ed estensione con sito simulato |
+| `npm run test:browser` | **18/18**, inclusi quattro nuovi E2E, flussi audio, DB, A4/PDF, tema ed estensione con sito simulato |
 | E2E mirati `companion.spec.mjs`, `VOCALSHEET_TEST_BROWSER=chrome` | **4/4**, Chrome **156.0.8078.47**, headless con profilo temporaneo |
 | E2E mirati `companion.spec.mjs`, `VOCALSHEET_TEST_BROWSER=msedge` | **4/4**, Edge **155.0.4283.62**, headless con profilo temporaneo |
 
@@ -149,7 +151,7 @@ Lo scambio browser usa un file sintetico da **131.079 byte** in blocchi da **65.
 
 L'harness E2E apre la **vera finestra del servizio Tk nascosta** e invoca i suoi pulsanti tramite stdin; non chiama un endpoint HTTP di approvazione e il programma non contiene auto-approvazione. I test Python azionano anch'essi pulsanti reali e verificano l'errore visibile di porta occupata. Le scadenze lunghe usano un clock controllato nei test Python; il riconoscimento della revoca al heartbeat è reale nel browser. La suite combinata ha richiesto di raccogliere sul thread principale i cicli Tk delle finestre distrutte nei test, prima di avviare thread HTTP successivi.
 
-Un sito ostile è fornito dal routing di test e non crea richieste di abbinamento; il servizio rifiuta autonomamente Origin/Host estranei nei test HTTP. Permesso/rete negati e versione incompatibile sono **simulati**. Non è una verifica di un rifiuto reale del permesso Local Network Access: Fetch può confonderlo con servizio non raggiungibile e la UI espone entrambe le possibilità. Queste prove non attestano disponibilità di Musixmatch/Deezer/YouTube reali, qualità musicale, HTTPS/cloud, installer, nuove licenze o Windows pulito.
+Un sito ostile è fornito dal routing di test e non crea richieste di abbinamento; il servizio rifiuta autonomamente Origin/Host estranei nei test HTTP. Permesso/rete negati e versione incompatibile sono **simulati**. Non è una verifica di un rifiuto reale del permesso Local Network Access: Fetch può confonderlo con servizio non raggiungibile e la UI espone entrambe le possibilità. Queste prove non attestano disponibilità dei cataloghi reali, qualità musicale, HTTPS/cloud, installer, nuove licenze o Windows pulito.
 
 **Prossimo passo concreto:** fase 3, collegare il solo worker MDX/CPU al servizio con un lavoro attivo, limite applicativo cinque minuti/100 MiB e timeout trenta minuti, terminazione e pulizia alla revoca/scadenza. Il laboratorio mantiene ancora dieci minuti; salvataggio generato, provenienza e integrazione completa del pannello Audio restano da implementare nelle fasi successive. Le prove musicali e le condizioni di distribuzione precedenti rimangono invariate.
 
@@ -164,14 +166,14 @@ Riutilizzato il venv Python **3.13.1** precedente, senza reinstallazioni o downl
 | `python -m unittest discover -s tests -v`, da `companion/audio` con il venv precedente | **47/47** |
 | `npm test` | **72/72** |
 | `npm run build` | Riuscita, build Vite locale |
-| `npm run test:extension`, con `VOCALSHEET_AUDIO_TEST_RUNTIME` esplicito | **21/21**, inclusa inferenza MDX sintetica reale |
+| `npm run test:browser`, con `VOCALSHEET_AUDIO_TEST_RUNTIME` esplicito | **21/21**, inclusa inferenza MDX sintetica reale |
 | Tre E2E fase 3 mirati, Chromium Playwright **156.0.8078.4** | **3/3** |
 | Stessi tre E2E mirati, Chrome **156.0.8078.47** | **3/3** |
 | Stessi tre E2E mirati, Edge **155.0.4283.62** | **3/3** |
 
 Le regressioni Python usano HTTP e Runner/Job Object reali con worker di fixture: limite 100 MiB, formato/schema, hash integrale e per blocco, ordine, duplicati, sorgente alterata prima del worker, concorrenza globale, isolamento, Range, cache mancante senza rete, spazio insufficiente e scrittura disco fallita. Verificano upload/risultato scaduti, deadline di elaborazione distinta, timeout con clock controllato e timeout breve del Runner, annullamento, revoca, lease e chiusura durante il lavoro. I PID dei figli sono controllati dopo l'arresto, prima di dichiarare la pulizia; il posto resta prenotato fino al ritorno del Runner. Riavvio: eliminati solo temporanei riconosciuti, mantenute directory estranee/attive. Non è stata attesa una nuova inferenza MDX di trenta minuti.
 
-Node verifica SHA-256 incrementale contro `node:crypto` su confini di blocco/padding, trasferimenti limitati, hash del risultato, abort del writable e risposte tardive dopo scarto/logout/nuovo collegamento, inclusi selettore di salvataggio e fallimento tardivo di una vecchia cancellazione. I test browser verificano stato riapribile, tastiera e layout a 390 px, scarto, logout e revoca nativa durante un worker di fixture. La suite completa conserva anche i controlli di audio, account, A4/PDF, tema ed estensione con Musixmatch simulato.
+Node verifica SHA-256 incrementale contro `node:crypto` su confini di blocco/padding, trasferimenti limitati, hash del risultato, abort del writable e risposte tardive dopo scarto/logout/nuovo collegamento, inclusi selettore di salvataggio e fallimento tardivo di una vecchia cancellazione. I test browser verificano stato riapribile, tastiera e layout a 390 px, scarto, logout e revoca nativa durante un worker di fixture. La suite di allora comprendeva anche audio, account, A4/PDF, tema e importazione da un sito simulato.
 
 **Inferenza reale:** il [report anonimo](benchmarks/browser-mdx-2026-10-22.json) registra il percorso browser → HTTP → Runner → vero MDX → download Range. Input sintetico originale: tono mono 440 Hz, PCM 8 kHz, **tre secondi**, **48.044 byte**, SHA-256 `22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc`. Risultato identico nelle tre esecuzioni registrate: MP3 stereo 44,1 kHz del profilo 256 kbit/s, **97.010 byte**, SHA-256 `c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b`. Download in due blocchi da 65.536 e 31.474 byte, hash integrale corretto; durata PCM tre secondi e contenitore letto dal browser **3,030188 s**, con padding del codec. I tempi includono upload e polling e non sono un benchmark a cache fredda o una promessa prestazionale. Le prove vengono eseguite in serie; nessuna build o altra inferenza dell'agente è sovrapposta alle esecuzioni registrate.
 
@@ -200,11 +202,11 @@ Nessuna nuova prova d'ascolto musicale, approvazione delle licenze, bundle, inst
 | `python -m unittest discover -s tests -v`, dal componente con il venv precedente | **47/47** |
 | `npm test` | **85/85** |
 | `npm run build` | Riuscita |
-| `npm run test:extension`, runtime MDX esplicito | **25/25**, Chromium **156.0.8078.4**, inclusi i due casi con vera inferenza sintetica |
+| `npm run test:browser`, runtime MDX esplicito | **25/25**, Chromium **156.0.8078.4**, inclusi i due casi con vera inferenza sintetica |
 | Quattro E2E fase 4 mirati, `VOCALSHEET_TEST_BROWSER=chrome` | **4/4**, Chrome **156.0.8078.47** |
 | Stessi quattro E2E, `VOCALSHEET_TEST_BROWSER=msedge` | **4/4**, Edge **155.0.4283.62** |
 
-Il [report anonimo della persistenza](benchmarks/browser-persistence-2026-10-22.json) conserva versioni, hash, blocchi e provenienza dei tre percorsi reali. Le inferenze sono eseguite in serie, senza build o altre inferenze dell'agente sovrapposte. Le porte 5173/47831 sono controllate libere prima degli avvii e i binding restano `127.0.0.1`; nessun processo estraneo fermato. Le suite precedenti avevano segnalato la corsa del focus descritta sopra; la suite completa finale passa dopo la correzione. Le risposte dei provider e il sito Musixmatch nei test esistenti sono simulati, senza una nuova verifica della loro disponibilità reale.
+Il [report anonimo della persistenza](benchmarks/browser-persistence-2026-10-22.json) conserva versioni, hash, blocchi e provenienza dei tre percorsi reali. Le inferenze sono eseguite in serie, senza build o altre inferenze dell'agente sovrapposte. Le porte 5173/47831 sono controllate libere prima degli avvii e i binding restano `127.0.0.1`; nessun processo estraneo fermato. Le suite precedenti avevano segnalato la corsa del focus descritta sopra; la suite completa finale passa dopo la correzione. Le risposte dei provider e il sito dei testi nei test esistenti sono simulati, senza una nuova verifica della loro disponibilità reale.
 
 ## Pannello Audio e anteprima — fase 5
 
@@ -218,14 +220,14 @@ Le regressioni coprono chiusura/riapertura del pannello, cambio brano, ascolto s
 
 **Inferenza reale:** tono sintetico mono 440 Hz, PCM 8 kHz, tre secondi e 48.044 byte, SHA-256 `22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc`. MP3 ottenuto: **97.010 byte**, SHA-256 `c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b`, stereo 44,1 kHz/256 kbit/s; durata dai frame 3,030204 s. Il percorso aggiunge alla persistenza l'anteprima MediaSource, realmente decodificata e riprodotta, senza autoplay; poi commit a blocchi **65.536 + 31.474**, backup, restore senza originale e ascolto normale. Inferenze seriali, senza build o altri lavori MDX dell'agente sovrapposti: non sono nuovi benchmark prestazionali o ascolti musicali.
 
-Tk è reale ma nascosto e azionato dal solo harness stdin; il selettore file del download resta un sink controllato. Permesso/rete negati, protocollo incompatibile, guasti e provider sono simulati. Nessuna nuova verifica sul sito Musixmatch/Deezer/YouTube reale, licenze, installer, firma, bundle o Windows pulito. I vecchi bundle 0.1.0 restano precedenti al servizio aggiornato. Il prossimo passo concreto è la fase 6: confezionamento locale aggiornato e verifiche di distribuzione distinte, senza upload automatici.
+Tk è reale ma nascosto e azionato dal solo harness stdin; il selettore file del download resta un sink controllato. Permesso/rete negati, protocollo incompatibile, guasti e provider sono simulati. Nessuna nuova verifica sui cataloghi reali, licenze, installer, firma, bundle o Windows pulito. I vecchi bundle 0.1.0 restano precedenti al servizio aggiornato. Il prossimo passo concreto è la fase 6: confezionamento locale aggiornato e verifiche di distribuzione distinte, senza upload automatici.
 
 | Verifica finale fase 5 | Esito |
 | --- | --- |
 | `npm test` | **92/92** |
 | `npm run build` | Riuscita |
 | Python `-m unittest discover -s tests -v` | **47/47** |
-| `npm run test:extension`, runtime MDX esplicito | **30/30**, Chromium **156.0.8078.4** |
+| `npm run test:browser`, runtime MDX esplicito | **30/30**, Chromium **156.0.8078.4** |
 | Otto E2E mirati in Chrome, incluso percorso MDX reale completo | **8/8**, Chrome **156.0.8078.47** |
 | Stessi otto E2E in Edge | **8/8**, Edge **155.0.4283.62** |
 
@@ -247,7 +249,7 @@ Il primo candidato del bundle non ha superato lo smoke: `PROCESS` dopo lo stato 
 | --- | --- |
 | Python `-m unittest discover -s tests -v` | **49/49**, più riesecuzione mirata della regressione dopo stabilizzazione del test |
 | `npm test` / `npm run build` | **92/92** / build riuscita |
-| `npm run test:extension` senza opt-in | **28 passati, 3 saltati**: due percorsi MDX reali e il percorso del bundle separati |
+| `npm run test:browser` senza opt-in | **28 passati, 3 saltati**: due percorsi MDX reali e il percorso del bundle separati |
 | Due E2E MDX reali da sorgente, Chromium | **2/2**, inclusi input malformati/troncati e 301 secondi |
 | Bundle nativo: percorso completo, Chromium **156.0.8078.4** | **1/1** |
 | Stesso bundle, Chrome **156.0.8078.47** | **1/1** |
@@ -259,7 +261,7 @@ L'eseguibile GUI viene avviato senza comando, con root/cache e profilo temporane
 
 Nei tre browser il tono originale di tre secondi ha SHA-256 `22ae55aa1d4ed4fa53c74e9d2bb46e0c11bde76ea743e87a7f175f7b9dc70fbc`. La base è sempre **97.010 byte**, SHA-256 `c78fb7792bd5963b718d9b2a39b47e2bae63d545fbbc8ec3dee2ad1f4a50782b`, salvata in blocchi **65.536 + 31.474**. Lo smoke CLI stereo di un secondo produce 33.480 byte, hash `59913b94726fa6156046667b7de01a3e626373336ea74721941eb6b3f71b820a`. Inferenze seriali, senza build o altre inferenze dell'agente sovrapposte; sono controlli funzionali sintetici, non nuovi benchmark musicali o misure a cache fredda.
 
-Manifest e cache MDX originale sono ricontrollati dopo tutti i collaudi: invariati. Il bundle conserva la documentazione fotografata alla build, precedente a questa relazione conclusiva. Gli avvisi PyInstaller su import opzionali e `tbb12.dll` restano nel log esterno: il percorso MDX verificato usa CPU e `NUMBA_THREADING_LAYER=workqueue`; non viene dedotta la completezza di tutte le dipendenze su una macchina pulita. Permesso/rete negati, protocollo incompatibile, provider e Musixmatch restano fixture; nessuna nuova verifica dei servizi reali o dei diritti upstream. **Prossimo passo concreto:** completare il dossier dei diritti MDX e dei sorgenti/avvisi del codec e dei binari, poi compilare un installer di sviluppo con compilatore disponibile esplicitamente e applicare la procedura separata su Windows pulito, senza pubblicazione automatica.
+Manifest e cache MDX originale sono ricontrollati dopo tutti i collaudi: invariati. Il bundle conserva la documentazione fotografata alla build, precedente a questa relazione conclusiva. Gli avvisi PyInstaller su import opzionali e `tbb12.dll` restano nel log esterno: il percorso MDX verificato usa CPU e `NUMBA_THREADING_LAYER=workqueue`; non viene dedotta la completezza di tutte le dipendenze su una macchina pulita. Permesso/rete negati, protocollo incompatibile, provider audio e sito dei testi restano fixture; nessuna nuova verifica dei servizi reali o dei diritti upstream. **Prossimo passo concreto:** completare il dossier dei diritti MDX e dei sorgenti/avvisi del codec e dei binari, poi compilare un installer di sviluppo con compilatore disponibile esplicitamente e applicare la procedura separata su Windows pulito, senza pubblicazione automatica.
 
 ### Seguito: diritti, materiali e provenienza dei binari
 
@@ -299,7 +301,7 @@ Venv precedente `%TEMP%/vocalsheet-audio-development/venv`, Python **3.13.1**, 7
 | Python `-m unittest discover -s tests -v`, da `companion/audio` | **57/57** |
 | `npm test` | **102/102** |
 | `npm run build` | Riuscita, solo `dist/` locale |
-| `npm run test:extension` con runtime MDX esistente esplicito | **32 passati / 1 saltato** (opt-in bundle storico); successiva prova mirata di recupero processo **1/1** |
+| `npm run test:browser` con runtime MDX esistente esplicito | **32 passati / 1 saltato** (opt-in bundle storico); successiva prova mirata di recupero processo **1/1** |
 | Chromium **156.0.8078.4** | Background/minimizzazione, reload, chiusura completa, consegna, recupero, anteprima e salvataggio/backup: worker di fixture e MDX reale |
 | Chrome **156.0.8078.47** | Stessi due percorsi mirati, **2/2** |
 | Edge **155.0.4283.62** | Stessi due percorsi mirati, **2/2** |
@@ -323,9 +325,9 @@ Per riprodurre dal checkout, con il venv già preparato, eseguire le suite **in 
 ```powershell
 $env:VOCALSHEET_AUDIO_PYTHON = "$env:TEMP/vocalsheet-audio-development/venv/Scripts/python.exe"
 $env:VOCALSHEET_AUDIO_TEST_RUNTIME = "$env:TEMP/vocalsheet-audio-development/runtime"
-npm run test:extension
+npm run test:browser
 $env:VOCALSHEET_TEST_BROWSER = 'chrome' # poi 'msedge', in una seconda esecuzione
-npm run test:extension -- audio-jobs.spec.mjs
+npm run test:browser -- audio-jobs.spec.mjs
 ```
 
 Controllare le porte 3000/47831 prima delle prove; nessun test deve fermare un server altrui. I test reali verificano/copiano una cache esistente e non scaricano nulla. Il bundle storico 0.3.0 rimane effimero; `releaseReady` resta **false** e i blocchi di licenza/distribuzione della fase 6 restano aperti. Per provare il sorgente aggiornato riavviare prima il server Node/Vite (API e migrazione nuove), poi avviare `entry.py --root ... serve` con il venv e la root già documentati; non usare il vecchio EXE come prova della fase 5-bis.
@@ -348,7 +350,7 @@ Installer, installazione/disinstallazione, upgrade/rollback e Windows pulito res
 | --- | --- |
 | Suite Python dalla cartella `companion/audio` | **59/59**, comprese due nuove regressioni su ambiente isolato e sorgente FFmpeg alterato. Un tentativo dalla radice è fallito per import mancanti; rieseguito dalla cartella corretta. |
 | `npm test` / `npm run build` | **102/102** / riuscita; soli artefatti locali. |
-| `npm run test:extension`, cache MDX esplicita, nessun opt-in bundle | **33 passati / 4 saltati**; fixture, browser effettivi e MDX reale **dal sorgente**. Musixmatch simulato. |
+| `npm run test:browser`, cache MDX esplicita, nessun opt-in bundle | **33 passati / 4 saltati**; fixture, browser effettivi e MDX reale **dal sorgente**. Sito dei testi simulato. |
 | `check-bundle.py` sul bundle finale | Manifest/input e codice congelato dei due EXE verificati; MDX reale CLI riuscito; cache assente/corrotta rifiutata con `CONSENT`, nessun download. Non è una prova di consegna autonoma dell'EXE. |
 | Riconciliazione finale | **283** file nativi; **247 pip / 30 CPython / 2 generati / 4 System32**. TOC e byte verificati. |
 | Vecchio EXE 0.3.0 | Avviato in root temporanea, ma prova **INTERROTTA, NON SUPERATA**: Computer Use fermato con Esc prima dell'approvazione; l'harness è poi scaduto attendendo la chiusura normale e ha ripulito il proprio processo. |
@@ -379,7 +381,7 @@ Correzioni circoscritte ai test: il profilo temporaneo dell'harness accetta il r
 
 Installer, installazione/disinstallazione, upgrade/rollback, firme applicative e Windows pulito: **NON ESEGUITI**. Nessun `ISCC` nel PATH o nei tre percorsi standard documentati, nessun compilatore acquisito; nessuna VM pulita. Non sono ripetuti in questo incremento i collaudi nativi con Chrome/Edge: restano distinti quelli storici dal sorgente. Restano aperti diritti sul preciso hash MDX, sorgenti corrispondenti completi FFmpeg e avvisi/librerie statiche, componenti nativi incorporati, quattro DLL System32, licenza e attribuzioni applicative. **Fase 6 aperta, `releaseReady: false`**, nessun upload o distribuzione.
 
-Verifiche finali: Python **59/59**, `npm test` **113/113**, `npm run build` riuscita. Suite browser pertinenti `companion.spec.mjs audio-jobs.spec.mjs audio-bundle.spec.mjs`, con cache reale esplicita e opt-in bundle disattivati: **19 passati / 4 saltati**, nessun fallimento; i quattro casi nativi saltati in questa esecuzione sono passati separatamente sul vero EXE come sopra. Include MDX reale dal sorgente, fixture di errori/revoche, tastiera/layout stretto, conflitti e commit incerti. Non è una nuova esecuzione della suite Musixmatch o una prova del sito/provider reale.
+Verifiche finali: Python **59/59**, `npm test` **113/113**, `npm run build` riuscita. Suite browser pertinenti `companion.spec.mjs audio-jobs.spec.mjs audio-bundle.spec.mjs`, con cache reale esplicita e opt-in bundle disattivati: **19 passati / 4 saltati**, nessun fallimento; i quattro casi nativi saltati in questa esecuzione sono passati separatamente sul vero EXE come sopra. Include MDX reale dal sorgente, fixture di errori/revoche, tastiera/layout stretto, conflitti e commit incerti. Non è una nuova esecuzione della suite di importazione testi o una prova del sito/provider reale.
 
 ## Installer MIT e input Microsoft espliciti — seguito del 23 ottobre 2026
 

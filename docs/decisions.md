@@ -10,7 +10,7 @@ Quando una richiesta cambia una di queste scelte, aggiorna la voce interessata c
 
 Il checkout si sviluppa con npm e server Node/Vite locali. Non registrare, sincronizzare, caricare, pubblicare o distribuire su ChatGPT Sites o altri servizi senza una richiesta esplicita dell'utente. Sviluppo, preview e server di produzione sono vincolati a `127.0.0.1` per impostazione predefinita.
 
-Le porte Vite sono fisse per evitare cambi di origine e apparente perdita dei dati. `PORT` configura il server Node. L'esecuzione locale non significa assenza di rete: Musixmatch, copertine remote e Google Fonts possono richiederla.
+Le porte Vite sono fisse per evitare cambi di origine e apparente perdita dei dati. `PORT` configura il server Node. L'esecuzione locale non significa assenza di rete: i cataloghi di testi e audio e Google Fonts possono richiederla.
 
 **Riferimenti:** [AGENTS.md](../AGENTS.md), [package.json](../package.json), [server/index.mjs](../server/index.mjs).
 
@@ -28,35 +28,15 @@ I contenuti sono privati per ID utente derivato dalla sessione; chiavi esterne c
 
 **Stato:** implementata.
 
-Ogni account nasce con libreria/scalette vuote e impostazioni predefinite. Non esiste più pulizia degli esempi all’avvio. Una scaletta contiene riferimenti ordinati ai brani dello stesso account: le modifiche al brano si riflettono in tutte le scalette che lo usano. Eliminare dalla libreria elimina i riferimenti; rimuovere dalla scaletta conserva il brano. Ordine, unicità e selezioni valide vengono conservati in transazione. Gli ID Musixmatch possono coincidere fra account indipendenti.
+Ogni account nasce con libreria/scalette vuote e impostazioni predefinite. Non esiste più pulizia degli esempi all’avvio. Una scaletta contiene riferimenti ordinati ai brani dello stesso account: le modifiche al brano si riflettono in tutte le scalette che lo usano. Eliminare dalla libreria elimina i riferimenti; rimuovere dalla scaletta conserva il brano. Ordine, unicità e selezioni valide vengono conservati in transazione. Gli ID dei brani possono coincidere fra account indipendenti.
 
 **Riferimenti:** [data.js](../src/data.js), [model.js](../src/model.js), [app-api.mjs](../server/app-api.mjs).
 
 Il **+** sui brani della libreria richiede la scelta esplicita di una o più scalette, senza usare implicitamente quella attiva né preselezionarla. Le destinazioni che contengono già il brano sono indicate e disabilitate: la conferma aggiunge solo riferimenti mancanti, in coda, senza rimuovere quelli esistenti o cambiare vista. Annullamento e apertura non scrivono dati. I test browser verificano scelta multipla, duplicati, persistenza, conflitti, tastiera e schermi stretti con DB temporanei.
 
-## D04 — Musixmatch attraverso l'estensione locale
+## D04 e D05 — Collegamento browser e proxy ritirati
 
-`GET /api/extensions/musixmatch/download` (anche HEAD), disponibile agli utenti autenticati dopo il cambio password obbligatorio, genera lo ZIP della versione presente sul server da una lista esplicita dei file in `extension/musixmatch`. Nessun download da store o aggiornamento automatico: la guida nell’app offre il download, l’estrazione e il caricamento manuale. Il nome include la versione del manifest; `Cache-Control: no-store` evita copie obsolete. Il server deve conservare la cartella dell’estensione anche quando serve `dist/`.
-
-**Stato:** implementata.
-
-L'interfaccia ricerca e importa attraverso un'estensione Manifest V3 non pacchettizzata in Brave, Chrome o Edge. Una scheda dedicata per ogni scheda VocalSheet usa la sessione ordinaria del sito. L'utente completa login e verifiche nel browser.
-
-Non servono chiavi Musixmatch, copia di cookie o credenziali Google nell'app. L'estensione non richiede accesso ai cookie e passa soltanto risultati e testi normalizzati. Le associazioni fra schede risiedono nello storage di sessione dell'estensione. Scollegare non chiude la scheda e non esegue logout.
-
-Il ponte accetta pagine HTTP loopback con il marcatore VocalSheet; worker e policy limitano mittenti e destinazioni. I controlli di origine, frame, URL e campi esportati fanno parte del contratto. Non ampliare i permessi per risolvere un errore del parser. Se il sito non rende disponibile il testo, il percorso previsto è un messaggio comprensibile e la possibilità di inserimento manuale.
-
-L’importazione senza testo richiede una scelta esplicita dopo l’errore. Fino alla migrazione 008 si conservava anche il collegamento per la sincronizzazione manuale. D27 sostituisce questa parte del contratto. I reindirizzamenti alla pagina canonica richiedono ancora la verifica dell’identità durante la lettura.
-
-**Riferimenti:** [src/musixmatch-client.js](../src/musixmatch-client.js), [extension/musixmatch/manifest.json](../extension/musixmatch/manifest.json), [extension/musixmatch/AGENTS.md](../extension/musixmatch/AGENTS.md).
-
-## D05 — Proxy Node diagnostico separato e protetto
-
-**Stato:** implementata.
-
-Le rotte `/api/status`, `/api/search`, `/api/lyrics` conservano i nomi ma sono disabilitate per impostazione predefinita. L’attivazione esplicita `VOCALSHEET_DIAGNOSTICS=1` richiede comunque un admin autenticato. Il proxy non condivide la sessione Musixmatch del browser e non è un fallback dell’interfaccia. Non servono chiavi API o copia dei cookie.
-
-**Riferimenti:** [app-api.mjs](../server/app-api.mjs), [api.mjs](../server/api.mjs), [.env.example](../.env.example).
+Le decisioni D24–D27 sostituiscono i due percorsi storici. La ricerca passa solo dalla rotta autenticata di VocalSheet. Non richiede installazioni nel browser, schede dedicate o accessi esterni. Le API diagnostiche e di sincronizzazione e il pacchetto da scaricare sono stati rimossi.
 
 ## D06 — JavaScript vanilla e CSS personalizzato
 
@@ -94,11 +74,9 @@ Tutte le mutazioni controllano origine e CSRF. Il workspace usa ETag/If-Match e 
 
 **Riferimenti:** [auth.mjs](../server/auth.mjs), [cli.mjs](../server/cli.mjs), [api-client.js](../src/api-client.js).
 
-## D09 — Cover private e importazione completa
+## D09 — Cover private
 
-**Stato:** implementata.
-
-Ricerca e testi continuano attraverso l’estensione, senza nuovi permessi. Il backend salva la cover pubblica in SQLite e restituisce una rotta privata. Solo `s.mxmcdn.net` HTTPS è consentito; DNS pubblico, IP vincolato alla connessione, nessun redirect, firma/MIME e limiti proteggono il download. Le fixture coprono l’allowlist; il comportamento del CDN reale va verificato separatamente. Se la cover fallisce, niente scritture parziali; salvare senza cover è una scelta esplicita. I risultati non salvati possono mostrare immagini remote. Una cover confermata resta utilizzabile con Musixmatch/CDN bloccati.
+Le immagini salvate continuano a funzionare senza cataloghi esterni. I nuovi brani mostrano un segnaposto fino a un caricamento manuale. L’API valida firma, MIME e limite di 5 MiB. Sostituzione e rimozione verificano proprietario e revisione. Il server non acquisisce immagini da URL di brani. Le anteprime dei cataloghi audio mantengono le proprie restrizioni.
 
 **Riferimenti:** [covers.mjs](../server/covers.mjs), [database.spec.mjs](../tests/browser/database.spec.mjs).
 
@@ -147,7 +125,7 @@ Il collaudo successivo può misurare input completi e ripetizioni seriali, con r
 
 **Stato:** implementato l'incremento locale della fase 2 il 22 ottobre 2026, versione componente 0.2.0 / protocollo 1.
 
-`entry.py serve` apre esplicitamente la finestra nativa e il servizio `127.0.0.1:47831`. Host e origini esatti (HTTP `127.0.0.1:5173`, `:4173`, `:3000`), CORS senza credenziali e client separato da ApiClient impediscono di inoltrare la sessione applicativa. Non c'è fallback di porta, proxy Node, estensione ampliata o servizio cloud. Il componente non accede a DB/media e non riceve percorsi, URL da aprire, cookie o CSRF.
+`entry.py serve` apre esplicitamente la finestra nativa e il servizio `127.0.0.1:47831`. Host e origini esatti (HTTP `127.0.0.1:5173`, `:4173`, `:3000`), CORS senza credenziali e client separato da ApiClient impediscono di inoltrare la sessione applicativa. Non c'è fallback di porta, proxy Node o servizio cloud. Il componente non accede a DB/media e non riceve percorsi, URL da aprire, cookie o CSRF.
 
 L'approvazione è solo nativa, dopo confronto di codice e origine. Il claim è monouso e legato a un segreto da 256 bit, poi sostituito da un token distinto; hash nel servizio e segreti solo in memoria del controller browser, senza recupero dopo reload. Scadenza abbinamento 60 secondi, lease 45 secondi, heartbeat ogni 10 e scadenza assoluta un'ora. Quattro richieste/collegamenti complessivi e limiti per origine/globali evitano code e tentativi ripetuti illimitati. Revoca nativa o browser chiude i temporanei; logout/401/pagehide dimenticano i token e tentano la revoca remota, altrimenti interviene il lease. Ogni scheda deve abbinarsi autonomamente e non può leggere i file altrui.
 
@@ -209,7 +187,7 @@ Il seguito da `6282850` aggiunge avvisi upstream con hash, raccolti offline e as
 
 Il backend ora offre il download autenticato dell’installer locale già preparato, senza ricompilazione o pubblicazione. Configurazione server e percorso utente esterno al checkout sostituiscono riferimenti ai temporanei della build; il file può essere aggiornato senza cambiare la UI. Il link è visibile solo quando il pacchetto è disponibile. Stream e HEAD evitano copie integrali in memoria; il controllo MZ è soltanto di disponibilità. La consegna del pacchetto di sviluppo non chiude i punti di firma, licenze e Windows pulito e non modifica `releaseReady: false`.
 
-**Riferimenti:** [confezionamento](../companion/audio/README.md#verifica-degli-artefatti-030), [materiali](../companion/audio/THIRD_PARTY.md), [Windows pulito non eseguito](../companion/audio/packaging/windows-clean.md), [evidenze](../companion/audio/benchmark.md#confezionamento-locale--fase-6).
+**Riferimenti:** [confezionamento](../companion/audio/README.md#verifica-degli-artefatti-aggiornati), [materiali](../companion/audio/THIRD_PARTY.md), [Windows pulito non eseguito](../companion/audio/packaging/windows-clean.md), [evidenze](../companion/audio/benchmark.md#confezionamento-locale--fase-6).
 
 ## D18 — Lavoro autorizzato nel backend, collegamento della scheda separato
 
@@ -255,11 +233,11 @@ L’editor condiviso non espone note o tonalità. Il pannello del brano in scale
 
 **Stato:** implementazione locale del 23 ottobre 2026.
 
-BPM e durata editoriale sono eliminati dal brano condiviso, dall’editor, dal parser Musixmatch e dal proxy diagnostico. Anteprima A4, stampa e PDF non mostrano questi valori. La migrazione 008 bonifica i JSON esistenti di tutti gli utenti e incrementa le revisioni interessate; i writer e il normalizzatore impediscono di reintrodurli da vecchi client o backup v1/v2. Migrazioni storiche e backup già esportati restano invariati.
+BPM e durata editoriale sono eliminati dal brano condiviso, dall’editor e dai risultati della ricerca testi. Anteprima A4, stampa e PDF non mostrano questi valori. La migrazione 008 bonifica i JSON esistenti di tutti gli utenti e incrementa le revisioni interessate; i writer e il normalizzatore impediscono di reintrodurli da vecchi client o backup v1/v2. Migrazioni storiche e backup già esportati restano invariati.
 
 Le card e i totali delle scalette derivano la durata soltanto dall’asset confermato nel ruolo `original`, usando i secondi verificati dai byte. Senza originale la card mostra **—** e il contributo al totale è zero, anche se esiste una base o un’associazione al catalogo. Il totale arrotonda solo dopo la somma; caricamento, sostituzione e rimozione si riflettono dopo commit. I metadati di durata degli asset e dei cataloghi Deezer/YouTube Music rimangono necessari per completezza dei download, player e backup; non sostituiscono un file completo salvato.
 
-Verifiche: `npm test` 112/112 e build locale riuscita; regressioni browser su upload/sostituzione/rimozione, sole basi, assenza di audio, durate frazionarie, tastiera/mobile, testi lunghi a una/due colonne, stampa e PDF passate. La suite browser generale registra 29 passati, 8 saltati e 16 falliti: 15 avvii del componente con `psutil` assente nell’interprete predefinito e un test pitch che attende il vecchio comportamento del pulsante di aggiunta alla scaletta. Il componente personale già attivo non è stato fermato. Musixmatch è simulato: nessuna nuova verifica del sito o dei download reali.
+Verifiche: `npm test` 112/112 e build locale riuscita; regressioni browser su upload/sostituzione/rimozione, sole basi, assenza di audio, durate frazionarie, tastiera/mobile, testi lunghi a una/due colonne, stampa e PDF passate. La suite browser generale registra 29 passati, 8 saltati e 16 falliti: 15 avvii del componente con `psutil` assente nell’interprete predefinito e un test pitch che attende il vecchio comportamento del pulsante di aggiunta alla scaletta. Il componente personale già attivo non è stato fermato. La ricerca dei testi era simulata. Nessuna nuova verifica del sito o dei download reali.
 
 **Riferimenti:** [migrazione](../server/migrations/008-remove-song-timing.sql), [modello](../src/model.js), [regressioni](../tests/song-timing.test.mjs), [browser](../tests/browser/song-timing.spec.mjs).
 
@@ -283,7 +261,7 @@ La selezione del controller segue il brano aperto e non impedisce nuovi lavori q
 
 ## D24 — Ricerca dei testi separata dal salvataggio
 
-Dal 15 dicembre 2026 il backend espone [una ricerca autenticata](architecture.md#ricerca-dei-testi) con LRCLIB, Better Lyrics, QQ Music e KuGou. D04 e D09 descrivono ancora il flusso usato nell’interfaccia durante la transizione. D05 resta separata.
+Dal 15 dicembre 2026 il backend espone [una ricerca autenticata](architecture.md#ricerca-dei-testi) con LRCLIB, Better Lyrics, QQ Music e KuGou.
 
 La POST trasporta solo i parametri ammessi, con origine e CSRF anche se non modifica il workspace. La ricerca restituisce le versioni già disponibili senza richiedere ogni dettaglio. Fonte, ID esterno facoltativo e metadati della risposta sono distinti dai criteri inviati. Così un album richiesto non diventa un’attribuzione e una durata di catalogo non modifica i totali delle scalette. Nessuna selezione automatica o memorizzazione dei tempi.
 
@@ -307,6 +285,6 @@ Il [contratto facoltativo](architecture.md#contratto-del-brano) usa il JSON del 
 
 La [009](conversione-brani.md) sostituisce l’identità tecnica storica. L’UPDATE sul posto con vincoli differiti preserva il rowid di ogni brano ed evita le cancellazioni a cascata. La mappa temporanea per account include anche le sorgenti orfane dei lavori. La revisione aumenta una volta per account coinvolto. Le modifiche precedenti al commit vengono annullate insieme in caso di errore.
 
-Il riconoscimento usa struttura e identità, senza deduzioni dal testo o dai crediti. Il ripiego automatico era una scelta di rendering. Non si può dedurre che una dicitura salvata sia eliminabile. Il percorso di importazione ancora disponibile salva solo dati locali, senza collegamento per la sincronizzazione. La provenienza del testo valida resta indipendente da entrambi i cataloghi audio.
+Il riconoscimento usa struttura e identità, senza deduzioni dal testo o dai crediti. Il ripiego automatico era una scelta di rendering. Non si può dedurre che una dicitura salvata sia eliminabile. La compatibilità è limitata alla conversione. Le impronte esatte dei prefissi e del valore storico di `source` permettono di rifiutare provenienze e percorsi arbitrari senza conservare indirizzi operativi. La provenienza del testo valida resta indipendente da entrambi i cataloghi audio.
 
-La conversione v1/v2 verifica il grafo originale prima della normalizzazione e il modello corrente dopo la trasformazione. Il formato binario rimane compatibile. Le [regressioni](../tests/song-conversion.test.mjs) usano fixture. Il passaggio sui dati reali, il ritiro del codice e la bonifica fisica e storica restano distinti.
+La conversione v1/v2 verifica il grafo originale prima della normalizzazione e il modello corrente dopo la trasformazione. Il formato binario rimane compatibile. Le [regressioni](../tests/song-conversion.test.mjs) usano fixture. Il ritiro del codice è separato dalla conversione personale e dalla bonifica fisica e storica.

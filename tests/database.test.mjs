@@ -4,46 +4,41 @@ import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { EventEmitter } from 'node:events';
-import { PassThrough } from 'node:stream';
 import { testBackend, apiSession, password, png } from './helpers/database.mjs';
 import { openDatabase, readWorkspace } from '../server/db.mjs';
 import { appApi } from '../server/app-api.mjs';
 import { hashPassword, verifyPassword, hashToken } from '../server/auth.mjs';
-import { validateImage, validateCoverUrl, downloadCover, isPublicAddress } from '../server/covers.mjs';
+import { validateImage, isPublicAddress } from '../server/covers.mjs';
 import { exportBackup, validateBackup } from '../server/backups.mjs';
 
-const song = { id: 'mxm-42', title: 'Brano è 🌟', artist: 'Artista', lyrics: 'Prima riga\n\nSeconda riga', source: 'musixmatch', trackId: 42,
-  lyricsPath: '/lyrics/21/84', shareUrl: 'https://www.musixmatch.com/lyrics/21/84', partial: true, copyright: '© Autore', album: 'Album', duration: 180, key: 'Re', bpm: '92', notes: 'Intro' };
+const song = { id: 'song-42', title: 'Brano è 🌟', artist: 'Artista', lyrics: 'Prima riga\n\nSeconda riga',
+  source: 'custom', copyright: '© Autore', album: 'Album' };
+const uploadCover = client => client.request('/songs/' + song.id + '/cover', {
+  method: 'PUT', body: { mime: 'image/png', base64: png.toString('base64') },
+});
 const post = body => ({ method: 'POST', body });
 
-test('transitional imports cannot restore technical fields or overwrite a converted song', async t => {
+test('song writes reject unknown origins and cannot persist discarded fields', async t => {
   const backend = await testBackend();
   t.after(() => backend.close());
   const a = apiSession(backend.origin);
   await a.login(); await a.request('/workspace');
-  await a.request('/imports/musixmatch', post({ song }));
-  const before = readWorkspace(backend.db, backend.admin.id);
-  const local = before.songs[0];
-  assert.match(local.id, /^song-[a-f0-9-]{36}$/);
-  assert.equal(local.source, 'custom');
-  assert.equal(local.copyright, song.copyright);
-  assert.equal(local.lyrics, song.lyrics);
-  for (const key of ['trackId', 'lyricsPath', 'shareUrl', 'partial', 'lyricsOrigin']) assert.ok(!(key in local));
-  const path = '/songs/' + local.id + '/' + song.source;
-  assert.equal((await a.request(path, post({ lyrics: 'Altro' }))).status, 400);
-  assert.equal((await a.request('/songs', post(song))).status, 400);
-  assert.deepEqual(readWorkspace(backend.db, backend.admin.id), before);
-  const patch = { ...song, id: local.id };
-  assert.equal((await a.request('/songs/' + local.id, { method: 'PATCH', body: patch })).status, 200);
+  assert.equal((await a.request('/songs', post({ ...song, source: 'unknown' }))).status, 400);
+  const old = { ...song, partial: true, trackId: 7, duration: 123, notes: 'Intro', bpm: '92', key: 'Re' };
+  const created = await a.request('/songs', post(old));
+  assert.equal(created.status, 200);
+  const before = created.data.workspace;
+  assert.deepEqual(before.songs[0], { ...song, cover: '/covers/fallback.svg' });
+  assert.equal((await a.request('/songs/' + song.id, { method: 'PATCH', body: { source: 'other' } })).status, 400);
+  assert.equal((await a.request('/songs/' + song.id, { method: 'PATCH', body: old })).status, 200);
   assert.deepEqual((await a.request('/backup')).data.workspace, before);
 });
 
-test('historical namespace alone identifies detached jobs and manually edited songs', async t => {
+test('009 maps jobs with an edited song and preserves ambiguous orphan IDs of another owner', async t => {
   const backend = await testBackend();
   t.after(() => backend.close());
   const { db, admin, ordinary } = backend;
-  const edited = { id: song.id, title: 'Alba', artist: 'Noi', lyrics: '', source: 'custom' };
+  const edited = { id: song.id, title: 'Alba', artist: 'Noi', lyrics: '', source: 'custom', partial: false };
   db.prepare('INSERT INTO songs VALUES (?,?,?,NULL)').run(admin.id, song.id, JSON.stringify(edited));
   for (const owner of [admin.id, ordinary.id]) for (const state of ['expired', 'saved']) {
     db.prepare(`INSERT INTO audio_jobs (user_id,id,source,state,session_hash,delegate_hash,origin,created,updated,accept_until,expires)
@@ -56,13 +51,13 @@ test('historical namespace alone identifies detached jobs and manually edited so
   assert.match(local.id, /^song-[a-f0-9-]{36}$/);
   assert.deepEqual(sourceIds(admin.id), [local.id, local.id]);
   const [orphan, other] = sourceIds(ordinary.id);
-  assert.match(orphan, /^song-[a-f0-9-]{36}$/);
+  assert.equal(orphan, song.id);
   assert.equal(orphan, other);
   assert.notEqual(orphan, local.id);
   assert.deepEqual(readWorkspace(db, ordinary.id).songs, []);
-  assert.deepEqual(db.prepare('SELECT revision FROM users').pluck().all(), [1, 1]);
+  assert.deepEqual(db.prepare('SELECT revision FROM users').pluck().all(), [1, 0]);
   const backup = exportBackup(db, admin.id);
-  backup.workspace.songs = [song];
+  backup.workspace.songs = [{ ...song, trackId: 42 }];
   const [converted] = validateBackup(backup).workspace.songs;
   assert.match(converted.id, /^song-[a-f0-9-]{36}$/);
   assert.equal(converted.copyright, song.copyright);
@@ -81,7 +76,7 @@ test('scrypt uses individual salts, validates long passwords without truncation 
 });
 
 test('workspace API isolates owners, revisions, ordered references, cover bytes and portable backups', async t => {
-  const backend = await testBackend({ fetchCover: async value => { validateCoverUrl(value); return validateImage(png, 'image/png'); } });
+  const backend = await testBackend();
   t.after(() => backend.close());
   const a = apiSession(backend.origin); const b = apiSession(backend.origin);
   assert.equal((await a.request('/workspace')).status, 401);
@@ -96,7 +91,8 @@ test('workspace API isolates owners, revisions, ordered references, cover bytes 
   assert.equal((await a.request('/status')).status, 404);
   const stale = a.etag;
   assert.equal((await a.request('/setlists', post({ id: 'set-a', name: 'Concerto', songIds: [] }))).status, 200);
-  const imported = await a.request('/imports/musixmatch', post({ song: { ...song, cover: 'https://s.mxmcdn.net/images/album.png' }, setlistId: 'set-a' }));
+  assert.equal((await a.request('/songs', post({ ...song, setlistId: 'set-a' }))).status, 200);
+  const imported = await uploadCover(a);
   assert.equal(imported.status, 200);
   const saved = imported.data.workspace.songs[0]; assert.match(saved.cover, /^\/api\/covers\//);
   assert.deepEqual(imported.data.workspace.setlists[0].songIds, [saved.id]);
@@ -181,51 +177,42 @@ test('login throttle returns generic errors and delays repeated attempts', async
   assert.equal((await client.login('missing@example.test', 'wrong')).status, 429);
 });
 
-test('failed or revoked cover import makes no partial writes; cover URLs, DNS and signatures are constrained', async t => {
-  let finish;
-  const backend = await testBackend({ fetchCover: () => new Promise(resolve => { finish = resolve; }) }); t.after(() => backend.close());
+test('private cover uploads reject remote URLs, mismatched MIME, oversized and revoked writes', async t => {
+  const backend = await testBackend(); t.after(() => backend.close());
   const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
-  const pending = client.request('/imports/musixmatch', post({ song: { ...song, cover: 'https://s.mxmcdn.net/cover.png' } }));
-  while (!finish) await new Promise(resolve => setImmediate(resolve));
-  await client.request('/auth/logout', post({})); finish(validateImage(png, 'image/png'));
-  assert.equal((await pending).status, 401); assert.equal(backend.db.prepare('SELECT count(*) AS n FROM songs').get().n, 0);
-  for (const value of ['http://s.mxmcdn.net/a','https://example.test/a','https://s.mxmcdn.net:444/a','https://u:p@s.mxmcdn.net/a','https://127.0.0.1/a']) assert.throws(() => validateCoverUrl(value));
+  const cover = 'https://images.example.test/cover.png';
+  assert.equal((await client.request('/songs', post({ ...song, cover }))).status, 400);
+  await client.request('/songs', post(song));
+  const path = '/songs/' + song.id;
+  assert.equal((await client.request(path, { method: 'PATCH', body: { cover } })).status, 400);
+  assert.equal((await uploadCover(client)).status, 200);
+  const before = exportBackup(backend.db, backend.admin.id);
+  const revision = client.etag;
+  for (const body of [{ cover }, { mime: 'image/jpeg', base64: png.toString('base64') },
+    { mime: 'image/png', base64: Buffer.from('<svg/>').toString('base64') }]) {
+    assert.equal((await client.request(path + '/cover', { method: 'PUT', body })).status, 400);
+  }
+  assert.throws(() => validateImage(Buffer.alloc(5 * 1024 * 1024 + 1), 'image/png'), error => error.status === 413);
+  assert.equal(client.etag, revision);
+  await client.request('/auth/logout', post({}));
+  assert.equal((await uploadCover(client)).status, 401);
+  assert.deepEqual(exportBackup(backend.db, backend.admin.id), before);
+});
+
+test('audio download address filtering and image signatures reject invalid inputs', () => {
   assert.equal(isPublicAddress('8.8.8.8'), true);
   for (const address of ['127.0.0.1','10.0.0.1','169.254.169.254','192.168.1.1','172.16.1.1','100.64.0.1','::1','::ffff:127.0.0.1']) assert.equal(isPublicAddress(address), false);
-  await assert.rejects(downloadCover('https://s.mxmcdn.net/a', { resolveHost: async () => [{ address: '127.0.0.1', family: 4 }] }));
   assert.throws(() => validateImage(png, 'image/jpeg')); assert.throws(() => validateImage(Buffer.from('<svg/>'), 'image/png'));
   assert.throws(() => validateBackup({ format: 'vocalsheet-database-backup', version: 1, workspace: { songs: [] }, attachments: [] }));
 });
 
-test('cover transport pins the validated DNS address and rejects redirects, false MIME and oversized bytes', async () => {
-  let requests = 0;
-  const transport = (status, mime) => (url, options, callback) => {
-    requests++;
-    assert.equal(url.hostname, 's.mxmcdn.net');
-    options.lookup(url.hostname, {}, (_error, address, family) => { assert.equal(address, '8.8.8.8'); assert.equal(family, 4); });
-    const req = new EventEmitter(); req.setTimeout = () => req;
-    req.destroy = error => { if (error) queueMicrotask(() => req.emit('error', error)); };
-    req.end = () => queueMicrotask(() => {
-      const res = new PassThrough(); res.statusCode = status; res.headers = { 'content-type': mime, location: 'https://127.0.0.1/private' };
-      callback(res); res.end(png);
-    });
-    return req;
-  };
-  const resolveHost = async () => [{ address: '8.8.8.8', family: 4 }];
-  const value = await downloadCover('https://s.mxmcdn.net/images-storage/fixture.png', { resolveHost, transport: transport(200, 'image/png') });
-  assert.deepEqual(value.bytes, png);
-  await assert.rejects(downloadCover('https://s.mxmcdn.net/a', { resolveHost, transport: transport(302, 'image/png') }), error => error.code === 'COVER_DOWNLOAD');
-  assert.equal(requests, 2); // A redirect never causes another request.
-  await assert.rejects(downloadCover('https://s.mxmcdn.net/a', { resolveHost, transport: transport(200, 'image/jpeg') }), error => error.code === 'COVER_FORMAT');
-  assert.throws(() => validateImage(Buffer.alloc(5 * 1024 * 1024 + 1), 'image/png'), error => error.status === 413);
-});
-
 test('database restart, repeated migrations and installation backup/restore preserve BLOBs', async t => {
-  const backend = await testBackend({ fetchCover: async () => validateImage(png, 'image/png') });
+  const backend = await testBackend();
   let restored; let server;
   t.after(async () => { if (server) await new Promise(resolve => server.close(resolve)); restored?.close(); await backend.close(); });
   const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
-  await client.request('/imports/musixmatch', post({ song: { ...song, cover: 'https://s.mxmcdn.net/cover.png' } }));
+  await client.request('/songs', post(song));
+  assert.equal((await uploadCover(client)).status, 200);
   const expected = exportBackup(backend.db, backend.admin.id);
   const snapshot = join(backend.directory, 'snapshot.sqlite');
   const run = (command, filename, target) => spawnSync(process.execPath, ['server/cli.mjs', command, filename], { encoding: 'utf8', env: { ...process.env, VOCALSHEET_DB: target, VOCALSHEET_MEDIA_DIR: join(backend.directory, 'cli-media') } });

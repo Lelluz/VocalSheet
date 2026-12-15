@@ -18,21 +18,10 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   globalThis.requestAnimationFrame = callback => { callback(); return 0; };
   win.HTMLCanvasElement.prototype.getContext = () => ({measureText: text => ({width:[...text].length * 8})});
   document.fonts = {ready:Promise.resolve()};
-  const extensionMessages = [];
-  let extensionResponse = () => ({ok:true,data:{installed:true,tabOpen:false}});
-  win.postMessage = message => {
-    if (message.direction !== 'request') return;
-    extensionMessages.push(message);
-    queueMicrotask(() => win.dispatchEvent(new win.MessageEvent('message', {
-      source:win,origin:win.location.origin,
-      data:{channel:message.channel,direction:'response',id:message.id,response:extensionResponse(message)},
-    })));
-  };
   const nativeFetch = globalThis.fetch;
   let unavailable = false;
   let requestsInFlight = 0;
   globalThis.fetch = async (path, options = {}) => {
-    assert.ok(!/^\/api\/(search|lyrics)/.test(path), 'Musixmatch must use the extension');
     if (unavailable) throw new Error('offline');
     requestsInFlight++;
     try { return await nativeFetch(backend.origin + path, { ...options, headers: { ...options.headers, Cookie: session.cookie, Origin: backend.origin } }); }
@@ -43,7 +32,7 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   Object.defineProperty(win.Storage.prototype, 'setItem', { value() { throw new Error('Legacy storage must never be written'); } });
   const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8');
   const temporary = new URL('../src/.ui-test-main.mjs', import.meta.url);
-  await writeFile(temporary, main.replace("import './style.css';", '').replace('import.meta.env.VITE_API_BASE', "'/api'"));
+  await writeFile(temporary, main.replace("import './style.css';", ''));
   t.after(async () => { await unlink(temporary); win.close(); });
   await import(temporary.href + '?test=1');
   await new Promise(resolve => setTimeout(resolve, 0));
@@ -155,84 +144,25 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   assert.ok(!document.body.classList.contains('stage-mode'));
 
   await click('[data-action="add-song"]');
-  await click('[data-source="musixmatch"]');
-  assert.equal(document.querySelector('.musixmatch-connection'), null);
-  assert.match(document.querySelector('[data-musixmatch-alert]').textContent, /collega Musixmatch/);
-  input('#musixmatch-search [name="title"]', 'Ricerca da conservare');
-  await click('[data-action="show-musixmatch-connection"]');
-  assert.equal(document.querySelector('#add-song-search').hidden, true);
-  assert.ok(document.querySelector('[data-action="connect-musixmatch"]'));
-  await click('[data-action="install-musixmatch"]');
-  assert.match(document.querySelector('.extension-install').textContent, /vocalsheet-musixmatch/);
-  await click('[data-action="return-to-search"]');
-  assert.equal(document.querySelector('#musixmatch-search [name="title"]').value, 'Ricerca da conservare');
-  assert.equal(document.querySelector('.musixmatch-connection'), null);
-  extensionResponse = () => ({ok:true,data:{installed:true,tabOpen:true,needsLogin:true}});
-  win.dispatchEvent(new win.Event('focus'));
-  await settled();
-  assert.match(document.querySelector('[data-musixmatch-alert]').textContent, /Completa il login/);
-  await click('[data-action="close-modal"]');
-
-  extensionResponse = message => {
-    const data = message.action === 'SEARCH'
-      ? {tracks:[{id:'mxm-42',trackId:42,lyricsPath:'/lyrics/21/84',title:'Brano online',artist:'Artista online',album:'Album online',lyrics:'',source:'musixmatch',shareUrl:'https://www.musixmatch.com/lyrics/21/84'}]}
-      : message.action === 'LYRICS' ? {lyrics:'Prima riga\n\nSeconda riga è così',copyright:'© Autore',partial:false}
-      : {installed:true,tabOpen:true};
-    return {ok:true,data};
-  };
-  await click('[data-action="add-song"]');
-  await click('[data-source="musixmatch"]');
-  assert.doesNotMatch(document.querySelector('#add-song-content').textContent,/MUSIXMATCH_API_KEY/);
-  assert.equal(document.querySelector('[data-musixmatch-alert]').hidden, true);
-  assert.equal(document.querySelector('.musixmatch-connection'), null);
-  input('#musixmatch-search [name="title"]','Brano online');
-  input('#musixmatch-search [name="artist"]','Artista online');
-  await submit('#musixmatch-search');
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(document.querySelectorAll('.search-result').length,1);
-  const connectedResponse = extensionResponse;
-  extensionResponse = () => ({ok:true,data:{installed:true,tabOpen:true,needsLogin:true}});
-  win.dispatchEvent(new win.Event('focus'));
-  await settled();
-  await click('[data-musixmatch-alert] button');
-  await click('[data-action="return-to-search"]');
-  assert.equal(document.querySelectorAll('.search-result').length, 1);
-  assert.equal(document.querySelector('#musixmatch-search [name="artist"]').value, 'Artista online');
-  extensionResponse = connectedResponse;
-  await click('[data-action="add-result"][data-id="mxm-42"]');
-  await new Promise(resolve => setTimeout(resolve, 0));
-  assert.equal(extensionMessages.find(message => message.action === 'LYRICS').payload.path,'/lyrics/21/84');
-  assert.deepEqual(extensionMessages.find(message => message.action === 'SEARCH').payload,{title:'Brano online',artist:'Artista online'});
-  const imported = saved().songs.at(-1);
-  assert.match(imported.id, /^song-[a-f0-9-]{36}$/);
-  assert.equal(imported.source, 'custom');
-  assert.equal(imported.trackId, undefined);
-  assert.equal(imported.lyrics,'Prima riga\n\nSeconda riga è così');
-  assert.equal(imported.copyright,'© Autore');
-  assert.ok(saved().setlists.at(-1).songIds.includes(imported.id));
-  await click('[data-action="close-modal"]');
-
-  const firstResult = connectedResponse({ action: 'SEARCH' }).data.tracks[0];
-  extensionResponse = message => message.action === 'SEARCH'
-    ? { ok: true, data: { tracks: [{ ...firstResult, id: 'alternate', trackId: 43, lyrics: '', lyricsPath: '/lyrics/21/85' }] } }
-    : message.action === 'LYRICS' ? { ok: false, error: { code: 'LYRICS_UNAVAILABLE', message: 'Testo non disponibile' } }
-    : { ok: true, data: { installed: true, tabOpen: true } };
-  await click('[data-action="add-song"]');
-  await click('[data-source="musixmatch"]');
-  input('#musixmatch-search [name="title"]', 'Altro brano');
-  await submit('#musixmatch-search');
-  await click('[data-action="add-result"][data-id="alternate"]');
-  assert.equal(saved().songs.some(song => song.id === 'alternate'), false);
-  assert.match(document.querySelector('.lyrics-import-error').textContent, /Testo non disponibile/);
-  await click('[data-action="add-without-lyrics"][data-id="alternate"]');
-  assert.equal(saved().songs.at(-1).lyrics, '');
-  assert.equal(saved().songs.at(-1).source, 'custom');
-  assert.notEqual(saved().songs.at(-1).id, imported.id);
-  await click('[data-action="close-modal"]');
+  await click('[data-source="online"]');
+  assert.equal(document.activeElement, document.querySelector('#lyrics-search [name="title"]'));
+  await click('[data-source="library"]');
+  assert.equal(document.activeElement, document.querySelector('#add-local-search'));
+  await click('[data-action="new-song-for-set"]');
+  input('#song-form [name="title"]', 'Senza testo');
+  input('#song-form [name="artist"]', 'Artista');
+  input('#song-form [name="copyright"]', '© Autore');
+  await submit('#song-form');
+  const created = saved().songs.at(-1);
+  assert.match(created.id, /^song-[a-f0-9-]{36}$/);
+  assert.equal(created.source, 'custom');
+  assert.equal(created.lyrics, '');
+  assert.equal(created.copyright, '© Autore');
+  assert.ok(saved().setlists.at(-1).songIds.includes(created.id));
   const beforeReload = saved();
   assert.deepEqual((await session.request('/workspace')).data.workspace, beforeReload);
   assert.equal(document.querySelector('h1').textContent, 'Concerto di prova');
-  assert.equal(document.querySelectorAll('.song-card').length, 4);
+  assert.equal(document.querySelectorAll('.song-card').length, 3);
   assert.deepEqual(saved(), beforeReload);
   // The editor remains intact after a stale revision; no false save or overwrite.
   const outsider = apiSession(backend.origin); await outsider.login(); await outsider.request('/workspace');

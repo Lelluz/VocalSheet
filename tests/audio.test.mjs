@@ -191,12 +191,12 @@ test('Deezer catalog uses bounded public requests, validates results and leaves 
 test('Text edits preserve private audio and the independent catalog association', async t => {
   const { client, upload, db, admin, ordinary } = await setup(t);
   const deezer = { id: 42, title: 'Versione scelta', artist: 'Altro artista', album: '', duration: 250 };
-  await client.request(`/songs/${song.id}`, { method: 'PATCH', body: { source: 'musixmatch', trackId: 42, deezer,
-    lyricsPath: '/lyrics/Artista/Brano', shareUrl: 'https://www.musixmatch.com/lyrics/Artista/Brano' } });
+  const lyricsOrigin = { source: 'lrclib', externalId: '42' };
+  await client.request(`/songs/${song.id}`, { method: 'PATCH', body: { lyricsOrigin, deezer } });
   await upload(); const audio = readWorkspace(db, admin.id).songs[0].audio;
   const edit = await client.request('/songs/' + song.id, { method: 'PATCH', body: { lyrics: 'Nuovo testo' } });
   assert.equal(edit.status, 200);
-  assert.equal(edit.data.workspace.songs[0].trackId, undefined);
+  assert.deepEqual(edit.data.workspace.songs[0].lyricsOrigin, lyricsOrigin);
   const updated = readWorkspace(db, admin.id).songs[0]; assert.deepEqual(updated.audio, audio); assert.deepEqual(updated.deezer, deezer);
   assert.throws(() => db.prepare('INSERT INTO song_audio VALUES (?,?,?,?)').run(ordinary.id, song.id, 'original', audio.original.id));
   await client.request(`/songs/${song.id}`, { method: 'PATCH', body: { lyrics: 'Modifica personale', audio: {} } });

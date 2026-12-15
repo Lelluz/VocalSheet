@@ -20,7 +20,7 @@ const local = { id: 'abc-73', title: 'Rive', artist: 'Noi', lyrics: '', source: 
 const origin = { source: 'lrclib', externalId: '37' };
 const catalog = { title: 'Un concerto', artist: 'Insieme', album: 'Teatro', duration: 123 };
 const edited = { ...local, id: 'song-73', album: 'Mio', lyrics: '\n  Lungo il fiume 🪶 海 \r\n\r\n  Ancora  \n',
-  copyright: '© Livia · testo personale', lyricsOrigin: origin, trackId: 73, lyricsPath: '/lyrics/Rive/Noi', partial: true,
+  copyright: '© Livia · testo personale', lyricsOrigin: origin, trackId: 73, partial: true,
   deezer: { ...catalog, id: 21 }, youtubeMusic: { ...catalog, id: 'catalog-123' } };
 const missing = { ...local, id: 'vuoto', trackId: 36, copyright: 'Credito senza testo' };
 const sources = ['lrclib', 'better-lyrics', 'qq', 'kugou'].map(source => ({
@@ -230,7 +230,10 @@ test('JSON v1 storico e di emergenza, controlli prima della conversione e nuovo 
     value => value.songs[1].owner = 'account',
     value => value.songs[1].audio = 1,
     value => value.songs[1].trackId = -1,
-    value => value.songs[1].lyricsPath = '/lyrics/x/%2f',
+    value => value.songs[1].lyricsPath = '/test/x/%2f',
+    value => value.songs[1].lyricsPath = '/other/Noi/Rive',
+    value => value.songs[1].source = 'unknown',
+    value => value.songs[1].shareUrl = 'https://example.test/path/Noi/Rive',
     value => value.songs[1].partial = 1,
     value => value.songs[1].lyricsOrigin.externalId = '07',
     value => value.songs[1].cover = '/api/covers/missing',

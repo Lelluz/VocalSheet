@@ -1,0 +1,3 @@
+# La firma Ed25519 copre i byte esatti, incluse le terminazioni di riga.
+catalog.json -text
+catalog.sig -text

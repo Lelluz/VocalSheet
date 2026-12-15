@@ -1,12 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { localSong, isStoredSong, songIdMap } from '../src/model.js';
+import { localSong, isStoredSong } from '../src/model.js';
 import { openDatabase, readWorkspace, saveSong, saveSetlist, saveSettings, cleanupCovers } from './db.mjs';
-import { isWorkspace, isSong, isPitchSemitones, setlistPitchOffsets, setlistLiveNotes, musixmatchSongUpdate, COVER_LIMIT, BACKUP_LIMIT } from '../src/model.js';
+import { isWorkspace, isPitchSemitones, setlistPitchOffsets, setlistLiveNotes, COVER_LIMIT, BACKUP_LIMIT } from '../src/model.js';
 import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, sessionFor, checkOrigin, publicUser, fail, audit, loginLimiter } from './auth.mjs';
-import { downloadCover, storeCover, validateImage } from './covers.mjs';
+import { storeCover, validateImage } from './covers.mjs';
 import { exportBackup, checkBackupBudget, validateBackup, restoreBackup } from './backups.mjs';
-import { apiHandler } from './api.mjs';
 import { createAudioStorage, storeAudio, streamAudio, inspectAudio, replacedAudioBytes } from './audio-storage.mjs';
 import { exportArchive, receiveArchive, restoreArchive } from './audio-backups.mjs';
 import { searchDeezer } from './deezer.mjs';
@@ -16,12 +15,11 @@ import { youtubeMusic } from './youtube-music.mjs';
 import { createReadStream } from 'node:fs';
 import { generatedUploads } from './generated-audio.mjs';
 import { audioJobs } from './audio-jobs.mjs';
-import { extensionDownload } from './extension-download.mjs';
 import { audioInstallerPath, openAudioInstaller, streamAudioInstaller } from './audio-installer.mjs';
 
 function cleanSong(value) {
   const { audio, ...song } = localSong(value);
-  requireValid(isSong({ ...song, source: value.source }));
+  requireValid(isStoredSong({ ...song, source: value.source }));
   return song;
 }
 
@@ -41,10 +39,10 @@ async function readJson(req, limit) {
   catch (error) { if (error.status) throw error; throw fail(400, 'JSON_INVALID', 'JSON non valido.'); }
 }
 
-export function appApi({ db = openDatabase(), fetchCover = downloadCover, storage = createAudioStorage(), findDeezer = searchDeezer,
+export function appApi({ db = openDatabase(), storage = createAudioStorage(), findDeezer = searchDeezer,
   findLyrics = searchLyrics,
-  downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, audioJobOrigins, audioInstaller = audioInstallerPath(), diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
-  const limitLogin = loginLimiter(); const diagnosticApi = apiHandler();
+  downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, audioJobOrigins, audioInstaller = audioInstallerPath() } = {}) {
+  const limitLogin = loginLimiter();
   const searches = new Map();
   storage.reconcile(db);
   const generated = generatedUploads(db, storage);
@@ -117,17 +115,6 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
           if (path.endsWith('/status') && error.code === 'AUDIO_INSTALLER_UNAVAILABLE') return json({ available: false });
           throw error;
         } finally { await installer?.file.close(); }
-      }
-      if (path === '/extensions/musixmatch/download' && ['GET', 'HEAD'].includes(method)) {
-        const { filename, bytes } = await extensionDownload();
-        authorized();
-        res.writeHead(200, { 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${filename}"`, 'Content-Length': bytes.length });
-        return res.end(method === 'HEAD' ? undefined : bytes);
-      }
-      if (['/status','/search','/lyrics'].includes(path)) {
-        if (!diagnostics) throw notFound();
-        if (session.role !== 'admin') throw fail(403, 'ADMIN_REQUIRED', 'Accesso riservato agli amministratori.');
-        req.url = req.url.replace(/^\/api(?=\/)/, ''); return diagnosticApi(req, res);
       }
       if (path.startsWith('/admin/')) {
         if (session.role !== 'admin') throw fail(403, 'ADMIN_REQUIRED', 'Accesso riservato agli amministratori.');
@@ -378,20 +365,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
       const body = method === 'DELETE' ? {} : await readJson(req, path === '/restore' ? BACKUP_LIMIT : coverUpdate ? Math.ceil(COVER_LIMIT / 3) * 4 + 1024 : 2 * 1024 * 1024);
       requireValid(!('user_id' in body) && !('userId' in body) && !('owner' in body));
       assertRevision();
-      let image = null; let restored = null;
-      const sync = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/musixmatch$/.exec(path);
-      if (sync) {
-        if (method !== 'POST') throw notFound();
-        const current = readWorkspace(db, userId).songs.find(song => song.id === sync[1]);
-        if (!current) throw notFound();
-        try { musixmatchSongUpdate(current, body); }
-        catch (error) { throw fail(400, 'INVALID_DATA', error.message); }
-        if (body.track?.cover) image = await fetchCover(body.track.cover);
-      }
-      if (path === '/imports/musixmatch' && method === 'POST') {
-        requireValid(isSong(body.song) && body.song.source === 'musixmatch');
-        if (body.song.cover && body.song.cover !== '/covers/fallback.svg' && body.withoutCover !== true) image = await fetchCover(body.song.cover);
-      }
+      let restored = null;
       if (path === '/restore' && method === 'POST') restored = validateBackup(body);
       const committed = db.transaction(() => {
         authorized(); assertRevision();
@@ -415,27 +389,12 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
           const result = db.prepare('UPDATE setlist_items SET pitch_semitones=COALESCE(?,pitch_semitones),live_notes=COALESCE(?,live_notes) WHERE user_id=? AND setlist_id=? AND song_id=?')
             .run(body.pitchSemitones ?? null, body.notes ?? null, userId, itemPitch[1], itemPitch[2]);
           if (!result.changes) throw notFound();
-        } else if (sync) {
-          const current = workspace.songs.find(song => song.id === sync[1]); if (!current) throw notFound();
-          let song;
-          try { song = musixmatchSongUpdate(current, body); }
-          catch (error) { throw fail(400, 'INVALID_DATA', error.message); }
-          const coverId = image ? storeCover(db, userId, image) : current.cover?.startsWith('/api/covers/') ? current.cover.slice(12) : null;
-          song.cover = coverId ? `/api/covers/${coverId}` : current.cover;
-          if (JSON.stringify(song) === JSON.stringify(current)) return { workspace, revision: revision(), changed: false };
-          saveSong(db, userId, cleanSong(song), coverId);
         } else if (restored) restoreBackup(db, userId, restored);
-        else if ((path === '/songs' || path === '/imports/musixmatch') && method === 'POST') {
-          const song = cleanSong(path === '/songs' ? body : body.song);
-          if (path !== '/songs') {
-            song.id = songIdMap([body.song]).get(song.id) ?? song.id;
-            delete song.cover;
-          }
-          requireValid(isStoredSong(song));
+        else if (path === '/songs' && method === 'POST') {
+          const song = cleanSong(body);
           if (workspace.songs.some(current => current.id === song.id)) throw fail(409, 'SONG_EXISTS', 'Il brano è già nella libreria. Ricarica prima di riprovare.');
-          if (path === '/songs') requireValid(!song.cover || song.cover === '/covers/fallback.svg');
-          const coverId = image ? storeCover(db, userId, image) : null;
-          saveSong(db, userId, song, coverId);
+          requireValid(!song.cover || song.cover === '/covers/fallback.svg');
+          saveSong(db, userId, song);
           if (body.setlistId !== undefined && body.setlistId !== null) {
             requireValid(typeof body.setlistId === 'string' && body.setlistId.length > 0);
             const setlist = workspace.setlists.find(set => set.id === body.setlistId); if (!setlist) throw notFound();
@@ -454,8 +413,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
           if (method === 'DELETE' && !items) db.prepare(`DELETE FROM ${type} WHERE user_id=? AND id=?`).run(userId, id);
           else if (type === 'songs' && method === 'PATCH' && !items) {
             requireValid(body.id === undefined || body.id === id);
-            const song = cleanSong({ ...current, ...body, id }); requireValid(isStoredSong(song));
-            requireValid(!song.cover || song.cover === '/covers/fallback.svg' || /^\/api\/covers\/[a-zA-Z0-9_-]{1,128}$/.test(song.cover));
+            const song = cleanSong({ ...current, ...body, id });
             if (song.cover?.startsWith('/api/covers/') && !db.prepare('SELECT 1 FROM covers WHERE user_id=? AND id=?').get(userId, song.cover.slice(12))) throw notFound();
             saveSong(db, userId, song, song.cover?.startsWith('/api/covers/') ? song.cover.slice(12) : null);
           } else if (type === 'setlists' && ((method === 'PATCH' && !items) || (method === 'PUT' && items))) {
@@ -480,10 +438,10 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         requireValid(isWorkspace(updated));
         saveSettings(db, userId, updated); cleanupCovers(db, userId); checkBackupBudget(db, userId, updated);
         db.prepare('UPDATE users SET revision=revision+1 WHERE id=?').run(userId);
-        return { workspace: updated, revision: revision(), changed: true };
+        return { workspace: updated, revision: revision() };
       })();
       res.setHeader('ETag', `"${committed.revision}"`);
-      return json({ workspace: committed.workspace, ...(sync ? { changed: committed.changed } : {}) });
+      return json({ workspace: committed.workspace });
     } catch (error) {
       if (!req.readableEnded) req.resume();
       if (error.code === 'ENOSPC') error = fail(507, 'AUDIO_DISK', 'Spazio sul disco esaurito. I dati e gli audio precedenti sono conservati.');

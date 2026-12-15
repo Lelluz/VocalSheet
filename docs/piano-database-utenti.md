@@ -2,7 +2,7 @@
 
 La soluzione proposta è mantenere l'app JavaScript attuale e il server Node, aggiungendo **SQLite, autenticazione con sessioni e un pannello amministratore**. Ogni utente avrà libreria, testi, copertine, scalette e impostazioni privati nel database. Si parte da un'installazione pulita, senza recuperare dati da LocalStorage o dai vecchi backup. Il browser conserverà in memoria lo stato necessario all'interfaccia.
 
-Il piano è stato implementato nel checkout locale: per avvio, setup admin, recupero e backup vedere il [README](../README.md). Le verifiche automatiche usano database e profili temporanei; non attestano il funzionamento del sito/CDN Musixmatch reale. Le scelte su Google restano future.
+Il piano è stato implementato nel checkout locale: per avvio, setup admin, recupero e backup vedere il [README](../README.md). Le verifiche automatiche usano database e profili temporanei; non attestano il funzionamento dei cataloghi reali. Le scelte su Google restano future.
 
 Questo documento descrive lo scopo concordato del piano; il comportamento effettivo è documentato in [architecture.md](architecture.md) e [decisions.md](decisions.md).
 
@@ -32,7 +32,7 @@ Separare i dati in poche tabelle relazionali permette di proteggere riferimenti,
 | --- | --- |
 | `users` | ID, email normalizzata univoca, nome visualizzato, ruolo `admin` o `user`, stato attivo/disabilitato, hash password, obbligo di cambio password, revisione del workspace e date. |
 | `sessions` | Hash del token di sessione, utente, creazione, ultima attività e scadenze. |
-| `songs` | Proprietario, ID del brano, titolo, artista, album, testo, provenienza, identificativi e URL Musixmatch, copyright, flag di testo parziale e riferimento alla cover. Tonalità e note condivise sono dismesse dalla migrazione 007; BPM e durata editoriale dalla 008. Note live e pitch appartengono agli elementi delle scalette; le durate effettive agli asset audio. |
+| `songs` | Proprietario, ID del brano, titolo, artista, album, testo, provenienza facoltativa del testo, copyright e riferimento alla cover. Tonalità e note condivise sono dismesse dalla migrazione 007; BPM e durata editoriale dalla 008. Note live e pitch appartengono agli elementi delle scalette; le durate effettive agli asset audio. |
 | `covers` | Proprietario, ID, byte binari `BLOB`, MIME verificato, dimensione e hash del contenuto. |
 | `setlists` | Proprietario, ID, nome, descrizione e date. |
 | `setlist_items` | Proprietario, scaletta, brano e posizione ordinata. |
@@ -45,7 +45,7 @@ Il nuovo account parte con libreria e scalette vuote. I brani restano condivisi 
 Vincoli da definire fin dalla prima migrazione:
 
 - Chiavi e riferimenti composti includono `user_id`: un elemento di scaletta può riferire soltanto un brano e una scaletta dello stesso proprietario. Lo stesso vale per il collegamento fra brano e cover.
-- Rendere gli ID dei brani univoci all'interno dell'utente. Due account possono importare lo stesso brano Musixmatch e modificarlo indipendentemente.
+- Rendere gli ID dei brani univoci all'interno dell'utente. Due account possono importare lo stesso brano e modificarlo indipendentemente.
 - Impedire duplicati dello stesso brano in una scaletta e posizioni duplicate. Aggiornare il riordino in transazione.
 - Eliminare un brano rimuove i suoi riferimenti nelle scalette dello stesso account; eliminare una scaletta conserva i brani. Ripristinare selezioni valide nella stessa operazione.
 - Indicizzare chiavi esterne e filtri per proprietario. Eliminare una cover soltanto quando nessun brano dello stesso account la referenzia.
@@ -93,7 +93,7 @@ Le rotte seguenti descrivono il contratto da implementare; non sono comandi o en
 | Scaletta | `POST /api/setlists`, `PATCH /api/setlists/:id`, `DELETE /api/setlists/:id`, `PUT /api/setlists/:id/items` per sostituire l'elenco ordinato dei riferimenti. |
 | Impostazioni | `PATCH /api/settings`. |
 | Cover | `GET /api/covers/:id` autenticato, con byte e MIME dal database. |
-| Importazioni | `POST /api/imports/musixmatch`, `POST /api/restore` per i backup della nuova applicazione. |
+| Importazioni | `POST /api/lyrics/search` per la ricerca, `POST /api/songs` per il salvataggio, `POST /api/restore` per i backup della nuova applicazione. |
 | Backup | `GET /api/backup` per l'esportazione completa del proprio account. |
 | Amministrazione | `GET/POST /api/admin/users`, `PATCH /api/admin/users/:id`, `POST /api/admin/users/:id/reset-password`, `POST /api/admin/users/:id/revoke-sessions`. |
 
@@ -103,33 +103,19 @@ Il frontend continuerà a lavorare con la forma del workspace attuale. Un piccol
 
 Ogni modifica persistente al workspace userà una revisione globale: `GET /api/workspace` la restituisce come `ETag`, il client invia `If-Match`, il server verifica e incrementa la revisione nella stessa transazione della modifica. Una scheda con dati vecchi non può sovrascrivere quelli nuovi. Il client serializza le proprie scritture, conserva l'input in caso di conflitto e propone il ricaricamento senza scartarlo silenziosamente. Anche ripristino e importazione devono verificare la revisione.
 
-L'indicatore mostrerà **Salvataggio in corso**, **Salvato** soltanto dopo il commit, oppure un errore con possibilità di riprovare. Se il server non risponde, mantenere l'editor e i dati non confermati in memoria e consentire di scaricare una copia di emergenza; avvisare prima di uscire con modifiche pendenti. Non riprovare automaticamente creazioni non idempotenti. Al logout o cambio account interrompere le richieste pendenti e ignorare le risposte appartenenti alla sessione precedente, svuotando anche risultati Musixmatch, editor, anteprime e URL temporanei.
+L'indicatore mostrerà **Salvataggio in corso**, **Salvato** soltanto dopo il commit, oppure un errore con possibilità di riprovare. Se il server non risponde, mantenere l'editor e i dati non confermati in memoria e consentire di scaricare una copia di emergenza; avvisare prima di uscire con modifiche pendenti. Non riprovare automaticamente creazioni non idempotenti. Al logout o cambio account interrompere le richieste pendenti e ignorare le risposte appartenenti alla sessione precedente, svuotando anche risultati delle ricerche, editor, anteprime e URL temporanei.
 
 Le selezioni da ricordare fra accessi saranno in `user_settings`; modale aperta, query di ricerca, zoom e pagina corrente possono restare transitori. Non occorre persistere ogni dettaglio visivo.
 
-## Importazione Musixmatch e immagini
+## Testi e immagini
 
-Ricerca e testi continueranno a passare dall'estensione e dalla sessione Musixmatch del browser. L'accesso VocalSheet sarà indipendente dal login sul sito. Non trasferire cookie o credenziali al server e non introdurre un fallback al proxy diagnostico.
+Il flusso iniziale è stato sostituito dal [confronto dei testi](architecture.md#ricerca-dei-testi). La ricerca autenticata non scrive. Il salvataggio di un nuovo brano con ID locale può includere l’aggiunta alla scaletta nella stessa transazione. La sostituzione riguarda prima la bozza dell’editor. Restano modificabili testo semplice e crediti. Per i dati esistenti seguire la [procedura di conversione](conversione-brani.md).
 
-Il flusso di importazione sarà:
-
-1. L'estensione restituisce i campi normalizzati del brano e il testo disponibile, come oggi.
-2. Il client invia questi dati all'endpoint autenticato di importazione.
-3. Il server valida i campi e recupera la cover pubblica dal CDN autorizzato. Il download avviene prima di aprire la transazione di scrittura.
-4. Una transazione salva byte della cover, metadati, testo e l'eventuale inserimento nella scaletta. La risposta restituisce il brano con URL locale `/api/covers/:id` e nuova revisione.
-5. Anteprima, stampa e PDF leggono la cover dal database tramite questa rotta. Per i brani salvati non si userà più il CDN come sorgente visuale.
-
-Conservare tutti i campi funzionali oggi disponibili: testo con interruzioni di riga, titolo, artista, album, durata, provenienza, `trackId`, `lyricsPath`, `shareUrl`, copyright e flag `partial`, oltre alle modifiche personali. “Testo intero su DB” significa conservare integralmente quello ottenuto, non rendere completo un testo che Musixmatch fornisce parzialmente. Non archiviare l'HTML o l'intero `__NEXT_DATA__`.
-
-Il recupero delle immagini deve essere circoscritto: solo HTTPS su host CDN esplicitamente autorizzati, niente credenziali negli URL, porte arbitrarie o redirect automatici; bloccare indirizzi loopback, privati e riservati anche dopo risoluzione DNS e garantire che la connessione usi l'indirizzo validato. Prevedere timeout e limite iniziale di 5 MiB per immagine, verificare firma dei byte e MIME, accettando inizialmente JPEG, PNG e WebP. L'allowlist esatta va ricavata dai domini effettivamente utilizzati e coperta da fixture, senza accettare qualunque URL contenuto in un backup. [OWASP SSRF](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html).
-
-Se una cover dichiarata non può essere recuperata, l'importazione completa fallisce senza scritture parziali. L'utente può riprovare oppure scegliere esplicitamente di salvare senza cover, con segnalazione della mancanza. Lo stesso principio vale per il testo non disponibile: preservare la possibilità attuale di inserimento manuale, senza presentare l'importazione come completa. Non aggiungere download autenticati dal sito per aggirare un rifiuto del CDN.
-
-Le cover uguali possono condividere un BLOB entro lo stesso account, usando l'hash del contenuto. Il segnaposto grafico distribuito con l'app rimane un asset statico. I risultati di ricerca possono mostrare immagini remote prima del salvataggio; dopo un'importazione completata, disabilitare la rete verso Musixmatch/CDN non deve impedire di leggere, stampare o esportare il brano con la sua cover.
+Le cover caricate manualmente sono BLOB privati deduplicati per hash entro l’account. Si controllano dimensioni, firma e MIME. Un errore conserva l’immagine precedente. Il segnaposto è generato dall’interfaccia. Anteprima, stampa e PDF funzionano con il solo server locale.
 
 ## Avvio da zero
 
-L'applicazione non è mai entrata in produzione e i dati locali esistenti non devono essere recuperati. Alla prima esecuzione si inizializza un database vuoto e si crea il primo admin tramite il comando dedicato; ogni account parte con libreria e scalette vuote e impostazioni predefinite.
+Questa sezione riguarda solo nuove installazioni. I dati SQLite esistenti vanno preservati. Alla prima esecuzione si inizializza un database vuoto e si crea il primo admin tramite il comando dedicato; ogni account parte con libreria e scalette vuote e impostazioni predefinite.
 
 Rimuovere dal nuovo flusso la lettura e la scrittura del workspace in LocalStorage, la pulizia dei vecchi esempi e l'importazione dei backup della precedente applicazione. Non servono schermate di trasferimento, convertitori o procedure di riconciliazione. Gli eventuali valori già presenti nel browser vengono ignorati, senza richiedere di cancellarli.
 
@@ -161,7 +147,7 @@ Per ora la creazione pubblica degli account resta disabilitata. La futura regist
 | 1 | Driver, directory dati, schema, migrazioni e backup dell'installazione. | Un DB nuovo si inizializza; migrazioni ripetute non duplicano dati; backup e ripristino conservano i BLOB. |
 | 2 | Bootstrap admin, login/logout, cambio password, sessioni e controlli di proprietà. | Due utenti sono isolati tramite API; sessioni revocate e privilegi vengono verificati dal server. |
 | 3 | API di brani, scalette, impostazioni e frontend asincrono. | CRUD e riordino persistono dopo riavvio; errori e conflitti non producono falsi messaggi di salvataggio. |
-| 4 | Importazione Musixmatch e cover BLOB; adattamento di immagini, stampa e PDF. | Un brano importato rimane utilizzabile con cover anche bloccando i domini esterni. |
+| 4 | Importazione testi e cover BLOB; adattamento di immagini, stampa e PDF. | Un brano importato rimane utilizzabile con cover anche bloccando i domini esterni. |
 | 5 | Pannello utenti e backup portabili. | Admin crea/disabilita/resetta utenti; i nuovi backup conservano e ripristinano anche le immagini. |
 | 6 | Verifiche complete e aggiornamento della documentazione operativa. | Avvio e recupero sono documentati; flussi esistenti e isolamento passano le verifiche. |
 
@@ -181,21 +167,20 @@ Mantenere una suddivisione contenuta, senza introdurre livelli generici per ogni
 - `package.json`, `package-lock.json`, `.env.example`, `.gitignore`: dipendenza SQLite, comandi amministrativi e backup, percorso DB ed esclusioni dei file dati/WAL/backup. Non sovrascrivere `.env`.
 - `tests/` e `tests/browser/`: integrazione DB/API e flussi browser con utenti e dati temporanei.
 
-Il proxy diagnostico `server/api.mjs` resta separato. I suoi endpoint esistenti devono richiedere un admin autenticato o essere disabilitati per impostazione predefinita, mantenendo l'eventuale attivazione diagnostica esplicita; non devono diventare un accesso anonimo al nuovo backend. Non cambiare i nomi delle rotte senza necessità.
 
-Aggiornare [README.md](../README.md), [architecture.md](architecture.md), [decisions.md](decisions.md) e [AGENTS.md](../AGENTS.md) insieme all'implementazione, descrivendo database, avvio da zero, setup admin, autenticazione, nuovi backup e comandi effettivi. Eliminare i vincoli di compatibilità con la persistenza precedente. L'estensione non richiede nuovi permessi per questo piano.
+Aggiornare [README.md](../README.md), [architecture.md](architecture.md), [decisions.md](decisions.md) e [AGENTS.md](../AGENTS.md) insieme all'implementazione, descrivendo database, avvio da zero, setup admin, autenticazione, nuovi backup e comandi effettivi. Eliminare i vincoli di compatibilità con la persistenza precedente.
 
 ## Verifiche di accettazione
 
 1. **Persistenza:** creare e modificare brani/scalette/impostazioni, riavviare il server e rientrare. Nessuna scrittura di workspace o credenziali in LocalStorage; anche le cover devono essere presenti come byte nel DB.
-2. **Isolamento:** con due account e lo stesso ID Musixmatch, modifiche indipendenti. Tentare lettura, modifica, cancellazione, download cover e riferimenti incrociati usando ID dell'altro account: nessun accesso né scrittura consentiti.
+2. **Isolamento:** con due account e lo stesso ID locale, modifiche indipendenti. Tentare lettura, modifica, cancellazione, download cover e riferimenti incrociati usando ID dell'altro account: nessun accesso né scrittura consentiti.
 3. **Amministrazione:** un utente ordinario non può creare account o invocare rotte admin. Disabilitazione e reset bloccano subito le vecchie sessioni; ultimo admin protetto; cambio password obbligatorio effettivo.
 4. **Integrità:** riordino, cancellazione brani e ripristino conservano riferimenti e ordine. Errore durante una transazione o spazio disco esaurito non lascia importazioni parziali.
 5. **Concorrenza:** due schede scrivono dalla stessa revisione; la seconda riceve un conflitto senza perdere l'input. Logout durante un'importazione non mostra dati del vecchio account al nuovo.
 6. **Avvio pulito:** con LocalStorage assente, popolato o corrotto, un nuovo account mostra sempre libreria e scalette vuote e impostazioni predefinite. Nessuna lettura, scrittura o cancellazione del vecchio workspace; i vecchi backup vengono rifiutati senza modificare il DB.
 7. **Backup:** esportazione e ripristino su DB vuoto con confronto di testi, metadati, impostazioni e hash delle cover; file malformati o eccessivi rifiutati prima della sostituzione.
-8. **Sicurezza HTTP:** richieste senza sessione, CSRF, tentativi ripetuti di login, URL immagini non consentiti, redirect e MIME falsi respinti; SQL parametrizzato e output HTML con escape.
+8. **Sicurezza HTTP:** richieste senza sessione, CSRF, tentativi ripetuti di login, URL di cover e MIME falsi respinti; SQL parametrizzato e output HTML con escape.
 9. **UI:** login, cambio password, pannello admin, modali, tastiera e schermo stretto. Anteprima A4, stampa e PDF con testi lunghi, una/due colonne e intervalli di pagine mantengono il comportamento attuale.
-10. **Musixmatch:** fixture e sito simulato dimostrano il contratto dell'estensione e il salvataggio completo. La verifica reale di testo e download cover è distinta e richiede l'accesso ordinario al sito; non dichiararla superata sulla base delle fixture.
+10. **Testi**. Verificare ricerca, anteprima, salvataggio e ripristino con fixture. Registrare separatamente i riscontri reali.
 
-Eseguire `npm test`, `npm run build` e `npm run test:extension` dopo l'implementazione, oltre ai controlli browser dei flussi coinvolti. Aggiornare o rimuovere i test del precedente salvataggio e recupero dati in favore del nuovo comportamento. Controllare binding e rotte dei server locali usando database e profili browser temporanei.
+Eseguire `npm test`, `npm run build` e `npm run test:browser` dopo l'implementazione, oltre ai controlli browser dei flussi coinvolti. Aggiornare o rimuovere i test del precedente salvataggio e recupero dati in favore del nuovo comportamento. Controllare binding e rotte dei server locali usando database e profili browser temporanei.

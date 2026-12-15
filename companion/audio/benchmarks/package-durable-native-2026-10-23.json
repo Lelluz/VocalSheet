@@ -111,7 +111,7 @@
   "nativeTests": {
     "durableBrowserLifecycle": {
       "status": "PASS",
-      "command": "npm run test:extension -- audio-jobs.spec.mjs --grep 'lavoro autonomo \\(bundle\\)'",
+      "command": "npm run test:browser -- audio-jobs.spec.mjs --grep 'lavoro autonomo \\(bundle\\)'",
       "componentVersion": "0.4.0",
       "capability": "durable-mdx-v1",
       "browser": "156.0.8078.4",
@@ -157,7 +157,7 @@
     },
     "backendOutageRestartDPAPI": {
       "status": "PASS",
-      "command": "npm run test:extension -- audio-bundle.spec.mjs --grep 'backend realmente assente'",
+      "command": "npm run test:browser -- audio-bundle.spec.mjs --grep 'backend realmente assente'",
       "componentVersion": "0.4.0",
       "capability": "durable-mdx-v1",
       "releaseReady": false,
@@ -187,7 +187,7 @@
     },
     "revocations": {
       "status": "PASS",
-      "command": "npm run test:extension -- audio-bundle.spec.mjs --grep 'revoche native'",
+      "command": "npm run test:browser -- audio-bundle.spec.mjs --grep 'revoche native'",
       "componentVersion": "0.4.0",
       "capability": "durable-mdx-v1",
       "releaseReady": false,
@@ -252,7 +252,7 @@
     },
     "legacyCompatibility": {
       "status": "PASS",
-      "command": "npm run test:extension -- audio-bundle.spec.mjs --grep 'bundle storico'",
+      "command": "npm run test:browser -- audio-bundle.spec.mjs --grep 'bundle storico'",
       "path": "%TEMP%/vocalsheet-audio-phase6-a881f2baf34e499aae703e46abdda8b3/package-final/dist/VocalSheetAudioProbe",
       "actualLegacyExecutable": true,
       "componentVersion": "0.3.0",
@@ -285,7 +285,7 @@
       "passed": 19,
       "skipped": 4,
       "failed": 0,
-      "command": "npm run test:extension -- companion.spec.mjs audio-jobs.spec.mjs audio-bundle.spec.mjs",
+      "command": "npm run test:browser -- companion.spec.mjs audio-jobs.spec.mjs audio-bundle.spec.mjs",
       "scope": "affected suites, existing MDX runtime explicit, bundle opt-ins unset; four native cases separately passed above"
     },
     "nativeCases": {

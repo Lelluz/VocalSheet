@@ -1,34 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInitialState } from '../src/data.js';
-import { isWorkspace, isSong, isDatabaseBackup, normalizeWorkspace, moveSong, parsePageRange, formatDuration, musixmatchSongUpdate, musixmatchSongLocation } from '../src/model.js';
+import { isWorkspace, isStoredSong, isDatabaseBackup, normalizeWorkspace, moveSong, parsePageRange, formatDuration } from '../src/model.js';
 import { wrapText, paginateSong, PAPER } from '../src/pagination.js';
 
-test('Musixmatch updates preserve local performance data and reject empty lyrics or another recording', () => {
-  const current = { id: 'mxm-42', source: 'musixmatch', trackId: 42, title: 'Titolo personale', artist: 'Artista', lyrics: 'Testo personale', key: 'Re', bpm: '92', notes: 'Intro', cover: '/api/covers/cover-1', shareUrl: 'https://www.musixmatch.com/lyrics/Artista/Brano' };
-  const result = { lyrics: 'È nuovo\n\n🌟', copyright: '© Autore', partial: true, track: { trackId: 42, title: 'Titolo aggiornato', album: 'Album', duration: 180, notes: 'Non importare', key: 'Do', id: 'wrong', source: 'custom' } };
-  const updated = musixmatchSongUpdate(current, result);
-  assert.equal(updated.id, current.id);
-  assert.equal(updated.key, undefined);
-  assert.equal(updated.notes, undefined);
-  assert.equal(updated.bpm, undefined);
-  assert.equal(updated.duration, undefined);
-  assert.equal(updated.title, 'Titolo aggiornato');
-  assert.equal(updated.lyrics, result.lyrics);
-  for (const field of ['source', 'cover']) assert.equal(updated[field], current[field]);
-  assert.equal(musixmatchSongLocation(current), '/lyrics/Artista/Brano');
-  assert.equal(musixmatchSongLocation({ ...current, source: 'custom' }), '');
-  assert.equal(musixmatchSongLocation({ ...current, shareUrl: 'https://evil.example/lyrics/A/B' }), '');
-  assert.throws(() => musixmatchSongUpdate(current, { ...result, lyrics: '  ' }));
-  assert.throws(() => musixmatchSongUpdate(current, { ...result, track: { ...result.track, trackId: 43 } }));
-  assert.equal(current.lyrics, 'Testo personale');
-});
-
-test('song validation preserves Unicode and encoded Musixmatch paths without allowing other origins', () => {
-  const song = { id: 'mxm-1', title: 'Brano', artist: 'Björk', lyrics: 'è 🌟', lyricsPath: '/lyrics/Bj%C3%B6rk/It-s-Oh-So-Quiet', shareUrl: 'https://www.musixmatch.com/lyrics/Bj%C3%B6rk/It-s-Oh-So-Quiet' };
-  assert.equal(isSong(song), true);
-  assert.equal(isSong({ ...song, lyricsPath: '/lyrics/Björk/Un-brano' }), true);
-  for (const shareUrl of ['https://evil.example/lyrics/a/b', 'https://www.musixmatch.com/lyrics/a/%2fprivate', 'https://u:p@www.musixmatch.com/lyrics/a/b']) assert.equal(isSong({ ...song, shareUrl }), false);
+test('current songs accept Unicode, private covers and explicit provenance only', () => {
+  const song = { id: 'locale', title: 'Un brano', artist: 'Björk', lyrics: '🌟\n海', source: 'custom',
+    lyricsOrigin: { source: 'qq', externalId: null }, cover: '/api/covers/cover-7' };
+  assert.ok(isStoredSong(song));
+  for (const invalid of [{ trackId: 1 }, { partial: false }, { source: 'qq' }, { lyricsPath: '/a/b' },
+    { cover: 'https://example.test/cover.png' }, { cover: '/api/covers/../file' }]) {
+    assert.equal(isStoredSong({ ...song, ...invalid }), false);
+  }
 });
 
 test('backup validation rejects dangling references and duplicate IDs', () => {

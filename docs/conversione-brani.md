@@ -2,7 +2,7 @@
 
 La migrazione [009-local-song-ids.sql](../server/migrations/009-local-song-ids.sql) segue la 008. Va eseguita attraverso [openDatabase](../server/db.mjs), che chiama [migrateSongs](../server/song-migration.mjs) nella stessa transazione. Lo script SQL da solo non dispone della mappa necessaria.
 
-**Prima apertura su dati esistenti.** Anche Vite, l’anteprima e i comandi amministrativi che aprono il DB, incluso `db:backup`, possono avviare la migrazione. Non avviarli sull’originale per preparare il recupero. Le verifiche della Sessione 4 riguardano solo fixture. Nessun dato personale è stato convertito o ispezionato.
+**Prima apertura su dati esistenti.** Anche Vite, l’anteprima e i comandi amministrativi che aprono il DB, incluso `db:backup`, possono avviare la migrazione. Non avviarli sull’originale per preparare il recupero. Le verifiche delle Sessioni 4 e 5 riguardano solo fixture. Nessun dato personale è stato convertito o ispezionato.
 
 ## Identità, campi e ordine
 
@@ -16,6 +16,8 @@ La migrazione [009-local-song-ids.sql](../server/migrations/009-local-song-ids.s
 ## Ripristino portabile
 
 [convertBackup](../src/model.js) controlla campi, tipi, unicità, selezioni, riferimenti e mappe nella forma ricevuta. Verifica gli allegati dichiarati e la corrispondenza dei metadati audio, compresa la provenienza. Solo allora rimappa brani, selezione, `songIds`, chiavi di `liveNotes` e `pitchOffsets` e riferimenti `songId` negli elenchi di emergenza. La conversione precedente delle note e del layout si applica prima di scartare i campi storici. Segue la verifica del modello corrente.
+
+I soli input di ripristino possono contenere la vecchia fonte e i due campi di posizione. Il validatore confronta impronte SHA-256 esatte del valore e dei due prefissi distinti, verifica tipo, lunghezza e due segmenti finali, rifiuta traversal, separatori codificati, parametri e frammenti. Non apre URL. I campi storici sono scartati dopo i controlli. Le nuove scritture accettano solo `source` assente o `custom`.
 
 Il JSON v1 è prevalidato nel browser e ricontrollato dal server. Le copie di emergenza possono elencare audio esclusi e file in attesa. Il ripristino v1 sostituisce anche gli audio esistenti senza ricrearli. L’archivio v2 conserva [contenitore, limiti e staging](audio.md#contratto-del-backup-versione-2). Il server controlla byte, firme, hash e quota prima della sostituzione transazionale dell’account della sessione. Le bozze dei lavori restano escluse. I file precedenti non vengono modificati. Usare l’app aggiornata per le nuove esportazioni.
 

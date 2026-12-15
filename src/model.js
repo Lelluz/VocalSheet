@@ -37,16 +37,6 @@ export function isYouTubeMusicTrack(value) {
   return Boolean(value && typeof value.id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(value.id) && isDeezerTrack({ ...value, id: 1 }));
 }
 
-function isLyricsLocation(value, absolute = false) {
-  if (typeof value !== 'string' || value.length > 1000 || /[%](?:2f|5c|2e)|[\\\u0000-\u0020]/i.test(value)) return false;
-  if (absolute ? !value.startsWith('https://www.musixmatch.com/lyrics/') : !value.startsWith('/lyrics/')) return false;
-  try {
-    const url = new URL(value, 'https://www.musixmatch.com');
-    return url.origin === 'https://www.musixmatch.com' && !url.username && !url.password && !url.search && !url.hash
-      && /^\/lyrics\/[^/]+\/[^/]+\/?$/.test(url.pathname) && !/(?:^|\/)\.{1,2}(?:\/|$)/.test(value);
-  } catch { return false; }
-}
-
 export function isSettings(value) {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value)
     && Object.keys(value).every(key => ['fontSize', 'columns', 'font', 'showNotes', 'theme'].includes(key))
@@ -77,18 +67,15 @@ export function setlistLiveNotes(setlist) {
   return Object.fromEntries(Object.entries(setlist.liveNotes || {}).filter(([id, note]) => note && ids.has(id)));
 }
 
-export function songWithoutLegacyFields({ key, notes, bpm, duration, ...song }) {
-  return song;
-}
-
 export const newSongId = () => 'song-' + crypto.randomUUID();
+
+const fingerprint = value => new Sha256().update(new TextEncoder().encode(value)).hex();
 
 // Exact namespace fingerprint. A three-letter prefix and a number alone
 // would also match independent IDs chosen by local clients.
 function historicalId(id) {
   if (!/^[a-z]{3}[-_]/i.test(id)) return false;
-  const prefix = new TextEncoder().encode(id.slice(0, 3).toLowerCase());
-  return new Sha256().update(prefix).hex() === 'daa3102481c79ee50967d2180c14b2abccf7fc6282f54b42a55e2e78374cd988';
+  return fingerprint(id.slice(0, 3).toLowerCase()) === 'daa3102481c79ee50967d2180c14b2abccf7fc6282f54b42a55e2e78374cd988';
 }
 
 export function songIdMap(songs, jobIds = [], generate = newSongId) {
@@ -124,7 +111,7 @@ export function localSong(value) {
 }
 
 export function isStoredSong(song) {
-  return only(song, songFields) && isSong(song) && !historicalId(song.id)
+  return only(song, songFields) && validSongData(song) && !historicalId(song.id)
     && (song.source === undefined || song.source === 'custom')
     && (!song.cover || song.cover === '/covers/fallback.svg' || /^\/api\/covers\/[a-zA-Z0-9_-]{1,128}$/.test(song.cover))
     && ['deezer', 'youtubeMusic'].every(key => !song[key] || only(song[key], catalogFields));
@@ -139,55 +126,39 @@ export function isLyricsOrigin(origin) {
     && /^[1-9]\d{0,15}$/.test(externalId) && Number.isSafeInteger(Number(externalId)));
 }
 
-export function isSong(song) {
+function validSongData(song) {
   return Boolean(song && identifier(song.id) && typeof song.title === 'string' && song.title.trim() && song.title.length <= 300
     && typeof song.artist === 'string' && song.artist.trim() && song.artist.length <= 300
     && typeof song.lyrics === 'string' && song.lyrics.length < 500000
     && optionalText(song.album, 2000) && optionalText(song.copyright, 4000)
     && (song.lyricsOrigin === undefined || isLyricsOrigin(song.lyricsOrigin))
-    // Read legacy backups/extensions; normalization and every writer discard these fields.
-    && optionalText(song.notes, 4000) && optionalText(song.key, 40)
-    && (song.source === undefined || ['custom', 'musixmatch'].includes(song.source))
-    && (song.trackId === undefined || Number.isSafeInteger(song.trackId) && song.trackId > 0)
-    && (song.partial === undefined || typeof song.partial === 'boolean')
     && optionalText(song.cover, 2048)
-    && (song.lyricsPath === undefined || isLyricsLocation(song.lyricsPath))
-    && (song.shareUrl === undefined || isLyricsLocation(song.shareUrl, true))
     && (song.deezer === undefined || song.deezer === null || isDeezerTrack(song.deezer))
     && (song.youtubeMusic === undefined || song.youtubeMusic === null || isYouTubeMusicTrack(song.youtubeMusic))
     && (song.audio === undefined || only(song.audio, ['original', 'instrumental']) && Object.values(song.audio).every(isAudioAsset)));
 }
 
-export function musixmatchSongUpdate(current, result) {
-  if (current?.source !== 'musixmatch' || typeof result?.lyrics !== 'string' || !result.lyrics.trim()) {
-    throw new Error('Il testo Musixmatch non è disponibile. Il brano attuale viene conservato.');
-  }
-  const track = result.track;
-  if (track && (!Number.isSafeInteger(track.trackId) || track.trackId <= 0 || current.trackId && current.trackId !== track.trackId)) {
-    throw new Error('Musixmatch ha restituito un brano diverso. Nessuna modifica applicata.');
-  }
-  const updated = { ...songWithoutLegacyFields(current), lyrics: result.lyrics, copyright: result.copyright || '', partial: result.partial === true };
-  delete updated.lyricsOrigin;
-  if (track) for (const key of ['title', 'artist', 'album', 'lyricsPath', 'shareUrl']) {
-    if (track[key] !== undefined) updated[key] = track[key];
-  }
-  if (track?.trackId) updated.trackId = track.trackId;
-  // A missing provider image must not remove an existing private cover.
-  if (track?.cover) updated.cover = track.cover;
-  if (!isSong(updated)) throw new Error('I dati Musixmatch non sono validi. Nessuna modifica applicata.');
-  return updated;
-}
-
-export function musixmatchSongLocation(song) {
-  if (song?.source !== 'musixmatch') return '';
-  if (isLyricsLocation(song.lyricsPath)) return song.lyricsPath;
-  if (isLyricsLocation(song.shareUrl, true)) return new URL(song.shareUrl).pathname.replace(/\/$/, '');
-  return '';
+// Only portable backups accept these obsolete fields. Check the exact
+// namespace without retaining a usable endpoint or constructing a URL.
+function historicalLocation(value, absolute = false) {
+  if (typeof value !== 'string' || value.length > 1000 || /%(?:2f|5c|2e)|[\\\u0000-\u0020?#]/i.test(value)) return false;
+  const match = /^(.*\/)([^/]+)\/([^/]+)\/?$/.exec(value);
+  if (!match || [match[2], match[3]].some(part => part === '.' || part === '..')) return false;
+  return fingerprint(match[1]) === (absolute
+    ? 'cbd7c8f5e098b0b8c3c4c436364e8d09d688184d5e1d2d3173e494a208af1323'
+    : '29852fadb601b0062ac4831bea5ff9bf0da0d4780276ad0ff24ad088254d0f2e');
 }
 
 function backupSong(song) {
   return only(song, [...songFields, 'trackId', 'lyricsPath', 'shareUrl', 'partial', 'key', 'notes', 'bpm', 'duration'])
-    && isSong(song)
+    && validSongData(song)
+    && (song.source === undefined || song.source === 'custom' || typeof song.source === 'string' && song.source.length === 10
+      && fingerprint(song.source) === '6eeadc2493163ef6263754a1f6102c46d3638b3b91c0e7534a144402f2bae608')
+    && optionalText(song.notes, 4000) && optionalText(song.key, 40)
+    && (song.trackId === undefined || Number.isSafeInteger(song.trackId) && song.trackId > 0)
+    && (song.partial === undefined || typeof song.partial === 'boolean')
+    && (song.lyricsPath === undefined || historicalLocation(song.lyricsPath))
+    && (song.shareUrl === undefined || historicalLocation(song.shareUrl, true))
     && (song.bpm === undefined || song.bpm === '' || (typeof song.bpm === 'number' || optionalText(song.bpm, 40))
       && Number(song.bpm) >= 20 && Number(song.bpm) <= 400)
     && (song.duration === undefined || Number.isFinite(song.duration) && song.duration >= 0 && song.duration <= 86400)
