@@ -190,13 +190,16 @@ test('anteprima lunga di fixture: finestra limitata, unico player, cambio brano,
     expect(initialReads).toBeLessThan(16);
     expect(await page.locator('audio').evaluate(audio => audio.paused)).toBe(true);
     await openSongAudio(page, 'other');
-    await expect(page.locator('[data-companion-identity]')).toContainText('Tono sintetico');
-    await expect(page.locator('[data-companion-identity]')).toContainText('altro brano');
+    await expect(page.locator('[data-companion-identity]')).toContainText('Altro <brano>');
+    await expect(page.locator('.audio-notifications-badge')).toHaveText('1');
     await expect(page.locator('[data-companion-persist]')).toBeHidden();
     await expect(page.locator('[data-companion-preview]')).toBeHidden();
     expect(await page.locator('audio').count()).toBe(1);
     expect(ranges.length).toBe(initialReads, 'Paused preview retains backpressure across panel changes');
     await openSongAudio(page);
+    await expect(page.locator('[data-companion-identity]')).toContainText('Tono sintetico');
+    await page.locator('[data-companion-preview]').click();
+    await expect.poll(() => page.locator('audio').evaluate(audio => audio.buffered.length ? audio.buffered.end(0) : 0)).toBeGreaterThan(20);
     for (let i = 0; i < 3; i++) {
       const before = await page.locator('audio').evaluate(audio => audio.buffered.end(audio.buffered.length - 1));
       await page.locator('audio').evaluate(audio => { audio.currentTime = audio.buffered.end(audio.buffered.length - 1) - 1; });
@@ -298,6 +301,7 @@ for (const mode of ['persist', 'real']) test(`base persistente (${mode}): origin
     await expect.poll(() => page.locator('audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
     await expect(page.locator('.audio-panel')).toHaveCount(0);
+    await page.locator('[data-action="toggle-audio-notifications"]').click();
     await page.locator('[data-action="open-audio-job"]').click();
     await expect(page.getByRole('tab', { name: 'Crea una base', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.locator('[data-companion-identity]')).toContainText('Tono sintetico');

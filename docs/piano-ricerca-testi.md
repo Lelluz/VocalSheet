@@ -92,9 +92,43 @@ La guida tecnica suggerisce la [cache lato client](https://docs.betterlyrics.org
 - Server compilato in ascolto su `127.0.0.1:3000`. Pagina 200, anonimo 401, fonte errata 400, CSRF assente 403. Workspace ed ETag invariati dopo le ricerche. Vite di prova su `127.0.0.1:5173`. DB, media e profili temporanei. Rimossa la directory di prova della Sessione 1 dopo aver scollegato la sola junction e verificato l’assenza di altri reparse point.
 - Chromium, due file di test esistenti, 5/7 al primo passaggio. Il test dell’estensione reale su sito simulato è passato invariato al secondo tentativo dopo un timeout. Il controllo A4 legge `src` sul contenitore `.paper-cover`. Con `.paper-cover img` nella sola copia temporanea sono passati cover offline, colonne, stampa, PDF e palco. Il selettore nel checkout resta da aggiornare con i test UI. Nessuna prova del vecchio sito reale.
 
+## Sessione 3 — Ricerca online, confronto e salvataggio
+
+**15 dicembre 2026.** Completati i punti 5 e 6 della sezione 3. [Cerca online](../src/lyrics-search.js) e **Modifica → Cerca testo** usano la rotta autenticata. LRCLIB iniziale, una sola ricerca esplicita, annullamento al cambio dei criteri, attesa per servizio, ultima risposta riuscita per fonte in memoria. **Rivedi** richiama i criteri della ricerca precedente. Nessuna selezione automatica. Restano disponibili libreria, inserimento manuale e percorso storico separato.
+
+### Decisioni e contratti
+
+- L’anteprima distingue i dati confermati dai criteri, mostra l’intero testo normalizzato e i crediti. Un nuovo brano passa dall’editor per confermare o completare i dati. Nessuna immagine remota. Aggiunta alla scaletta attiva facoltativa nella transazione di creazione.
+- L’editor esistente conserva la bozza durante il confronto. **Sostituisci nell’editor** applica la versione scelta e mantiene i crediti personali salvo scelta esplicita. **Salva modifiche** aggiorna il brano condiviso. Un salvataggio di esito incerto richiede il confronto della revisione prima di riprovare.
+- [Contratto del brano](architecture.md#contratto-del-brano) con ID locale opaco e `lyricsOrigin` facoltativa, separata da crediti, dati storici e audio. Il modello condiviso valida anche JSON v1 e manifest v2 senza cambiare il contenitore. Nessuna nuova dipendenza, migrazione o conversione personale. I dati tecnici preesistenti restano fino alla conversione.
+- Corretto il rendering anticipato al caricamento dei font che poteva aprire l’elenco anziché la scaletta attiva al reload. La verifica della cover controlla ora URL privato e caricamento dell’immagine interna. Allineati due controlli browser al pannello del brano corrente e all’apertura delle bozze dalla campanella.
+
+### Prove reali tramite interfaccia
+
+Chromium senza estensione, account ordinario temporaneo, build locale su `127.0.0.1:3000`. Pagina 200, anonimo 401, origine errata e CSRF mancante 403, fonte non valida 400. Stessi nove brani e criteri della Sessione 2. Le ultime tre ricerche sul secondo servizio hanno usato album e durata da associazioni di prova. Per ciascuna risposta con testo controllata l’uguaglianza integrale fra un’anteprima scelta e il campo normalizzato dell’API. Workspace ed ETag invariati. Nessun testo reale salvato nel repository.
+
+| Fonte | Brani con anteprima pertinente | Chiave richiesta | Nessun risultato | Nuovi brani oltre a LRCLIB |
+| --- | ---: | ---: | ---: | ---: |
+| LRCLIB | 9 | 0 | 0 | — |
+| Better Lyrics | 5 | 4 | 0 | 0 |
+| QQ Music | 3 | 6 | 0 | 0 |
+| KuGou | 1 | 7 | 1 | 0 |
+
+Le 18 anteprime su 36 ricerche hanno coperto gli stessi abbinamenti della Sessione 2. KuGou su Wanderlust ha restituito elenco vuoto, confermato al ricontrollo. Gli altri 17 rifiuti locali 502 `LYRICS_AUTH` indicano una richiesta di chiave. Non equivalgono a testi assenti. I ricontrolli sono esclusi dai conteggi.
+
+Riscontri lessicali su otto brani, incluso un secondo controllo per Albachiara. Per E85 i primi termini di prova non erano discriminanti. Ricontrollati titolo, artista, album OCTANE e durata LRCLIB di 153 s, con ampia concordanza lessicale tra le tre anteprime e durata TTML di circa 153 s. Sei candidati LRCLIB differivano per titolo o artista normalizzato. QQ ha indicato edizioni differenti, tra cui colonna sonora per Queen, album senza dicitura Deluxe per Wanderlust ed Explicit per E85. Nessuna certificazione dell’edizione esatta, dell’integrità della trascrizione o dei diritti d’uso. Conservare le attribuzioni dovute e utilizzare materiale autorizzato.
+
+### Prove simulate e ripristino
+
+[Regressioni SQLite e backup](../tests/lyrics-save.test.mjs), [flussi Chromium](../tests/browser/lyrics.spec.mjs) e [crediti sui fogli](../tests/browser/song-credits.spec.mjs). Controllati omonimi, Unicode e spazi, dati assenti, annullamento, risposte tardive, logout, errori e limiti, salvataggio atomico, sostituzione, copia di emergenza dopo risposta persa, isolamento, rollback, v1/v2 con cover, entrambi gli audio, cataloghi, riferimenti, note, pitch e bozze. Riapertura senza provider con server locale attivo.
+
+Prove in copie isolate senza file di ambiente personale. 27/27 mirati, `npm test` 143/143 e `npm run build` riuscita. Primo passaggio Node 142/143 durante prove concorrenti, poi superato invariato il test della finestra di un secondo del catalogo audio. Per il browser usare l’ambiente Python già predisposto nel [componente audio](../companion/audio/README.md) e preservare i byte del catalogo firmato, anche i terminatori di riga. Riservare la porta 3000 ai test che la richiedono. Vite di prova su `127.0.0.1:5173`. Nessun collaudo del sito storico reale.
+
+Con `npm run test:extension` il primo passaggio sugli 82 casi esistenti ha dato 54 successi, 20 errori e 8 prove opzionali escluse. I problemi comprendevano ambiente Python incompleto, sovrapposizione con la porta del collaudo reale, terminatori alterati nella copia del catalogo firmato, controlli superati delle bozze e visualizzazione al reload. Dopo correzioni e ripetizioni mirate, 74 casi esistenti e 5 nuovi superati cumulativamente. Ultimo gruppo 15/15, comprese tastiera, 360 px, temi, player, palco, A4 a una e due colonne, stampa simulata con intervallo e PDF scaricato. Estensione reale soltanto su sito simulato. Restano escluse le otto prove opzionali su pacchetti, motore o catalogo audio reale.
+
 ### Prossimi passi
 
-**Sessione 3 — Ricerca online, confronto e salvataggio.** Implementare i punti 5 e 6 della sezione 3 e i contratti minimi per nuovi brani e sostituzione. Verificare anche la separazione fra fonte scelta e risultati precedenti. Seguiranno conversione verificata dei dati e dei backup, ritiro del sistema precedente e infine una sessione dedicata alla storia Git. Prima della conversione reale servono copie private di recupero con custodia e scadenza definite. Ogni sessione aggiorna il piano, documenta prove e limiti, crea il commit locale senza push e consegna il prompt autonomo per la successiva fino alla chiusura.
+**Sessione 4 — Conversione verificata dei dati e dei backup.** Applicare la sezione 4 anche agli ID storici per cui è già presente una nuova `lyricsOrigin` valida. Preservarla senza inventare attribuzioni per gli altri. Verificare su copie e fixture prima di qualsiasi intervento reale. Servono copie private di recupero con custodia e scadenza definite. Il ritiro completo e la riscrittura Git restano sessioni separate. Ogni sessione aggiorna il piano, documenta prove e limiti, crea il commit locale senza push e consegna il prompt autonomo per la successiva fino alla chiusura.
 
 ## 1. Perimetro deciso
 

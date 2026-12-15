@@ -8,6 +8,7 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | --- | --- |
 | `index.html` | Contenitori, lingua italiana, font e marcatore `vocalsheet-app=local-v1` per il ponte estensione. |
 | `src/main.js` | Stato in memoria, accesso, gestione utenti, rendering/azioni, editor, palco, backup, stampa e PDF. |
+| [`src/lyrics-search.js`](../src/lyrics-search.js) | Ricerca esplicita, confronto in memoria e anteprima del testo. |
 | `src/api-client.js` | HTTP sulla stessa origine, CSRF, annullamento per sessione, ETag e coda di operazioni specifiche. |
 | `src/model.js` | Validazione condivisa di brani, workspace, impostazioni e formato backup; riordino, intervalli e durata. |
 | `src/data.js` | Stato iniziale vuoto. Nessuna lettura o pulizia del vecchio browser storage. |
@@ -100,7 +101,7 @@ Il proprietario deriva dalla sessione, mai dal body. ID estranei non sono access
 
 ## Ricerca dei testi
 
-`POST /api/lyrics/search` richiede sessione attiva, cambio password completato, origine locale e CSRF. Il corpo JSON (16 KiB) evita di inserire la ricerca nell’URL locale. Non richiede `If-Match` e non cambia revisione, brani o backup. La sessione viene ricontrollata dopo la lettura del corpo e prima di restituire i risultati con `no-store`. L’interfaccia attuale resta separata.
+`POST /api/lyrics/search` richiede sessione attiva, cambio password completato, origine locale e CSRF. Il corpo JSON (16 KiB) evita di inserire la ricerca nell’URL locale. Non richiede `If-Match` e non cambia revisione, brani o backup. La sessione viene ricontrollata dopo la lettura del corpo e prima di restituire i risultati con `no-store`.
 
 | Operazione | Corpo JSON di esempio |
 | --- | --- |
@@ -141,11 +142,26 @@ Un 404 di queste tre ricerche restituisce `results: []`. Con HTTP 200 il campo p
 | 502 | `LYRICS_INVALID`, `LYRICS_UNAVAILABLE` | Risposta non valida oppure problema di rete o servizio |
 | 504 | `LYRICS_TIMEOUT` | Tempo scaduto |
 
+### Dalla ricerca alla bozza
+
+**Cerca online** e **Cerca testo** condividono [lo stesso pannello](../src/lyrics-search.js). Ogni apertura parte da LRCLIB. Per il brano esistente si leggono i campi dell’editor, con eventuale album dal catalogo e durata dall’originale o dal catalogo. Il corpo della POST è costruito campo per campo. Un cambio di fonte o criteri annulla la richiesta. L’identità del controller e la generazione della sessione proteggono dalle risposte tardive. Il client applica i secondi di `Retry-After` per servizio anche riaprendo il pannello, senza ripetere chiamate.
+
+Si conserva solo l’ultima risposta riuscita per fonte nel pannello, insieme ai criteri. **Rivedi** ripristina esplicitamente quei campi. Un indice vale solo per la risposta della fonte e dei criteri correnti. Uscendo si scartano le risposte. Il testo normalizzato viene visualizzato con escape e spazi preservati. Si assegna il valore della textarea direttamente per conservare anche la prima riga vuota. Nessuna immagine è richiesta alla fonte.
+
+### Contratto del brano
+
+- `newSongId()` genera `song-` seguito da un UUID casuale. Due versioni dello stesso risultato possono coesistere. Nessuna conversione degli ID precedenti in questa fase.
+- `songs.data.lyricsOrigin` è facoltativo. Quando presente contiene solo `source` (una delle quattro fonti) ed `externalId` (null oppure, per LRCLIB, stringa decimale canonica di un intero positivo sicuro). Esempi `{"source":"lrclib","externalId":"37"}` e `{"source":"qq","externalId":null}`. È la provenienza dichiarata dell’importazione, conservata nelle modifiche manuali. Nessun tempo, documento originale, criterio di ricerca o ID audio in questo oggetto.
+- Il testo resta in `lyrics`, i crediti scelti in `copyright`. Nei nuovi brani `source` resta `custom`. Su quelli storici la provenienza del testo ha precedenza su collegamento e credito automatico precedenti. Una risincronizzazione esplicita dal collegamento storico elimina `lyricsOrigin`. Le immagini private e le associazioni audio seguono i loro contratti.
+- [Validazione condivisa](../src/model.js) su scritture, JSON v1 e manifest v2. Il formato del contenitore è invariato. Usare l’app aggiornata per conservare la provenienza nelle riscritture. La copia di emergenza include anche i dati validi della bozza nell’editor, con le esclusioni audio consuete.
+
 ## Scritture e conflitti
 
 `GET /workspace` restituisce la revisione come ETag. Ogni mutazione del workspace controlla If-Match e incrementa la revisione nella transazione. Download cover e derivazioni password avvengono prima della transazione; dopo ogni attesa viene ricontrollata la sessione prima di scrivere.
 
 `WorkspaceSaver` confronta la copia richiesta con quella confermata e invia operazioni specifiche serializzate: nessun endpoint riscrive l’intero workspace a ogni click. Ogni risposta aggiorna la copia confermata, anche dopo successi parziali di un’azione composta. L’importazione può salvare brano, BLOB e riferimento nella scaletta insieme. L’indicatore non conferma salvataggi prima del commit; editor e input restano disponibili in caso di errore. Le modifiche visuali di selezione possono apparire mentre l’operazione è pendente.
+
+Per il nuovo brano `POST /api/songs` accetta `setlistId` facoltativo nello stesso corpo dei campi del brano. Il server lo usa solo per la destinazione dell’account corrente. Un riferimento assente o un errore durante l’aggiunta annulla anche la creazione. `WorkspaceSaver` usa il workspace restituito per evitare una seconda aggiunta. Per la sostituzione `PATCH /api/songs/:id` riceve soltanto i campi cambiati dopo la conferma in editor. Fino a **Sostituisci nell’editor** rimane intatta anche la bozza precedente. **Salva modifiche** avvia la scrittura.
 
 Dopo un errore la coda si ferma. Riprova legge prima la revisione: se è cambiata richiede copia di emergenza e ricaricamento, senza sovrascrivere né ripetere automaticamente POST di esito incerto. La copia di emergenza combina lo stato in memoria con gli allegati confermati caricati all’accesso e aggiornati dopo i salvataggi. Se una nuova cover non è disponibile lo segnala e usa il segnaposto nella copia. `beforeunload` segnala modifiche pendenti. Logout annulla le richieste e cambia generazione: code e risposte della vecchia sessione non possono scrivere nel nuovo account. Editor, risultati, preview e byte temporanei vengono svuotati.
 

@@ -39,6 +39,23 @@ test('credits can be edited safely from song metadata and persist on the A4 shee
     await page.screenshot({ path: testInfo.outputPath('crediti-mobile.png'), animations: 'disabled' });
     await credits.fill(''); await save();
     await expect(footnote).toHaveText('Lyrics powered by Musixmatch');
+    // A replacement without credits must never display the historical fallback.
+    await page.route('**/api/lyrics/search', route => route.fulfill({ json: {
+      source: 'qq', requested: { title: 'Brano', artist: 'Artista' },
+      results: [{ source: 'qq', externalId: null, metadata: {}, status: 'available', lyrics: 'Nuova versione', credits: null }],
+    } }));
+    await edit();
+    await page.locator('[data-action="search-lyrics"]').click();
+    await page.locator('#lyrics-search select').selectOption('qq');
+    await page.locator('#lyrics-search [type=submit]').click();
+    await page.locator('[data-preview]').click();
+    await page.locator('[data-choose]').click();
+    await save();
+    await expect(page.locator('.paper-lyrics')).toContainText('Nuova versione');
+    await expect(footnote).toBeEmpty();
+    await edit();
+    await expect(page.locator('[data-origin]')).toContainText('QQ Music');
+    await page.keyboard.press('Escape');
     // Manual songs use the same saved metadata and A4 rendering path.
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.locator('[data-action="view-library"]').click();

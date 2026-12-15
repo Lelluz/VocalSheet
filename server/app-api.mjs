@@ -18,7 +18,7 @@ import { audioJobs } from './audio-jobs.mjs';
 import { extensionDownload } from './extension-download.mjs';
 import { audioInstallerPath, openAudioInstaller, streamAudioInstaller } from './audio-installer.mjs';
 
-const songFields = ['id','title','artist','lyrics','album','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
+const songFields = ['id','title','artist','lyrics','lyricsOrigin','album','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
 const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, ['deezer', 'youtubeMusic'].includes(key) && song[key]
   ? Object.fromEntries(['id', 'title', 'artist', 'album', 'duration', 'version'].filter(field => song[key][field] !== undefined).map(field => [field, song[key][field]])) : song[key]]));
 const notFound = () => fail(404, 'NOT_FOUND', 'Elemento non trovato.');
@@ -428,7 +428,8 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
           if (path === '/songs') requireValid(!song.cover || song.cover === '/covers/fallback.svg');
           const coverId = image ? storeCover(db, userId, image) : null;
           saveSong(db, userId, song, coverId);
-          if (body.setlistId) {
+          if (body.setlistId !== undefined && body.setlistId !== null) {
+            requireValid(typeof body.setlistId === 'string' && body.setlistId.length > 0);
             const setlist = workspace.setlists.find(set => set.id === body.setlistId); if (!setlist) throw notFound();
             saveSetlist(db, userId, { ...setlist, songIds: [...setlist.songIds, song.id] });
           }

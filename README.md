@@ -32,7 +32,7 @@ prepare A4 lyric sheets, and rehearse with private audio tracks.
 | 🖨️ **Print & PDF** | Export a full setlist, the current page, or ranges such as `1-3, 5`, using the same pagination as the preview. |
 | 🎤 **Stage mode** | Read lyrics with keyboard navigation and a responsive layout that also works on smaller screens. |
 | 🎧 **Rehearsal audio** | Keep an original track and a backing track for each song, switch versions, and adjust pitch from −12 to +12 semitones. |
-| 🔗 **Provider connections** | Import lyrics through the Musixmatch browser extension; search and download audio through YouTube Music or Deezer. |
+| 🔗 **Provider connections** | Compare lyrics from four sources and search for audio separately through YouTube Music or Deezer. |
 | 🔒 **Private workspaces** | Keep each account's library and settings in local SQLite, with private media files and portable backups. |
 
 Songs are shared by ID across your setlists: editing a library song updates every setlist that uses it. **Layout, live notes, and saved pitch belong to each setlist**, so different performances can have different settings.
@@ -98,7 +98,7 @@ Vite reads `.env` and its mode-specific variants; Node commands read `.env`. Ses
 
 ## A typical workflow
 
-1. **Build your library.** Add songs manually or import them from Musixmatch. Edit lyrics, credits, and cover art as needed.
+1. **Build your library.** Add songs manually or open **Aggiungi brano → Cerca online**. Edit lyrics, credits, and cover art as needed.
 2. **Assemble a setlist.** From a library card, press **+** to open **Aggiungi alle scalette**, select one or more destinations, and confirm. Existing entries are marked **Già presente** and are not duplicated.
 3. **Prepare each performance.** Reorder songs and use **Impostazioni nella scaletta** for live notes and saved audio pitch. Adjust the setlist's page layout through **Impostazioni di impaginazione** or **A4 verticale**.
 4. **Rehearse.** Open **Audio del brano**, upload or download tracks, and use the persistent player while browsing.
@@ -125,9 +125,18 @@ Preview, print, and PDF share pagination based on actual Canvas text measurement
 
 The round pencil button on the A4 preview opens **Modifica testo**. Editing controls and the audio player are excluded from stage sheets, print, and PDF.
 
+## Find and compare lyrics
+
+1. Open **Aggiungi brano → Cerca online**. Enter a title and artist, optionally an album, then press Enter or **Cerca su LRCLIB**. No extension, external sign-in, personal key or audio software is required.
+2. Choose **Cerca anche su…** to search Better Lyrics, QQ Music or KuGou. Each search starts only on request. **Rivedi** recalls the last successful search for that source in this panel. The last three sources share a service and a rate limit. A key request leaves availability unknown. You can try another source or use **Scrivila tu**.
+3. Open **Anteprima** to check the full text, edition and credits. Missing metadata is marked as unconfirmed. **Verifica e modifica** opens an editable draft with the search terms filling any gaps. Confirm the details, optionally check the active setlist, then choose **Salva in libreria**. Use **Modifica cover** to add artwork yourself.
+4. For an existing song, open **Modifica → Cerca testo**. Search terms do not change the song details. Keep your credits, choose the supplied ones or combine them when space permits. **Sostituisci nell’editor** changes the draft. **Salva modifiche** updates all setlists sharing the song. Esc backs out of the preview, cancels a search or returns to the editor.
+
+Only search metadata goes to the providers. Saved lyrics remain editable with the local server running even when external services are offline. Check that you have permission to store, edit, print and export each work and keep required credits. A provider response does not establish those rights or guarantee the correct edition.
+
 ## Musixmatch
 
-Lyrics search and import use a local browser extension for **Brave, Chrome, or Edge**. Sign in normally on Musixmatch in your browser; VocalSheet needs no API key, copied cookies, or Google credentials.
+This separate, transitional import option uses a local browser extension for **Brave, Chrome, or Edge**. Sign in normally on Musixmatch in your browser; VocalSheet needs no API key, copied cookies, or Google credentials.
 
 ### Install and connect
 
@@ -161,7 +170,7 @@ Only normalized metadata and the requested lyrics return to VocalSheet. The exte
 
 Saved covers are private database BLOBs served through authenticated `/api/covers/:id` requests. Provider cover acquisition permits only the exact HTTPS CDN `s.mxmcdn.net`, with no redirects, public DNS pinned to the connection, and size, MIME, and file-signature checks. Unsaved search results may display remote images.
 
-The UI uses the extension, with no implicit Node proxy fallback. Diagnostic `/api/search` and `/api/lyrics` endpoints are disabled by default; `VOCALSHEET_DIAGNOSTICS=1` enables them for authenticated administrators without sharing the browser session. Legacy `MUSIXMATCH_API_KEY` and UI `VITE_API_BASE` settings are ignored.
+This option uses the extension with no implicit Node proxy fallback. Diagnostic `/api/search` and `/api/lyrics` endpoints are disabled by default; `VOCALSHEET_DIAGNOSTICS=1` enables them for authenticated administrators without sharing the browser session. Legacy `MUSIXMATCH_API_KEY` and UI `VITE_API_BASE` settings are ignored.
 
 Musixmatch requires Internet access and may request sign-in or restrict content. The extension does not bypass site checks or guarantee that `403` responses disappear. Use lyrics you have the right to use. Library editing, setlists, and PDF export do not require Musixmatch.
 
@@ -323,7 +332,7 @@ Restore refuses an existing database destination. Never copy only the main file 
 
 No UI framework or TypeScript is required. Missing covers use a CSS placeholder. Fonts load from Google Fonts when online, with system-font fallback offline. Keep the local server running for offline use; VocalSheet is not a service-worker PWA.
 
-The [lyrics search rework](docs/piano-ricerca-testi.md) provides an authenticated, read-only [backend API](docs/architecture.md#ricerca-dei-testi). Each request selects LRCLIB, Better Lyrics, QQ Music or KuGou. The last three share Better Lyrics infrastructure and can require a key on a cache miss. VocalSheet sends no key. The current import interface remains unchanged during this transition. Automated tests use fixtures. See the [live checks and usage limits](docs/piano-ricerca-testi.md#sessione-2--better-lyrics-qq-music-e-kugou) before using any lyrics.
+The [lyrics search rework](docs/piano-ricerca-testi.md) provides an authenticated, read-only [backend API](docs/architecture.md#ricerca-dei-testi). Each request selects LRCLIB, Better Lyrics, QQ Music or KuGou. The last three share Better Lyrics infrastructure and can require a key on a cache miss. VocalSheet sends no key. The separate extension tab remains available during the transition. Automated tests use fixtures. See the [live checks and usage limits](docs/piano-ricerca-testi.md#sessione-2--better-lyrics-qq-music-e-kugou) before using any lyrics.
 
 ### Commands and verification
 
@@ -357,6 +366,7 @@ Playwright starts Vite or reuses port 5173: verify any existing server belongs t
 ```text
 src/
   main.js                 UI, state, events, player, PDF, and backups
+  lyrics-search.js        Search, comparison, preview and credit selection
   style.css               Responsive styling and A4 print rules
   model.js                Validation, ordering, and page ranges
   pagination.js           Page and column layout

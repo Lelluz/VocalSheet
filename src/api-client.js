@@ -84,7 +84,13 @@ export class ApiClient {
     const data = await response.json();
     if (signal?.aborted) throw Object.assign(new Error('Richiesta annullata.'), { code: 'ABORTED' });
     if (generation !== this.generation) throw Object.assign(new Error('Sessione cambiata.'), { code: 'ABORTED' });
-    if (!response.ok) { if (response.status === 401) this.onUnauthorized?.(); throw Object.assign(new Error(data.error?.message || 'Operazione non riuscita.'), { status: response.status, code: data.error?.code, rejected: data.rejected === true }); }
+    if (!response.ok) {
+      if (response.status === 401) this.onUnauthorized?.();
+      throw Object.assign(new Error(data.error?.message || 'Operazione non riuscita.'), {
+        status: response.status, code: data.error?.code, rejected: data.rejected === true,
+        retryAfter: Number(response.headers.get('Retry-After')) || 0,
+      });
+    }
     if (data.csrf) this.csrf = data.csrf;
     if (response.headers.get('etag')) this.etag = response.headers.get('etag');
     return data;
@@ -147,15 +153,18 @@ export class WorkspaceSaver {
         const current = this.confirmed.songs.find(item => item.id === song.id);
         if (!current) {
           const imported = song.source === 'musixmatch';
-          const setlistId = imported ? target.setlists.find(set => set.songIds.includes(song.id) && this.confirmed.setlists.some(current => current.id === set.id))?.id : undefined;
+          const setlistId = target.setlists.find(set => set.songIds.includes(song.id) && this.confirmed.setlists.some(current => current.id === set.id))?.id;
           let saved;
-          try { saved = await write(imported ? '/imports/musixmatch' : '/songs', 'POST', imported ? { song, setlistId } : song); }
+          try { saved = await write(imported ? '/imports/musixmatch' : '/songs', 'POST', imported ? { song, setlistId } : { ...song, setlistId }); }
           catch (error) { error.songId = song.id; throw error; }
           song.cover = saved.songs.find(item => item.id === song.id).cover;
         } else {
           // A previous queued import may have replaced a remote URL with a private cover URL.
           if (current.cover?.startsWith('/api/covers/') && /^https:\/\//.test(song.cover || '')) song.cover = current.cover;
-          if (!same(current, song)) await write(`/songs/${song.id}`, 'PATCH', song);
+          if (!same(current, song)) {
+            const changes = Object.fromEntries(Object.entries(song).filter(([key, value]) => !same(current[key], value)));
+            if (Object.keys(changes).length) await write(`/songs/${song.id}`, 'PATCH', changes);
+          }
         }
       }
       for (const setlist of target.setlists) {

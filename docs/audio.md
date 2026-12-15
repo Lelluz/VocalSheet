@@ -145,6 +145,8 @@ Tutte le rotte sono private; il proprietario deriva dalla sessione. Scritture sp
 
 ## Contratto del backup versione 2
 
+La [provenienza del testo](architecture.md#contratto-del-brano) è facoltativa nel singolo brano del workspace, anche nei JSON v1. Non entra nel manifest degli asset audio né in `audio_jobs.source`. La ricerca può leggere album e durata dai metadati disponibili. Il cambio del testo lascia immutati gli ID locali, i file, i ruoli, le associazioni ai cataloghi, le ricevute e le bozze. [Test di conservazione e ripristino](../tests/lyrics-save.test.mjs).
+
 La migrazione `004-generated-audio.sql` aggiunge `audio_assets.provenance`, JSON nullable. Gli asset `source: generated` hanno un oggetto `provenance` obbligatorio con esattamente sei campi: `model: mdx-karaoke`, `modelHash: bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4`, `profile: cpu-fp32-mp3-256k-v1`, `componentVersion` (tre numeri di massimo tre cifre), `sourceAssetId` e `sourceHash` SHA-256. Non sono ammessi percorsi, URL, segreti o campi aggiuntivi. Gli altri tipi di asset non hanno questo oggetto. È provenienza dichiarata e validata, non attestazione dell'inferenza.
 
 Manifest e riferimenti audio del workspace conservano la stessa provenienza: il restore confronta esplicitamente presenza e tutti i sei campi, oltre ai metadati audio precedenti. L'ID originale è storico, senza foreign key: il ripristino della sola base non richiede originale, componente o modello. I v2 precedenti senza `provenance` restano validi; le vecchie app possono rifiutare `source: generated`. Snapshot SQLite/media e backup portabili conservano byte e provenienza; nessuno include runtime, pesi o lavori temporanei.

@@ -72,8 +72,10 @@ test('offline cover, long A4, columns, print selection and real PDF download sha
     await page.goto('/'); await login(page);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expect(page.locator('.paper')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(page.locator('.paper-cover')).toHaveAttribute('src', /^\/api\/covers\//);
-    await expect.poll(() => page.locator('.paper-cover').evaluate(image => image.complete && image.naturalWidth)).toBe(1);
+    const cover = page.locator('.paper-cover img');
+    await expect(cover).toHaveAttribute('src', /^\/api\/covers\/[a-zA-Z0-9_-]+$/);
+    await expect.poll(() => cover.evaluate(image => image.complete && image.naturalWidth)).toBe(1);
+    await expect(page.locator('.lyric-column')).toHaveCount(1);
     await page.locator('[data-action="layout"]').first().click();
     await page.locator('input[name="columns"][value="2"]').check();
     await page.locator('#layout-form button[type="submit"]').click();

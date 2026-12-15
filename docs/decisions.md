@@ -291,6 +291,14 @@ Il limite è condiviso nel processo per servizio HTTP, perché più utenti local
 
 ## D25 — Conversione dei testi sul server
 
-Better Lyrics, QQ Music e KuGou condividono il secondo client HTTP. Anche QQ e KuGou hanno chiesto una chiave su ricerche reali. Nessun tentativo di autenticazione esterna. Un rifiuto lascia disponibili la sessione locale e LRCLIB. Ogni ricerca può restituire una versione senza identità verificabile o con un album diverso. L’anteprima dovrà distinguere i criteri dai dati attestati e chiedere una scelta esplicita.
+Better Lyrics, QQ Music e KuGou condividono il secondo client HTTP. Anche QQ e KuGou hanno chiesto una chiave su ricerche reali. Nessun tentativo di autenticazione esterna. Un rifiuto lascia disponibili la sessione locale e LRCLIB. Ogni ricerca può restituire una versione senza identità verificabile o con un album diverso. L’anteprima distingue i criteri dai dati attestati e richiede una scelta esplicita.
 
 Per TTML e QRC si usa `saxes` con limiti espliciti. Era già nel lockfile di sviluppo e ora è dichiarato a runtime. Le prove con `@braccato/parsers` hanno mostrato tolleranza di XML corrotto, perdita di crediti e separatori di strofa. La conversione locale conserva questi dati ed evita il modello temporale e le righe sintetiche per il karaoke. [Valutazione e limiti](piano-ricerca-testi.md#sessione-2--better-lyrics-qq-music-e-kugou) e [regressioni](../tests/better-lyrics.test.mjs).
+
+## D26 — Scelta della versione e salvataggio condiviso
+
+L’ultima ricerca riuscita di ogni fonte rimane nel pannello finché serve al confronto. Cambiare i criteri nasconde i risultati non pertinenti. **Rivedi** ripristina i criteri associati alla risposta. Il cambio di fonte non avvia traffico. Nessuna selezione implicita neppure con una sola versione. Una risposta priva di metadati può fornire un testo utile, perciò l’editor propone i dati cercati solo per compilare un nuovo brano e chiede conferma.
+
+Per il brano esistente la ricerca lascia l’editor montato. La sostituzione richiede prima una scelta della versione e poi il salvataggio della bozza. Si conservano per impostazione iniziale i crediti personali, con possibilità di usare quelli della fonte o combinarli entro il limite esistente. L’attribuzione scelta segue i fogli. La provenienza dell’importazione non certifica l’autore né l’esattezza delle modifiche successive.
+
+Il [contratto facoltativo](architecture.md#contratto-del-brano) usa il JSON del singolo brano e un ID locale indipendente. Sono sufficienti la POST transazionale con scaletta opzionale e la PATCH sul brano condiviso. Nessuna nuova tabella o conversione implicita al caricamento. [Prove sui dati](../tests/lyrics-save.test.mjs) e [prove browser](../tests/browser/lyrics.spec.mjs).

@@ -72,11 +72,23 @@ export function songWithoutLegacyFields({ key, notes, bpm, duration, ...song }) 
   return song;
 }
 
+export const newSongId = () => 'song-' + crypto.randomUUID();
+
+export function isLyricsOrigin(origin) {
+  if (!origin || typeof origin !== 'object' || Array.isArray(origin)
+    || !Object.keys(origin).every(key => ['source', 'externalId'].includes(key))) return false;
+  const { source, externalId } = origin;
+  if (!['lrclib', 'better-lyrics', 'qq', 'kugou'].includes(source)) return false;
+  return externalId === null || (source === 'lrclib' && typeof externalId === 'string'
+    && /^[1-9]\d{0,15}$/.test(externalId) && Number.isSafeInteger(Number(externalId)));
+}
+
 export function isSong(song) {
   return Boolean(song && identifier(song.id) && typeof song.title === 'string' && song.title.trim() && song.title.length <= 300
     && typeof song.artist === 'string' && song.artist.trim() && song.artist.length <= 300
     && typeof song.lyrics === 'string' && song.lyrics.length < 500000
     && optionalText(song.album, 2000) && optionalText(song.copyright, 4000)
+    && (song.lyricsOrigin === undefined || isLyricsOrigin(song.lyricsOrigin))
     // Read legacy backups/extensions; normalization and every writer discard these fields.
     && optionalText(song.notes, 4000) && optionalText(song.key, 40)
     && (song.source === undefined || ['custom', 'musixmatch'].includes(song.source))
@@ -99,6 +111,7 @@ export function musixmatchSongUpdate(current, result) {
     throw new Error('Musixmatch ha restituito un brano diverso. Nessuna modifica applicata.');
   }
   const updated = { ...songWithoutLegacyFields(current), lyrics: result.lyrics, copyright: result.copyright || '', partial: result.partial === true };
+  delete updated.lyricsOrigin;
   if (track) for (const key of ['title', 'artist', 'album', 'lyricsPath', 'shareUrl']) {
     if (track[key] !== undefined) updated[key] = track[key];
   }
