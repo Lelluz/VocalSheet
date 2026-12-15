@@ -281,3 +281,9 @@ For background, see the [audio integration plan](docs/piano-audio.md), [vocal se
 ## License
 
 VocalSheet’s original code is available under the [MIT License](LICENSE). Libraries, codecs, runtimes and models retain their own licenses. See the [companion’s third-party notices](companion/audio/THIRD_PARTY.md).
+
+---
+
+<p align="center">
+  <a href="https://www.instagram.com/asonlelluz">Follow @asonlelluz on Instagram</a>
+</p>
