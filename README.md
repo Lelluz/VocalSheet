@@ -41,6 +41,9 @@ New accounts start with an empty library and no setlists.
 
 ## Quick start
 
+> [!IMPORTANT]
+> **Upgrading an existing installation?** Opening the database automatically runs migration 009, even from the backup command. Stop writers and verify recovery from a private offline copy of the database and the entire media directory first. Follow the [conversion and recovery procedure](docs/conversione-brani.md) before starting any command that opens the database.
+
 ### Requirements
 
 - **Node.js 22.9+** for the server. The full development suite requires **22.22.2+, 24.15+, or 26+** because of jsdom. Development has been verified on Windows with Node 24.16.
@@ -152,14 +155,11 @@ Each VocalSheet tab uses a dedicated Musixmatch tab. Leave it open while searchi
 
 The **Aggiungi brano → Musixmatch** tab checks the connection when opened and when you return to VocalSheet. **Gestisci collegamento** opens connection controls; **Torna alla ricerca** or **Esc** returns without losing search fields or results.
 
-### Import, edit, and sync
+### Transitional imports
 
-- Imported songs retain their source, Musixmatch identifiers, and original link, even after manual edits.
-- **Crediti / copyright** controls attribution on preview, print, and PDF, including for manually entered songs. A Musixmatch song with empty credits displays **Lyrics powered by Musixmatch**.
-- **Sincronizza con Musixmatch** is manual and asks for confirmation. It replaces lyrics and credits, including manual edits, and updates title, artist, album, and cover when supplied. Local IDs, setlist references, live notes, and pitch are preserved.
-- Missing fields retain their previous values. Unavailable lyrics, an identity mismatch, or a failed new-cover download leave the song unchanged. Shared-song updates apply to all referencing setlists.
-- Failed lyric retrieval offers **Riprova** or the explicit **Aggiungi senza testo** option. Failed cover import offers retry or **Salva senza cover**.
-- **Modifica cover** accepts JPEG, PNG, or WebP up to **5 MiB**, or removes the current image. A later Musixmatch sync may replace a custom cover.
+- The transitional tab saves a local song with the supplied lyrics and credits. External links and track identifiers are discarded. Use **Modifica → Cerca testo** to replace lyrics. Existing songs can no longer be synchronized through the old connection.
+- **Crediti / copyright** supplies attribution on preview, stage, print, and PDF. Check the credits even for partial texts and keep required attribution.
+- Failed lyric retrieval offers **Riprova** or **Aggiungi senza testo**. Failed cover import offers retry or **Salva senza cover**. **Modifica cover** accepts JPEG, PNG, or WebP up to **5 MiB**, or removes the current image.
 
 <details>
 <summary><strong>Connection, privacy, and provider limits</strong></summary>
@@ -301,6 +301,8 @@ Open **Impostazioni → Dati e backup**:
 - Version 1 JSON backups remain importable without audio. Legacy LocalStorage JSON is rejected; older app versions cannot read `.vsb`.
 
 Use the updated app to restore current setlist layout, live notes, and `pitchOffsets`; older readers may lose these fields. Migration 007 copies prior global layout and song notes into referencing setlists, removes shared `key`/`notes`, and drops notes for songs without setlist references. Equivalent conversion applies to older v1/v2 backups; previously exported files are unchanged. Migration 008 removes editorial BPM/duration. [Backup contract](docs/audio.md#contratto-del-backup-versione-2).
+
+Migration 009 converts historical song IDs and references, including notes, pitch, selections and historical audio jobs. Both portable formats convert older songs on restore. Existing files are unchanged. Keep your original backup private and use this version to export a converted one. The portable backup excludes temporary jobs and unsaved drafts.
 
 ### Full installation snapshot
 

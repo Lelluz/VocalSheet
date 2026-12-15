@@ -3,7 +3,9 @@ import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createInitialState } from '../src/data.js';
-import { normalizeWorkspace, normalizeLayout, pitchOffset, liveNote, songWithoutLegacyFields } from '../src/model.js';
+import { normalizeWorkspace, normalizeLayout, pitchOffset, liveNote, localSong, isStoredSong, isWorkspace } from '../src/model.js';
+import { migrateSongs } from './song-migration.mjs';
+import { checkBackupBudget } from './backup-manifest.mjs';
 import { audioMetadata } from './audio-storage.mjs';
 
 export const databasePath = () => resolve(process.env.VOCALSHEET_DB || 'data/vocalsheet.sqlite');
@@ -23,13 +25,22 @@ export function openDatabase(filename = databasePath()) {
   db.pragma('busy_timeout = 5000');
   db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
   const directory = new URL('./migrations/', import.meta.url);
-  db.transaction(() => {
+  const migrate = db.transaction(() => {
     for (const name of readdirSync(directory).filter(name => /^\d+.*\.sql$/.test(name)).sort()) {
       if (db.prepare('SELECT 1 FROM schema_migrations WHERE name=?').get(name)) continue;
-      db.exec(readFileSync(new URL(name, directory), 'utf8'));
+      const sql = readFileSync(new URL(name, directory), 'utf8');
+      if (name === '009-local-song-ids.sql') {
+        migrateSongs(db, sql, owner => {
+          const workspace = readWorkspace(db, owner);
+          if (!isWorkspace(workspace)) throw new Error('Studio non valido dopo la conversione.');
+          checkBackupBudget(db, owner, workspace);
+        });
+      } else db.exec(sql);
       db.prepare('INSERT INTO schema_migrations VALUES (?,?)').run(name, new Date().toISOString());
     }
-  })();
+  });
+  try { migrate.immediate(); }
+  catch (error) { db.close(); throw error; }
   return db;
 }
 
@@ -60,7 +71,8 @@ export function saveSettings(db, userId, workspace) {
 }
 
 export function saveSong(db, userId, song, coverId = null) {
-  const { cover, audio, ...data } = songWithoutLegacyFields(song);
+  const { cover, audio, ...data } = localSong(song);
+  if (!isStoredSong(data)) throw new Error('Brano non valido.');
   db.prepare('INSERT INTO songs VALUES (?,?,?,?) ON CONFLICT(user_id,id) DO UPDATE SET data=excluded.data,cover_id=excluded.cover_id')
     .run(userId, song.id, JSON.stringify(data), coverId);
 }

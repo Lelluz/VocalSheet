@@ -17,49 +17,56 @@ const song = { id: 'mxm-42', title: 'Brano è 🌟', artist: 'Artista', lyrics: 
   lyricsPath: '/lyrics/21/84', shareUrl: 'https://www.musixmatch.com/lyrics/21/84', partial: true, copyright: '© Autore', album: 'Album', duration: 180, key: 'Re', bpm: '92', notes: 'Intro' };
 const post = body => ({ method: 'POST', body });
 
-test('manual Musixmatch sync updates one shared song atomically, protects owners and preserves personal fields', async t => {
-  let failCover = false;
-  const backend = await testBackend({ fetchCover: async value => {
-    validateCoverUrl(value);
-    if (failCover) throw Object.assign(new Error('Cover non disponibile'), { status: 502, code: 'COVER_UNAVAILABLE' });
-    return validateImage(png, 'image/png');
-  } });
+test('transitional imports cannot restore technical fields or overwrite a converted song', async t => {
+  const backend = await testBackend();
   t.after(() => backend.close());
-  const a = apiSession(backend.origin); const b = apiSession(backend.origin);
-  await a.login(); await a.request('/workspace'); await b.login('user@example.test'); await b.request('/workspace');
+  const a = apiSession(backend.origin);
+  await a.login(); await a.request('/workspace');
   await a.request('/imports/musixmatch', post({ song }));
-  for (const id of ['set-one', 'set-two']) await a.request('/setlists', post({ id, name: id, songIds: [song.id], liveNotes: { [song.id]: id }, pitchOffsets: { [song.id]: 2 } }));
-  const path = `/songs/${song.id}/musixmatch`;
-  const result = { lyrics: 'Testo aggiornato\n\nÈ così 🌟', copyright: '© Aggiornato', partial: false,
-    track: { trackId: 42, title: 'Titolo aggiornato', artist: 'Artista aggiornato', album: 'Nuovo album', duration: 210, cover: 'https://s.mxmcdn.net/images/album.png', lyricsPath: '/lyrics/Artista/Brano', shareUrl: 'https://www.musixmatch.com/lyrics/Artista/Brano', notes: 'Non importare' } };
-  assert.equal((await b.request(path, post(result))).status, 404);
   const before = readWorkspace(backend.db, backend.admin.id);
-  const etag = a.etag;
-  failCover = true;
-  assert.equal((await a.request(path, post(result))).status, 502);
+  const local = before.songs[0];
+  assert.match(local.id, /^song-[a-f0-9-]{36}$/);
+  assert.equal(local.source, 'custom');
+  assert.equal(local.copyright, song.copyright);
+  assert.equal(local.lyrics, song.lyrics);
+  for (const key of ['trackId', 'lyricsPath', 'shareUrl', 'partial', 'lyricsOrigin']) assert.ok(!(key in local));
+  const path = '/songs/' + local.id + '/' + song.source;
+  assert.equal((await a.request(path, post({ lyrics: 'Altro' }))).status, 400);
+  assert.equal((await a.request('/songs', post(song))).status, 400);
   assert.deepEqual(readWorkspace(backend.db, backend.admin.id), before);
-  assert.equal(a.etag, etag);
-  failCover = false;
-  assert.equal((await a.request(path, post({ ...result, lyrics: '' }))).status, 400);
-  assert.equal((await a.request(path, post({ ...result, track: { ...result.track, trackId: 99 } }))).status, 400);
-  const response = await a.request(path, post(result));
-  assert.equal(response.status, 200); assert.equal(response.data.changed, true);
-  const updated = response.data.workspace.songs[0];
-  for (const key of ['id', 'source']) assert.equal(updated[key], song[key]);
-  assert.equal(updated.bpm, undefined); assert.equal(updated.duration, undefined);
-  assert.equal(updated.key, undefined); assert.equal(updated.notes, undefined);
-  assert.equal(updated.title, result.track.title); assert.equal(updated.lyrics, result.lyrics);
-  assert.match(updated.cover, /^\/api\/covers\//);
-  assert.deepEqual(response.data.workspace.setlists, before.setlists);
-  const freshEtag = a.etag;
-  const unchanged = await a.request(path, post(result));
-  assert.equal(unchanged.data.changed, false); assert.equal(a.etag, freshEtag);
-  assert.equal((await a.request(path, { ...post(result), headers: { 'If-Match': etag } })).status, 412);
-  assert.equal((await a.request(path, { ...post(result), headers: { 'X-CSRF-Token': '' } })).status, 403);
-  assert.equal((await a.request(path, post({ ...result, track: { ...result.track, cover: 'https://evil.example/cover.png' } }))).status, 400);
-  const backup = (await a.request('/backup')).data;
-  assert.equal(backup.workspace.songs[0].lyricsPath, '/lyrics/Artista/Brano');
-  assert.equal(backup.attachments.length, 1);
+  const patch = { ...song, id: local.id };
+  assert.equal((await a.request('/songs/' + local.id, { method: 'PATCH', body: patch })).status, 200);
+  assert.deepEqual((await a.request('/backup')).data.workspace, before);
+});
+
+test('historical namespace alone identifies detached jobs and manually edited songs', async t => {
+  const backend = await testBackend();
+  t.after(() => backend.close());
+  const { db, admin, ordinary } = backend;
+  const edited = { id: song.id, title: 'Alba', artist: 'Noi', lyrics: '', source: 'custom' };
+  db.prepare('INSERT INTO songs VALUES (?,?,?,NULL)').run(admin.id, song.id, JSON.stringify(edited));
+  for (const owner of [admin.id, ordinary.id]) for (const state of ['expired', 'saved']) {
+    db.prepare(`INSERT INTO audio_jobs (user_id,id,source,state,session_hash,delegate_hash,origin,created,updated,accept_until,expires)
+      VALUES (?,?,?,?,'','','',0,?,0,0)`).run(owner, owner + state, JSON.stringify({ songId: song.id }), state, Date.now());
+  }
+  db.exec("DELETE FROM schema_migrations WHERE name LIKE '009-%'");
+  openDatabase(backend.filename).close();
+  const sourceIds = owner => db.prepare('SELECT source FROM audio_jobs WHERE user_id=?').all(owner).map(row => JSON.parse(row.source).songId);
+  const [local] = readWorkspace(db, admin.id).songs;
+  assert.match(local.id, /^song-[a-f0-9-]{36}$/);
+  assert.deepEqual(sourceIds(admin.id), [local.id, local.id]);
+  const [orphan, other] = sourceIds(ordinary.id);
+  assert.match(orphan, /^song-[a-f0-9-]{36}$/);
+  assert.equal(orphan, other);
+  assert.notEqual(orphan, local.id);
+  assert.deepEqual(readWorkspace(db, ordinary.id).songs, []);
+  assert.deepEqual(db.prepare('SELECT revision FROM users').pluck().all(), [1, 1]);
+  const backup = exportBackup(db, admin.id);
+  backup.workspace.songs = [song];
+  const [converted] = validateBackup(backup).workspace.songs;
+  assert.match(converted.id, /^song-[a-f0-9-]{36}$/);
+  assert.equal(converted.copyright, song.copyright);
+  assert.equal(converted.lyricsOrigin, undefined);
 });
 
 test('scrypt uses individual salts, validates long passwords without truncation and limits length', async () => {
@@ -92,23 +99,23 @@ test('workspace API isolates owners, revisions, ordered references, cover bytes 
   const imported = await a.request('/imports/musixmatch', post({ song: { ...song, cover: 'https://s.mxmcdn.net/images/album.png' }, setlistId: 'set-a' }));
   assert.equal(imported.status, 200);
   const saved = imported.data.workspace.songs[0]; assert.match(saved.cover, /^\/api\/covers\//);
-  assert.deepEqual(imported.data.workspace.setlists[0].songIds, [song.id]);
+  assert.deepEqual(imported.data.workspace.setlists[0].songIds, [saved.id]);
   assert.equal((await a.request(saved.cover.slice(4))).headers.get('cache-control'), 'no-store');
   assert.deepEqual((await a.request(saved.cover.slice(4))).data, png);
   assert.equal((await b.request(saved.cover.slice(4))).status, 404);
-  assert.equal((await b.request('/songs/' + song.id, { method: 'PATCH', body: { lyrics: 'rubato' } })).status, 404);
-  assert.equal((await b.request('/songs/' + song.id, { method: 'DELETE' })).status, 404);
+  assert.equal((await b.request('/songs/' + saved.id, { method: 'PATCH', body: { lyrics: 'rubato' } })).status, 404);
+  assert.equal((await b.request('/songs/' + saved.id, { method: 'DELETE' })).status, 404);
   assert.equal((await b.request('/setlists/set-a', { method: 'DELETE' })).status, 404);
-  assert.equal((await b.request('/setlists', post({ id: 'cross', name: 'Vietato', songIds: [song.id] }))).status, 404);
-  assert.equal((await b.request('/imports/musixmatch', post({ song }))).status, 200);
-  assert.equal((await b.request('/songs/' + song.id, { method: 'PATCH', body: { lyrics: 'Solo mio' } })).status, 200);
+  assert.equal((await b.request('/setlists', post({ id: 'cross', name: 'Vietato', songIds: [saved.id] }))).status, 404);
+  assert.equal((await b.request('/songs', post({ ...song, id: saved.id }))).status, 200);
+  assert.equal((await b.request('/songs/' + saved.id, { method: 'PATCH', body: { lyrics: 'Solo mio' } })).status, 200);
   assert.equal(readWorkspace(backend.db, backend.admin.id).songs[0].lyrics, song.lyrics);
-  assert.equal((await a.request('/songs/' + song.id, { method: 'PATCH', body: { lyrics: 'Da scheda vecchia' }, headers: { 'If-Match': stale } })).status, 412);
+  assert.equal((await a.request('/songs/' + saved.id, { method: 'PATCH', body: { lyrics: 'Da scheda vecchia' }, headers: { 'If-Match': stale } })).status, 412);
   assert.equal((await a.request('/songs', post({ id: 'other', title: 'Altro', artist: 'Io', lyrics: '' }))).status, 200);
-  await a.request('/setlists/set-a/items', { method: 'PUT', body: { songIds: ['other', song.id] } });
-  assert.equal((await a.request('/setlists/set-a/items', { method: 'PUT', body: { songIds: [song.id, song.id] } })).status, 400);
-  assert.deepEqual(readWorkspace(backend.db, backend.admin.id).setlists[0].songIds, ['other', song.id]);
-  await a.request('/settings', { method: 'PATCH', body: { activeSetId: 'set-a', selectedSongId: song.id } });
+  await a.request('/setlists/set-a/items', { method: 'PUT', body: { songIds: ['other', saved.id] } });
+  assert.equal((await a.request('/setlists/set-a/items', { method: 'PUT', body: { songIds: [saved.id, saved.id] } })).status, 400);
+  assert.deepEqual(readWorkspace(backend.db, backend.admin.id).setlists[0].songIds, ['other', saved.id]);
+  await a.request('/settings', { method: 'PATCH', body: { activeSetId: 'set-a', selectedSongId: saved.id } });
   assert.equal((await a.request('/setlists/set-a', { method: 'PATCH', body: { layout: { fontSize: 22, font: 'serif', columns: 2, showNotes: false } } })).status, 200);
   const backup = (await a.request('/backup')).data;
   assert.equal(backup.format, 'vocalsheet-database-backup'); assert.equal(backup.attachments.length, 1);
@@ -121,7 +128,7 @@ test('workspace API isolates owners, revisions, ordered references, cover bytes 
   const result = await b.request('/restore', post(backup)); assert.equal(result.status, 200);
   assert.deepEqual(result.data.workspace, backup.workspace);
   assert.deepEqual(exportBackup(backend.db, backend.ordinary.id).attachments, backup.attachments);
-  assert.equal((await a.request('/songs/' + song.id, { method: 'DELETE' })).status, 200);
+  assert.equal((await a.request('/songs/' + saved.id, { method: 'DELETE' })).status, 200);
   assert.deepEqual(readWorkspace(backend.db, backend.admin.id).setlists[0].songIds, ['other']);
   assert.equal(backend.db.prepare('SELECT count(*) AS n FROM covers WHERE user_id=?').get(backend.admin.id).n, 0);
   assert.equal(backend.db.prepare('SELECT count(*) AS n FROM covers WHERE user_id=?').get(backend.ordinary.id).n, 1);

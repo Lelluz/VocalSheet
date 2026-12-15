@@ -8,7 +8,7 @@ test('credits can be edited safely from song metadata and persist on the A4 shee
   try {
     const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
     await client.request('/songs', { method: 'POST', body: { id: 'credits', title: 'Brano', artist: 'Artista',
-      source: 'musixmatch', copyright: 'Writer: Autore originale', lyrics: 'Un testo di prova' } });
+      source: 'custom', copyright: 'Writer: Autore originale', lyrics: 'Un testo di prova' } });
     await client.request('/setlists', { method: 'POST', body: { id: 'live', name: 'Live', songIds: ['credits'] } });
     await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: 'credits' } });
     await page.goto('/'); await login(page);
@@ -38,7 +38,7 @@ test('credits can be edited safely from song metadata and persist on the A4 shee
     await expect(page.locator('#song-form [name="lyrics"]')).toBeFocused();
     await page.screenshot({ path: testInfo.outputPath('crediti-mobile.png'), animations: 'disabled' });
     await credits.fill(''); await save();
-    await expect(footnote).toHaveText('Lyrics powered by Musixmatch');
+    await expect(footnote).toBeEmpty();
     // A replacement without credits must never display the historical fallback.
     await page.route('**/api/lyrics/search', route => route.fulfill({ json: {
       source: 'qq', requested: { title: 'Brano', artist: 'Artista' },

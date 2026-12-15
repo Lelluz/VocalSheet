@@ -46,7 +46,7 @@ Non servono chiavi Musixmatch, copia di cookie o credenziali Google nell'app. L'
 
 Il ponte accetta pagine HTTP loopback con il marcatore VocalSheet; worker e policy limitano mittenti e destinazioni. I controlli di origine, frame, URL e campi esportati fanno parte del contratto. Non ampliare i permessi per risolvere un errore del parser. Se il sito non rende disponibile il testo, il percorso previsto è un messaggio comprensibile e la possibilità di inserimento manuale.
 
-L’importazione senza testo richiede una scelta esplicita dopo l’errore. La fonte e il collegamento originale sono conservati anche dopo modifiche personali. La sincronizzazione interroga solo quel brano, su pulsante e conferma preventiva, senza controlli periodici o ricerca approssimativa: sostituisce testo e metadati disponibili e preserva gli audio e le impostazioni delle associazioni nelle scalette. Brano e nuova cover sono aggiornati insieme, con sessione, revisione e rollback; errori o testo assente conservano il brano. I reindirizzamenti alla pagina canonica sono accettati solo verificando l’identità, senza ampliare host o permessi.
+L’importazione senza testo richiede una scelta esplicita dopo l’errore. Fino alla migrazione 008 si conservava anche il collegamento per la sincronizzazione manuale. D27 sostituisce questa parte del contratto. I reindirizzamenti alla pagina canonica richiedono ancora la verifica dell’identità durante la lettura.
 
 **Riferimenti:** [src/musixmatch-client.js](../src/musixmatch-client.js), [extension/musixmatch/manifest.json](../extension/musixmatch/manifest.json), [extension/musixmatch/AGENTS.md](../extension/musixmatch/AGENTS.md).
 
@@ -302,3 +302,11 @@ L’ultima ricerca riuscita di ogni fonte rimane nel pannello finché serve al c
 Per il brano esistente la ricerca lascia l’editor montato. La sostituzione richiede prima una scelta della versione e poi il salvataggio della bozza. Si conservano per impostazione iniziale i crediti personali, con possibilità di usare quelli della fonte o combinarli entro il limite esistente. L’attribuzione scelta segue i fogli. La provenienza dell’importazione non certifica l’autore né l’esattezza delle modifiche successive.
 
 Il [contratto facoltativo](architecture.md#contratto-del-brano) usa il JSON del singolo brano e un ID locale indipendente. Sono sufficienti la POST transazionale con scaletta opzionale e la PATCH sul brano condiviso. Nessuna nuova tabella o conversione implicita al caricamento. [Prove sui dati](../tests/lyrics-save.test.mjs) e [prove browser](../tests/browser/lyrics.spec.mjs).
+
+## D27 — Identità locale e conversione in transazione
+
+La [009](conversione-brani.md) sostituisce l’identità tecnica storica. L’UPDATE sul posto con vincoli differiti preserva il rowid di ogni brano ed evita le cancellazioni a cascata. La mappa temporanea per account include anche le sorgenti orfane dei lavori. La revisione aumenta una volta per account coinvolto. Le modifiche precedenti al commit vengono annullate insieme in caso di errore.
+
+Il riconoscimento usa struttura e identità, senza deduzioni dal testo o dai crediti. Il ripiego automatico era una scelta di rendering. Non si può dedurre che una dicitura salvata sia eliminabile. Il percorso di importazione ancora disponibile salva solo dati locali, senza collegamento per la sincronizzazione. La provenienza del testo valida resta indipendente da entrambi i cataloghi audio.
+
+La conversione v1/v2 verifica il grafo originale prima della normalizzazione e il modello corrente dopo la trasformazione. Il formato binario rimane compatibile. Le [regressioni](../tests/song-conversion.test.mjs) usano fixture. Il passaggio sui dati reali, il ritiro del codice e la bonifica fisica e storica restano distinti.

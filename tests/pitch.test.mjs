@@ -15,7 +15,7 @@ const song = { id: 'pitch-song', title: 'Tonalità è 🌟', artist: 'Prova', ly
 const post = body => ({ method: 'POST', body });
 
 test('pitch validation rejects malformed maps and canonicalizes valid zeros while accepting old workspaces', () => {
-  const workspace = { ...createInitialState(), songs: [song], setlists: [{ id: 'set', name: 'Prova', songIds: [song.id] }] };
+  const workspace = normalizeWorkspace({ ...createInitialState(), songs: [song], setlists: [{ id: 'set', name: 'Prova', songIds: [song.id] }] });
   assert.ok(isWorkspace(workspace));
   for (const pitchOffsets of [null, [], '1', { ghost: 1 }, { [song.id]: 13 }, { [song.id]: -13 }, { [song.id]: 1.5 }, { [song.id]: '2' }, { [song.id]: NaN }, { [song.id]: true }]) {
     assert.equal(Boolean(isWorkspace({ ...workspace, setlists: [{ ...workspace.setlists[0], pitchOffsets }] })), false);

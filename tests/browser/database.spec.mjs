@@ -66,7 +66,7 @@ test('offline cover, long A4, columns, print selection and real PDF download sha
     await client.request('/imports/musixmatch', { method: 'POST', body: { setlistId: 'live', song: {
       id: 'mxm-42', title: 'Brano con cover', artist: 'Artista', lyrics, cover: 'https://s.mxmcdn.net/images-storage/cover.png', source: 'musixmatch', copyright: '© Fixture', partial: true,
     } } });
-    await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: 'mxm-42', settings: { theme: 'dark' } } });
+    await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: readWorkspace(backend.db, backend.admin.id).songs[0].id, settings: { theme: 'dark' } } });
     await context.route('https://s.mxmcdn.net/**', route => route.abort());
     await context.route('https://www.musixmatch.com/**', route => route.abort());
     await page.goto('/'); await login(page);
@@ -110,6 +110,36 @@ test('offline cover, long A4, columns, print selection and real PDF download sha
     expect(readWorkspace(backend.db, backend.admin.id).songs[0].lyrics).toBe(lyrics);
     expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe('{}');
   } finally { await backend.close(); }
+});
+
+test('prevalida il JSON storico, rifiuta riferimenti errati e riapre il brano convertito', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    const workspace = { version: 1, activeSetId: 'live', selectedSongId: 'old', settings: { theme: 'dark' },
+      songs: [{ id: 'old', title: 'Ritrovo', artist: 'Noi', lyrics: 'Una strofa', trackId: 7, copyright: '© Voci' }],
+      setlists: [{ id: 'live', name: 'Sera', songIds: ['old'], liveNotes: { old: 'Lenta' }, pitchOffsets: { old: -3 } }] };
+    const upload = () => page.locator('#import-file').setInputFiles({ name: 'studio.json', mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ format: 'vocalsheet-database-backup', version: 1, workspace, attachments: [] })) });
+    await page.goto('/'); await login(page);
+    await page.getByRole('button', { name: 'Impostazioni', exact: true }).click();
+    await page.getByRole('button', { name: 'Dati e backup', exact: true }).click();
+    workspace.selectedSongId = 'missing';
+    await upload();
+    await expect(page.locator('#toast')).toContainText('non è un backup');
+    await expect(page.locator('#confirm-import')).toHaveCount(0);
+    workspace.selectedSongId = 'old';
+    await upload();
+    await page.locator('#confirm-import').click();
+    await expect(page.locator('#toast')).toContainText('ripristinato');
+    const saved = readWorkspace(backend.db, backend.admin.id);
+    const id = saved.selectedSongId;
+    expect(id).toMatch(/^song-[a-f0-9-]{36}$/);
+    expect(saved.songs[0].trackId).toBeUndefined();
+    expect(saved.setlists[0]).toMatchObject({ songIds: [id], liveNotes: { [id]: 'Lenta' }, pitchOffsets: { [id]: -3 } });
+    await page.reload();
+    await expect(page.locator('.paper-lyrics')).toContainText('Una strofa');
+    await expect(page.locator('.paper-footnote')).toContainText('© Voci');
+  } finally { await context.close(); await backend.close(); }
 });
 
 test('two tabs keep conflicting input and a failed save offers an emergency copy and explicit retry', async ({ page, context }) => {

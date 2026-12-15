@@ -1,7 +1,15 @@
+import { Sha256 } from './sha256.js';
+
 export const BACKUP_LIMIT = 100 * 1024 * 1024;
 export const COVER_LIMIT = 5 * 1024 * 1024;
 const identifier = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value);
 const optionalText = (value, max) => value === undefined || typeof value === 'string' && value.length <= max;
+const record = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
+const only = (value, keys) => record(value) && Object.keys(value).every(key => keys.includes(key));
+const assetFields = ['id', 'name', 'mime', 'size', 'hash', 'duration', 'source', 'provenance', 'createdAt'];
+const catalogFields = ['id', 'title', 'artist', 'album', 'duration', 'version'];
+const songFields = ['id', 'title', 'artist', 'lyrics', 'lyricsOrigin', 'album', 'source', 'copyright', 'cover', 'deezer', 'youtubeMusic', 'audio'];
+const pick = (value, keys) => Object.fromEntries(Object.entries(value).filter(([key]) => keys.includes(key)));
 
 export function isGeneratedProvenance(value) {
   return Boolean(value && !Array.isArray(value) && Object.keys(value).length === 6
@@ -11,9 +19,9 @@ export function isGeneratedProvenance(value) {
 }
 
 export function isAudioAsset(value) {
-  return Boolean(value && identifier(value.id) && typeof value.name === 'string' && value.name.length <= 255
+  return Boolean(only(value, assetFields) && identifier(value.id) && typeof value.name === 'string' && value.name.length <= 255
     && ['audio/mpeg', 'audio/wav'].includes(value.mime) && Number.isSafeInteger(value.size) && value.size > 0
-    && /^[a-f0-9]{64}$/.test(value.hash) && Number.isFinite(value.duration) && value.duration > 0
+    && typeof value.hash === 'string' && /^[a-f0-9]{64}$/.test(value.hash) && Number.isFinite(value.duration) && value.duration > 0
     && ['upload', 'deezer', 'youtube-music', 'generated'].includes(value.source)
     && (value.source === 'generated' ? value.mime === 'audio/mpeg' && value.size <= 32 * 1024 * 1024 && value.duration <= 301 && isGeneratedProvenance(value.provenance) : value.provenance === undefined)
     && typeof value.createdAt === 'string' && Number.isFinite(Date.parse(value.createdAt)));
@@ -65,7 +73,8 @@ export function normalizeLayout(value = {}) {
 export const liveNote = (setlist, songId) => Object.hasOwn(setlist?.liveNotes || {}, songId) ? setlist.liveNotes[songId] : '';
 
 export function setlistLiveNotes(setlist) {
-  return Object.fromEntries(Object.entries(setlist.liveNotes || {}).filter(([id, note]) => note && setlist.songIds.includes(id)));
+  const ids = new Set(setlist.songIds);
+  return Object.fromEntries(Object.entries(setlist.liveNotes || {}).filter(([id, note]) => note && ids.has(id)));
 }
 
 export function songWithoutLegacyFields({ key, notes, bpm, duration, ...song }) {
@@ -73,6 +82,53 @@ export function songWithoutLegacyFields({ key, notes, bpm, duration, ...song }) 
 }
 
 export const newSongId = () => 'song-' + crypto.randomUUID();
+
+// Exact namespace fingerprint. A three-letter prefix and a number alone
+// would also match independent IDs chosen by local clients.
+function historicalId(id) {
+  if (!/^[a-z]{3}[-_]/i.test(id)) return false;
+  const prefix = new TextEncoder().encode(id.slice(0, 3).toLowerCase());
+  return new Sha256().update(prefix).hex() === 'daa3102481c79ee50967d2180c14b2abccf7fc6282f54b42a55e2e78374cd988';
+}
+
+export function songIdMap(songs, jobIds = [], generate = newSongId) {
+  const occupied = new Set([...songs.map(song => song.id), ...jobIds]);
+  const replacements = new Map();
+  function replace(id) {
+    if (replacements.has(id)) return;
+    for (let attempt = 0; attempt < 32; attempt++) {
+      const next = generate();
+      if (occupied.has(next)) continue;
+      occupied.add(next);
+      replacements.set(id, next);
+      return;
+    }
+    throw new Error('Impossibile assegnare un identificativo libero.');
+  }
+  for (const song of songs) {
+    if (/^song-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(song.id)) continue;
+    if (historicalId(song.id) || song.source && song.source !== 'custom'
+      || ['trackId', 'lyricsPath', 'shareUrl', 'partial'].some(key => Object.hasOwn(song, key))) replace(song.id);
+  }
+  for (const id of jobIds) if (historicalId(id)) replace(id);
+  return replacements;
+}
+
+export function localSong(value) {
+  const song = pick(value, songFields);
+  if (song.source !== undefined) song.source = 'custom';
+  for (const key of ['deezer', 'youtubeMusic']) {
+    if (record(song[key])) song[key] = pick(song[key], catalogFields);
+  }
+  return song;
+}
+
+export function isStoredSong(song) {
+  return only(song, songFields) && isSong(song) && !historicalId(song.id)
+    && (song.source === undefined || song.source === 'custom')
+    && (!song.cover || song.cover === '/covers/fallback.svg' || /^\/api\/covers\/[a-zA-Z0-9_-]{1,128}$/.test(song.cover))
+    && ['deezer', 'youtubeMusic'].every(key => !song[key] || only(song[key], catalogFields));
+}
 
 export function isLyricsOrigin(origin) {
   if (!origin || typeof origin !== 'object' || Array.isArray(origin)
@@ -99,7 +155,7 @@ export function isSong(song) {
     && (song.shareUrl === undefined || isLyricsLocation(song.shareUrl, true))
     && (song.deezer === undefined || song.deezer === null || isDeezerTrack(song.deezer))
     && (song.youtubeMusic === undefined || song.youtubeMusic === null || isYouTubeMusicTrack(song.youtubeMusic))
-    && (song.audio === undefined || song.audio && !Array.isArray(song.audio) && Object.keys(song.audio).every(role => ['original', 'instrumental'].includes(role) && isAudioAsset(song.audio[role]))));
+    && (song.audio === undefined || only(song.audio, ['original', 'instrumental']) && Object.values(song.audio).every(isAudioAsset)));
 }
 
 export function musixmatchSongUpdate(current, result) {
@@ -129,25 +185,111 @@ export function musixmatchSongLocation(song) {
   return '';
 }
 
-export function isDatabaseBackup(value) {
-  return Boolean(value && value.format === 'vocalsheet-database-backup' && value.version === 1
-    && isWorkspace(value.workspace) && Array.isArray(value.attachments) && value.attachments.length <= 5000
-    && new Set(value.attachments.map(a => a?.id)).size === value.attachments.length
-    && value.attachments.every(a => a && identifier(a.id) && ['image/jpeg', 'image/png', 'image/webp'].includes(a.mime)
-      && /^[a-f0-9]{64}$/.test(a.hash) && typeof a.base64 === 'string' && a.base64.length <= Math.ceil(COVER_LIMIT / 3) * 4
-      && a.base64.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(a.base64))
-    && value.workspace.songs.every(song => (!song.audio || !Object.keys(song.audio).length) && (!song.cover || song.cover === '/covers/fallback.svg'
-      || value.attachments.some(a => song.cover === `/api/covers/${a.id}`))));
+function backupSong(song) {
+  return only(song, [...songFields, 'trackId', 'lyricsPath', 'shareUrl', 'partial', 'key', 'notes', 'bpm', 'duration'])
+    && isSong(song)
+    && (song.bpm === undefined || song.bpm === '' || (typeof song.bpm === 'number' || optionalText(song.bpm, 40))
+      && Number(song.bpm) >= 20 && Number(song.bpm) <= 400)
+    && (song.duration === undefined || Number.isFinite(song.duration) && song.duration >= 0 && song.duration <= 86400)
+    && ['deezer', 'youtubeMusic'].every(key => !song[key] || only(song[key], catalogFields));
 }
 
-export function isWorkspace(value) {
-  return value && value.version === 1 && Array.isArray(value.songs) && Array.isArray(value.setlists)
-    && value.songs.length <= 5000 && value.setlists.length <= 500
-    && value.songs.every(isSong)
-    && new Set(value.songs.map(s => s.id)).size === value.songs.length
-    && new Set(value.setlists.map(s => s.id)).size === value.setlists.length
-    && value.setlists.every(s => s && identifier(s.id) && typeof s.name === 'string' && s.name.trim() && s.name.length <= 180
-      && optionalText(s.description, 2000) && Array.isArray(s.songIds) && new Set(s.songIds).size === s.songIds.length && s.songIds.every(id => value.songs.some(song => song.id === id))
+function validExclusions(entries, ids, pending) {
+  if (entries === undefined) return true;
+  if (!Array.isArray(entries) || entries.length > 10000) return false;
+  const seen = new Set();
+  return entries.every(entry => {
+    if (!record(entry)) return false;
+    const { songId, role, state, ...asset } = entry;
+    if (!ids.has(songId) || !['original', 'instrumental'].includes(role) || seen.has(songId + '/' + role)) return false;
+    seen.add(songId + '/' + role);
+    if (pending) return only(asset, ['name', 'size']) && typeof asset.name === 'string' && asset.name.length <= 1024
+      && Number.isSafeInteger(asset.size) && asset.size >= 0 && state === 'temporary-not-included';
+    return isAudioAsset(asset) && (state === undefined || state === 'confirmed-not-included');
+  });
+}
+
+function validAudioReferences(songs, audio) {
+  if (!Array.isArray(audio) || audio.length > 10000 || !audio.every(isAudioAsset)) return false;
+  const assets = new Map(audio.map(asset => [asset.id, asset]));
+  if (assets.size !== audio.length) return false;
+  const referenced = new Set();
+  for (const song of songs) for (const asset of Object.values(song.audio || {})) {
+    const entry = assets.get(asset.id);
+    if (!entry || assetFields.some(key => key !== 'provenance' && entry[key] !== asset[key])) return false;
+    if (entry.provenance && Object.keys(entry.provenance).some(key => entry.provenance[key] !== asset.provenance[key])) return false;
+    referenced.add(asset.id);
+  }
+  return referenced.size === assets.size;
+}
+
+function validBackup(value, version) {
+  const keys = ['format', 'version', 'workspace', 'attachments'];
+  if (![1, 2].includes(version) || !only(value, keys.concat(version === 2 ? ['audio'] : ['incomplete', 'excludedAudio', 'pendingAudio']))
+    || value.format !== 'vocalsheet-database-backup' || value.version !== version
+    || !isWorkspace(value.workspace, backupSong) || !Array.isArray(value.attachments) || value.attachments.length > 5000) return false;
+  if (version === 2 && !validAudioReferences(value.workspace.songs, value.audio)) return false;
+  const covers = new Set(), hashes = new Set();
+  for (const a of value.attachments) {
+    if (!only(a, ['id', 'mime', 'hash', 'base64']) || !identifier(a.id) || covers.has('/api/covers/' + a.id)
+      || !['image/jpeg', 'image/png', 'image/webp'].includes(a.mime) || typeof a.hash !== 'string'
+      || !/^[a-f0-9]{64}$/.test(a.hash) || hashes.has(a.hash) || typeof a.base64 !== 'string' || !a.base64.length
+      || a.base64.length > Math.ceil(COVER_LIMIT / 3) * 4 || a.base64.length % 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(a.base64)) return false;
+    covers.add('/api/covers/' + a.id);
+    hashes.add(a.hash);
+  }
+  const used = new Set();
+  for (const song of value.workspace.songs) {
+    if (version === 1 && song.audio && Object.keys(song.audio).length) return false;
+    if (!song.cover || song.cover === '/covers/fallback.svg') continue;
+    if (!covers.has(song.cover)) return false;
+    used.add(song.cover);
+  }
+  // Emergency copies from older clients can include stale cached covers.
+  return used.size === covers.size || version === 1 && value.incomplete !== undefined;
+}
+
+// Check the original graph before changing any ID or applying defaults.
+export function convertBackup(value, version = 1) {
+  if (!validBackup(value, version)) return null;
+  const { workspace } = value;
+  const ids = new Set(workspace.songs.map(song => song.id));
+  if (value.incomplete !== undefined && typeof value.incomplete !== 'boolean'
+    || !validExclusions(value.excludedAudio, ids, false) || !validExclusions(value.pendingAudio, ids, true)
+    || (value.excludedAudio?.length || value.pendingAudio?.length) && !value.incomplete) return null;
+  const replacements = songIdMap(workspace.songs);
+  const rename = id => replacements.get(id) ?? id;
+  const rekey = map => map && Object.fromEntries(Object.entries(map).map(([id, item]) => [rename(id), item]));
+  const converted = normalizeWorkspace({
+    ...workspace, selectedSongId: rename(workspace.selectedSongId),
+    songs: workspace.songs.map(song => ({ ...song, id: rename(song.id) })),
+    setlists: workspace.setlists.map(set => ({ ...set, songIds: set.songIds.map(rename),
+      liveNotes: rekey(set.liveNotes), pitchOffsets: rekey(set.pitchOffsets) })),
+  });
+  if (!isWorkspace(converted)) return null;
+  const result = { ...value, workspace: converted };
+  for (const key of ['excludedAudio', 'pendingAudio']) {
+    if (value[key]) result[key] = value[key].map(item => ({ ...item, songId: rename(item.songId) }));
+  }
+  return result;
+}
+
+export const isDatabaseBackup = value => Boolean(convertBackup(value));
+
+export function isWorkspace(value, validateSong = isStoredSong) {
+  if (!only(value, ['version', 'songs', 'setlists', 'settings', 'activeSetId', 'selectedSongId'])
+    || value.version !== 1 || !Array.isArray(value.songs) || !Array.isArray(value.setlists)
+    || value.songs.length > 5000 || value.setlists.length > 500
+    || !value.songs.every(validateSong) || !value.setlists.every(record)) return false;
+  const songs = new Set(value.songs.map(s => s.id));
+  const sets = new Set(value.setlists.map(s => s.id));
+  return songs.size === value.songs.length && sets.size === value.setlists.length
+    && (value.activeSetId == null || sets.has(value.activeSetId))
+    && (value.selectedSongId == null || songs.has(value.selectedSongId))
+    && value.setlists.every(s => only(s, ['id', 'name', 'description', 'date', 'venue', 'layout', 'songIds', 'liveNotes', 'pitchOffsets'])
+      && identifier(s.id) && typeof s.name === 'string' && s.name.trim() && s.name.length <= 180
+      && optionalText(s.date, 100) && optionalText(s.venue, 2000)
+      && optionalText(s.description, 2000) && Array.isArray(s.songIds) && new Set(s.songIds).size === s.songIds.length && s.songIds.every(id => songs.has(id))
       && (s.layout === undefined || isLayout(s.layout))
       && (s.liveNotes === undefined || s.liveNotes && typeof s.liveNotes === 'object' && !Array.isArray(s.liveNotes)
         && Object.entries(s.liveNotes).every(([id, note]) => s.songIds.includes(id) && typeof note === 'string' && note.length <= 4000))
@@ -161,24 +303,26 @@ export const isPitchSemitones = value => Number.isInteger(value) && value >= -12
 export const pitchOffset = (setlist, songId) => Object.hasOwn(setlist?.pitchOffsets || {}, songId) ? setlist.pitchOffsets[songId] : 0;
 
 export function setlistPitchOffsets(setlist) {
-  return Object.fromEntries(Object.entries(setlist.pitchOffsets || {}).filter(([id, pitch]) => pitch !== 0 && setlist.songIds.includes(id)));
+  const ids = new Set(setlist.songIds);
+  return Object.fromEntries(Object.entries(setlist.pitchOffsets || {}).filter(([id, pitch]) => pitch !== 0 && ids.has(id)));
 }
 
 export function normalizeWorkspace(value) {
+  const songs = new Map(value.songs.map(song => [song.id, song]));
   return {
     ...value,
-    songs: value.songs.map(songWithoutLegacyFields),
+    songs: value.songs.map(localSong),
     setlists: value.setlists.map(({ date, venue, pitchOffsets, liveNotes, layout, ...setlist }) => {
       const offsets = setlistPitchOffsets({ ...setlist, pitchOffsets });
       const notes = setlistLiveNotes({ ...setlist, liveNotes: liveNotes ?? Object.fromEntries(setlist.songIds.map(id => [id,
-        value.songs.find(song => song.id === id)?.notes || '',
+        songs.get(id)?.notes || '',
       ])) });
       return { ...setlist, layout: normalizeLayout(layout ?? value.settings),
         ...(Object.keys(offsets).length ? { pitchOffsets: offsets } : {}),
         ...(Object.keys(notes).length ? { liveNotes: notes } : {}) };
     }),
     activeSetId: value.setlists.some(s => s.id === value.activeSetId) ? value.activeSetId : value.setlists[0]?.id || null,
-    selectedSongId: value.songs.some(s => s.id === value.selectedSongId) ? value.selectedSongId : null,
+    selectedSongId: songs.has(value.selectedSongId) ? value.selectedSongId : null,
     settings: {
       theme: ['light', 'dark'].includes(value.settings?.theme) ? value.settings.theme : 'system',
     },

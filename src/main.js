@@ -3,6 +3,7 @@ import { coverHTML, coverUrl, failCover } from './cover.js';
 import { icon, refreshIcons } from './icons.js';
 import { lyricsSearch, lyricsSources } from './lyrics-search.js';
 import { createInitialState } from './data.js';
+import { localSong } from './model.js';
 import { isDatabaseBackup, COVER_LIMIT, BACKUP_LIMIT, newSongId, moveSong, parsePageRange, formatDuration, songDuration, musixmatchSongLocation, musixmatchSongUpdate, pitchOffset, isPitchSemitones, normalizeLayout, liveNote } from './model.js';
 import { PAPER, paginateSong } from './pagination.js';
 import { PaperViewport } from './paper-viewport.js';
@@ -382,7 +383,7 @@ function renderLibrary() {
 }
 
 function paperFootnotes(song) {
-  const lines = [song.copyright || (!song.lyricsOrigin && song.source === 'musixmatch' ? 'Lyrics powered by Musixmatch' : ''),
+  const lines = [song.copyright || '',
     pageLayout().showNotes ? liveNote(setlist(), song.id) : ''].filter(Boolean);
   measureContext.font = 'italic 400 10px "DM Sans", sans-serif';
   return lines.map(value => {
@@ -1092,8 +1093,9 @@ async function addResult(id, button, withoutLyrics = false) {
       feedback.innerHTML = `<p role="alert">${escape(error.message)}</p><button class="text-button" data-action="add-without-lyrics" data-id="${escape(id)}">Aggiungi senza testo</button>`;
       return;
     }
-    if (withoutLyrics) lyricError = 'Potrai riprovare con “Sincronizza con Musixmatch”.';
+    if (withoutLyrics) lyricError = 'Potrai aggiungere il testo dall’editor.';
     if (generation !== sessionGeneration || !button.isConnected) return;
+    id = song.id = newSongId();
     state.songs.push(song);
   }
   if (setlist()) { setlist().songIds.push(id); state.selectedSongId = id; }
@@ -1449,6 +1451,7 @@ async function backup() {
 function emergencyCopy() {
   const copy = structuredClone(state);
   applySongDraft(copy);
+  copy.songs = copy.songs.map(localSong);
   const missing = [];
   for (const song of copy.songs) if (song.cover && song.cover !== '/covers/fallback.svg'
     && !cachedAttachments.some(image => song.cover === `/api/covers/${image.id}`)) {
@@ -1457,7 +1460,9 @@ function emergencyCopy() {
   const excludedAudio = copy.songs.flatMap(song => Object.entries(song.audio || {}).map(([role, asset]) => ({ songId: song.id, role, ...asset, state: 'confirmed-not-included' })));
   for (const song of copy.songs) delete song.audio;
   const pendingAudio = activeAudioEditor?.pendingFiles() || [];
-  downloadJSON({ format: 'vocalsheet-database-backup', version: 1, workspace: copy, attachments: cachedAttachments,
+  const covers = new Set(copy.songs.map(song => song.cover));
+  downloadJSON({ format: 'vocalsheet-database-backup', version: 1, workspace: copy,
+    attachments: cachedAttachments.filter(image => covers.has('/api/covers/' + image.id)),
     incomplete: Boolean(excludedAudio.length || pendingAudio.length || missing.length), excludedAudio, pendingAudio }, 'VocalSheet-emergenza.json');
   toast(excludedAudio.length || pendingAudio.length ? 'Copia dei testi scaricata. Gli audio non sono inclusi; usa il backup completo per conservarli.' : missing.length ? `Copia dei testi scaricata. Cover non disponibili: ${missing.join(', ')}.` : 'Copia di emergenza scaricata', excludedAudio.length || pendingAudio.length || missing.length ? 'error' : 'success');
 }
@@ -1497,7 +1502,7 @@ function settingsModal(category = 'appearance') {
         imported = JSON.parse(await file.slice(12, 12 + size).text());
         if (imported?.format !== 'vocalsheet-database-backup' || imported.version !== 2 || !Array.isArray(imported.workspace?.songs) || !Array.isArray(imported.workspace?.setlists)) throw new Error('Formato non valido');
       } else {
-        imported = JSON.parse(await file.text());
+        imported = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
         if (!isDatabaseBackup(imported)) throw new Error('Formato non valido');
       }
       openModal('Ripristina il tuo studio', `Il backup contiene ${imported.workspace.setlists.length} scalette e ${imported.workspace.songs.length} brani. Sostituirà i dati del tuo account, incluse cover e associazioni audio. Il server controllerà tutti gli allegati prima di sostituire i dati.${imported.incomplete ? ' Questa copia è incompleta: gli audio esclusi non verranno ripristinati.' : ''}`, `<div class="info-box">${icon('info')}<span>Prima di procedere puoi esportare una copia dei dati attuali.</span></div><div class="modal-actions"><button class="button secondary" data-action="backup">${icon('download')} Backup attuale</button><button class="button primary" id="confirm-import">${icon('upload')} Ripristina dati</button></div>`);

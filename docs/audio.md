@@ -145,6 +145,10 @@ Tutte le rotte sono private; il proprietario deriva dalla sessione. Scritture sp
 
 ## Contratto del backup versione 2
 
+La [conversione 009](conversione-brani.md) cambia soltanto la chiave del brano nei collegamenti audio e nelle sorgenti storiche dei lavori, comprese quelle orfane. Nessuna riscrittura di asset, ID di provenienza, file, deleghe o ricevute. Rimangono attivi i normali controlli di sessione e scadenza. Prima dell’aggiornamento occorre una copia privata a freddo, perché lo snapshot amministrativo invalida deleghe e bozze e il suo comando apre il DB applicando le migrazioni.
+
+Nel JSON v1 e nel manifest v2 vengono convertiti anche selezioni, riferimenti di scaletta e chiavi delle mappe. Le esclusioni della copia di emergenza seguono gli stessi ID. I ruoli nel workspace devono corrispondere agli asset dichiarati, con tutti i metadati inclusa la provenienza. Il manifest validato alimenta sia il ripristino dei brani sia l’inserimento dei collegamenti audio. Il limite viene ricontrollato dopo la conversione.
+
 La [provenienza del testo](architecture.md#contratto-del-brano) è facoltativa nel singolo brano del workspace, anche nei JSON v1. Non entra nel manifest degli asset audio né in `audio_jobs.source`. La ricerca può leggere album e durata dai metadati disponibili. Il cambio del testo lascia immutati gli ID locali, i file, i ruoli, le associazioni ai cataloghi, le ricevute e le bozze. [Test di conservazione e ripristino](../tests/lyrics-save.test.mjs).
 
 La migrazione `004-generated-audio.sql` aggiunge `audio_assets.provenance`, JSON nullable. Gli asset `source: generated` hanno un oggetto `provenance` obbligatorio con esattamente sei campi: `model: mdx-karaoke`, `modelHash: bf32e15105a09c0f7dddd2b67346146334d6f3ecb399ed7638eba2ab07cbf5f4`, `profile: cpu-fp32-mp3-256k-v1`, `componentVersion` (tre numeri di massimo tre cifre), `sourceAssetId` e `sourceHash` SHA-256. Non sono ammessi percorsi, URL, segreti o campi aggiuntivi. Gli altri tipi di asset non hanno questo oggetto. È provenienza dichiarata e validata, non attestazione dell'inferenza.

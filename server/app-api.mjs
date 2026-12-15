@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
+import { localSong, isStoredSong, songIdMap } from '../src/model.js';
 import { openDatabase, readWorkspace, saveSong, saveSetlist, saveSettings, cleanupCovers } from './db.mjs';
 import { isWorkspace, isSong, isPitchSemitones, setlistPitchOffsets, setlistLiveNotes, musixmatchSongUpdate, COVER_LIMIT, BACKUP_LIMIT } from '../src/model.js';
 import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, sessionFor, checkOrigin, publicUser, fail, audit, loginLimiter } from './auth.mjs';
@@ -18,9 +19,12 @@ import { audioJobs } from './audio-jobs.mjs';
 import { extensionDownload } from './extension-download.mjs';
 import { audioInstallerPath, openAudioInstaller, streamAudioInstaller } from './audio-installer.mjs';
 
-const songFields = ['id','title','artist','lyrics','lyricsOrigin','album','source','trackId','lyricsPath','shareUrl','copyright','partial','cover','deezer','youtubeMusic'];
-const cleanSong = song => Object.fromEntries(songFields.filter(key => song[key] !== undefined).map(key => [key, ['deezer', 'youtubeMusic'].includes(key) && song[key]
-  ? Object.fromEntries(['id', 'title', 'artist', 'album', 'duration', 'version'].filter(field => song[key][field] !== undefined).map(field => [field, song[key][field]])) : song[key]]));
+function cleanSong(value) {
+  const { audio, ...song } = localSong(value);
+  requireValid(isSong({ ...song, source: value.source }));
+  return song;
+}
+
 const notFound = () => fail(404, 'NOT_FOUND', 'Elemento non trovato.');
 const requireValid = condition => { if (!condition) throw fail(400, 'INVALID_DATA', 'Dati non validi.'); };
 
@@ -33,7 +37,7 @@ async function readJson(req, limit) {
     if (size > limit) throw fail(413, 'BODY_SIZE', 'Richiesta troppo grande.');
     chunks.push(chunk);
   }
-  try { const value = JSON.parse(Buffer.concat(chunks).toString('utf8')); requireValid(value && typeof value === 'object' && !Array.isArray(value)); return value; }
+  try { const value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks))); requireValid(value && typeof value === 'object' && !Array.isArray(value)); return value; }
   catch (error) { if (error.status) throw error; throw fail(400, 'JSON_INVALID', 'JSON non valido.'); }
 }
 
@@ -423,7 +427,11 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
         } else if (restored) restoreBackup(db, userId, restored);
         else if ((path === '/songs' || path === '/imports/musixmatch') && method === 'POST') {
           const song = cleanSong(path === '/songs' ? body : body.song);
-          requireValid(isSong(song));
+          if (path !== '/songs') {
+            song.id = songIdMap([body.song]).get(song.id) ?? song.id;
+            delete song.cover;
+          }
+          requireValid(isStoredSong(song));
           if (workspace.songs.some(current => current.id === song.id)) throw fail(409, 'SONG_EXISTS', 'Il brano è già nella libreria. Ricarica prima di riprovare.');
           if (path === '/songs') requireValid(!song.cover || song.cover === '/covers/fallback.svg');
           const coverId = image ? storeCover(db, userId, image) : null;
@@ -446,7 +454,7 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
           if (method === 'DELETE' && !items) db.prepare(`DELETE FROM ${type} WHERE user_id=? AND id=?`).run(userId, id);
           else if (type === 'songs' && method === 'PATCH' && !items) {
             requireValid(body.id === undefined || body.id === id);
-            const song = cleanSong({ ...current, ...body, id }); requireValid(isSong(song));
+            const song = cleanSong({ ...current, ...body, id }); requireValid(isStoredSong(song));
             requireValid(!song.cover || song.cover === '/covers/fallback.svg' || /^\/api\/covers\/[a-zA-Z0-9_-]{1,128}$/.test(song.cover));
             if (song.cover?.startsWith('/api/covers/') && !db.prepare('SELECT 1 FROM covers WHERE user_id=? AND id=?').get(userId, song.cover.slice(12))) throw notFound();
             saveSong(db, userId, song, song.cover?.startsWith('/api/covers/') ? song.cover.slice(12) : null);

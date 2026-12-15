@@ -7,8 +7,8 @@ import { readWorkspace } from '../server/db.mjs';
 
 test('workspace supports create, edit, reorder, library search, PDF selection and reload persistence', async t => {
   const backend = await testBackend();
-  const session = apiSession(backend.origin); await session.login();
   t.after(() => backend.close());
+  const session = apiSession(backend.origin); await session.login();
   const dom = new JSDOM('<div id="app"></div><div id="modal-root"></div><div id="toast"></div><div id="print-root"></div>', {url:'http://localhost', pretendToBeVisual:true});
   const win = dom.window;
   for (const key of ['window','document','localStorage','HTMLElement','HTMLImageElement','SVGElement','Node','Event','MouseEvent','FormData','navigator']) {
@@ -203,51 +203,31 @@ test('workspace supports create, edit, reorder, library search, PDF selection an
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(extensionMessages.find(message => message.action === 'LYRICS').payload.path,'/lyrics/21/84');
   assert.deepEqual(extensionMessages.find(message => message.action === 'SEARCH').payload,{title:'Brano online',artist:'Artista online'});
-  const imported = saved().songs.find(song => song.id === 'mxm-42');
+  const imported = saved().songs.at(-1);
+  assert.match(imported.id, /^song-[a-f0-9-]{36}$/);
+  assert.equal(imported.source, 'custom');
+  assert.equal(imported.trackId, undefined);
   assert.equal(imported.lyrics,'Prima riga\n\nSeconda riga è così');
   assert.equal(imported.copyright,'© Autore');
-  assert.ok(saved().setlists.at(-1).songIds.includes('mxm-42'));
+  assert.ok(saved().setlists.at(-1).songIds.includes(imported.id));
   await click('[data-action="close-modal"]');
 
-  // Reload the saved workspace: personal songs and setlists must survive startup.
-  const requestsBeforeSync = extensionMessages.filter(message => message.action === 'LYRICS').length;
-  await click('[data-action="song-menu"][data-id="mxm-42"]');
-  await click('[data-action="sync-musixmatch"]');
-  assert.equal(extensionMessages.filter(message => message.action === 'LYRICS').length, requestsBeforeSync);
-  assert.match(document.querySelector('.modal').textContent, /anche se modificati a mano/);
-  await click('[data-action="close-modal"]');
-  assert.equal(saved().songs.find(song => song.id === 'mxm-42').lyrics, imported.lyrics);
-  extensionResponse = message => message.action === 'LYRICS'
-    ? { ok: true, data: { lyrics: 'Testo aggiornato 🌟', copyright: '© Nuovo', partial: false, track: { trackId: 42, title: 'Titolo nuovo', album: 'Album nuovo' } } }
-    : { ok: true, data: { installed: true, tabOpen: true } };
-  await click('[data-action="song-menu"][data-id="mxm-42"]');
-  await click('[data-action="sync-musixmatch"]');
-  await click('#confirm-sync');
-  assert.equal(saved().songs.find(song => song.id === 'mxm-42').lyrics, 'Testo aggiornato 🌟');
-  assert.equal(saved().songs.find(song => song.id === 'mxm-42').title, 'Titolo nuovo');
-  extensionResponse = message => message.action === 'LYRICS'
-    ? { ok: false, error: { code: 'LYRICS_UNAVAILABLE', message: 'Testo non disponibile' } }
-    : { ok: true, data: { installed: true, tabOpen: true } };
-  await click('[data-action="song-menu"][data-id="mxm-42"]');
-  await click('[data-action="sync-musixmatch"]');
-  await click('#confirm-sync');
-  assert.match(document.querySelector('#sync-feedback').textContent, /Testo non disponibile/);
-  assert.equal(saved().songs.find(song => song.id === 'mxm-42').lyrics, 'Testo aggiornato 🌟');
-  await click('[data-action="close-modal"]');
+  const firstResult = connectedResponse({ action: 'SEARCH' }).data.tracks[0];
   extensionResponse = message => message.action === 'SEARCH'
-    ? { ok: true, data: { tracks: [{ ...imported, id: 'mxm-43', trackId: 43, lyrics: '', lyricsPath: '/lyrics/21/85' }] } }
+    ? { ok: true, data: { tracks: [{ ...firstResult, id: 'alternate', trackId: 43, lyrics: '', lyricsPath: '/lyrics/21/85' }] } }
     : message.action === 'LYRICS' ? { ok: false, error: { code: 'LYRICS_UNAVAILABLE', message: 'Testo non disponibile' } }
     : { ok: true, data: { installed: true, tabOpen: true } };
   await click('[data-action="add-song"]');
   await click('[data-source="musixmatch"]');
   input('#musixmatch-search [name="title"]', 'Altro brano');
   await submit('#musixmatch-search');
-  await click('[data-action="add-result"][data-id="mxm-43"]');
-  assert.equal(saved().songs.some(song => song.id === 'mxm-43'), false);
+  await click('[data-action="add-result"][data-id="alternate"]');
+  assert.equal(saved().songs.some(song => song.id === 'alternate'), false);
   assert.match(document.querySelector('.lyrics-import-error').textContent, /Testo non disponibile/);
-  await click('[data-action="add-without-lyrics"][data-id="mxm-43"]');
-  assert.equal(saved().songs.find(song => song.id === 'mxm-43').lyrics, '');
-  assert.equal(saved().songs.find(song => song.id === 'mxm-43').source, 'musixmatch');
+  await click('[data-action="add-without-lyrics"][data-id="alternate"]');
+  assert.equal(saved().songs.at(-1).lyrics, '');
+  assert.equal(saved().songs.at(-1).source, 'custom');
+  assert.notEqual(saved().songs.at(-1).id, imported.id);
   await click('[data-action="close-modal"]');
   const beforeReload = saved();
   assert.deepEqual((await session.request('/workspace')).data.workspace, beforeReload);

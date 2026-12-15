@@ -1,27 +1,18 @@
-import { BACKUP_LIMIT, isDatabaseBackup, normalizeWorkspace } from '../src/model.js';
+import { BACKUP_LIMIT, convertBackup } from '../src/model.js';
 import { readWorkspace, saveSettings, saveSong, saveSetlist } from './db.mjs';
 import { fail } from './auth.mjs';
 import { validateImage, storeCover } from './covers.mjs';
-import { audioMetadata } from './audio-storage.mjs';
+import { backupData } from './backup-manifest.mjs';
+
+export { checkBackupBudget } from './backup-manifest.mjs';
 
 export function exportBackup(db, userId, workspace = readWorkspace(db, userId)) {
-  return { format: 'vocalsheet-database-backup', version: 1, workspace,
-    attachments: db.prepare('SELECT * FROM covers WHERE user_id=? ORDER BY id').all(userId).map(row => ({
-      id: row.id, mime: row.mime, hash: row.hash, base64: row.bytes.toString('base64'),
-    })) };
+  return backupData(db, userId, workspace);
 }
 
-export function checkBackupBudget(db, userId, workspace) {
-  // Bound every commit, so every successful export can subsequently be restored.
-  const backup = exportBackup(db, userId, workspace);
-  backup.version = 2;
-  backup.audio = db.prepare('SELECT * FROM audio_assets WHERE user_id=? AND id IN (SELECT asset_id FROM song_audio WHERE user_id=?)').all(userId, userId).map(audioMetadata);
-  const encoded = JSON.stringify(backup);
-  if (Buffer.byteLength(encoded) > BACKUP_LIMIT) throw fail(413, 'WORKSPACE_SIZE', 'Lo studio supera 100 MiB nel backup. Riduci i dati prima di salvare.');
-}
-
-export function validateBackup(value) {
-  if (!isDatabaseBackup(value) || Buffer.byteLength(JSON.stringify(value)) > BACKUP_LIMIT) throw fail(400, 'BACKUP_INVALID', 'Backup database VocalSheet non valido. I vecchi backup browser non sono supportati.');
+export function validateBackup(value, version = 1) {
+  const converted = value && Buffer.byteLength(JSON.stringify(value)) <= BACKUP_LIMIT && convertBackup(value, version);
+  if (!converted || Buffer.byteLength(JSON.stringify(converted)) > BACKUP_LIMIT) throw fail(400, 'BACKUP_INVALID', 'Backup database VocalSheet non valido. I vecchi backup browser non sono supportati.');
   let total = 0;
   const images = value.attachments.map(attachment => {
     const bytes = Buffer.from(attachment.base64, 'base64'); total += bytes.length;
@@ -30,7 +21,7 @@ export function validateBackup(value) {
     if (image.hash !== attachment.hash || bytes.toString('base64') !== attachment.base64) throw fail(400, 'BACKUP_HASH', 'Hash o codifica della cover non valido.');
     return { ...image, id: attachment.id };
   });
-  return { workspace: normalizeWorkspace(value.workspace), images };
+  return { workspace: converted.workspace, images };
 }
 
 export function restoreBackup(db, userId, validated) {
