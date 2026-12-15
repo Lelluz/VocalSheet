@@ -17,6 +17,7 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | `server/db.mjs`, `server/migrations/` | Driver better-sqlite3, WAL/foreign keys/busy timeout, migrazioni numerate e operazioni SQL parametrizzate. |
 | `server/auth.mjs` | Scrypt asincrono con concorrenza limitata, utenti, sessioni, CSRF/origine, limiti login ed eventi admin. |
 | `server/app-api.mjs` | Unico handler applicativo per tutti i server, isolamento e transazioni con revisione. |
+| `server/lyrics/` | Ricerca transitoria dei testi, limiti HTTP e conversione in testo semplice. |
 | `server/covers.mjs` | Allowlist CDN, DNS pubblico vincolato alla connessione HTTPS, timeout/limiti, firme e BLOB deduplicati per proprietario. |
 | `server/backups.mjs`, `server/audio-backups.mjs` | Compatibilità JSON v1, archivio v2 a flusso, budget manifest 100 MiB e ripristino validato e transazionale. |
 | `server/audio-storage.mjs`, `server/media-snapshots.mjs` | Validazione audio, storage privato, Range, staging, quote, pin, pulizia e snapshot DB/media. |
@@ -44,7 +45,7 @@ Su schermo `#app` occupa `100dvh`; il contenuto principale usa flex e grid con `
 
 `VOCALSHEET_DB` seleziona il file (default `data/vocalsheet.sqlite`), escluso da Git e vietato dentro `dist/` e `public/`. Vite ne vieta il download statico, compresi WAL/SHM e accessi `@fs`. Tutti i server devono usare lo stesso percorso per condividere l’istanza. Non esiste sincronizzazione remota.
 
-Le tabelle sono `users`, `sessions`, `songs`, `covers`, `setlists`, `setlist_items`, `user_settings`, `admin_events`, `audio_assets`, `song_audio`, `media_pins`, `installation` e `schema_migrations`. Gli ID utente sono UUID indipendenti dall’email; `password_hash` è nullable per una futura identità esterna, che non è implementata.
+Le tabelle sono `users`, `sessions`, `songs`, `covers`, `setlists`, `setlist_items`, `user_settings`, `admin_events`, `audio_assets`, `song_audio`, `audio_jobs`, `media_pins`, `installation` e `schema_migrations`. Gli ID utente sono UUID indipendenti dall’email. `password_hash` è nullable per una futura identità esterna, che non è implementata.
 
 Brani, cover e scalette hanno chiavi composte `(user_id,id)`; gli elementi hanno riferimenti composti allo stesso proprietario, posizione univoca e nessun brano duplicato per scaletta. I campi normalizzati del brano sono conservati in `songs.data` JSON validato, con `cover_id` relazionale. Testo e metadati Musixmatch restano condivisi. `key`, `bpm` e `duration` del brano sono dismessi: non vengono salvati, importati dal provider Musixmatch o mostrati nel documento. Le note live appartengono agli elementi delle scalette. Le cover sono BLOB con MIME, dimensione e SHA-256, deduplicati solo nello stesso account. Le immagini non più referenziate vengono eliminate nella transazione.
 
@@ -86,6 +87,7 @@ Rotte (prefisso `/api`):
 
 - `POST /auth/login`, `/auth/logout`, `/auth/change-password`; `GET /auth/me`.
 - `GET /workspace`; `POST /songs`, `PATCH/DELETE /songs/:id`.
+- [`POST /lyrics/search`](#ricerca-dei-testi) per ricerca e dettaglio, senza scritture nel workspace.
 - `POST /songs/:id/musixmatch`: sincronizzazione manuale del brano originale con aggiornamento atomico della cover, se fornita.
 - `POST /setlists`, `PATCH/DELETE /setlists/:id`, `PUT /setlists/:id/items`.
 - `PATCH /setlists/:id`: nome, descrizione e `layout` della sola scaletta.
@@ -95,6 +97,36 @@ Rotte (prefisso `/api`):
 - `GET/POST /admin/users`, `PATCH /admin/users/:id`, `POST /admin/users/:id/reset-password`, `/revoke-sessions`.
 
 Il proprietario deriva dalla sessione, mai dal body. ID estranei non sono accessibili; gli admin hanno gli stessi filtri sui contenuti musicali. Gli eventi admin non contengono password, token o musica.
+
+## Ricerca dei testi
+
+`POST /api/lyrics/search` richiede sessione attiva, cambio password completato, origine locale e CSRF. Il corpo JSON (16 KiB) evita di inserire la ricerca nell’URL locale. Non richiede `If-Match` e non cambia revisione, brani o backup. La sessione viene ricontrollata dopo la lettura del corpo e prima di restituire i risultati con `no-store`. L’interfaccia attuale resta separata.
+
+| Operazione | Corpo JSON di esempio |
+| --- | --- |
+| Ricerca | `{"source":"lrclib","title":"Fari","artist":"Isole","album":"Mare","duration":180.5}` |
+| Dettaglio | `{"source":"lrclib","externalId":"37"}` |
+
+[index.mjs](../server/lyrics/index.mjs) seleziona la fonte abilitata. [common.mjs](../server/lyrics/common.mjs) limita titolo e artista obbligatori a 300 caratteri ciascuno, album facoltativo a 2000, durata facoltativa a 0–86400 secondi. Rifiuta campi aggiuntivi. La durata è un indizio transitorio del catalogo o dell’originale. [lrclib.mjs](../server/lyrics/lrclib.mjs) invia a `/api/search` solo titolo, artista ed eventuale album. Conserva fino a 20 versioni nell’ordine della fonte. Il dettaglio esplicito usa `/api/get/{id}` e verifica l’ID decimale positivo, intero sicuro e identico a quello richiesto.
+
+La risposta è `{source, requested, results}`. `requested` contiene i campi di ricerca normalizzati oppure il solo ID. Un elenco vuoto indica nessuna corrispondenza. Il dettaglio riuscito restituisce un elenco di un elemento. Ogni risultato contiene
+
+- `source` ed `externalId` (stringa o `null`), indipendenti dall’ID locale del brano.
+- `metadata` con i soli campi confermati fra `title`, `artist`, `album` e `duration`.
+- `status` fra `available`, `missing` e `instrumental`. Solo il primo ha `lyrics` non vuoto. `credits` vale `null` in assenza di attribuzione.
+
+LRCLIB preferisce `plainLyrics`, con ripiego su `syncedLyrics` senza marcatori temporali LRC. Il testo conserva spazi, strofe e ripetizioni, con terminatori LF e limite di 200000 caratteri. Tutti i campi sono dati esterni da rendere con `escape()`.
+
+[http.mjs](../server/lyrics/http.mjs) usa un client per servizio nel processo. Una richiesta alla volta, almeno un secondo fra gli avvii, nessuna coda o ripetizione automatica. HTTPS a destinazione fissa, client identificato, nessun redirect o credenziale, scadenza complessiva di 10 s e JSON UTF-8 limitato a 2 MiB durante la lettura. La chiusura della connessione annulla la richiesta.
+
+| HTTP locale | Codice | Significato |
+| --- | --- | --- |
+| 400 | `LYRICS_QUERY` | Fonte o campi non validi |
+| 404 | `LYRICS_NOT_FOUND` | Versione non trovata |
+| 429 | `LYRICS_RATE` | Limite locale o 429/503 remoto. Attesa in `Retry-After` anche per richieste successive |
+| 502 | `LYRICS_AUTH`, `LYRICS_FORBIDDEN` | 401 o 403 della fonte, distinti dalla scadenza della sessione locale |
+| 502 | `LYRICS_INVALID`, `LYRICS_UNAVAILABLE` | Risposta non valida oppure problema di rete o servizio |
+| 504 | `LYRICS_TIMEOUT` | Tempo scaduto |
 
 ## Scritture e conflitti
 

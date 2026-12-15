@@ -1,6 +1,45 @@
 # Piano per la ricerca dei testi e la rimozione dell’integrazione precedente
 
-**15 dicembre 2026 · Piano di lavoro.** Il documento descrive modifiche future. Il nome del servizio uscente e le sue sigle sono omessi anche dal piano, dai nuovi messaggi Git e dalle fixture. La rimozione completa richiede un intervento sui dati e uno sulla storia Git, separati dal lavoro sui connettori.
+**15 dicembre 2026 · Piano approvato, in corso.** Il nome del servizio uscente e le sue sigle sono omessi anche dal piano, dai nuovi messaggi Git e dalle fixture. La rimozione completa richiede un intervento sui dati e uno sulla storia Git, separati dal lavoro sui connettori.
+
+## Sessione 1 — Inventario e fondamenta
+
+**Completata il 15 dicembre 2026.** Una delle quattro fonti è operativa nel backend. La [rotta di sola lettura](architecture.md#ricerca-dei-testi) e i [moduli condivisi](../server/lyrics/) gestiscono ricerca, dettaglio, normalizzazione, limiti, annullamento ed errori. Nessuna dipendenza aggiunta. Restano invariati interfaccia, percorso di importazione attuale, schema e backup.
+
+### Inventario prima del commit
+
+- **Git.** Alla partenza 84 commit raggiungibili dalle ref locali, un worktree, due rami, quattro ref di strumenti, nessuno stash, tag o nota rilevati. Il remoto espone gli stessi due rami senza tag. `main` era avanti di 10 commit rispetto al remoto. Otto file già alla radice contengono il nome o la sigla, quattro messaggi Git corrispondono alla ricerca storica. Ripetere il censimento di ref e oggetti nella sessione finale.
+- **Sorgenti.** Scansione senza distinzione di maiuscole con dizionario temporaneo in memoria, incluse varianti codificate. I marcatori principali individuano 54 file tracciati su `main` e 59 sul ramo container. Comprendono manifest, permessi, ponte, schede, parser, marcatore HTML, client, modello, azioni, impostazioni, stili e crediti automatici condivisi dai fogli. Nel server riguardano anche proxy, importazione, sincronizzazione, CDN e ZIP. Controllare le opzioni Vite e di esempio, i test di audio e cover, il comando browser e i suoi chiamanti nei documenti e benchmark del componente. Rimuovere a tempo debito la dipendenza diretta da `fflate` usata per lo ZIP, tenendo conto dell’uso transitivo da parte di jsPDF. Sul secondo ramo controllare anche esclusioni, Dockerfile, Compose, documenti e test di avvio.
+- **Residui.** Tre file generati in `dist/` (HTML, CSS, JS). Corrispondenze casuali nelle mappe Vite di terzi. Presenti anche screenshot di test e cache Python da ricontrollare. Nessuna immagine Docker locale identificata dal nome del progetto. Nessun pacchetto browser dedicato identificato al primo livello delle cartelle locali controllate. Installazioni nei browser, copie altrove, contenuti personali, allegati remoti e oggetti irraggiungibili restano non verificati. Il file non tracciato `docs/wip.txt` ha una corrispondenza da classificare ed è rimasto escluso. Profili, dati personali e configurazione privata non ispezionati. Nessuna eliminazione o riscrittura.
+
+### Punti di attenzione per la conversione
+
+| Superficie | Verifica sul codice |
+| --- | --- |
+| Brani e selezioni | [db.mjs](../server/db.mjs) legge i brani per `rowid`. Ricreare solo alcuni record può alterare l’ordine. Preservare proprietario, ID nella chiave e in `songs.data`, `cover_id` e `user_settings.data.selectedSongId`. |
+| Scaletta e audio | `setlist_items` e `song_audio` hanno cancellazione a cascata. Spostare i riferimenti prima della rimozione, conservando posizione, note, pitch e ruoli. Il layout appartiene alla scaletta. Cover, asset, provenienza e collegamenti ai cataloghi restano indipendenti. |
+| Lavori | [audio-jobs.mjs](../server/audio-jobs.mjs) legge `audio_jobs.source.songId` nel JSON anche dopo eliminazione del brano. Mappare anche le sorgenti orfane per proprietario. Mantenere ID e hash degli asset, ricevute e bozze. |
+| Ripristino | Il browser prevalida il JSON v1. [backups.mjs](../server/backups.mjs) e [audio-backups.mjs](../server/audio-backups.mjs) validano prima di normalizzare. Prevedere la conversione in tutti i passaggi, incluse mappe di note e pitch. Il v2 confronta anche manifest, riferimenti, hash e provenienza degli audio. I lavori restano esclusi dal portabile. |
+
+### Verifiche ed esiti
+
+- **Fixture e infrastruttura locale.** `npm test` 130/130, inclusi [10 casi nuovi](../tests/lyrics.test.mjs), ripristini v1/v2 e snapshot DB/media. `npm run build` riuscita. Tre casi mirati con `npm run test:extension` in Chromium, tutti superati (importazione con estensione reale su sito simulato, copertina e ripristino portabile, archivio con audio). Server della build su `127.0.0.1:3000` con pagina 200, anonimo 401, fonte errata 400 e dettaglio reale 200. Copie di lavoro temporanee senza file di ambiente personale, account, DB, media e profili di prova isolati.
+- **LRCLIB reale.** Richieste sequenziali dalla nuova API con account ordinario temporaneo. Per ogni brano, confronto di titolo e artista senza distinzione di maiuscole, due riscontri lessicali e controllo dei tempi nel testo. In tutti e sei i casi un dettaglio per ID ha restituito lo stesso risultato della ricerca. Nessun cambiamento a workspace o revisione. Nessun testo conservato.
+
+| Brano pubblico | Candidati | Titolo, artista e riscontri positivi | ID verificato |
+| --- | ---: | ---: | ---: |
+| Albachiara · Vasco Rossi | 20 | 20 | 8003070 |
+| La cura · Franco Battiato | 20 | 20 | 7357009 |
+| Volare · Domenico Modugno | 20 | 19 | 4566450 |
+| Imagine · John Lennon | 20 | 18 | 7070568 |
+| Yellow · Coldplay | 20 | 20 | 7242265 |
+| Hello · Adele | 20 | 17 | 7758456 |
+
+Sei candidati su 120 non avevano titolo e artista entrambi esatti. Nessun errore di rete nel campione. Questi controlli non certificano la trascrizione integrale o l’edizione musicale. La [specifica LRCLIB](https://lrclib.net/docs.txt) descrive accesso, identificazione e limiti. Restano da chiarire provenienza a monte e permessi per conservazione, modifica, stampa e PDF delle singole opere.
+
+### Prossimi passi
+
+**Sessione 2 — Better Lyrics, QQ Music e KuGou.** Completare il secondo connettore, valutare i parser e confrontare le tre fonti con il campione sopra, distinguendo versioni errate, indisponibilità e copertura aggiuntiva. Seguiranno interfaccia e salvataggio, conversione verificata dei dati e dei backup, ritiro del sistema precedente e infine una sessione dedicata alla storia Git. Prima della conversione reale servono copie private di recupero con custodia e scadenza definite. Ogni sessione aggiorna il piano, documenta prove e limiti, crea il commit locale senza push e consegna il prompt autonomo per la successiva fino alla chiusura.
 
 ## 1. Perimetro deciso
 

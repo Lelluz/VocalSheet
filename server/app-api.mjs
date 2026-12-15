@@ -9,6 +9,7 @@ import { apiHandler } from './api.mjs';
 import { createAudioStorage, storeAudio, streamAudio, inspectAudio, replacedAudioBytes } from './audio-storage.mjs';
 import { exportArchive, receiveArchive, restoreArchive } from './audio-backups.mjs';
 import { searchDeezer } from './deezer.mjs';
+import { searchLyrics } from './lyrics/index.mjs';
 import { acquireDeezer, deezerConfigured } from './deezer-download.mjs';
 import { youtubeMusic } from './youtube-music.mjs';
 import { createReadStream } from 'node:fs';
@@ -37,6 +38,7 @@ async function readJson(req, limit) {
 }
 
 export function appApi({ db = openDatabase(), fetchCover = downloadCover, storage = createAudioStorage(), findDeezer = searchDeezer,
+  findLyrics = searchLyrics,
   downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, audioJobOrigins, audioInstaller = audioInstallerPath(), diagnostics = process.env.VOCALSHEET_DIAGNOSTICS === '1' } = {}) {
   const limitLogin = loginLimiter(); const diagnosticApi = apiHandler();
   const searches = new Map();
@@ -168,6 +170,22 @@ export function appApi({ db = openDatabase(), fetchCover = downloadCover, storag
       const workspaceResponse = () => { res.setHeader('ETag', `"${revision()}"`); return json({ workspace: readWorkspace(db, userId) }); };
       if (await jobs.handleBrowser(req, res, path, session, json, readJson, authorized, assertRevision, workspaceResponse)) return;
       if (path === '/workspace' && method === 'GET') return db.transaction(workspaceResponse)();
+      if (path === '/lyrics/search' && method === 'POST') {
+        const input = await readJson(req, 16384);
+        authorized();
+        const controller = new AbortController();
+        const cancel = () => controller.abort();
+        res.once('close', cancel);
+        try {
+          const result = await findLyrics(input, { signal: controller.signal });
+          authorized();
+          return json(result);
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          if (error.retryAfter) res.setHeader('Retry-After', String(error.retryAfter));
+          throw error;
+        } finally { res.off('close', cancel); }
+      }
       if (path === '/audio/usage' && method === 'GET') return json({ used: storage.usage(db, userId), limits: storage.limits });
       const deezerStatus = () => ({ acquisitionAvailable: session.role === 'admin' && hasDeezer(),
         message: session.role !== 'admin' ? 'Download riservato agli amministratori locali.' : hasDeezer()

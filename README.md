@@ -321,7 +321,9 @@ Restore refuses an existing database destination. Never copy only the main file 
 
 **Vanilla JavaScript ESM · Vite · Custom CSS · Lucide · jsPDF · SQLite / better-sqlite3**
 
-No UI framework or TypeScript is required. Original SVG cover placeholders live in `public/covers/`. Fonts load from Google Fonts when online, with system-font fallback offline. Keep the local server running for offline use; VocalSheet is not a service-worker PWA.
+No UI framework or TypeScript is required. Missing covers use a CSS placeholder. Fonts load from Google Fonts when online, with system-font fallback offline. Keep the local server running for offline use; VocalSheet is not a service-worker PWA.
+
+The [lyrics search rework](docs/piano-ricerca-testi.md) starts with an authenticated, read-only [backend API](docs/architecture.md#ricerca-dei-testi). Only LRCLIB is enabled there. The current import interface remains unchanged during this transition. The automated tests use fixtures and require no provider account.
 
 ### Commands and verification
 
@@ -366,6 +368,7 @@ server/
   db.mjs                  SQLite and numbered migrations
   auth.mjs                Passwords, sessions, CSRF, and users
   app-api.mjs              Workspace and administration API
+  lyrics/                 Read-only lyrics search, validation, and provider adapters
   covers.mjs              Restricted CDN acquisition and private BLOBs
   backups.mjs             Portable backups and restore
   cli.mjs                 Administrator tools and installation snapshots

@@ -1,6 +1,6 @@
 # Decisioni di progetto
 
-Questo registro raccoglie i vincoli espliciti di sviluppo locale e le scelte osservabili nel codice al 23 ottobre 2026. Le motivazioni tecniche sintetizzano l'implementazione e il README; non attestano approvazioni storiche ulteriori. Non contiene proposte da realizzare.
+Questo registro raccoglie i vincoli espliciti di sviluppo locale e le scelte osservabili nel codice. Le motivazioni tecniche sintetizzano l'implementazione e il README. Non attestano approvazioni storiche ulteriori.
 
 Quando una richiesta cambia una di queste scelte, aggiorna la voce interessata con comportamento, motivazione, conseguenze e verifiche della nuova implementazione. Non trasformare dettagli temporanei in vincoli permanenti.
 
@@ -280,3 +280,11 @@ Ogni notifica mostra la copertina privata corrente del brano, usando il componen
 **Riferimenti:** [interfaccia](../src/main.js), [regressione browser](../tests/browser/audio-notifications.spec.mjs).
 
 La selezione del controller segue il brano aperto e non impedisce nuovi lavori quando il precedente è pronto. Le bozze restano indipendenti nelle notifiche; il polling conserva il contesto, senza riproporre il risultato di un altro brano. Nuove generazioni richiedono il collegamento nativo attivo e rispettano una generazione in corso e 20 basi pronte non ancora salvate per account. La soglia è condivisa fra backend e frontend; i lavori `saved` sono esclusi dal conteggio, così il commit riuscito libera subito uno slot senza cancellare la ricevuta o anticipare la pulizia dei file. Quota, scadenze, protezione degli audio confermati e limite di un lavoro attivo restano invariati. Nessuna migrazione necessaria per le bozze già salvate. Il risultato pronto offre anche **Genera un’altra base**. Errori, salvataggi in corso, sorgente cambiata ed esiti incerti restano associati al singolo lavoro durante i cambi di selezione; risposte tardive non spostano il pannello su un altro brano. Le regressioni provano due avvii consecutivi dall’interfaccia, blocco dell’avvio parallelo e commit distinti, con trasporto/inferenza simulati e backend reale temporaneo.
+
+## D24 — Ricerca dei testi separata dal salvataggio
+
+Dal 15 dicembre 2026 il backend espone [una ricerca autenticata](architecture.md#ricerca-dei-testi) con LRCLIB. D04 e D09 descrivono ancora il flusso usato nell’interfaccia durante la transizione. D05 resta separata.
+
+La POST trasporta solo i parametri ammessi, con origine e CSRF anche se non modifica il workspace. La ricerca restituisce le versioni già disponibili senza richiedere ogni dettaglio. Fonte, ID esterno facoltativo e metadati della risposta sono distinti dai criteri inviati. Così un album richiesto non diventa un’attribuzione e una durata di catalogo non modifica i totali delle scalette. Nessuna selezione automatica, memorizzazione dei tempi o nuova dipendenza.
+
+Il limite è condiviso nel processo per servizio HTTP, perché più utenti locali possono uscire dallo stesso indirizzo. I rifiuti di accesso del fornitore restano distinti dal 401 che chiuderebbe la sessione dell’app. [Test automatici](../tests/lyrics.test.mjs) e [prove reali](piano-ricerca-testi.md#sessione-1--inventario-e-fondamenta) coprono separatamente questi vincoli e la disponibilità osservata.
