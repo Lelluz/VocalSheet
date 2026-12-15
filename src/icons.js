@@ -1,5 +1,5 @@
 import {
-  createElement, AudioLines, Plus, Search, ChevronDown, ChevronRight, ChevronLeft, ArrowUpRight,
+  createElement, AudioLines, Plus, Search, ChevronDown, ChevronRight, ChevronLeft, ArrowUpRight, ExternalLink,
   MoreHorizontal, Music2, ListMusic, Library, Settings2, PanelLeftClose, PanelLeftOpen,
   FileDown, Printer, GripVertical, X, Check, Clock3, ArrowLeft, LocateFixed,
   Bell, Pencil, Trash2, Copy, LayoutTemplate, Maximize2, Minimize2, Minus, SlidersHorizontal,
@@ -8,7 +8,7 @@ import {
   Pause, RotateCcw, Eye, History, Headphones, Link2, Unlink, WandSparkles, LogIn, LogOut, Users, KeyRound, FilterX, UserRoundCog,
 } from 'lucide';
 
-const icons = { AudioLines, Plus, Search, ChevronDown, ChevronRight, ChevronLeft, ArrowUpRight,
+const icons = { AudioLines, Plus, Search, ChevronDown, ChevronRight, ChevronLeft, ArrowUpRight, ExternalLink,
   MoreHorizontal, Music2, ListMusic, Library, Settings2, PanelLeftClose, PanelLeftOpen,
   FileDown, Printer, GripVertical, X, Check, Clock3, ArrowLeft, LocateFixed,
   Bell, Pencil, Trash2, Copy, LayoutTemplate, Maximize2, Minimize2, Minus, SlidersHorizontal,

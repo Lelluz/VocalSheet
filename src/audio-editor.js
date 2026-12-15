@@ -260,17 +260,17 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
       if (!ranked.length) message = 'Nessun risultato. Modifica la ricerca o prova con il solo titolo.';
       results.innerHTML = ranked.map((track, index) => {
         const artwork = safeAudioArtwork(track.artworkUrl, provider);
+        const label = `${escape(track.title)} — ${escape(track.artist)}`;
+        const url = provider === 'deezer' ? `https://www.deezer.com/track/${track.id}` : `https://music.youtube.com/watch?v=${track.id}`;
         const version = track.version || track.title.match(/\b(live|remix|radio edit|remaster\w*)\b/i)?.[0] || (provider === 'deezer' ? 'Versione originale' : 'Versione da verificare');
-        return `<article class="deezer-result" aria-label="${escape(track.title)} — ${escape(track.artist)}">
+        return `<article class="deezer-result" aria-label="${label}">
           <div class="audio-result-cover"><span aria-hidden="true">♪</span>${artwork ? `<img src="${escape(artwork)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : ''}</div>
           <div class="audio-result-info"><strong>${escape(track.title)}</strong><p>${escape(track.artist)}</p>${track.album ? `<p class="audio-result-album">${escape(track.album)}</p>` : ''}<span class="audio-version">${escape(version)}</span></div><span class="audio-result-duration">${formatDuration(track.duration)}</span>
           <div class="audio-result-actions">
             ${provider === 'deezer' && track.preview ? `<button type="button" class="audio-listen" data-deezer-preview="${index}" aria-label="Ascolta anteprima Deezer · ${escape(track.title)}" title="Ascolta anteprima Deezer">${icon('play')}</button>` : ''}
-            <button type="button" class="button primary" data-deezer-download="${index}" aria-label="Scarica MP3: ${escape(track.title)} — ${escape(track.artist)}" ${busy || !canDownload ? 'disabled' : ''}>${icon('download')} Scarica MP3</button>
-            <details class="audio-result-options"><summary>Altre opzioni</summary><div>
-              <button type="button" class="text-button" data-deezer-choose="${index}">${icon('link-2')} Associa senza scaricare</button>
-              <a href="${provider === 'deezer' ? `https://www.deezer.com/track/${track.id}` : `https://music.youtube.com/watch?v=${track.id}`}" target="_blank" rel="noopener noreferrer">Apri su ${names[provider]} ${icon('arrow-up-right')}</a>
-            </div></details>
+            <button type="button" class="button primary" data-deezer-download="${index}" aria-label="Scarica MP3: ${label}" ${busy || !canDownload ? 'disabled' : ''}>${icon('download')} Scarica MP3</button>
+            <button type="button" class="button secondary square-button" data-deezer-choose="${index}" title="Associa senza scaricare" aria-label="Associa senza scaricare · ${label}">${icon('link-2')}</button>
+            <a class="button secondary square-button" href="${url}" target="_blank" rel="noopener noreferrer" title="Apri su ${names[provider]}" aria-label="Apri su ${names[provider]} · ${label} (nuova scheda)">${icon('external-link')}</a>
           </div>
         </article>`;
       }).join('');

@@ -139,7 +139,7 @@ Switching tracks preserves the position and playback state. A shorter track stop
 <details>
 <summary><strong>Optional catalog downloads · YouTube Music and Deezer</strong></summary>
 
-Open **Cerca e scarica** and press **Enter** or the magnifying glass to search. When Deezer offers a preview, use the round play button beside the result to listen. Choose **Scarica MP3** to save an original. **Altre opzioni** lets you link the catalog entry without downloading. A successful download saves the audio and provider link together. It preserves the lyrics, backing track and other provider link. A failed download leaves the existing file in place.
+Open **Cerca e scarica** and press **Enter** or the magnifying glass to search. When Deezer offers a preview, use the round play button beside the result to listen. Choose **Scarica MP3** to save an original. The chain icon beside **Scarica MP3** links the catalog entry without downloading. The external link icon opens the track on YouTube Music or Deezer in a new tab. A successful download saves the audio and provider link together. It preserves the lyrics, backing track and other provider link. A failed download leaves the existing file in place.
 
 | Provider | Search | Full download |
 | --- | --- | --- |
