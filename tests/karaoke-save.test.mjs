@@ -71,6 +71,36 @@ test('010 su schema 009 preserva righe, ordine, revisione e dati e inizializza u
   reopened.close();
 });
 
+test('011 ripristina il calcolo del budget su 010 incompleta senza perdere tempi, mappa o revisioni', async t => {
+  const b = await setup(t);
+  await b.audio('instrumental', 6);
+  assert.equal((await b.write('POST', manual())).status, 200);
+  assert.equal((await b.write('PUT', mapping, true)).status, 200);
+  const before = await b.get();
+  const workspace = b.workspace();
+  const bytes = timingBytes(b.db, b.admin.id);
+  const tables = ['karaoke_documents', 'karaoke_maps'];
+  for (const missing of [[], tables, [tables[0]], [tables[1]]]) {
+    b.db.prepare("DELETE FROM schema_migrations WHERE name='011-karaoke-bytes.sql'").run();
+    for (const table of missing) b.db.exec(`ALTER TABLE ${table} DROP COLUMN bytes`);
+    const db = openDatabase(b.filename);
+    try {
+      assert.equal(timingBytes(db, b.admin.id), bytes);
+      assert.deepEqual(readWorkspace(db, b.admin.id), workspace);
+      assert.deepEqual(db.pragma('foreign_key_check'), []);
+    } finally { db.close(); }
+    assert.deepEqual(await b.get(), before);
+  }
+  assert.equal((await b.write('DELETE')).status, 200);
+  assert.equal((await b.write('POST', manual())).status, 200);
+  assert.equal((await b.write('PUT', mapping, true)).status, 200);
+  const reopened = openDatabase(b.filename);
+  try {
+    assert.deepEqual(readTiming(reopened, b.admin.id, 'fixture').map.segments, mapping.segments);
+    assert.equal(timingBytes(reopened, b.admin.id), bytes);
+  } finally { reopened.close(); }
+});
+
 test('documento condiviso, proprietari isolati, controllo sessione, correzioni, sostituzione e riapertura', async t => {
   const b = await setup(t);
   const before = await b.get();

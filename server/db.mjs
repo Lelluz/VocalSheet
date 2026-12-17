@@ -36,6 +36,13 @@ export function openDatabase(filename = databasePath()) {
           if (!isWorkspace(workspace)) throw new Error('Studio non valido dopo la conversione.');
           checkBackupBudget(db, owner, workspace);
         });
+      } else if (name === '011-karaoke-bytes.sql') {
+        // table_info omits generated columns, including the STORED ones in the final 010.
+        for (const table of ['karaoke_documents', 'karaoke_maps']) {
+          if (!db.pragma(`table_xinfo(${table})`).some(column => column.name === 'bytes')) {
+            db.exec(sql.replace('__karaoke_table__', table));
+          }
+        }
       } else db.exec(sql);
       db.prepare('INSERT INTO schema_migrations VALUES (?,?)').run(name, new Date().toISOString());
     }
