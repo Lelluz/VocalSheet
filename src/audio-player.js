@@ -1,6 +1,7 @@
 import { coverSymbol, failCover } from './cover.js';
 import { createElement, Play, Pause, Volume2, VolumeX, X, ChevronDown, Mic2, Music2 } from 'lucide';
 import { GeneratedAudioPreview } from './audio-generated-preview.js';
+import { IndexedMp3 } from './audio-mp3.js';
 import { AudioPitch } from './audio-pitch.js';
 import { formatDuration, pitchOffset } from './model.js';
 import { loadingWave } from './loading.js';
@@ -16,7 +17,8 @@ const playerIcon = node => {
 
 // The media element stays mounted outside #app for its entire session, across page renders.
 export class AudioPlayer {
-  constructor(document, onError) {
+  constructor(document, { api, onError } = {}) {
+    this.api = api;
     this.root = document.createElement('section'); this.root.className = 'audio-player'; this.root.hidden = true;
     this.root.setAttribute('aria-label', 'Lettore audio');
     this.audio = document.createElement('audio'); this.audio.preload = 'none'; this.audio.hidden = true;
@@ -163,7 +165,13 @@ export class AudioPlayer {
     this.releaseTemporary();
     this.assetId = id; this.error.textContent = '';
     this.audio.removeAttribute('src');
-    if (id) this.audio.src = `/api/audio/${encodeURIComponent(id)}`;
+    if (id && asset.mime === 'audio/mpeg' && this.api && IndexedMp3.supported()) {
+      this.mp3 = new IndexedMp3(this.audio, asset, this.api, () => {
+        this.reset();
+        this.error.textContent = 'Impossibile leggere il file MP3. Riapri il brano per riprovare.';
+        this.show();
+      });
+    } else if (id) this.audio.src = `/api/audio/${encodeURIComponent(id)}`;
     // Ordinary source changes stay paused; only the version selector transfers playback.
     if (id || hadSource) this.audio.load();
     this.updatePlayback(); this.updateProgress();
@@ -241,6 +249,7 @@ export class AudioPlayer {
     // La pressione di Riproduci rimane un'azione distinta.
   }
   releaseTemporary() {
+    this.mp3?.dispose(); this.mp3 = null;
     const preview = this.generatedPreview; this.generatedPreview = null; preview?.dispose();
     if (this.temporaryUrl) { URL.revokeObjectURL(this.temporaryUrl); this.temporaryUrl = null; }
   }

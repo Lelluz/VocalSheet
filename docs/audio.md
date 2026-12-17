@@ -58,7 +58,11 @@ I candidati del laboratorio richiedono consenso al download dal catalogo incluso
 
 La durata mostrata nelle card e conteggiata nelle scalette è quella verificata dai byte del solo asset nel ruolo `original` (**Traccia con voce**), indipendentemente dall’origine upload/Deezer/YouTube Music. Il ruolo `instrumental`, le anteprime temporanee e le durate nelle associazioni dei cataloghi non contribuiscono. Senza originale: **—** sulla card e zero nel totale; sostituzione/rimozione aggiornano il conteggio dopo commit. I secondi degli asset possono essere frazionari: il totale si arrotonda dopo la somma, con riporto corretto a 60 secondi.
 
-Il player usa la durata verificata della versione selezionata per il totale, il limite della barra e il cambio di traccia. Il totale segue lo stesso arrotondamento della card. Per gli MP3 a bitrate variabile senza indice, il browser può stimare la durata dai primi fotogrammi e sbagliare anche di decine di secondi. La posizione corrente e la precisione degli spostamenti dipendono ancora dal browser. Le anteprime temporanee usano i tempi del browser o la finestra disponibile per la base generata.
+Il player usa la durata verificata della versione selezionata per il totale, il limite della barra e il cambio di traccia. Il totale segue lo stesso arrotondamento della card. Per gli MP3 a bitrate variabile senza indice, il browser può stimare sia la durata sia la posizione in byte dai primi fotogrammi. Dopo un salto il tempo visualizzato può quindi essere corretto anche quando si sente un altro passaggio.
+
+Per gli MP3 salvati, voce e base, [il player](../src/audio-mp3.js) usa MediaSource quando il browser supporta `audio/mpeg`. Il server calcola un indice temporaneo ogni 32 fotogrammi. Il player legge blocchi di fotogrammi interi con Range autenticati fino a 64 KiB e mantiene una finestra mobile. Per un salto fuori finestra riparte poco prima del punto richiesto, così il decoder dispone anche dei fotogrammi precedenti. Il riferimento del karaoke resta `audio.currentTime`. I file già in libreria funzionano senza conversione o modifica delle sincronizzazioni.
+
+Per i WAV e nei browser privi di MediaSource per MP3 rimane la riproduzione nativa. In questi ultimi la precisione dei salti negli MP3 dipende dal browser. Le anteprime temporanee usano i tempi del browser o la finestra disponibile per la base generata.
 
 BPM e durata editoriale del brano sono rimossi dalla migrazione 008; normalizzazione e importazione non li ripristinano. I backup precedenti v1/v2 restano accettati scartando questi campi del brano, conservando durate e byte audio. Editor, A4, stampa e PDF non espongono BPM o durata.
 
@@ -147,6 +151,7 @@ Tutte le rotte sono private; il proprietario deriva dalla sessione. Scritture sp
 - `PUT /api/songs/:id/audio/original` e `/instrumental`: corpo binario `audio/mpeg` o `audio/wav`, `X-File-Name` percent-encoded; risposta workspace con ETag dopo il commit.
 - `DELETE` sulle medesime rotte: rimozione indipendente del ruolo.
 - `GET/HEAD /api/audio/:id`: solo asset ancora referenziati dal proprietario, `no-store`, Range singoli, suffissi e intervalli aperti; 416 per intervalli non validi o multipli.
+- `GET /api/audio/:id/index` restituisce per un MP3 ancora associato all’utente `step` (secondi ogni 32 fotogrammi) e `offsets` (posizioni in byte dei blocchi, più la fine esclusiva dell’ultimo). I tag ID3 sono esclusi. La scansione si interrompe alla disconnessione. Nessun indice viene salvato nel DB o nel backup.
 - `GET /api/audio/usage`: quota, limiti e spazio attivo.
 - `GET /api/deezer/search?q=...`: catalogo pubblico con query fino a 300 caratteri, timeout 10 secondi, risposta fino a 512 KiB, nessun redirect; endpoint e host fissi. Le anteprime sono ammesse solo da `https://cdnt-preview.dzcdn.net` e non attraversano il server.
 - `GET /api/deezer/status`: disponibilità del connettore per l’utente corrente e istruzioni di configurazione, senza validare l’ARL sul provider. Anche la ricerca restituisce questi campi.

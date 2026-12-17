@@ -19,8 +19,21 @@ export const audioLimits = () => ({ file: configured('VOCALSHEET_AUDIO_MAX_BYTES
 const within = (root, path) => { const part = relative(root, path); return !part || !isAbsolute(part) && part !== '..' && !part.startsWith('..' + sep); };
 const invalid = () => fail(400, 'AUDIO_FORMAT', 'Audio non valido. Scegli MP3 oppure WAV PCM mono/stereo a 8 o 16 bit.');
 
-// Only fixed-size headers are read; audio payloads are never buffered in their entirety.
+// 32 frames fit in a single 64 KiB Range even at the largest Layer III frame size.
+const indexStride = 32;
+
+export async function mp3Index(filename, limits, signal) {
+  const index = { offsets: [], step: 0 };
+  await scanAudio(filename, 'audio/mpeg', limits, false, index, signal);
+  return index;
+}
+
 export async function inspectAudio(filename, mime, limits = audioLimits(), generated = false) {
+  return scanAudio(filename, mime, limits, generated);
+}
+
+// Only fixed-size headers are read; audio payloads are never buffered in their entirety.
+async function scanAudio(filename, mime, limits, generated, seekIndex, signal) {
   const file = await open(filename, 'r');
   try {
     const size = (await file.stat()).size;
@@ -29,6 +42,7 @@ export async function inspectAudio(filename, mime, limits = audioLimits(), gener
     const read = async (offset, count) => {
       if (offset < 0 || offset + count > size || count > 65536) throw invalid();
       if (offset < cacheOffset || offset + count > cacheOffset + cached.length) {
+        signal?.throwIfAborted();
         cached = Buffer.alloc(Math.min(65536, size - offset)); cacheOffset = offset;
         const { bytesRead } = await file.read(cached, 0, cached.length, offset);
         if (bytesRead !== cached.length) throw invalid();
@@ -58,14 +72,15 @@ export async function inspectAudio(filename, mime, limits = audioLimits(), gener
       if (offset !== size || !format || !data) throw invalid();
       duration = data / format.rate / format.block;
     } else if (mime === 'audio/mpeg') {
-      let offset = 0, frames = 0, sampleRate;
+      let offset = 0, frames = 0, sampleRate, end = size;
       if (header.toString('ascii', 0, 3) === 'ID3') {
         const id3 = await read(0, 10);
         if (![3, 4].includes(id3[3]) || [...id3.subarray(6)].some(byte => byte > 127)) throw invalid();
         offset = 10 + id3.subarray(6).reduce((n, byte) => n * 128 + byte, 0) + (id3[3] === 4 && id3[5] & 16 ? 10 : 0);
       }
       while (offset < size) {
-        if (size - offset === 128 && (await read(offset, 3)).toString('ascii') === 'TAG') { offset = size; break; }
+        if (size - offset === 128 && (await read(offset, 3)).toString('ascii') === 'TAG') { end = offset; break; }
+        if (seekIndex && frames % indexStride === 0) seekIndex.offsets.push(offset);
         const frame = await read(offset, 4);
         const version = frame[1] >> 3 & 3, layer = frame[1] >> 1 & 3, index = frame[2] >> 4, frequency = frame[2] >> 2 & 3;
         if (frame[0] !== 255 || (frame[1] & 224) !== 224 || version === 1 || layer !== 1 || index === 0 || index === 15 || frequency === 3) throw invalid();
@@ -75,10 +90,13 @@ export async function inspectAudio(filename, mime, limits = audioLimits(), gener
         const bitrate = (version === 3 ? [0,32,40,48,56,64,80,96,112,128,160,192,224,256,320] : [0,8,16,24,32,40,48,56,64,80,96,112,128,144,160])[index];
         if (generated && (version !== 3 || rate !== 44100 || bitrate !== 256 || frame[3] >> 6 === 3)) throw invalid();
         offset += Math.floor((version === 3 ? 144000 : 72000) * bitrate / rate) + (frame[2] >> 1 & 1);
-        duration += (version === 3 ? 1152 : 576) / rate; frames++;
+        const seconds = (version === 3 ? 1152 : 576) / rate;
+        if (seekIndex && !frames) seekIndex.step = seconds * indexStride;
+        duration += seconds; frames++;
         if (duration > limits.duration) throw fail(413, 'AUDIO_DURATION', 'La durata supera il limite audio configurato.');
       }
-      if (offset !== size || frames < 2) throw invalid();
+      if (offset !== end || frames < 2) throw invalid();
+      if (seekIndex) seekIndex.offsets.push(end);
     } else throw invalid();
     if (!Number.isFinite(duration) || duration <= 0 || duration > limits.duration) throw fail(413, 'AUDIO_DURATION', 'La durata supera il limite audio configurato.');
     return { size, mime, duration };

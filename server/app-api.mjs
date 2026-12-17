@@ -6,7 +6,7 @@ import { isWorkspace, isPitchSemitones, setlistPitchOffsets, setlistLiveNotes, C
 import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, sessionFor, checkOrigin, publicUser, fail, audit, loginLimiter } from './auth.mjs';
 import { storeCover, validateImage } from './covers.mjs';
 import { exportBackup, checkBackupBudget, validateBackup, restoreBackup } from './backups.mjs';
-import { createAudioStorage, storeAudio, streamAudio, inspectAudio, replacedAudioBytes } from './audio-storage.mjs';
+import { createAudioStorage, storeAudio, streamAudio, inspectAudio, mp3Index, replacedAudioBytes } from './audio-storage.mjs';
 import { exportArchive, receiveArchive, restoreArchive } from './audio-backups.mjs';
 import { searchDeezer } from './deezer.mjs';
 import { searchLyrics } from './lyrics/index.mjs';
@@ -227,10 +227,25 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
         for (const song of backup.workspace.songs) delete song.audio;
         return json({ ...backup, ...(excludedAudio.length || excludedTiming ? { incomplete: true, excludedAudio } : {}) });
       }
-      const audio = /^\/audio\/([a-zA-Z0-9_-]{1,128})$/.exec(path);
+      const audio = /^\/audio\/([a-zA-Z0-9_-]{1,128})(\/index)?$/.exec(path);
       if (audio && ['GET', 'HEAD'].includes(method)) {
-        const asset = db.prepare('SELECT * FROM audio_assets WHERE user_id=? AND id=? AND EXISTS (SELECT 1 FROM song_audio WHERE user_id=? AND asset_id=audio_assets.id)').get(userId, audio[1], userId);
-        if (!asset) throw notFound(); return await streamAudio(req, res, asset, storage);
+        const find = () => db.prepare('SELECT * FROM audio_assets WHERE user_id=? AND id=? AND EXISTS (SELECT 1 FROM song_audio WHERE user_id=? AND asset_id=audio_assets.id)').get(userId, audio[1], userId);
+        const asset = find();
+        if (!asset) throw notFound();
+        if (!audio[2]) return await streamAudio(req, res, asset, storage);
+        if (method !== 'GET' || asset.mime !== 'audio/mpeg') throw notFound();
+        const controller = new AbortController();
+        res.once('close', () => controller.abort());
+        try {
+          const limits = { file: asset.size, duration: Math.ceil(asset.duration) };
+          const index = await mp3Index(storage.filePath(asset.storage_key), limits, controller.signal);
+          authorized();
+          if (find()?.storage_key !== asset.storage_key) throw notFound();
+          return json(index);
+        } catch (error) {
+          if (!controller.signal.aborted) throw error;
+          return;
+        }
       }
       const cover = /^\/covers\/([a-zA-Z0-9_-]+)$/.exec(path);
       if (cover && method === 'GET') {

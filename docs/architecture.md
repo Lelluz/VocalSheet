@@ -26,6 +26,7 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | `server/audio-storage.mjs`, `server/media-snapshots.mjs` | Validazione audio, storage privato, Range, staging, quote, pin, pulizia e snapshot DB/media. |
 | `server/generated-audio.mjs` | Staging effimero a blocchi della base generata, legato a sessione/sorgente/revisione, slot, pin e scadenza. L'API esegue il commit specifico. |
 | `src/audio-player.js`, `src/audio-editor.js` | Elemento audio persistente, risorse temporanee e interfaccia degli allegati. |
+| `src/audio-mp3.js` | Riproduzione degli MP3 salvati con MediaSource, [indice dei fotogrammi](audio.md#uso) calcolato da `server/audio-storage.mjs` e Range autenticati. |
 | `src/audio-pitch.js`, `src/audio-pitch-processor.js` | Grafo Web Audio a flusso, SoundTouchJS 2.1.1, percorso originale a zero e ciclo di vita del worklet locale. |
 | `src/audio-generated-preview.js` | Anteprima MP3 via MediaSource, finestra mobile/budget, hash incrementale e rilascio delle risorse. |
 | `src/deezer-client.js`, `server/deezer.mjs` | Ordinamento dei candidati e ricerca pubblica limitata, separati dall’acquisizione completa. |

@@ -5,7 +5,7 @@ import { readdirSync, writeFileSync, existsSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { testBackend, apiSession } from './helpers/database.mjs';
-import { wav } from './helpers/audio.mjs';
+import { mp3, wav } from './helpers/audio.mjs';
 import { readWorkspace, openDatabase } from '../server/db.mjs';
 import { createAudioStorage, inspectAudio } from '../server/audio-storage.mjs';
 import { archiveManifest, ARCHIVE_MAGIC } from '../server/audio-backups.mjs';
@@ -25,6 +25,31 @@ async function setup(t, options) {
   };
   return { ...backend, client, raw, upload: (role = 'original', bytes = wav(), options) => raw(`/songs/${song.id}/audio/${role}`, bytes, options) };
 }
+
+test('MP3 index follows frames, excludes tags and is private to the current attachment', async t => {
+  const { upload, client, db, admin, origin } = await setup(t);
+  const id3 = Buffer.from([73, 68, 51, 4, 0, 0, 0, 0, 0, 0]);
+  const tag = Buffer.alloc(128); tag.write('TAG');
+  const high = Buffer.alloc(522); high.set([255, 251, 160, 0]);
+  const bytes = Buffer.concat([id3, mp3(32), ...Array(32).fill(high), mp3(3), tag]);
+  const options = { headers: { 'Content-Type': 'audio/mpeg' } };
+  assert.equal((await upload('original', bytes, options)).status, 200);
+  const path = '/audio/' + readWorkspace(db, admin.id).songs[0].audio.original.id;
+  const index = path + '/index';
+  assert.equal((await fetch(origin + '/api' + index)).status, 401);
+  const other = apiSession(origin); await other.login('user@example.test');
+  assert.equal((await other.request(index)).status, 404);
+  const response = await client.request(index);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(response.data.offsets, [10, 10 + 32 * 417, 10 + 32 * (417 + 522), bytes.length - 128]);
+  assert.equal(response.data.step, 32 * 1152 / 44100);
+  assert.deepEqual((await client.request(path)).data, bytes);
+  assert.equal((await upload()).status, 200);
+  assert.equal((await client.request(index)).status, 404);
+  const replacement = readWorkspace(db, admin.id).songs[0].audio.original;
+  assert.equal((await client.request('/audio/' + replacement.id + '/index')).status, 404);
+});
 
 test('audio upload, shared song roles, private byte ranges, revisions, quota and failed replacement', async t => {
   const backend = await setup(t, { limits: { file: 40000, duration: 2, quota: 33000, concurrent: 2 } });

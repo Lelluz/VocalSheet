@@ -21,7 +21,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const uid = prefix => `${prefix}-${crypto.randomUUID()}`;
 const api = new ApiClient();
-const audioPlayer = new AudioPlayer(document);
+const audioPlayer = new AudioPlayer(document, { api });
 const audioCompanion = new RecoverableAudioCompanion();
 const paperViewport = new PaperViewport();
 api.onUnauthorized = () => { audioPlayer.reset(); void audioCompanion.forget(); };

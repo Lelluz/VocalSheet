@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { attachBackend, login, openSetlistAudio } from './backend.mjs';
 import { apiSession } from '../helpers/database.mjs';
-import { mp3, wav } from '../helpers/audio.mjs';
+import { vbrWithCues, wav } from '../helpers/audio.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 
 test('player and card agree on a VBR MP3 without a duration index, including at pitch −2', async ({ page, context }) => {
@@ -11,12 +11,20 @@ test('player and card agree on a VBR MP3 without a duration index, including at 
     await client.request('/songs', { method: 'POST', body: { id: 'vbr', title: 'Prova VBR', artist: 'Artista', lyrics: 'Testo' } });
     await client.request('/setlists', { method: 'POST', body: { id: 'live', name: 'Live', songIds: ['vbr'], pitchOffsets: { vbr: -2 } } });
     await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: 'vbr' } });
+    await page.addInitScript(() => {
+      const create = AudioContext.prototype.createGain;
+      AudioContext.prototype.createGain = function (...args) {
+        const gain = create.apply(this, args);
+        window.meter = this.createAnalyser();
+        window.meter.smoothingTimeConstant = 0;
+        window.meter.fftSize = 8192;
+        gain.connect(window.meter);
+        return gain;
+      };
+    });
     await page.goto('/'); await login(page);
     await openSetlistAudio(page, 'vbr');
-    // 9456 silent frames at 44.1 kHz, switching from 128 to 160 kb/s and back.
-    // Estimating from the first frames alone gives 4:38 instead of 4:07.
-    const high = Buffer.alloc(522); high.set([255, 251, 160, 0]);
-    const buffer = Buffer.concat([mp3(2000), ...Array(4900).fill(high), mp3(2556)]);
+    const buffer = vbrWithCues();
     await page.locator('[data-audio-file="original"]').setInputFiles({ name: 'voce.mp3', mimeType: 'audio/mpeg', buffer });
     await expect(page.locator('[data-audio-role="original"] [data-audio-status]')).toHaveText('Audio salvato.');
     await page.locator('[data-audio-file="instrumental"]').setInputFiles({ name: 'base.wav', mimeType: 'audio/wav', buffer: wav(59.75) });
@@ -33,8 +41,19 @@ test('player and card agree on a VBR MP3 without a duration index, including at 
     await expect(duration).toHaveText('4:07');
     expect(Number(await seek.getAttribute('max'))).toBeCloseTo(9456 * 1152 / 44100, 3);
     await expect(seek).toHaveAttribute('aria-valuetext', / di 4:07$/);
-    await seek.fill('120');
-    await expect.poll(() => audio.evaluate(element => element.currentTime)).toBeGreaterThanOrEqual(120);
+    await page.locator('[data-action="karaoke"]').click();
+    await expect(page.locator('[data-manual]')).toBeVisible();
+    // Measure the actual output after pitch, not just the clock used to display the lyrics.
+    for (const [second, hz] of [[185, 612.5], [240, 1225], [185, 612.5]]) {
+      await seek.fill(String(second));
+      await expect.poll(() => audio.evaluate((element, target) => {
+        if (element.seeking || element.currentTime < target + 0.3 || element.currentTime > target + 2) return 0;
+        const meter = window.meter, bins = new Float32Array(meter.frequencyBinCount);
+        meter.getFloatFrequencyData(bins);
+        return bins.indexOf(Math.max(...bins)) * meter.context.sampleRate / meter.fftSize;
+      }, second)).toBeCloseTo(hz * 2 ** (-2 / 12), -1);
+    }
+    await page.locator('.karaoke [data-exit]').click();
     await page.setViewportSize({ width: 360, height: 780 });
     await page.getByLabel('Versione audio').selectOption('instrumental');
     await expect(duration).toHaveText('1:00');
