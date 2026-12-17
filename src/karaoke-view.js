@@ -4,6 +4,7 @@ import { mappedTime } from './karaoke.js';
 import { timeline, originalTime, transferPosition, verseHTML } from './karaoke-session.js';
 import { karaokeEditor } from './karaoke-editor.js';
 import { wordPainter } from './karaoke-cues.js';
+import { timingCredits } from './timing-origin.js';
 
 const seconds = ms => (ms / 1000).toFixed(3) + ' s';
 const states = { incompatible: 'Base incompatibile', unverified: 'Base da verificare', verified: 'Base verificata' };
@@ -277,6 +278,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       <div data-full-text hidden></div>
     </div>
     <div data-guide></div>
+    ${timingCredits(doc?.origin, escape)}
     <div class="k-notice" role="status" data-gap></div>
     <div class="k-tools">
       ${expected.original && track.verses.length ? `<button class="button secondary" data-search aria-label="Cerca sincronizzazione online">${icon('search')}

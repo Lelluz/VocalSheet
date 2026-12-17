@@ -33,7 +33,7 @@ export function wordPainter(line, verse, lyrics, parts, guide, motion) {
   let current, count = 0;
 
   function follow() {
-    if (!current || !stage.clientHeight || stage.scrollHeight <= stage.clientHeight) return;
+    if (!current || !stage?.clientHeight || stage.scrollHeight <= stage.clientHeight) return;
     const top = mark.offsetTop, bottom = top + mark.offsetHeight;
     if (top < stage.scrollTop || bottom > stage.scrollTop + stage.clientHeight - 8) {
       stage.scrollTop = Math.max(0, top - stage.clientHeight * .3);
@@ -55,7 +55,7 @@ export function wordPainter(line, verse, lyrics, parts, guide, motion) {
     }
     while (count < sung) nodes[count++].classList.add('k-sung');
     while (count > sung) nodes[--count].classList.remove('k-sung');
-    guide.textContent = word ? sourceLabel(word) : countdown ? `Attacco tra ${countdown} s`
+    if (guide) guide.textContent = word ? sourceLabel(word) : countdown ? `Attacco tra ${countdown} s`
       : active && !parts.length ? 'Frase' : '';
     fill(progress);
   }

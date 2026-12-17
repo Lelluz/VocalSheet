@@ -2,12 +2,22 @@ import { invalidQuery, lyricsResult, searchMetadata } from './common.mjs';
 import { lyricsClient } from './http.mjs';
 import { lrclib } from './lrclib.mjs';
 import { betterLyrics, isBetterSource } from './better-lyrics.mjs';
+import { paxsenix, unison } from './catalogs.mjs';
 
 export function createLyricsSearch({ parseTiming, ...options } = {}) {
   const getLibrary = lyricsClient(options);
   const getBetter = lyricsClient(options);
+  const getUnison = lyricsClient({ ...options, reportBusy: true });
+  const getPaxsenix = lyricsClient({ ...options, reportBusy: true });
   return async (input, { signal, timing = parseTiming } = {}) => {
     const source = input?.source;
+    if (timing && (source === 'unison' || source === 'paxsenix')) {
+      const lookup = source === 'unison' ? unison : paxsenix;
+      const getJson = source === 'unison' ? getUnison : getPaxsenix;
+      const response = await lookup(input, { getJson, signal, parseTiming: timing });
+      signal?.throwIfAborted();
+      return response;
+    }
     // SimpMusic consente la consultazione sul proprio sito. L'LRC incollato resta locale.
     if (source === 'simpmusic') {
       if (!timing || Object.keys(input).length !== 2 || typeof input.lrc !== 'string' || !input.lrc.trim()) throw invalidQuery();

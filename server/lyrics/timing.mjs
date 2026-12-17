@@ -31,19 +31,29 @@ function interval(tag) {
 
 function paragraphs(raw, add, issues) {
   const spans = [];
-  let line;
+  let line, backing = 0, hasBacking = false;
   readXml(raw, {
     open(tag, path) {
       if (path[1] === 'head') return;
+      if (backing || Object.values(tag.attributes).some(a => a.local === 'role' && a.value === 'x-bg')) {
+        backing++;
+        if (line) hasBacking = true;
+        issues.add('backing');
+        return;
+      }
       if (tag.attributes.timeContainer?.value === 'seq'
         || Object.values(tag.attributes).some(a => a.local === 'timeBase' && a.value !== 'media')) reject();
-      if (tag.local === 'p') line = { text: '', ...interval(tag), fragments: [] };
+      if (tag.local === 'p') {
+        line = { text: '', ...interval(tag), fragments: [] };
+        hasBacking = false;
+      }
       if (!line) return;
       if (tag.local === 'br') line.text += '\n';
       if (tag.local === 'span') spans.push({ from: line.text.length, ...interval(tag), nested: false });
     },
-    text(chunk) { if (line) line.text += chunk; },
+    text(chunk) { if (line && !backing) line.text += chunk; },
     close(tag, path) {
+      if (backing) { backing--; return; }
       if (!line || path[1] === 'head') return;
       if (tag.local === 'span') {
         const { nested, ...part } = spans.pop();
@@ -66,7 +76,7 @@ function paragraphs(raw, add, issues) {
             add({ text, start: null, end: null, fragments });
             base += text.length + 1;
           }
-        } else add(line);
+        } else if (!hasBacking || line.text.trim()) add(line);
         line = undefined;
       }
     },
@@ -120,7 +130,13 @@ function markers(source, raw, doc, add, issues) {
         repeated ||= marker.repeated;
         const fragments = marker.repeated ? [] : lrcFragments(marker.fragments);
         if (marker.repeated && marker.fragments.includes('<')) issues.add('repeated-markers');
-        add({ text, start: marker.time, end: null, fragments });
+        // Un marcatore vuoto finale in Enhanced LRC chiude il verso.
+        // Non attribuire la stessa fine all'ultima parola.
+        let end = null;
+        if (['unison', 'paxsenix'].includes(source) && fragments.length && fragments.at(-1).from === text.length) {
+          end = fragments.pop().start;
+        }
+        add({ text, start: marker.time, end, fragments });
       }
     },
   });
@@ -221,10 +237,10 @@ function parseDocument({ source, externalId, status }, raw, format = formats[sou
   try {
     if (!doc.origin.format || typeof raw !== 'string' || raw.length > 500000 || !raw.isWellFormed()) reject();
     if (format === 'lyricsfile') lyricsfileLines(raw, add, issues);
-    else if (source === 'better-lyrics') paragraphs(raw, add, issues);
+    else if (format === 'ttml') paragraphs(raw, add, issues);
     else markers(source, raw, doc, add, issues);
     checkLines(doc, issues);
-    if (format === 'lyricsfile') separateLines(doc.lines, issues);
+    if (format === 'lyricsfile' || source === 'unison' || source === 'paxsenix') separateLines(doc.lines, issues);
     doc.issues = [...issues];
   } catch {
     doc.lines = [];
@@ -236,8 +252,8 @@ function parseDocument({ source, externalId, status }, raw, format = formats[sou
 
 // LRCLIB può fornire due trascrizioni diverse per lo stesso ID. Non combinare
 // i loro assi temporali e non dedurre la presenza di parole da hasWordSync.
-export function parseTiming(result, raw, lyricsfile) {
-  const fallback = parseDocument(result, raw);
+export function parseTiming(result, raw, lyricsfile, format) {
+  const fallback = parseDocument(result, raw, format);
   if (result.source !== 'lrclib' || !lyricsfile || result.status === 'instrumental') return fallback;
   const doc = parseDocument({ ...result, status: 'available' }, lyricsfile, 'lyricsfile');
   const usable = line => line.text.trim() && (line.start !== null || line.end !== null || line.fragments.length);

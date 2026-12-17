@@ -222,6 +222,8 @@ Sono **quattro fonti su due servizi HTTP**. Un guasto di Better Lyrics può rend
 
 **Due verifiche opzionali a basso costo.** Nella valutazione dei singoli connettori erano emersi anche [SimpMusic](https://github.com/maxrave-dev/lyrics-frontend) e [Unison](https://github.com/better-lyrics/unison). Tenerli fuori dalle quattro fonti iniziali. Per il primo riprovare la lettura per ID YouTube dopo i 403 osservati. Per il secondo verificare compatibilità della distribuzione, crediti e link al contributore anche nei flussi offline. Documentare l’esito prima di proporne l’attivazione. Per tutte le fonti verificare condizioni di conservazione, modifica, stampa e PDF e la provenienza dichiarata. Escludere intermediari che usano il servizio dismesso. Segnalare ogni provenienza non dimostrabile.
 
+**Esito per le sincronizzazioni.** Le quattro fonti del testo restano invariate. [SimpMusic](karaoke-fase2.md#simpmusic) usa l’incolla locale. Per [Unison](karaoke-cataloghi.md) sono disponibili confronto, crediti e link anche dopo il ripristino offline.
+
 **Fuori da questa consegna** restano ricerca parallela automatica, priorità configurabili, punteggi di corrispondenza, cache persistente, importazione di file, salvataggio dei tempi, karaoke e altri connettori per i testi. Il [piano karaoke](piano-karaoke.md) resta separato. YouTube Music e Deezer mantengono le funzioni audio attuali. Nessuna nuova ricerca audio obbligatoria per trovare un testo.
 
 ## 2. Inventario e preparazione

@@ -2,6 +2,7 @@ import { icon, refreshIcons } from './icons.js';
 import { savedVerses, complete } from './karaoke-alignment.js';
 import { mappedTime } from './karaoke.js';
 import { compareSaved } from './karaoke-panel.js';
+import { timingCredits } from './timing-origin.js';
 import { lyricTimeline, timelineHTML, timestamp } from './karaoke-timeline.js';
 import { timingDraft, mapDraft, checkDraft, emptyLine, putLine, editPart, moveSelection } from './karaoke-session.js';
 
@@ -53,6 +54,7 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
       <button class="text-button" data-redo>${icon('rotate-ccw')} Ripeti</button>
       <button class="text-button" data-reset title="Ripristina ultima versione salvata">Ripristina</button>
       <span data-state></span>
+      ${timingCredits(doc?.origin, escape)}
     </div>
     ${mapping ? `<div class="k-monitor">
       <strong data-clock></strong><div data-cues aria-live="off"></div>

@@ -1,5 +1,6 @@
 import { compareTiming, complete, savedVerses } from './karaoke-alignment.js';
 import { isLyricsOrigin } from './model.js';
+import { isCatalogOrigin, lrcCredits } from './timing-origin.js';
 
 export const timingLimit = 6 * 1024 * 1024;
 export const mapLimit = 256 * 1024;
@@ -89,7 +90,7 @@ export function validateDocument(doc, lyrics, textHash) {
   const { recording: audio, origin, offsetMs } = doc;
   check(only(audio, ['id', 'hash', 'durationMs']) && typeof audio.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(audio.id)
     && hash(audio.hash) && uint(audio.durationMs) && audio.durationMs > 0);
-  check(isLyricsOrigin(origin) || (only(origin, ['source', 'externalId'])
+  check(isLyricsOrigin(origin) || isCatalogOrigin(origin) || (only(origin, ['source', 'externalId'])
     && ['manual', 'ai', 'simpmusic'].includes(origin.source) && origin.externalId === null));
   const verses = new Map(savedVerses(lyrics).map(row => [row.index, row]));
   check(verses.size <= 20000, 'Il testo supera 20.000 righe cantabili.');
@@ -178,24 +179,25 @@ export function exportLrc(lyrics, doc, map = null) {
     rows.push('[' + pad(Math.floor(cs / 6000)) + ':' + pad(Math.floor(cs / 100) % 60) + '.' + pad(cs % 100) + ']'
       + lyrics.slice(line.from, line.to));
   }
-  return { text: rows.length ? rows.join('\n') + '\n' : '', missing: savedVerses(lyrics).length - rows.length };
+  return { text: rows.length ? lrcCredits(doc.origin) + rows.join('\n') + '\n' : '', missing: savedVerses(lyrics).length - rows.length };
 }
 
 export function timingProposal(lyrics, timing, durationMs) {
   const comparison = compareTiming(lyrics, timing, { durationMs });
   check(comparison.lines.length + comparison.missing.length <= 20000, 'Il testo supera 20.000 righe cantabili.');
-  const lines = [];
+  const lines = [...comparison.recovered];
   const timed = part => part.start !== null || part.end !== null;
   for (const { sourceIndex, words, ...line } of comparison.lines) {
     const raw = timing.lines[sourceIndex];
     // Non-lexical fragments are portable only with identical spelling and spacing.
-    const fragments = raw.text === lyrics.slice(line.from, line.to)
+    const fragments = line.fragments ?? (raw.text === lyrics.slice(line.from, line.to)
       ? raw.fragments.filter(part => timed(part) && part.word === undefined && raw.text.slice(part.from, part.to).trim())
-        .map(({ from, to, start, end }) => ({ from: line.from + from, to: line.from + to, start, end })) : [];
+        .map(({ from, to, start, end }) => ({ from: line.from + from, to: line.from + to, start, end })) : []);
     const matched = words.filter(timed);
     if (timed(line) || matched.length || fragments.length) lines.push({ ...line, words: matched, fragments });
   }
-  const { source, externalId } = timing.origin;
-  return { comparison, content: { version: 1, origin: { source, externalId }, offsetMs: 0, lines, pauses: comparison.pauses,
+  lines.sort((a, b) => a.index - b.index);
+  const { format, ...origin } = timing.origin;
+  return { comparison, content: { version: 1, origin, offsetMs: 0, lines, pauses: comparison.pauses,
     ...(comparison.ambiguous.length ? { ambiguous: comparison.ambiguous } : {}) } };
 }

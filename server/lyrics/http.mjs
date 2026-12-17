@@ -28,7 +28,7 @@ async function readJson(response, signal) {
 }
 
 // Un client per servizio HTTP. Il limite vale anche per le letture di dettaglio.
-export function lyricsClient({ fetchImpl = fetch, now = Date.now, timeoutMs = 10000 } = {}) {
+export function lyricsClient({ fetchImpl = fetch, now = Date.now, timeoutMs = 10000, reportBusy = false } = {}) {
   let nextRequest = 0;
   let pending = false;
   return async (url, { signal, provider }) => {
@@ -48,6 +48,9 @@ export function lyricsClient({ fetchImpl = fetch, now = Date.now, timeoutMs = 10
         const time = now();
         const delay = retryDelay(response.headers.get('retry-after'), time);
         nextRequest = time + delay * 1000;
+        if (reportBusy && response.status === 503) {
+          throw Object.assign(fail(503, 'LYRICS_BUSY', 'Fonte temporaneamente occupata.'), { retryAfter: delay });
+        }
         throw limited(delay);
       }
       if (response.status === 401) throw fail(502, 'LYRICS_AUTH', 'La fonte richiede una chiave o un accesso esterno.');

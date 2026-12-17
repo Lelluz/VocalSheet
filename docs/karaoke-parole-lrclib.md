@@ -43,7 +43,7 @@
 
 ## Scelta e salvataggio
 
-Da **Cerca sincronizzazione online** confronta i risultati. La **Versione importata** rimane in testa. La ricerca conta le parole nella trascrizione temporizzata del catalogo. L'anteprima e il riepilogo dei tempi salvati usano il tuo testo, incluse le righe senza riscontro. **Parole evidenziabili** conta quante possono accendersi durante il canto, comprese quelle con un limite di visualizzazione ricavato da un marcatore vicino.
+Da **Cerca sincronizzazione online** confronta i risultati. La **Versione importata** rimane in testa. Dalla [Sessione 3](karaoke-cataloghi.md) il conteggio della fonte si trova in **Catalogo e marcatori**. L’elenco, l’anteprima e il riepilogo dei tempi salvati usano il tuo testo, incluse le righe senza riscontro. **Parole evidenziabili** conta quante possono accendersi durante il canto, comprese quelle con un limite di visualizzazione ricavato da un marcatore vicino.
 
 | Indicazione | Significato |
 | --- | --- |

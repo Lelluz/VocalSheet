@@ -73,7 +73,7 @@ export function moveSelection(draft, first, last, delta) {
 // Una fine di visualizzazione non entra nel documento né nell'editor. Non
 // scavalcare parole mancanti, pause lunghe o l'ultima parola di un verso.
 function displayWords(line, verse, source) {
-  if (source !== 'lrclib') return line.words.filter(complete);
+  if (!['lrclib', 'unison', 'paxsenix'].includes(source)) return line.words.filter(complete);
   const positions = new Map(verse.tokens.map((token, i) => [verse.from + token.from, i]));
   const result = [];
   let fragment = 0;

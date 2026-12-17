@@ -79,6 +79,8 @@ Studia il [riempimento progressivo di Echo Music](https://github.com/EchoMusicAp
 
 ## Sessione 3 · Copertura di altri cataloghi
 
+**Completata il 17 dicembre 2026.** [Confronto sui 22 titoli, condizioni, risultati e collaudo](karaoke-cataloghi.md). Integrati Unison e Paxsenix per ID. YouLyPlus non raggiungibile nelle prove.
+
 Confronta YouLyPlus, Paxsenix e Unison sullo stesso campione della sessione 1. Verifica condizioni d’uso, disponibilità, requisiti di accesso, formati e copertura aggiuntiva. Integra soltanto le fonti compatibili con la ricerca esplicita e i vincoli di privacy di VocalSheet. Documenta i risultati per fonte.
 
 L’eventuale allineamento tramite AI locale e la generazione di video karaoke restano fuori da queste tre sessioni.

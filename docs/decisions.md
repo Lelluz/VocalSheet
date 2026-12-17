@@ -314,3 +314,9 @@ La maggior parte degli attacchi osservati non ha una fine. L'indice usato in ant
 Nella [seconda sessione sulle parole](karaoke-canto.md), la modalità predefinita **Parole automatiche** completa le lacune solo nell’indice del canto. **Parole precise** conserva la regola di D30 sugli attacchi. **Frasi** richiede entrambi gli estremi della riga. I marcatori e le correzioni restano vincolanti. Le ripetizioni mantengono gli indici del testo salvato. L’anteprima di importazione e i conteggi continuano a descrivere la fonte effettiva.
 
 L’account conserva la preferenza facoltativa in SQLite, inclusa nel backup del workspace. Questo permette di cambiare visualizzazione per tutte le scalette senza scrivere nel documento condiviso. La progressione segue il media a ogni fotogramma, così un salto o una pausa interrompe subito l’avanzamento. La riduzione del movimento mantiene un segno statico. Le verifiche con segnali sintetici distinguono la risposta del browser dall’accuratezza musicale.
+
+## D32 — Confronto delle sincronizzazioni
+
+Nella [terza sessione sulle parole](karaoke-cataloghi.md) la ricerca esplicita comprende Unison con attribuzione e Paxsenix con il solo ID pubblico del brano Apple Music. La ricerca per nome di Paxsenix ha negato l’accesso e le istanze disponibili di YouLyPlus non hanno restituito documenti. Le fonti del testo rimangono invariate.
+
+LRCLIB resta iniziale. Il confronto tra servizi è facoltativo e ammette risposte parziali. La scelta si basa sui tempi trasferibili al testo salvato. Una sequenza di almeno tre parole consecutive e univoche può conservare marcatori interni anche quando cambiano gli a capo. Le frasi restano prive di estremi se manca il riscontro integrale. Ogni versione ha un proprio asse temporale. Solo una conferma esplicita sostituisce il documento. Le attribuzioni dei tempi viaggiano con esso anche offline.

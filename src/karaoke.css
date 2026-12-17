@@ -51,9 +51,9 @@
     container-type: size; overflow-anchor: none;
     border-radius: var(--radius-panel); background: var(--theme-surface);
     box-shadow: var(--theme-shadow); border: 1px solid var(--line); padding: 24px; text-align: center;
-    --k-fill: #006853; --k-highlight: #def4ea;
   }
-  :root[data-theme='dark'] .k-stage { --k-fill: #60efc5; --k-highlight: #163831; }
+  :is(.k-stage, .timing-verse) { --k-fill: #006853; --k-highlight: #def4ea; }
+  :root[data-theme='dark'] :is(.k-stage, .timing-verse) { --k-fill: #60efc5; --k-highlight: #163831; }
   .k-stage [data-cues] {
     width: 100%; padding-top: clamp(0px, 36cqh - 1.65em, 30cqh);
     font-size: clamp(26px, 4.25vw, 54px); line-height: 1.4; font-weight: 750; letter-spacing: -.025em;
@@ -77,22 +77,22 @@
   .karaoke mark { background: var(--accent); color: var(--theme-input); border-radius: .12em; }
   .k-stage .singing { color: var(--k-fill); }
   .k-stage .k-words { color: var(--theme-text); text-decoration: none; }
-  .k-stage .k-sung { color: var(--k-fill); }
-  .k-stage mark {
+  :is(.k-stage, .timing-verse) .k-sung { color: var(--k-fill); }
+  :is(.k-stage, .timing-verse) mark {
     color: var(--theme-text); background: var(--k-highlight);
     box-shadow: 0 .065em var(--k-fill); box-decoration-break: clone;
   }
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     @supports (background-clip: text) {
-      .k-stage mark span {
+      :is(.k-stage, .timing-verse) mark span {
         background: linear-gradient(90deg, var(--k-fill) calc(var(--sweep) - .055em), currentColor calc(var(--sweep) + .055em));
         background-clip: text; -webkit-text-fill-color: transparent;
       }
     }
   }
   @media (forced-colors: active) {
-    .k-stage mark { text-decoration: underline double; }
-    .k-stage .k-sung { text-decoration: underline; }
+    :is(.k-stage, .timing-verse) mark { text-decoration: underline double; }
+    :is(.k-stage, .timing-verse) .k-sung { text-decoration: underline; }
   }
   .karaoke [data-full-text] { margin-inline: auto; text-align: left; font-size: 20px; }
   .k-notice { text-align: center; color: var(--accent); margin-bottom: 8px; }

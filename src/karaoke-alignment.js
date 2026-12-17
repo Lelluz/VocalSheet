@@ -63,6 +63,84 @@ export function pairs(local, online, issues, ambiguous = new Set()) {
   return matches.filter(Boolean);
 }
 
+const graphemes = new Intl.Segmenter('it', { granularity: 'grapheme' });
+
+// Riposiziona le sillabe solo se i grafemi della parola coincidono. Le
+// differenze nella punteggiatura esterna non cambiano la parola cantata.
+function syllables(raw, tokens) {
+  const grouped = new Map();
+  let k = 0;
+  for (const part of raw.fragments) {
+    if (part.word !== undefined || part.start === null && part.end === null) continue;
+    while (tokens[k]?.to <= part.from) k++;
+    const token = tokens[k];
+    if (!token || token.from >= part.to || tokens[k + 1]?.from < part.to) continue;
+    if (!grouped.has(token.from)) grouped.set(token.from, []);
+    grouped.get(token.from).push(part);
+  }
+  return grouped;
+}
+
+function mapPieces(savedText, from, to, raw, token, pieces) {
+  if (!pieces) return [];
+  const split = text => Array.from(graphemes.segment(text), item => item);
+  const local = split(savedText.slice(from, to)), remote = split(raw.text.slice(token.from, token.to));
+  const key = item => item.segment.normalize('NFC').toLowerCase().replace(/[’ʼ]/g, "'");
+  if (local.length !== remote.length || !local.every((item, i) => key(item) === key(remote[i]))) return [];
+  const offsets = new Map(remote.map((item, i) => [token.from + item.index, from + local[i].index]));
+  offsets.set(token.to, to);
+  const result = [];
+  for (const part of pieces) {
+    const start = offsets.get(Math.max(part.from, token.from)), end = offsets.get(Math.min(part.to, token.to));
+    if (start === undefined || end === undefined) return [];
+    result.push({ from: start, to: end, start: part.start, end: part.end });
+  }
+  return result;
+}
+
+// Solo parole obbligate in sequenze contigue fra due versi già identificati.
+// Non estendere i tempi della frase su un a capo diverso o attraverso una pausa.
+function recoverWords(savedText, local, online, links, doc, issues, ambiguous) {
+  const rows = new Map();
+  const flatten = verses => verses.flatMap(row => row.tokens.map(token => ({ ...token, row })));
+  let left = 0, right = 0, budget = 2000000;
+  for (const [i, j] of [...links, [local.length, online.length]]) {
+    const saved = local.slice(left, i), remote = online.slice(right, j);
+    left = i + 1;
+    right = j + 1;
+    if (!saved.length || !remote.some(row => doc.lines[row.index].fragments.length)
+      || saved.some(row => ambiguous.has(row.index))) continue;
+    const a = flatten(saved), b = flatten(remote);
+    if ((budget -= a.length * b.length) < 0) { issues.add('comparison-limit'); break; }
+    const alignment = pairs(a, b, issues);
+    const parts = new Map(remote.map(row => {
+      const raw = doc.lines[row.index];
+      return [row.index, { raw, pieces: syllables(raw, row.tokens),
+        markers: new Map(raw.fragments.filter(part => part.word !== undefined).map(part => [part.word, part])) }];
+    }));
+    for (let k = 0; k < alignment.length;) {
+      const [x, y] = alignment[k];
+      let n = 1;
+      while (alignment[k + n]?.[0] === x + n && alignment[k + n][1] === y + n) n++;
+      k += n;
+      if (n < 3) continue;
+      for (let h = 0; h < n; h++) {
+        const { row, from, to } = a[x + h], token = b[y + h];
+        const { raw, pieces, markers } = parts.get(token.row.index);
+        const part = markers.get(token.from);
+        const fragments = mapPieces(savedText, row.from + from, row.from + to, raw, token, pieces.get(token.from));
+        if (!fragments.length && (!part || part.start === null && part.end === null)) continue;
+        const { index } = row;
+        if (!rows.has(index)) rows.set(index, { index, from: row.from, to: row.to,
+          start: null, end: null, words: [], fragments: [] });
+        if (fragments.length) rows.get(index).fragments.push(...fragments);
+        else rows.get(index).words.push({ from: row.from + from, to: row.from + to, start: part.start, end: part.end });
+      }
+    }
+  }
+  return [...rows.values()];
+}
+
 export function compareTiming(savedText, doc, { durationMs, incompatible = false } = {}) {
   const issues = new Set(doc.issues);
   const local = savedVerses(savedText);
@@ -73,12 +151,17 @@ export function compareTiming(savedText, doc, { durationMs, incompatible = false
   for (const [i, j] of links) {
     const a = local[i], b = online[j], line = doc.lines[b.index];
     const parts = new Map(line.fragments.filter(p => p.word !== undefined).map(p => [p.word, p]));
+    const pieces = ['unison', 'paxsenix'].includes(doc.origin?.source) && line.text !== savedText.slice(a.from, a.to)
+      ? syllables(line, b.tokens) : null;
+    const fragments = [];
     const tokens = a.tokens.map((token, k) => {
       const part = parts.get(b.tokens[k].from);
+      if (pieces) fragments.push(...mapPieces(savedText, a.from + token.from, a.from + token.to,
+        line, b.tokens[k], pieces.get(b.tokens[k].from)));
       return { from: a.from + token.from, to: a.from + token.to, start: part?.start ?? null, end: part?.end ?? null };
     });
     lines.push({ index: a.index, sourceIndex: b.index, from: a.from, to: a.to,
-      start: line.start, end: line.end, words: tokens });
+      start: line.start, end: line.end, words: tokens, ...(pieces ? { fragments } : {}) });
     matched.add(i);
     used.add(j);
   }
@@ -89,7 +172,11 @@ export function compareTiming(savedText, doc, { durationMs, incompatible = false
   const outside = part => part.start >= durationMs || part.end > durationMs;
   if (durationMs !== undefined && doc.lines.some(line => outside(line) || line.fragments.some(outside))) issues.add('outside');
   const pauses = doc.lines.filter(line => line.pause).map(({ start, end }) => ({ start, end }));
+  const recovered = missing.length && extra.length && !pauses.length && !issues.has('comparison-limit')
+    && ['unison', 'paxsenix', 'lrclib'].includes(doc.origin?.source)
+    ? recoverWords(savedText, local, online, links, doc, issues, ambiguous) : [];
   return { lines, missing, extra, pauses, ambiguous: missing.filter(index => ambiguous.has(index)),
+    recovered,
     issues: [...issues], recording: incompatible ? 'incompatible' : 'unverified' };
 }
 

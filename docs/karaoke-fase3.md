@@ -17,6 +17,8 @@
 
 **Cerca sincronizzazione online** apre il [confronto della fase 2](karaoke-fase2.md) sul testo salvato. Seleziona la fonte, cerca e confronta le versioni. Puoi salvare subito o ascoltare la traccia con voce nel mini player. LRCLIB spesso fornisce soltanto gli attacchi. Una riga senza fine resta da completare. Le ripetizioni ambigue sono indicate singolarmente. **Sostituisci sincronizzazione** elimina le correzioni precedenti. **Tempi e LRC** mostra il documento e permette di esportare o eliminare la sincronizzazione.
 
+Con [**Confronta fonti**](karaoke-cataloghi.md) puoi limitare l’elenco alle versioni con parole o frammenti e cambiare **Versione in ascolto** mentre suona la registrazione. Il colore segue i marcatori disponibili in modalità precisa. L’anteprima non cambia la preferenza di canto.
+
 Per [SimpMusic](karaoke-fase2.md#simpmusic) apri il sito dal pannello, copia **Synced lyrics** e incolla le righe con i tempi in VocalSheet. **Confronta tempi** avvia il confronto locale.
 
 ## Da zero o da tempi parziali

@@ -1,6 +1,8 @@
 import { lyricsSearch, timingSources, timingSummary } from './lyrics-search.js';
 import { savedVerses } from './karaoke-alignment.js';
-import { timeline, verseHTML } from './karaoke-session.js';
+import { timeline } from './karaoke-session.js';
+import { wordPainter } from './karaoke-cues.js';
+import { timingCredits } from './timing-origin.js';
 import { exportLrc, timingProposal, validateDocument } from './karaoke.js';
 import { formatDuration } from './model.js';
 import { icon, refreshIcons } from './icons.js';
@@ -44,6 +46,7 @@ function savedView(snapshot, escape) {
   const base = !expected.instrumental ? 'absent' : map?.status || 'unverified';
   return `<h3>Tempi salvati · revisione ${doc.revision}</h3>
     <p>${escape(labels[doc.origin.source])}${doc.origin.externalId ? ' · ' + escape(doc.origin.externalId) : ''} · Testo rev. ${doc.textRevision} · Ritardo ${doc.offsetMs} ms</p>
+    ${timingCredits(doc.origin, escape)}
     <p>Traccia con voce · ${states[original]} &nbsp; Base · ${states[base]}</p>
     ${original !== 'verified' ? '<p>I tempi restano riferiti alla registrazione storica.</p>' : ''}
     ${timingSummary(doc, lyrics, timeline(lyrics, doc))}
@@ -73,7 +76,7 @@ function downloadLrc(result, base) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-function bindTimingPlayer(preview, player, song, original, offset, track, escape) {
+function bindTimingPlayer(preview, player, song, original, offset, track, started) {
   const { audio } = player;
   const events = new AbortController();
   const toggle = preview.querySelector('[data-toggle-audio]');
@@ -83,9 +86,9 @@ function bindTimingPlayer(preview, player, song, original, offset, track, escape
   const duration = original.durationMs / 1000;
   const current = () => player.assetId === original.id;
   const playing = () => current() && (player.starting || !audio.paused);
-  let started = false;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const cue = preview.querySelector('[data-preview-verse]');
-  let frame, last;
+  let frame, last, painter;
 
   function highlight() {
     cancelAnimationFrame(frame);
@@ -93,11 +96,16 @@ function bindTimingPlayer(preview, player, song, original, offset, track, escape
     const position = current() ? audio.currentTime : seek.valueAsNumber;
     const ms = position * 1000 - offset.valueAsNumber;
     const state = track.at(current() && (audio.ended || audio.error) ? null : ms);
-    if (state.row !== last?.row || state.word !== last?.word || state.active !== last?.active) {
-      cue.innerHTML = verseHTML(song.lyrics, track.verses[state.row], state.word, escape);
-      cue.classList.toggle('is-active', Boolean(state.active));
-      last = state;
+    if (state.row !== last?.row) {
+      const verse = track.verses[state.row];
+      cue.textContent = song.lyrics.slice(verse.from, verse.to);
+      cue.classList.remove('k-words');
+      painter = wordPainter(cue, verse, song.lyrics, track.wordsAt(state.row), null, motion);
     }
+    if (state.row !== last?.row || state.word !== last?.word || state.active !== last?.active || state.sung !== last?.sung) {
+      painter.paint(state);
+      last = state;
+    } else painter.fill(state.progress);
     if (current() && !audio.paused && !audio.ended && !audio.error) frame = requestAnimationFrame(highlight);
   }
 
@@ -156,10 +164,11 @@ function bindTimingPlayer(preview, player, song, original, offset, track, escape
     audio.addEventListener(event, update, { signal: events.signal });
   }
   update();
-  return () => {
+  return keepPlaying => {
     events.abort();
     cancelAnimationFrame(frame);
-    if (started && current()) pause();
+    if (!keepPlaying && started && current()) pause();
+    return started;
   };
 }
 
@@ -231,10 +240,10 @@ export function timingPanel(root, { api, song, player, escape, back, commit, kar
   }
 
   function search() {
-    disposeSearch = lyricsSearch(root, { api, escape, song, fields: song, back: overview, timingPreview });
+    disposeSearch = lyricsSearch(root, { api, escape, song, fields: song, back: overview, timingPreview, expected: snapshot.expected });
   }
 
-  function timingPreview({ timing }, preview, close, delay = '0') {
+  function timingPreview({ timing, lyrics: transcript, assessment }, preview, close, delay = '0', started = false) {
     const { document: previous, lyrics, expected } = snapshot;
     const original = expected.original;
     let proposal;
@@ -246,19 +255,21 @@ export function timingPanel(root, { api, song, player, escape, back, commit, kar
       return;
     }
     const { content, comparison } = proposal;
-    const track = timeline(lyrics, content);
+    const track = timeline(lyrics, content, undefined, 'precise');
     const issues = comparison.issues;
     preview.insertAdjacentHTML('beforeend', `<p>Confronto con il testo salvato · La bozza non cambia.</p>
+      ${assessment?.versionWarnings.length ? `<p><strong>${escape(assessment.versionWarnings.join(' · '))}</strong></p>` : ''}
       ${timingSummary(content, lyrics, track)}
-      <p>${comparison.missing.length} righe senza riscontro · ${comparison.extra.length} righe solo nella fonte</p>
+      <p>${comparison.missing.length} righe senza riscontro integrale · ${comparison.extra.length} righe solo nella fonte</p>
+      ${comparison.recovered.length ? `<p>Parole riconosciute in ${comparison.recovered.length} righe con testo o a capo diversi.</p>` : ''}
       ${issues.includes('ambiguous') ? '<p>Ripetizioni ambigue escluse.</p>' : ''}
       ${issues.includes('comparison-limit') ? '<p>Troppe righe diverse per il confronto.</p>' : ''}
       ${issues.includes('outside') ? '<p>Alcuni tempi superano la durata della traccia con voce. Verifica la versione e il ritardo.</p>' : ''}
       ${issues.some(issue => !['text', 'ambiguous', 'comparison-limit', 'outside'].includes(issue)) ? '<p>La fonte presenta anomalie. Verifica lacune, ordine e durata sulla registrazione.</p>' : ''}
       ${timingRows(lyrics, content, escape, true, comparison, timing)}
-      <details><summary>Trascrizione della fonte</summary><div class="lyrics-text">${escape(timing.lines.map(line => line.text).join('\n'))}</div></details>
+      <details><summary>Trascrizione della fonte</summary><div class="lyrics-text">${escape(timing.lines.map(line => line.text).join('\n') || transcript)}</div></details>
       <p>Premi un tempo per ascoltare il verso. Il trattino indica un tempo sconosciuto.</p>
-      ${content.origin.source === 'lrclib' && content.lines.some(line => line.words.some(word => word.end === null))
+      ${['lrclib', 'unison', 'paxsenix'].includes(content.origin.source) && content.lines.some(line => line.words.some(word => word.end === null))
         ? '<p>Per i soli attacchi, il colore può arrivare alla parola successiva o alla fine del verso entro 1,5 s. Questi limiti non vengono salvati.</p>' : ''}
       ${content.lines.length ? '<div data-preview-verse class="timing-verse" aria-label="Anteprima del canto" role="group"></div>' : ''}
       <div class="timing-playback">
@@ -294,7 +305,7 @@ export function timingPanel(root, { api, song, player, escape, back, commit, kar
     if (!content.lines.length) status.textContent = 'Nessun tempo utilizzabile per il testo salvato.';
     get('[data-close]').focus({ preventScroll: true });
     preview.closest('.modal-content').scrollTop = 0;
-    return bindTimingPlayer(preview, player, song, original, offset, track, escape);
+    return bindTimingPlayer(preview, player, song, original, offset, track, started);
   }
   return () => { session.abort(); disposeSearch?.(); };
 }

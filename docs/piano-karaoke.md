@@ -29,6 +29,8 @@ Dalla scaletta, il pulsante **Karaoke** a destra di **Solo lettura** apre la vis
 
 **Aggiornamento LRCLIB.** La [sessione sui tempi di parola](karaoke-parole-lrclib.md) esamina anche `lyricsfile` su un campione diverso. Sono disponibili attacchi per 16 brani su 22 e intervalli espliciti di parola per uno. I dati della prima prova riguardavano il solo LRC.
 
+**Confronto fra cataloghi.** La [Sessione 3 sulle parole](karaoke-cataloghi.md) aggiunge Unison e la ricerca per ID di Paxsenix. La disponibilità degli attacchi sullo stesso campione arriva a 22 brani su 22, con copertura parziale e versioni da verificare. YouLyPlus resta escluso per indisponibilità dei servizi.
+
 **Decisione per le fasi 2 e 3.** Procedere anche da zero. Usare LRCLIB per proporre punti di ascolto. Offrire TTML e QRC come proposte da verificare quando disponibili, KuGou come ulteriore traccia per l'editor. Conservare estremità ignote e occorrenze ambigue. Nel confronto dei tempi online l’ascolto è facoltativo. Il [laboratorio](../tools/karaoke/probe.mjs) non introduce comandi nell'app, migrazioni o salvataggi.
 
 ### Cosa riusare
@@ -44,7 +46,7 @@ La [ricerca dei testi](architecture.md#ricerca-dei-testi) usa quattro fonti su d
 
 Mantenere invariato il comportamento di **Cerca testo** e di `POST /api/lyrics/search` per i client attuali. Prevedere un percorso esplicito per richiedere i tempi, riusando i [connettori](../server/lyrics/index.mjs), i parser e i controlli HTTP. Separare i dati temporali dalla conversione in testo semplice. Un errore nei tempi deve lasciare disponibile un testo altrimenti valido.
 
-Una sola richiesta esplicita alla volta, LRCLIB iniziale, annullamento e limiti per servizio. Better Lyrics, QQ Music e KuGou condividono il [secondo client](../server/lyrics/better-lyrics.mjs). Inviare solo i metadati necessari o l'ID LRCLIB ammesso. Audio, testo personale e crediti restano locali. Nessuna ricerca all'apertura del brano, chiave esterna, sessione di terzi o cache permanente delle risposte. Conservare limiti XML, dimensioni, timeout, validazione e rendering sicuro.
+Una sola ricerca esplicita alla volta, anche su più servizi in parallelo, LRCLIB iniziale, annullamento e limiti per servizio. Better Lyrics, QQ Music e KuGou condividono il [secondo client](../server/lyrics/better-lyrics.mjs). Inviare solo i metadati necessari o l’ID ammesso per LRCLIB o Paxsenix. Audio, testo personale e crediti restano locali. Nessuna ricerca all'apertura del brano, chiave esterna, sessione di terzi o cache permanente delle risposte. Conservare limiti XML, dimensioni, timeout, validazione e rendering sicuro.
 
 ### Dal risultato all'anteprima
 
