@@ -302,3 +302,9 @@ L’estensione v2 è facoltativa e con hash. Il lettore precedente rifiuta le ch
 La [vista di canto](karaoke-fase3.md) tiene un cursore temporaneo nella scaletta. Il ritorno conserva pagina, selezione e zoom. Il player mantiene l’origine dell’ascolto e il pitch della coppia brano–scaletta. La conversione di posizione ha la durata della vista. All’esterno continua il cambio di versione ordinario.
 
 I marcatori sono tempi del file. Il ritardo del documento è condiviso, la compensazione di ascolto è effimera. Le sole coppie confermate autorizzano la conversione nella vista di canto. L’editor può provare una proposta localmente e richiede un nuovo ascolto dopo ogni modifica degli ancoraggi. Una lacuna interrompe l’interpolazione anche quando gli estremi sono vicini o le durate coincidono. Le bozze restano in memoria fino al salvataggio o allo scarto.
+
+## D30 — Tempi di parola LRCLIB
+
+Nella [verifica su 22 brani](karaoke-parole-lrclib.md) Lyricsfile e LRC dello stesso ID presentano talvolta trascrizioni e tempi diversi. Si confrontano separatamente sul testo salvato. Il flag del catalogo non sostituisce la convalida dei marcatori. Le parole intere richiedono un abbinamento per occorrenza. Le sillabe restano frammenti e le associazioni ambigue rimangono scoperte.
+
+La maggior parte degli attacchi osservati non ha una fine. L'indice usato in anteprima e nel canto può limitare il colore al marcatore adiacente entro lo stesso verso, se vicino. Il documento v1 e il backup v2 conservano gli estremi espliciti, i valori ignoti e le correzioni. Nessuna migrazione e nessun nuovo attacco stimato.

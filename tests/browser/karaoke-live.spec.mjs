@@ -93,6 +93,123 @@ test('salto dal testo, versi ripetuti senza fine e ritardo salvato, in pausa e d
   } finally { await backend.close(); }
 });
 
+test('Lyricsfile, anteprima da tastiera, salvataggio e ripristino offline con base mappata', async ({ context, page }, testInfo) => {
+  const calls = [];
+  const lyrics = 'È qui, qui!\nAncora';
+  const track = { id: 21, trackName: 'Riva', artistName: 'Isole', duration: 5, instrumental: false,
+    plainLyrics: lyrics, syncedLyrics: '[00:00.20]È qui qui\n[00:03.80]Ancora' };
+  const lyricsfile = [
+    "version: '1.0'",
+    'lines:',
+    '- text: È qui qui',
+    '  start_ms: 100',
+    '  end_ms: 2600',
+    '  words:',
+    "  - {text: 'È ', start_ms: 100}",
+    "  - {text: 'qui ', start_ms: 1100, end_ms: 1600}",
+    '  - {text: qui, start_ms: 1900}',
+    "- {text: '', start_ms: 2600, end_ms: 3700}",
+    '- {text: Ancora, start_ms: 3700, end_ms: 4600, words: [{text: Ancora, start_ms: 3700}]}',
+  ].join('\n');
+  const backend = await attachBackend(context, { findLyrics: createLyricsSearch({ fetchImpl: async url => {
+    calls.push(url.search);
+    return Response.json([track, { ...track, id: 22, lyricsfile, hasWordSync: true },
+      { ...track, id: 23, syncedLyrics: null }]);
+  } }) });
+  try {
+    const client = await prepare(backend);
+    expect((await client.request('/songs/fixture', { method: 'PATCH', body: { lyrics } })).status).toBe(200);
+    expect(await upload(backend, client, '/songs/fixture/audio/instrumental', wav(6))).toBe(200);
+    const get = () => readTiming(backend.db, backend.admin.id, 'fixture');
+    const raw = parseTiming({ source: 'lrclib', externalId: '21', status: 'available' }, track.syncedLyrics);
+    const { content } = timingProposal(lyrics, raw, 5000);
+    const write = async (method, body, suffix = '') => client.request(timing + suffix,
+      { method, body: { expected: get().expected, content: body } });
+    expect((await write('POST', content)).status).toBe(200);
+    content.lines[0].end = 2100;
+    expect((await write('PATCH', content)).status).toBe(200);
+    expect((await write('PUT', { version: 1, method: 'manual', status: 'verified',
+      segments: [[[0, 500], [5000, 5500]]] }, '/map')).status).toBe(200);
+    const before = get();
+    expect(before.document.lines[0].corrected).toBe(true);
+    await context.route('https://**/*', route => route.abort());
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/'); await login(page); await open(page);
+    await page.locator('[data-search]').press('Enter');
+    await page.locator('#lyrics-search input').press('Enter');
+    const rows = page.locator('.lyrics-results article');
+    await expect(rows.first()).toContainText('Parola per parola');
+    await expect(rows.first()).toContainText('Catalogo');
+    await expect(rows.nth(1)).toContainText('Sincronizzazione parziale');
+    await expect(rows.nth(2)).toContainText('Solo testo');
+    await rows.first().getByRole('button').press('Enter');
+    const preview = page.locator('.lyrics-preview');
+    await expect(preview).toContainText('Testo salvato');
+    await expect(preview).toContainText('4/4 parole con attacco');
+    await expect(preview).toContainText('4/4 parole evidenziabili');
+    await expect(preview).toContainText('correzioni precedenti');
+    await preview.locator('[data-offset]').fill('150');
+    await preview.locator('[data-alternate]').press('Enter');
+    await expect(preview).toContainText('0/4 parole con attacco');
+    await expect(preview.locator('[data-offset]')).toHaveValue('0');
+    await preview.locator('[data-alternate]').press('Enter');
+    await expect(preview.locator('[data-offset]')).toHaveValue('150');
+    await preview.locator('[data-close]').press('Enter');
+    expect(get()).toEqual(before);
+    await rows.first().getByRole('button').press('Enter');
+    await preview.locator('[data-offset]').fill('-2000');
+    await preview.locator('[data-save]').press('Enter');
+    await expect(preview.locator('[data-save-error]')).toContainText('fuori dalla durata');
+    expect(get()).toEqual(before);
+    await preview.locator('[data-offset]').fill('100');
+    await preview.locator('[data-jump]').first().press('Enter');
+    const mark = preview.locator('[data-preview-verse] mark');
+    await expect(mark).toHaveText('È');
+    await expect(mark).toHaveText('qui');
+    await preview.locator('[data-toggle-audio]').press('Enter');
+    await setTime(page, 1750);
+    await expect(mark).toHaveCount(0);
+    await setTime(page, 2200);
+    await expect(mark).toHaveText('qui');
+    await expect(preview.locator('[data-preview-verse]')).toHaveText('È qui, qui!');
+    await preview.locator('[data-preview-verse]').scrollIntoViewIfNeeded();
+    await page.screenshot({ path: testInfo.outputPath('lyricsfile.png') });
+    expect(await page.locator('.modal-content').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await preview.getByRole('button', { name: 'Sostituisci sincronizzazione' }).press('Enter');
+    await expect(preview).toHaveCount(0);
+    const saved = get();
+    expect(saved.document).toMatchObject({ revision: 3, offsetMs: 100, origin: { source: 'lrclib', externalId: '22' } });
+    expect(saved.document.lines[0].words.map(w => w.end)).toEqual([null, 1600, null]);
+    expect(saved.map.segments).toEqual(before.map.segments);
+    expect(saved.map.timingRevision).toBe(3);
+    expect(saved.expected.original).toEqual(before.expected.original);
+    expect(saved.expected.instrumental).toEqual(before.expected.instrumental);
+    expect(saved.lyrics).toBe(lyrics);
+    await context.route('**/api/lyrics/**', route => route.abort());
+    const { workspace } = (await client.request('/workspace')).data;
+    expect(workspace.songs[0]).toMatchObject({ copyright: 'Miei', lyricsOrigin: { source: 'qq' } });
+    const archive = (await client.request('/backup/archive')).data;
+    expect(await upload(backend, client, '/restore/archive', archive, true)).toBe(200);
+    expect(get().document.lines).toEqual(saved.document.lines);
+    await page.reload(); await open(page);
+    const singing = page.locator('[data-cues] .singing mark');
+    await setTime(page, 450);
+    await expect(singing).toHaveText('È');
+    await page.getByLabel('Versione audio').selectOption('instrumental');
+    await expect.poll(() => page.locator('audio').evaluate(a => a.currentTime)).toBeCloseTo(.95, 2);
+    await expect(singing).toHaveText('È');
+    await setTime(page, 3500);
+    await expect(page.locator('[data-cues] .singing')).toHaveCount(0);
+    await page.locator('[data-verse-start]').first().press('Enter');
+    await expect(singing).toHaveText('Ancora');
+    await page.getByLabel('Versione audio').selectOption('original');
+    await expect.poll(() => page.locator('audio').evaluate(a => a.currentTime)).toBeCloseTo(3.8, 2);
+    await play(page);
+    await expect(singing).toHaveText('Ancora');
+    expect(calls).toEqual(['?q=Riva+-+Isole']);
+  } finally { await backend.close(); }
+});
+
 test('SimpMusic da tastiera su mobile, annullamento, salvataggio e sostituzione senza ascolto', async ({ context, page }) => {
   const backend = await attachBackend(context);
   try {

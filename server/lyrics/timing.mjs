@@ -1,6 +1,7 @@
 import { qrcBody, readXml } from './xml.mjs';
 import { timedText } from './timed-text.mjs';
 import { words } from '../../src/karaoke-alignment.js';
+import { lyricsfileLines } from './lyricsfile.mjs';
 
 const formats = { lrclib: 'lrc', simpmusic: 'lrc', kugou: 'lrc', qq: 'qrc', 'better-lyrics': 'ttml' };
 const maxTime = 86400000;
@@ -137,13 +138,14 @@ function validate(item, issues) {
       item[key] = null;
     }
   }
-  if (item.start !== null && item.end !== null && item.end <= item.start) {
+  if (item.end === 0 || item.start !== null && item.end !== null && item.end <= item.start) {
     issues.add('duration');
     item.end = null;
   }
 }
 
 function checkLines(doc, issues) {
+  const yaml = doc.origin.format === 'lyricsfile';
   let previous;
   for (const line of doc.lines) {
     validate(line, issues);
@@ -162,24 +164,50 @@ function checkLines(doc, issues) {
       const [token, next] = words(text);
       const word = token && tokens.get(part.from + token.from);
       if (word && !next && word.to === part.from + token.to
-        && /^[\p{Script=Latin}\p{M}\p{N}'’ʼ]+$/u.test(text.slice(token.from, token.to))) {
+        && (yaml || /^[\p{Script=Latin}\p{M}\p{N}'’ʼ]+$/u.test(text.slice(token.from, token.to)))) {
         part.word = word.from;
       }
-      if ((part.start !== null && line.start !== null && part.start < line.start)
-        || (line.end !== null && (part.end > line.end || part.start >= line.end))
-        || (last && part.start !== null && (last.end > part.start || last.start >= part.start))) {
+      const first = part.start ?? part.end;
+      const minimum = last ? last.end ?? last.start : line.start;
+      if (first === null) continue;
+      if (yaml && line.end !== null && part.end > line.end) {
+        issues.add('fragment-range');
+        part.end = null;
+      }
+      if ((minimum !== null && (first < minimum || first === minimum && (part.start === null || last?.end === null)))
+        || (line.end !== null && (part.end > line.end || part.start >= line.end))) {
         issues.add('fragment-range');
         part.start = part.end = null;
       }
-      if (part.start !== null) last = part;
+      if (part.start !== null || part.end !== null) last = part;
     }
   }
 }
 
-// Seconda lettura facoltativa, successiva ai controlli del connettore.
-// Niente errori temporali nella risposta del percorso ordinario.
-export function parseTiming({ source, externalId, status }, raw) {
-  const doc = { origin: { source, externalId, format: formats[source] }, offsetMs: null, lines: [], issues: [] };
+// Il documento salvato ammette una sola voce. Mantieni il testo delle righe
+// sovrapposte per non spostare le occorrenze successive durante il confronto.
+function separateLines(lines, issues) {
+  let previous = null, closed = false;
+  for (const line of lines) {
+    line.fragments = line.fragments.filter(part => part.start !== null || part.end !== null);
+    const head = line.fragments[0], tail = line.fragments.at(-1);
+    const first = line.start ?? head?.start ?? head?.end ?? line.end;
+    if (first === null) continue;
+    const starts = line.start !== null || head?.start != null;
+    if (previous !== null && (first < previous || first === previous && !(closed && starts))) {
+      issues.add('overlap');
+      line.start = line.end = null;
+      line.fragments = [];
+      delete line.pause;
+      continue;
+    }
+    previous = line.end ?? tail?.end ?? tail?.start ?? line.start;
+    closed = line.end !== null || tail?.end != null;
+  }
+}
+
+function parseDocument({ source, externalId, status }, raw, format = formats[source]) {
+  const doc = { origin: { source, externalId, format }, offsetMs: null, lines: [], issues: [] };
   if (status !== 'available' || raw == null || raw === '') return doc;
   const issues = new Set();
   let fragments = 0, length = 0;
@@ -192,14 +220,31 @@ export function parseTiming({ source, externalId, status }, raw) {
   }
   try {
     if (!doc.origin.format || typeof raw !== 'string' || raw.length > 500000 || !raw.isWellFormed()) reject();
-    if (source === 'better-lyrics') paragraphs(raw, add, issues);
+    if (format === 'lyricsfile') lyricsfileLines(raw, add, issues);
+    else if (source === 'better-lyrics') paragraphs(raw, add, issues);
     else markers(source, raw, doc, add, issues);
     checkLines(doc, issues);
+    if (format === 'lyricsfile') separateLines(doc.lines, issues);
     doc.issues = [...issues];
   } catch {
     doc.lines = [];
     doc.offsetMs = null;
     doc.issues = ['invalid'];
   }
+  return doc;
+}
+
+// LRCLIB può fornire due trascrizioni diverse per lo stesso ID. Non combinare
+// i loro assi temporali e non dedurre la presenza di parole da hasWordSync.
+export function parseTiming(result, raw, lyricsfile) {
+  const fallback = parseDocument(result, raw);
+  if (result.source !== 'lrclib' || !lyricsfile || result.status === 'instrumental') return fallback;
+  const doc = parseDocument({ ...result, status: 'available' }, lyricsfile, 'lyricsfile');
+  const usable = line => line.text.trim() && (line.start !== null || line.end !== null || line.fragments.length);
+  if (!doc.lines.some(usable)) {
+    if (doc.issues.length) fallback.issues.push('lyricsfile');
+    return fallback;
+  }
+  if (fallback.lines.some(usable)) doc.lrc = fallback;
   return doc;
 }

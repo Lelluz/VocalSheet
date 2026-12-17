@@ -69,12 +69,33 @@ export function moveSelection(draft, first, last, delta) {
   return { ...draft, lines, pauses };
 }
 
+// Una fine di visualizzazione non entra nel documento né nell'editor. Non
+// scavalcare parole mancanti, pause lunghe o l'ultima parola di un verso.
+function displayWords(line, verse, source) {
+  if (source !== 'lrclib') return line.words.filter(complete);
+  const positions = new Map(verse.tokens.map((token, i) => [verse.from + token.from, i]));
+  const result = [];
+  let fragment = 0;
+  for (const [i, word] of line.words.entries()) {
+    if (complete(word)) { result.push(word); continue; }
+    if (word.start === null || word.corrected) continue;
+    const next = verse.tokens[positions.get(word.from) + 1];
+    const marker = line.words[i + 1];
+    if (next && marker?.from !== verse.from + next.from) continue;
+    while (line.fragments[fragment]?.to <= word.from) fragment++;
+    if (line.fragments[fragment]?.from < (marker?.from ?? line.to)) continue;
+    const end = next ? marker.start : line.end;
+    if (end > word.start && end - word.start <= 1500) result.push({ ...word, end, derived: true });
+  }
+  return result;
+}
+
 // Build a seekable index once per validated revision, never once per frame.
-// The nearest point sets the reading window only. Highlighting needs both edges.
 export function timeline(lyrics, doc, verses = savedVerses(lyrics)) {
   const positions = new Map(verses.map((verse, i) => [verse.index, i]));
   const cues = (doc?.lines ?? []).map(line => ({
-    row: positions.get(line.index), line, first: lineEdges(line).reduce((a, b) => Math.min(a, b)), words: line.words.filter(complete),
+    row: positions.get(line.index), line, first: lineEdges(line).reduce((a, b) => Math.min(a, b)),
+    words: displayWords(line, verses[positions.get(line.index)], doc.origin?.source),
   }));
   function preceding(list, ms, key) {
     let lo = 0, hi = list.length;
@@ -96,7 +117,13 @@ export function timeline(lyrics, doc, verses = savedVerses(lyrics)) {
     if (complete(cue.line) && cue.line.start <= ms && ms < cue.line.end) return { row: cue.row, active: true };
     return { row: complete(cue.line) && cues[i + 1] ? cues[i + 1].row : cue.row };
   }
-  return { verses, at };
+  return { verses, at, wordCount: cues.reduce((count, cue) => count + cue.words.length, 0) };
+}
+
+export function verseHTML(lyrics, verse, word, escape) {
+  if (!word) return escape(lyrics.slice(verse.from, verse.to));
+  return escape(lyrics.slice(verse.from, word.from)) + '<mark>' + escape(lyrics.slice(word.from, word.to))
+    + '</mark>' + escape(lyrics.slice(word.to, verse.to));
 }
 
 export function originalTime(snapshot, role, ms) {

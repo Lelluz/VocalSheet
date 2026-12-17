@@ -2,6 +2,7 @@ import { formatDuration, isLyricsOrigin, songDuration } from './model.js';
 import { icon, refreshIcons } from './icons.js';
 import { bindSearchStatus } from './loading.js';
 import { lrclibTerm, rankLrclib } from './lyrics-ranking.js';
+import { timingCoverage } from './karaoke-alignment.js';
 
 export const lyricsSources = { lrclib: 'LRCLIB', 'better-lyrics': 'Better Lyrics', qq: 'QQ Music', kugou: 'KuGou' };
 export const timingSources = { ...lyricsSources, simpmusic: 'SimpMusic' };
@@ -18,6 +19,20 @@ const errors = {
 };
 const deadlines = new Map();
 const service = source => ['lrclib', 'simpmusic'].includes(source) ? source : 'better-lyrics';
+
+export function timingSummary(timing, lyrics, track) {
+  const saved = Boolean(track);
+  const { label, total, starts, intervals, lineStarts, lines, verses, fragments } = timingCoverage(timing, lyrics, saved);
+  const scope = saved ? 'Testo salvato' : 'Catalogo';
+  const detail = starts ? ` · ${starts - intervals} solo attacco · ${intervals === 1 ? '1 intervallo completo' : intervals + ' intervalli completi'}` : '';
+  return `<div class="timing-summary">
+    <b>${label}</b>
+    <span>${scope} · ${lineStarts}/${verses} inizi di riga · ${lines === 1 ? '1 riga completa' : lines + ' righe complete'}</span>
+    ${total ? `<span>${starts}/${total} parole con attacco${detail}</span>` : ''}
+    ${track && starts ? `<span>${track.wordCount}/${total} parole evidenziabili</span>` : ''}
+    ${fragments ? `<span>${fragments === 1 ? '1 frammento' : fragments + ' frammenti'} da verificare</span>` : ''}
+  </div>`;
+}
 
 function simpMusicFields(song, escape) {
   const query = new URLSearchParams({ q: [song.title, song.artist].filter(Boolean).join(' ') });
@@ -135,14 +150,14 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     clearTimeout(timer);
   }
 
-  function details({ source, metadata, status, credits, externalId, timing }) {
+  function details({ source, metadata, status, credits, externalId, timing, lyrics }, summary = true) {
     return `<div class="lyrics-info">
       <span class="eyebrow">${lyricsSources[source]}${externalId ? ' · ' + escape(externalId) : ''}${originId && source === 'lrclib' && externalId === originId ? ' · Versione importata' : ''} · ${availability[status]}</span>
       <strong>${escape(metadata.title || 'Titolo non confermato')}</strong>
       <span>${escape(metadata.artist || 'Artista non confermato')}</span>
       <small>${escape(metadata.album || 'Album non confermato')} · ${metadata.duration === undefined ? 'Durata non confermata' : formatDuration(metadata.duration)}</small>
       ${credits ? `<small>Crediti della fonte · ${escape(credits)}</small>` : ''}
-      ${timingPreview ? `<small>${timing?.lines?.filter(line => line.start !== null).length || 0} inizi di riga · ${timing?.lines?.reduce((n, line) => n + line.fragments.length, 0) || 0} frammenti</small>` : ''}
+      ${summary && timingPreview && status === 'available' ? timingSummary(timing, lyrics) : ''}
     </div>`;
   }
 
@@ -222,7 +237,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     previewButton = null;
   }
 
-  function openPreview(button, item) {
+  function openPreview(button, item, lrc = false, offsets = {}) {
     const entry = history.get(select.value);
     previewButton = button;
     panel.hidden = true;
@@ -230,8 +245,18 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     if (timingPreview) {
       preview.innerHTML = item.source === 'simpmusic'
         ? '<h3>SimpMusic · Tempi incollati</h3><p>Gli inizi di riga permettono di saltare al verso. Per evidenziarlo durante il canto, aggiungi anche la fine nell’editor manuale.</p>'
-        : details(item);
-      disposePreview = timingPreview(item, preview, closePreview);
+        : details(item, false);
+      if (item.timing?.lrc) {
+        preview.insertAdjacentHTML('beforeend', `<p>Tempi LRCLIB · ${lrc ? 'LRC' : 'Lyricsfile'}</p>
+          <button type="button" class="text-button" data-alternate>${lrc ? 'Torna a Lyricsfile' : 'Confronta anche i tempi LRC'}</button>`);
+        preview.querySelector('[data-alternate]').onclick = () => {
+          offsets[lrc] = preview.querySelector('[data-offset]')?.value;
+          disposePreview?.();
+          openPreview(button, item, !lrc, offsets);
+          preview.querySelector('[data-alternate]').focus();
+        };
+      }
+      disposePreview = timingPreview(lrc ? { ...item, timing: item.timing.lrc } : item, preview, closePreview, offsets[lrc]);
       return;
     }
     const combined = [fields.copyright, item.credits].filter(Boolean).join(' · ');

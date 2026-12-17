@@ -30,7 +30,13 @@ function record(track, parseTiming, expectedId) {
     artist: tag(track.artistName), album: tag(track.albumName), duration: track.duration,
     instrumental: track.instrumental, lyrics: plainText(track) });
   if (!result.metadata.title || !result.metadata.artist) throw invalidResponse();
-  if (parseTiming) result.timing = parseTiming(result, track.syncedLyrics);
+  if (parseTiming) {
+    result.timing = parseTiming(result, track.syncedLyrics, track.lyricsfile);
+    if (result.status === 'missing' && result.timing.origin.format === 'lyricsfile') {
+      result.lyrics = result.timing.lines.map(line => line.text).join('\n');
+      result.status = 'available';
+    }
+  }
   return result;
 }
 

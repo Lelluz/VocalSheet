@@ -14,6 +14,8 @@ L’obiettivo è aiutare chi canta a seguire gli attacchi delle parole durante l
 
 ## Sessione 1 · Importare i tempi delle parole da LRCLIB
 
+**Completata il 17 dicembre 2026.** [Campione, risultati per ID, regole di visualizzazione e collaudo](karaoke-parole-lrclib.md). Le istruzioni seguenti descrivono l'intervento a partire dalla versione precedente.
+
 ### Punto di partenza
 
 Segui [AGENTS.md](../AGENTS.md). Leggi il [README](../README.md), l’[architettura](architecture.md), le [decisioni](decisions.md), le [misure precedenti](karaoke-fase1.md), il [contratto dei tempi salvati](karaoke-fase2.md) e la [guida al canto](karaoke-fase3.md).

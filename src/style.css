@@ -625,6 +625,14 @@
 .timing-panel h3 { margin: 18px 0 8px; }
 .timing-panel p { margin: 12px 0; font-size: 14px; line-height: 1.55; }
 .timing-panel summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+.timing-summary { display: grid; gap: 3px; margin-top: 6px; font-size: 13px; line-height: 1.45; }
+.timing-summary b { color: var(--accent); font-size: 14px; }
+.timing-verse {
+  padding: 14px; min-height: 3.5em; text-align: center; white-space: pre-wrap;
+  font-size: 18px; line-height: 1.6; border-radius: var(--radius-medium); background: var(--theme-input);
+}
+.timing-verse.is-active { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
+.timing-verse mark { color: var(--theme-on-primary); background: var(--theme-primary); border-radius: 3px; }
 .timing-panel .button { white-space: normal; height: auto; min-height: 42px; padding-block: 9px; }
 .timing-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; }
 .timing-controls input { max-width: 10rem; }

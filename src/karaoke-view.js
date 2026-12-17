@@ -1,7 +1,7 @@
 import { icon, refreshIcons } from './icons.js';
 import { pitchOffset } from './model.js';
 import { mappedTime } from './karaoke.js';
-import { timeline, originalTime, transferPosition } from './karaoke-session.js';
+import { timeline, originalTime, transferPosition, verseHTML } from './karaoke-session.js';
 import { karaokeEditor } from './karaoke-editor.js';
 
 const seconds = ms => (ms / 1000).toFixed(3) + ' s';
@@ -90,8 +90,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     first.classList.toggle('singing', Boolean(active));
     if (word || (sameRows && lastCue.word)) {
       const target = first.querySelector('button') || first;
-      target.innerHTML = word ? escape(lyrics.slice(verse.from, word.from)) + '<mark>' + escape(lyrics.slice(word.from, word.to))
-        + '</mark>' + escape(lyrics.slice(word.to, verse.to)) : escape(lyrics.slice(verse.from, verse.to));
+      target.innerHTML = verseHTML(lyrics, verse, word, escape);
     }
     lastCue = { row, role, active, word };
   }

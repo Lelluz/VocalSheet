@@ -1,5 +1,6 @@
-import { lyricsSearch, timingSources } from './lyrics-search.js';
+import { lyricsSearch, timingSources, timingSummary } from './lyrics-search.js';
 import { savedVerses } from './karaoke-alignment.js';
+import { timeline, verseHTML } from './karaoke-session.js';
 import { exportLrc, timingProposal, validateDocument } from './karaoke.js';
 import { formatDuration } from './model.js';
 import { icon, refreshIcons } from './icons.js';
@@ -45,6 +46,7 @@ function savedView(snapshot, escape) {
     <p>${escape(labels[doc.origin.source])}${doc.origin.externalId ? ' · ' + escape(doc.origin.externalId) : ''} · Testo rev. ${doc.textRevision} · Ritardo ${doc.offsetMs} ms</p>
     <p>Traccia con voce · ${states[original]} &nbsp; Base · ${states[base]}</p>
     ${original !== 'verified' ? '<p>I tempi restano riferiti alla registrazione storica.</p>' : ''}
+    ${timingSummary(doc, lyrics, timeline(lyrics, doc))}
     ${timingRows(lyrics, doc, escape)}
     ${doc.pauses.length ? `<details><summary>Pause esplicite · ${doc.pauses.length}</summary>
       ${doc.pauses.map(pause => `<p>${time(pause.start)} – ${time(pause.end)}</p>`).join('')}</details>` : ''}
@@ -71,7 +73,7 @@ function downloadLrc(result, base) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-function bindTimingPlayer(preview, player, song, original, offset) {
+function bindTimingPlayer(preview, player, song, original, offset, track, escape) {
   const { audio } = player;
   const events = new AbortController();
   const toggle = preview.querySelector('[data-toggle-audio]');
@@ -82,6 +84,22 @@ function bindTimingPlayer(preview, player, song, original, offset) {
   const current = () => player.assetId === original.id;
   const playing = () => current() && (player.starting || !audio.paused);
   let started = false;
+  const cue = preview.querySelector('[data-preview-verse]');
+  let frame, last;
+
+  function highlight() {
+    cancelAnimationFrame(frame);
+    if (events.signal.aborted || !cue) return;
+    const position = current() ? audio.currentTime : seek.valueAsNumber;
+    const ms = position * 1000 - offset.valueAsNumber;
+    const state = track.at(current() && (audio.ended || audio.error) ? null : ms);
+    if (state.row !== last?.row || state.word !== last?.word || state.active !== last?.active) {
+      cue.innerHTML = verseHTML(song.lyrics, track.verses[state.row], state.word, escape);
+      cue.classList.toggle('is-active', Boolean(state.active));
+      last = state;
+    }
+    if (current() && !audio.paused && !audio.ended && !audio.error) frame = requestAnimationFrame(highlight);
+  }
 
   function update() {
     const active = playing();
@@ -97,6 +115,7 @@ function bindTimingPlayer(preview, player, song, original, offset) {
     elapsed.textContent = formatDuration(position >= duration ? duration : Math.floor(position));
     seek.style.setProperty('--range-fill', position / duration * 100 + '%');
     seek.setAttribute('aria-valuetext', elapsed.textContent + ' di ' + formatDuration(duration));
+    highlight();
   }
 
   async function play(position) {
@@ -132,12 +151,14 @@ function bindTimingPlayer(preview, player, song, original, offset) {
       void play(position / 1000);
     };
   }
+  offset.oninput = highlight;
   for (const event of ['timeupdate', 'play', 'pause', 'ended', 'seeked', 'emptied', 'error']) {
     audio.addEventListener(event, update, { signal: events.signal });
   }
   update();
   return () => {
     events.abort();
+    cancelAnimationFrame(frame);
     if (started && current()) pause();
   };
 }
@@ -213,28 +234,33 @@ export function timingPanel(root, { api, song, player, escape, back, commit, kar
     disposeSearch = lyricsSearch(root, { api, escape, song, fields: song, back: overview, timingPreview });
   }
 
-  function timingPreview({ timing }, preview, close) {
+  function timingPreview({ timing }, preview, close, delay = '0') {
     const { document: previous, lyrics, expected } = snapshot;
     const original = expected.original;
     let proposal;
     try { proposal = timingProposal(lyrics, timing, original.durationMs); }
     catch {
-      preview.insertAdjacentHTML('beforeend', '<p role="alert">Impossibile confrontare i tempi con questo testo.</p><button class="button secondary">Risultati</button>');
-      preview.querySelector('button').onclick = close;
-      preview.querySelector('button').focus();
+      preview.insertAdjacentHTML('beforeend', '<p role="alert">Impossibile confrontare i tempi con questo testo.</p><button class="button secondary" data-close>Risultati</button>');
+      preview.querySelector('[data-close]').onclick = close;
+      preview.querySelector('[data-close]').focus();
       return;
     }
     const { content, comparison } = proposal;
-    const count = content.lines.filter(row => row.start !== null).length;
+    const track = timeline(lyrics, content);
     const issues = comparison.issues;
     preview.insertAdjacentHTML('beforeend', `<p>Confronto con il testo salvato · La bozza non cambia.</p>
-      <p>${count} inizi · ${comparison.missing.length} righe senza riscontro · ${comparison.extra.length} righe solo nella fonte</p>
+      ${timingSummary(content, lyrics, track)}
+      <p>${comparison.missing.length} righe senza riscontro · ${comparison.extra.length} righe solo nella fonte</p>
       ${issues.includes('ambiguous') ? '<p>Ripetizioni ambigue escluse.</p>' : ''}
       ${issues.includes('comparison-limit') ? '<p>Troppe righe diverse per il confronto.</p>' : ''}
-      ${issues.some(issue => !['text', 'ambiguous', 'comparison-limit'].includes(issue)) ? '<p>La fonte presenta anomalie. Verifica lacune, ordine e durata sulla registrazione.</p>' : ''}
+      ${issues.includes('outside') ? '<p>Alcuni tempi superano la durata della traccia con voce. Verifica la versione e il ritardo.</p>' : ''}
+      ${issues.some(issue => !['text', 'ambiguous', 'comparison-limit', 'outside'].includes(issue)) ? '<p>La fonte presenta anomalie. Verifica lacune, ordine e durata sulla registrazione.</p>' : ''}
       ${timingRows(lyrics, content, escape, true, comparison, timing)}
       <details><summary>Trascrizione della fonte</summary><div class="lyrics-text">${escape(timing.lines.map(line => line.text).join('\n'))}</div></details>
       <p>Premi un tempo per ascoltare il verso. Il trattino indica un tempo sconosciuto.</p>
+      ${content.origin.source === 'lrclib' && content.lines.some(line => line.words.some(word => word.end === null))
+        ? '<p>Per i soli attacchi, il colore può arrivare alla parola successiva o alla fine del verso entro 1,5 s. Questi limiti non vengono salvati.</p>' : ''}
+      ${content.lines.length ? '<div data-preview-verse class="timing-verse" aria-label="Anteprima del canto" role="group"></div>' : ''}
       <div class="timing-playback">
         <div class="timing-player" role="group" aria-label="Traccia con voce">
           <button type="button" data-toggle-audio></button>
@@ -253,21 +279,22 @@ export function timingPanel(root, { api, song, player, escape, back, commit, kar
       <div data-comparison></div>`);
     const get = selector => preview.querySelector(selector);
     const offset = get('[data-offset]'), saveButton = get('[data-save]');
+    offset.value = delay;
     const status = get('[data-save-error]');
     get('[data-close]').onclick = close;
     saveButton.disabled = !content.lines.length;
     saveButton.onclick = () => {
-      content.offsetMs = offset.valueAsNumber;
+      const draft = { ...content, offsetMs: offset.valueAsNumber };
       try {
-        validateDocument({ ...content, recording: original, textRevision: expected.textRevision,
+        validateDocument({ ...draft, recording: original, textRevision: expected.textRevision,
           textHash: expected.textHash, revision: expected.revision + 1 }, lyrics, expected.textHash);
       } catch (error) { status.textContent = error.message; return; }
-      void save(preview, previous ? 'PUT' : 'POST', content);
+      void save(preview, previous ? 'PUT' : 'POST', draft);
     };
     if (!content.lines.length) status.textContent = 'Nessun tempo utilizzabile per il testo salvato.';
     get('[data-close]').focus({ preventScroll: true });
     preview.closest('.modal-content').scrollTop = 0;
-    return bindTimingPlayer(preview, player, song, original, offset);
+    return bindTimingPlayer(preview, player, song, original, offset, track, escape);
   }
   return () => { session.abort(); disposeSearch?.(); };
 }

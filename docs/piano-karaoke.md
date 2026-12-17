@@ -27,6 +27,8 @@ Dalla scaletta, il pulsante **Karaoke** a destra di **Solo lettura** apre la vis
 
 **Esito della [prova isolata su 27 brani](karaoke-fase1.md).** Su 108 ricerche LRCLIB ha fornito inizi di riga per 8 brani, senza fini né parole. Better Lyrics, QQ Music e KuGou hanno chiesto accesso su tutte le 81 ricerche. Un controllo tecnico separato ha confermato intervalli di riga e parola in TTML e QRC e soli inizi in KuGou. Nessuna versione del campione è pronta per il canto senza completamenti. Su Caruso lo scarto varia durante il brano. Restano da misurare la precisione delle parole online sulla stessa registrazione e il tempo effettivo di correzione.
 
+**Aggiornamento LRCLIB.** La [sessione sui tempi di parola](karaoke-parole-lrclib.md) esamina anche `lyricsfile` su un campione diverso. Sono disponibili attacchi per 16 brani su 22 e intervalli espliciti di parola per uno. I dati della prima prova riguardavano il solo LRC.
+
 **Decisione per le fasi 2 e 3.** Procedere anche da zero. Usare LRCLIB per proporre punti di ascolto. Offrire TTML e QRC come proposte da verificare quando disponibili, KuGou come ulteriore traccia per l'editor. Conservare estremità ignote e occorrenze ambigue. Nel confronto dei tempi online l’ascolto è facoltativo. Il [laboratorio](../tools/karaoke/probe.mjs) non introduce comandi nell'app, migrazioni o salvataggi.
 
 ### Cosa riusare

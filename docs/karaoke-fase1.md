@@ -1,5 +1,7 @@
 # Sincronizzazioni online · misure del 17 dicembre 2026
 
+Queste misure storiche leggono solo `syncedLyrics` per LRCLIB. La [verifica successiva su 22 brani](karaoke-parole-lrclib.md) include anche le righe e le parole di Lyricsfile, ora disponibili nella ricerca esplicita dei tempi. I campioni sono diversi.
+
 **Fase 1 del [piano karaoke](piano-karaoke.md) conclusa.** Si può passare al salvataggio dei tempi parziali e manuali. Nel campione nessuna risposta fornisce tutte le estremità necessarie per cantare. L'editor dovrà poter partire dal solo testo. Il laboratorio è separato dall'app e non modifica database, media, backup, crediti o provenienze.
 
 ## Campione e metodo

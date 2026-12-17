@@ -26,7 +26,7 @@ export function savedVerses(text) {
 
 // Solo coppie obbligate in TUTTE le sottosequenze comuni massime.
 // Due coppie possibili nella stessa posizione rendono ambigua quell'occorrenza.
-function pairs(local, online, issues, ambiguous) {
+export function pairs(local, online, issues, ambiguous = new Set()) {
   const n = local.length, m = online.length;
   if (!n || !m) return [];
   if (n === m && local.every((line, i) => line.key === online[i].key)) return local.map((_, i) => [i, i]);
@@ -94,6 +94,39 @@ export function compareTiming(savedText, doc, { durationMs, incompatible = false
 }
 
 export const complete = part => part.start !== null && part.end !== null && part.end > part.start;
+
+// In elenco il denominatore è la trascrizione temporizzata del catalogo.
+// In anteprima e dopo il salvataggio comprende anche i versi senza riscontro.
+export function timingCoverage(doc, lyrics = '', saved = false) {
+  const rows = doc?.lines ?? [];
+  const text = saved || !rows.length ? savedVerses(lyrics) : rows.map((row, i) => verse(row.text, i)).filter(Boolean);
+  const matched = saved ? new Map(rows.map(row => [row.index, row])) : null;
+  let total = 0, starts = 0, intervals = 0, lineStarts = 0, lines = 0, fragments = 0;
+  let hasEnd = false;
+  for (const { index, tokens } of text) {
+    total += tokens.length;
+    const row = saved ? matched.get(index) : rows[index];
+    if (!row) continue;
+    if (row.start != null) lineStarts++;
+    if (row.end != null) hasEnd = true;
+    if (complete(row)) lines++;
+    for (const part of row.words ?? row.fragments ?? []) {
+      if (!saved && part.word === undefined) {
+        if (part.start != null || part.end != null) fragments++;
+        continue;
+      }
+      if (part.start != null) starts++;
+      if (part.end != null) hasEnd = true;
+      if (complete(part)) intervals++;
+    }
+    if (saved) fragments += row.fragments.length;
+  }
+  let label = 'Solo testo';
+  if (starts && starts === total) label = 'Parola per parola';
+  else if (!starts && lines && lines === text.length) label = 'Sincronizzazione per frase';
+  else if (starts || lineStarts || fragments || hasEnd) label = 'Sincronizzazione parziale';
+  return { label, total, starts, intervals, lineStarts, lines, verses: text.length, fragments };
+}
 
 // Il riferimento è esterno alla ricerca. Un'annotazione per occorrenza locale,
 // senza assegnare alle lacune un errore pari a zero.

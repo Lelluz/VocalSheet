@@ -124,8 +124,9 @@ Use material you have permission to store, edit, print and export. **Crediti / c
 ### Save and recover synchronized lyrics
 
 1. Save the lyrics and attach the vocal recording as **Traccia con voce**. Go to **Modifica brano → Sincronizzazione → Cerca sincronizzazione online**. The comparison uses the saved words. Any draft stays in the editor.
-2. Choose a version and check missing or repeated lines. A dash means an unknown boundary. You can listen with the mini player or jump to a line by selecting its timestamp. Enter a delay in milliseconds if needed. Positive values move the lyrics later. You can select **Salva sincronizzazione** without playing the track. **Sostituisci sincronizzazione** discards previous corrections.
-3. Return to **Sincronizzazione** to inspect the saved times or download an LRC. **Parziale** on an export means some lines have no usable start. A verified backing map enables a separate LRC for that track. Keep a full backup to preserve words, line ends, corrections and maps.
+2. Choose a version and check missing or repeated lines. **Parola per parola** means every singable word has a start. Check how many have an explicit end. Results count the catalog transcription, while the preview counts your saved text. When LRCLIB supplies both Lyricsfile and LRC, you can compare them separately. A dash means an unknown boundary.
+3. Use the mini player or jump to a timestamp to check the highlighted words. Enter a delay in milliseconds if needed. Positive values move the lyrics later. You can select **Salva sincronizzazione** without playing the track. **Sostituisci sincronizzazione** discards previous corrections.
+4. Return to **Sincronizzazione** to inspect the saved times or download an LRC. **Parziale** on an export means some lines have no usable start. A verified backing map enables a separate LRC for that track. Keep a full backup to preserve words, line ends, corrections and maps.
 
 All setlists share the timing. Changing even spaces or line breaks can invalidate it. **Annulla** keeps your draft. **Salva ed elimina sincronizzazione** removes the timing and backing map across setlists. Removing the vocal recording keeps both. A different recording shows **Da verificare**. Use **Cerca testo** separately to change the words.
 
@@ -135,7 +136,9 @@ This [timing workflow](docs/karaoke-fase2.md) runs without the audio companion. 
 
 ### Sing from a setlist
 
-Select a song and open **Karaoke** (the microphone beside **Solo lettura**). Click or tap a lyric in the singing view or **Testo integrale** to jump to its start. Playback continues if the track is playing and stays paused otherwise. In **Testo integrale**, selecting the timestamp also starts playback. A known start is enough to jump, while highlighting requires both ends of a line or word. Use ← and → to browse songs, Space to play or pause outside controls and Esc to return to the same A4 page and zoom.
+Select a song and open **Karaoke** (the microphone beside **Solo lettura**). Click or tap a lyric in the singing view or **Testo integrale** to jump to its start. Playback continues if the track is playing and stays paused otherwise. In **Testo integrale**, selecting the timestamp also starts playback. Use ← and → to browse songs, Space to play or pause outside controls and Esc to return to the same A4 page and zoom.
+
+For [LRCLIB words](docs/karaoke-parole-lrclib.md) with a start only, the highlight can last until the next word in the same line or the explicit line end for the final word, up to 1.5 seconds apart. Longer or uncertain gaps leave the word unhighlighted. These display limits never change the saved times.
 
 - **Ascolto** adjusts when lyrics appear during playback. If they appear too early, choose **Ritarda**. If they appear too late, choose **Anticipa**. Each press shifts the lyrics by 50 ms. You can also drag the slider, enter milliseconds or choose **Azzera** to reset. This applies across songs until you exit karaoke and leaves saved timings unchanged.
 - **Cerca sincronizzazione online** opens the same comparison as the song editor. Once saved, the lyrics, timings and audio work with just the local server.

@@ -10,6 +10,8 @@
 4. Scegli **Salva sincronizzazione** anche senza ascoltare, inclusi i casi in cui hai modificato il ritardo. **Sostituisci sincronizzazione** scarta le precedenti correzioni dopo l’avviso. **Annulla** torna ai risultati. Il salvataggio dei tempi lascia invariati la bozza, i crediti, la provenienza del testo e gli audio.
 5. Riapri il pannello per vedere tempi e parole o per scaricare l’LRC. La copertura completa delle righe indica solo la presenza degli intervalli. La precisione musicale dipende dall’ascolto sulla registrazione corretta.
 
+Con [LRCLIB](karaoke-parole-lrclib.md#scelta-e-salvataggio) il confronto mostra anche la copertura delle parole e permette di ascoltare separatamente Lyricsfile e LRC, se disponibili. Le fini usate solo per il colore non entrano nel documento v1. Un trattino può quindi rimanere accanto a una parola evidenziata.
+
 [Parser](../server/lyrics/timing.mjs) e [confronto per occorrenza](../src/karaoke-alignment.js) sono condivisi col [laboratorio](karaoke-fase1.md). Per le quattro fonti di testo, `POST /api/lyrics/timing` usa lo stesso corpo e le stesse istanze HTTP di `POST /api/lyrics/search`. Sessione, origine, CSRF, corpo di 16 KiB, annullamento, scadenze e attese per servizio restano quelli della [ricerca dei testi](architecture.md#ricerca-dei-testi). Si aggiunge solo alla risposta esplicita il campo temporaneo `timing`. Testo personale, crediti e audio restano locali. La provenienza è dichiarata. Il server ricontrolla i riferimenti senza interrogare di nuovo il catalogo.
 
 ## SimpMusic
