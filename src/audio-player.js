@@ -2,7 +2,7 @@ import { coverSymbol, failCover } from './cover.js';
 import { createElement, Play, Pause, Volume2, VolumeX, X, ChevronDown, Mic2, Music2 } from 'lucide';
 import { GeneratedAudioPreview } from './audio-generated-preview.js';
 import { AudioPitch } from './audio-pitch.js';
-import { pitchOffset } from './model.js';
+import { formatDuration, pitchOffset } from './model.js';
 import { loadingWave } from './loading.js';
 
 const timeLabel = value => {
@@ -111,6 +111,11 @@ export class AudioPlayer {
     this.toggle.setAttribute('aria-label', label); this.toggle.title = label;
     this.onPlaybackChange?.();
   }
+  get trackDuration() {
+    // A browser can estimate an unindexed VBR MP3 from just its first frames.
+    const asset = this.kind === 'song' && this.assets?.[this.select.value];
+    return asset && asset.id === this.assetId ? asset.duration : this.audio.duration;
+  }
   updateProgress() {
     if (this.kind === 'generated') {
       const ranges = this.audio.buffered, available = ranges.length > 0;
@@ -123,12 +128,16 @@ export class AudioPlayer {
       return;
     }
     this.seek.min = '0'; this.seek.setAttribute('aria-label', 'Posizione audio');
-    const duration = Number.isFinite(this.audio.duration) ? this.audio.duration : 0;
-    const position = duration ? Math.min(this.audio.currentTime, duration) : 0;
-    this.seek.disabled = !duration; this.seek.max = String(duration); this.seek.value = String(position);
+    const seconds = this.trackDuration;
+    const duration = Number.isFinite(seconds) ? seconds : 0;
+    const position = this.audio.ended ? duration : Math.min(this.audio.currentTime, duration);
+    this.seek.disabled = !duration || !Number.isFinite(this.audio.duration);
+    this.seek.max = String(duration); this.seek.value = String(position);
     this.seek.style.setProperty('--range-fill', `${duration ? position / duration * 100 : 0}%`);
-    this.position.textContent = timeLabel(position); this.duration.textContent = duration ? timeLabel(duration) : '—:——';
-    this.seek.setAttribute('aria-valuetext', `${timeLabel(position)} di ${timeLabel(duration)}`);
+    const total = this.kind === 'song' ? formatDuration(duration) : timeLabel(duration);
+    this.position.textContent = position === duration ? total : timeLabel(position);
+    this.duration.textContent = duration ? total : '—:——';
+    this.seek.setAttribute('aria-valuetext', `${this.position.textContent} di ${total}`);
   }
   updateVolume() {
     const volume = this.audio.muted ? 0 : this.audio.volume;
@@ -185,7 +194,7 @@ export class AudioPlayer {
     const pending = { time, resume, ready: () => {
       if (this.versionSwitch !== pending) return;
       this.cancelVersionSwitch();
-      const duration = this.audio.duration;
+      const duration = this.trackDuration;
       this.audio.currentTime = Number.isFinite(duration) ? Math.min(time, duration) : time;
       this.starting = false; this.updatePlayback(); this.updateProgress();
       // A shorter version stays at its end instead of restarting from zero.

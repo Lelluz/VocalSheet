@@ -1,8 +1,49 @@
 import { test, expect } from '@playwright/test';
 import { attachBackend, login, openSetlistAudio } from './backend.mjs';
 import { apiSession } from '../helpers/database.mjs';
-import { wav } from '../helpers/audio.mjs';
+import { mp3, wav } from '../helpers/audio.mjs';
 import { readWorkspace } from '../../server/db.mjs';
+
+test('player and card agree on a VBR MP3 without a duration index, including at pitch −2', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = apiSession(backend.origin); await client.login(); await client.request('/workspace');
+    await client.request('/songs', { method: 'POST', body: { id: 'vbr', title: 'Prova VBR', artist: 'Artista', lyrics: 'Testo' } });
+    await client.request('/setlists', { method: 'POST', body: { id: 'live', name: 'Live', songIds: ['vbr'], pitchOffsets: { vbr: -2 } } });
+    await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: 'vbr' } });
+    await page.goto('/'); await login(page);
+    await openSetlistAudio(page, 'vbr');
+    // 9456 silent frames at 44.1 kHz, switching from 128 to 160 kb/s and back.
+    // Estimating from the first frames alone gives 4:38 instead of 4:07.
+    const high = Buffer.alloc(522); high.set([255, 251, 160, 0]);
+    const buffer = Buffer.concat([mp3(2000), ...Array(4900).fill(high), mp3(2556)]);
+    await page.locator('[data-audio-file="original"]').setInputFiles({ name: 'voce.mp3', mimeType: 'audio/mpeg', buffer });
+    await expect(page.locator('[data-audio-role="original"] [data-audio-status]')).toHaveText('Audio salvato.');
+    await page.locator('[data-audio-file="instrumental"]').setInputFiles({ name: 'base.wav', mimeType: 'audio/wav', buffer: wav(59.75) });
+    await expect(page.locator('[data-audio-role="instrumental"] [data-audio-status]')).toHaveText('Audio salvato.');
+    await page.keyboard.press('Escape');
+    const card = page.locator('.song-card .song-info small');
+    const duration = page.locator('.audio-player-time').last();
+    const seek = page.getByRole('slider', { name: 'Posizione audio' });
+    await expect(card).toContainText('4:07');
+    await page.locator('[data-action="play-song"][data-id="vbr"]').press('Enter');
+    await expect(page.locator('.audio-player-pitch output')).toHaveText('−2');
+    const audio = page.locator('.audio-player audio');
+    await expect.poll(() => audio.evaluate(element => element.currentTime)).toBeGreaterThan(0);
+    await expect(duration).toHaveText('4:07');
+    expect(Number(await seek.getAttribute('max'))).toBeCloseTo(9456 * 1152 / 44100, 3);
+    await expect(seek).toHaveAttribute('aria-valuetext', / di 4:07$/);
+    await seek.fill('120');
+    await expect.poll(() => audio.evaluate(element => element.currentTime)).toBeGreaterThanOrEqual(120);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.getByLabel('Versione audio').selectOption('instrumental');
+    await expect(duration).toHaveText('1:00');
+    await expect(seek).toHaveAttribute('max', '59.75');
+    await expect(seek).toHaveAttribute('aria-valuetext', '1:00 di 1:00');
+    await expect.poll(() => audio.evaluate(element => element.paused)).toBe(true);
+    await expect(card).toContainText('4:07');
+  } finally { await context.close(); await backend.close(); }
+});
 
 test('cards and setlist totals follow only committed complete audio, including replacement and removal', async ({ page, context }, testInfo) => {
   test.setTimeout(90000);
