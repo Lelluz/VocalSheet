@@ -308,3 +308,9 @@ I marcatori sono tempi del file. Il ritardo del documento è condiviso, la compe
 Nella [verifica su 22 brani](karaoke-parole-lrclib.md) Lyricsfile e LRC dello stesso ID presentano talvolta trascrizioni e tempi diversi. Si confrontano separatamente sul testo salvato. Il flag del catalogo non sostituisce la convalida dei marcatori. Le parole intere richiedono un abbinamento per occorrenza. Le sillabe restano frammenti e le associazioni ambigue rimangono scoperte.
 
 La maggior parte degli attacchi osservati non ha una fine. L'indice usato in anteprima e nel canto può limitare il colore al marcatore adiacente entro lo stesso verso, se vicino. Il documento v1 e il backup v2 conservano gli estremi espliciti, i valori ignoti e le correzioni. Nessuna migrazione e nessun nuovo attacco stimato.
+
+## D31 — Guida al canto e tempi stimati
+
+Nella [seconda sessione sulle parole](karaoke-canto.md), la modalità predefinita **Parole automatiche** completa le lacune solo nell’indice del canto. **Parole precise** conserva la regola di D30 sugli attacchi. **Frasi** richiede entrambi gli estremi della riga. I marcatori e le correzioni restano vincolanti. Le ripetizioni mantengono gli indici del testo salvato. L’anteprima di importazione e i conteggi continuano a descrivere la fonte effettiva.
+
+L’account conserva la preferenza facoltativa in SQLite, inclusa nel backup del workspace. Questo permette di cambiare visualizzazione per tutte le scalette senza scrivere nel documento condiviso. La progressione segue il media a ogni fotogramma, così un salto o una pausa interrompe subito l’avanzamento. La riduzione del movimento mantiene un segno statico. Le verifiche con segnali sintetici distinguono la risposta del browser dall’accuratezza musicale.

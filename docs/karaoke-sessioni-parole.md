@@ -71,6 +71,8 @@ Aggiorna la documentazione pertinente, controlla il diff in staging e l’identi
 
 ## Sessione 2 · Esperienza di canto
 
+**Completata il 17 dicembre 2026.** [Modalità, stime, differenze da Echo Music e collaudo nel browser](karaoke-canto.md).
+
 Parti dai risultati della sessione 1. Aggiungi le modalità **Frasi**, **Parole precise** e **Parole automatiche**, con quest’ultima predefinita e preferenza modificabile. Per le parole senza marcatori valuta una stima locale basata su durata della frase, sillabe, punteggiatura e pause. Mantieni le stime separate dai dati salvati e dai tempi corretti a mano.
 
 Studia il [riempimento progressivo di Echo Music](https://github.com/EchoMusicApp/Echo-Music/blob/main/app/src/main/kotlin/com/music/echo/ui/component/MetroLyrics.kt). Distingui le parole cantate, quella attiva e quelle in arrivo. Sincronizza il colore con il player, evita salti di layout e rispetta la preferenza di movimento ridotto. Verifica fluidità, leggibilità e comportamento durante pause, salti, ripetizioni, cambio di traccia e compensazione della latenza.

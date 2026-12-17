@@ -462,7 +462,8 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
         } else if (path === '/settings' && method === 'PATCH') {
           requireValid(Object.keys(body).every(key => ['settings','activeSetId','selectedSongId'].includes(key)));
           requireValid(['activeSetId','selectedSongId'].every(key => body[key] === undefined || body[key] === null || typeof body[key] === 'string'));
-          if (body.settings) requireValid(Object.keys(body.settings).every(key => key === 'theme') && isWorkspace({ ...workspace, settings: body.settings }));
+          if (body.settings !== undefined) requireValid(isWorkspace({ ...workspace, settings: body.settings })
+            && Object.keys(body.settings).every(key => ['theme', 'karaokeMode'].includes(key)));
           if (body.activeSetId && !workspace.setlists.some(set => set.id === body.activeSetId)) throw notFound();
           if (body.selectedSongId && !workspace.songs.some(song => song.id === body.selectedSongId)) throw notFound();
           saveSettings(db, userId, { ...workspace, ...body, settings: { ...workspace.settings, ...body.settings } });

@@ -6,6 +6,9 @@ import { parseTiming } from '../../server/lyrics/timing.mjs';
 import { wav } from '../helpers/audio.mjs';
 import { createLyricsSearch } from '../../server/lyrics/index.mjs';
 import { readTiming } from '../../server/karaoke.mjs';
+import { readWorkspace } from '../../server/db.mjs';
+import { savedVerses } from '../../src/karaoke-alignment.js';
+import { emptyLine } from '../../src/karaoke-session.js';
 
 const manual = '/songs/manual';
 const text = '[Intro]\n\n  È qui 🌙\nAncora qui';
@@ -23,6 +26,163 @@ const play = async page => {
   await page.locator('.audio-player-toggle').click();
   await page.waitForFunction(() => !document.querySelector('audio').paused);
 };
+
+async function songWithWords(backend) {
+  const client = await prepare(backend);
+  const lyrics = 'Sento il mare cambiare colore\nResta con me, ancora un po’\nSento il mare cambiare colore\nLa città si sveglia';
+  const lines = savedVerses(lyrics).map(emptyLine);
+  const [a, b, c, d] = lines;
+  Object.assign(a, { start: 200, end: 5300, words: [
+    { from: 0, to: 5, start: 200, end: 700 },
+    { from: 6, to: 8, start: 710, end: 930 },
+    { from: 9, to: 13, start: 930, end: 1510 },
+    { from: 14, to: 22, start: 1550, end: 4150, corrected: true },
+  ] });
+  Object.assign(b, { start: 5500, end: 8500 });
+  Object.assign(c, { start: 10000, end: 13500 });
+  Object.assign(d, { start: 13600, end: null });
+  const content = { version: 1, origin: { source: 'manual', externalId: null },
+    offsetMs: 100, lines, pauses: [{ start: 8500, end: 9900 }] };
+  expect((await client.request('/songs/fixture', { method: 'PATCH', body: { lyrics } })).status).toBe(200);
+  expect(await upload(backend, client, '/songs/fixture/audio/original', wav(17))).toBe(200);
+  expect(await upload(backend, client, '/songs/fixture/audio/instrumental', wav(19))).toBe(200);
+  const get = () => readTiming(backend.db, backend.admin.id, 'fixture');
+  expect((await client.request(timing, { method: 'POST', body: { expected: get().expected, content } })).status).toBe(200);
+  const map = { version: 1, method: 'manual', status: 'verified', segments: [[[0, 500], [16000, 18500]]] };
+  expect((await client.request(timing + '/map', { method: 'PUT', body: { expected: get().expected, content: map } })).status).toBe(200);
+  return get;
+}
+
+test('colore sul tempo del player, pausa, latenza, base, ritorno e preferenza privata', async ({ context, page }, testInfo) => {
+  const backend = await attachBackend(context);
+  try {
+    const get = await songWithWords(backend);
+    const before = get();
+    await context.route('https://**/*', route => route.abort());
+    await page.goto('/'); await login(page); await open(page);
+    const select = page.getByLabel('Modalità di canto');
+    const audio = page.locator('audio');
+    const word = page.locator('[data-cues] mark');
+    const guide = page.locator('[data-guide]');
+    const sweep = () => word.evaluate(node => parseFloat(node.style.getPropertyValue('--sweep')));
+    await expect(select).toHaveValue('auto');
+    await setTime(page, 2300);
+    await expect(word).toHaveText('cambiare');
+    await expect(word.locator('span')).toHaveCSS('background-image', /linear-gradient/);
+    await expect(guide).toContainText('corretti');
+    expect(await sweep()).toBeCloseTo(25, 1);
+    await expect(page.locator('.k-sung')).toHaveCount(3);
+    await checkContrast(page);
+    await page.locator('.k-listening').click();
+    await fill(page, '[data-latency]', 200);
+    await page.locator('.k-listening').click();
+    await play(page);
+    await page.waitForFunction(() => document.querySelector('audio').currentTime >= 2.6);
+    const sample = await page.evaluate(async () => {
+      const button = document.querySelector('[data-cues] button');
+      const current = button.querySelector('mark');
+      const audio = document.querySelector('audio');
+      const frames = [];
+      for (let i = 0; i < 10; i++) {
+        await new Promise(resolve => requestAnimationFrame(resolve));
+        const progress = parseFloat(current.style.getPropertyValue('--sweep')) / 100;
+        frames.push({ progress, error: Math.abs(progress * 2600 + 1850 - audio.currentTime * 1000),
+          top: current.offsetTop, stable: current.isConnected && button.isConnected });
+      }
+      return frames;
+    });
+    expect(sample.at(-1).progress).toBeGreaterThan(sample[0].progress);
+    expect(sample.every(f => f.stable && f.top === sample[0].top && f.error < 90)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('progress.png') });
+    await audio.evaluate(a => a.pause());
+    const paused = await sweep();
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await sweep()).toBe(paused);
+    await setTime(page, 2950);
+    await page.getByLabel('Versione audio').selectOption('instrumental');
+    await expect.poll(() => audio.evaluate(a => a.currentTime)).toBeCloseTo(3.81875, 2);
+    await expect.poll(sweep).toBeCloseTo(50, 1);
+    await page.getByLabel('Versione audio').selectOption('original');
+    await expect.poll(() => audio.evaluate(a => a.currentTime)).toBeCloseTo(2.95, 2);
+    await setTime(page, 4700);
+    await expect(word).toHaveText('colore');
+    await expect(guide).toContainText('stimata');
+    await setTime(page, 9200);
+    await expect(word).toHaveCount(0);
+    await setTime(page, 10100);
+    await expect(word).toHaveText('Sento');
+    await expect(guide).toContainText('stimata');
+    await setTime(page, 310);
+    await expect(guide).toContainText('salvati');
+    await expect(page.locator('.k-sung')).toHaveCount(0);
+    await setTime(page, 4700);
+    await select.press('ArrowUp');
+    await expect(select).toHaveValue('precise');
+    await expect(word).toHaveCount(0);
+    await select.press('ArrowUp');
+    await expect(select).toHaveValue('lines');
+    await setTime(page, 2300);
+    await expect(page.locator('.singing')).toContainText('Sento');
+    await expect(word).toHaveCount(0);
+    await expect.poll(() => readWorkspace(backend.db, backend.admin.id).settings.karaokeMode).toBe('lines');
+    await page.reload(); await open(page);
+    await expect(select).toHaveValue('lines');
+    await setTime(page, 1750);
+    await play(page);
+    await select.selectOption('auto');
+    await expect(word).toHaveText('cambiare');
+    await expect(audio).toHaveJSProperty('paused', false);
+    await expect.poll(() => readWorkspace(backend.db, backend.admin.id).settings.karaokeMode).toBe('auto');
+    expect(readWorkspace(backend.db, backend.ordinary.id).settings.karaokeMode).toBeUndefined();
+    expect(get().document).toEqual(before.document);
+    expect(get().map).toEqual(before.map);
+  } finally { await backend.close(); }
+});
+
+test('canto su tablet, telefono e schermo intero, con e senza movimento', async ({ context, page }, testInfo) => {
+  const backend = await attachBackend(context);
+  try {
+    await songWithWords(backend);
+    await context.route('https://**/*', route => route.abort());
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('/'); await login(page); await open(page);
+    await setTime(page, 2950);
+    await checkContrast(page);
+    const mark = page.locator('[data-cues] mark');
+    await expect(mark).toHaveText('cambiare');
+    await page.screenshot({ path: testInfo.outputPath('tablet.png') });
+    const full = page.locator('[data-expand]');
+    await full.press('Enter');
+    await expect(full).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-manual]')).toBeHidden();
+    await page.waitForFunction(() => Boolean(document.fullscreenElement) || !document.fullscreenEnabled);
+    await page.screenshot({ path: testInfo.outputPath('fullscreen.png') });
+    await full.press('Enter');
+    await expect(full).toHaveAttribute('aria-pressed', 'false');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.setViewportSize({ width: 360, height: 640 });
+    await setTime(page, 4990);
+    await expect(mark).toHaveText('colore');
+    await expect(mark.locator('span')).toHaveCSS('background-image', 'none');
+    await play(page);
+    await expect(mark).toHaveText('Resta');
+    await expect(page.locator('[data-guide]')).toContainText('stimata');
+    expect(await page.locator('.karaoke').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+    await page.screenshot({ path: testInfo.outputPath('mobile.png') });
+    await setTime(page, 3450);
+    for (const [width, height] of [[320, 568], [720, 390], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      const stage = page.locator('.k-stage');
+      await expect(mark).toBeInViewport();
+      await expect(page.locator('[data-manual]')).toBeInViewport({ ratio: 1 });
+      expect(await stage.evaluate(el => el.scrollWidth <= el.clientWidth && el.parentElement.scrollWidth <= el.parentElement.clientWidth)).toBe(true);
+    }
+    await page.emulateMedia({ forcedColors: 'active', reducedMotion: 'no-preference' });
+    await expect(mark).toHaveCSS('text-decoration-style', 'double');
+    await expect(mark.locator('span')).toHaveCSS('background-image', 'none');
+  } finally { await backend.close(); }
+});
 const first = '[data-verse][data-edge="start"]';
 const last = '[data-verse][data-edge="end"]';
 async function checkContrast(page) {
@@ -66,6 +226,7 @@ test('salto dal testo, versi ripetuti senza fine e ritardo salvato, in pausa e d
     expect((await client.request(timing, { method: 'POST', body: { expected, content } })).status).toBe(200);
     await page.setViewportSize({ width: 360, height: 640 });
     await page.goto('/'); await login(page); await open(page);
+    await page.getByLabel('Modalità di canto').selectOption('precise');
     const audio = page.locator('audio');
     const position = () => audio.evaluate(a => a.currentTime);
     const cues = page.locator('[data-cues]').getByRole('button');
@@ -310,6 +471,9 @@ test('due brani in scaletta, LRCLIB simulato e marcatura manuale, riapertura off
     await expect(page.locator('[data-manual]')).toBeVisible();
     await expect(audio).toHaveJSProperty('paused', true);
     await setTime(page, 400);
+    await expect(active.locator('mark')).toHaveText('L’estate');
+    await expect(page.locator('[data-guide]')).toHaveText('Parola stimata');
+    await page.getByLabel('Modalità di canto').selectOption('precise');
     await expect(active).toHaveCount(0);
     await page.locator('[data-full]').click();
     await expect(page.locator('[data-listen]')).toHaveCount(3);

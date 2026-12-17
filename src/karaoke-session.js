@@ -1,5 +1,6 @@
 import { complete, savedVerses } from './karaoke-alignment.js';
 import { mappedTime, validateDocument, validateMap } from './karaoke.js';
+import { singingWords } from './karaoke-words.js';
 
 const known = part => part.start !== null || part.end !== null;
 const edges = part => [part.start, part.end].filter(ms => ms !== null);
@@ -91,12 +92,30 @@ function displayWords(line, verse, source) {
 }
 
 // Build a seekable index once per validated revision, never once per frame.
-export function timeline(lyrics, doc, verses = savedVerses(lyrics)) {
+export function timeline(lyrics, doc, verses = savedVerses(lyrics), mode) {
   const positions = new Map(verses.map((verse, i) => [verse.index, i]));
   const cues = (doc?.lines ?? []).map(line => ({
     row: positions.get(line.index), line, first: lineEdges(line).reduce((a, b) => Math.min(a, b)),
-    words: displayWords(line, verses[positions.get(line.index)], doc.origin?.source),
   }));
+  const rows = new Map();
+  let wordCount = 0, pause = 0;
+  for (const [i, cue] of cues.entries()) {
+    const { row, line, first } = cue;
+    const precise = displayWords(line, verses[row], doc.origin?.source);
+    wordCount += precise.length;
+    cue.words = precise;
+    if (mode === 'lines') cue.words = [];
+    else if (mode) {
+      // LRC con il solo attacco di riga. Ferma la stima alla prima pausa,
+      // alla prossima occorrenza o al termine del file, sull'asse del testo.
+      while (pause < doc.pauses.length && (doc.pauses[pause].end ?? doc.pauses[pause].start) <= first) pause++;
+      const gap = doc.pauses[pause];
+      let limit = cues[i + 1]?.first ?? doc.recording?.durationMs - doc.offsetMs;
+      if (gap && (gap.start ?? gap.end) <= limit) limit = gap.start;
+      cue.words = singingWords(lyrics, verses[row], line, precise, limit, mode === 'auto');
+    }
+    rows.set(row, cue.words);
+  }
   function preceding(list, ms, key) {
     let lo = 0, hi = list.length;
     while (lo < hi) {
@@ -106,18 +125,31 @@ export function timeline(lyrics, doc, verses = savedVerses(lyrics)) {
     }
     return lo - 1;
   }
+  function waiting(row, ms, since, next) {
+    if (mode && next?.row === row && next.line.start !== null && next.line.start - since >= 2000) {
+      return { row, countdown: Math.ceil((next.line.start - ms) / 1000) };
+    }
+    return { row };
+  }
   function at(originalMs) {
     if (!Number.isFinite(originalMs) || !cues.length) return { row: 0 };
     const ms = originalMs - doc.offsetMs;
     const i = preceding(cues, ms, 'first');
     const cue = cues[i];
-    if (!cue) return { row: 0 };
-    const word = cue.words[preceding(cue.words, ms, 'start')];
-    if (word && ms < word.end) return { row: cue.row, active: true, word };
-    if (complete(cue.line) && cue.line.start <= ms && ms < cue.line.end) return { row: cue.row, active: true };
-    return { row: complete(cue.line) && cues[i + 1] ? cues[i + 1].row : cue.row };
+    if (!cue) return waiting(0, ms, -doc.offsetMs, cues[0]);
+    const index = preceding(cue.words, ms, 'start');
+    const word = cue.words[index];
+    if (word && ms < word.end) return { row: cue.row, active: true, word, sung: index,
+      progress: (ms - word.start) / (word.end - word.start) };
+    if (complete(cue.line) && cue.line.start <= ms && ms < cue.line.end) return { row: cue.row, active: true, sung: index + 1 };
+    if (word && cue.words[index + 1]) return { row: cue.row, sung: index + 1 };
+    const next = cues[i + 1];
+    if (complete(cue.line) && next) {
+      return next.row === cue.row + 1 ? waiting(next.row, ms, cue.line.end, next) : { row: next.row };
+    }
+    return { row: cue.row };
   }
-  return { verses, at, wordCount: cues.reduce((count, cue) => count + cue.words.length, 0) };
+  return { verses, at, wordCount, wordsAt: row => rows.get(row) ?? [] };
 }
 
 export function verseHTML(lyrics, verse, word, escape) {

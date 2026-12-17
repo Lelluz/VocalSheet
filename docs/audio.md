@@ -12,6 +12,8 @@ Ogni fotogramma parte da `audio.currentTime`. Durante la riproduzione il testo v
 
 Sulla base si applica l’inversa della mappa al tempo di ascolto, poi si sottrae `offsetMs` per cercare gli intervalli dell’originale. La compensazione di ascolto non entra nei marcatori, nella mappa, nel backup o nell’LRC. Nessuna alterazione dei byte o correzione universale per il formato MP3.
 
+Le [tre modalità di canto](karaoke-canto.md) seguono lo stesso asse. Se la posizione del file o quella compensata cade fuori dai tratti verificati della base, il colore si ferma. Nell’archivio l’eventuale `workspace.settings.karaokeMode` conserva la scelta personale. I tempi stimati esistono solo durante il canto.
+
 ## Cambio di tonalità nel player
 
 Il player applica una variazione intera da −12 a +12 semitoni a voce e base, con velocità dell’elemento fissata a `1` e `preservesPitch = false`. Due semitoni sono un tono. L’audio confermato è sempre l’originale immutabile; non vengono prodotti file trasposti e non cambiano testi o accordi. Il metadato editoriale `song.key` è dismesso dalla migrazione 007: non compare in libreria, card o documento. Solo la card del brano nella scaletta mostra il pitch confermato diverso da zero, per esempio `+1`. Il controllo non riconosce la tonalità iniziale né conserva i formanti; spostamenti ampi possono alterare il timbro. L’utente ha scelto di valutare la qualità musicale nell’interfaccia completa, dopo l’implementazione.

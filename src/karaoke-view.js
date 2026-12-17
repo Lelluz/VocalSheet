@@ -3,6 +3,7 @@ import { pitchOffset } from './model.js';
 import { mappedTime } from './karaoke.js';
 import { timeline, originalTime, transferPosition, verseHTML } from './karaoke-session.js';
 import { karaokeEditor } from './karaoke-editor.js';
+import { wordPainter } from './karaoke-cues.js';
 
 const seconds = ms => (ms / 1000).toFixed(3) + ' s';
 const states = { incompatible: 'Base incompatibile', unverified: 'Base da verificare', verified: 'Base verificata' };
@@ -10,7 +11,7 @@ const latencyLimit = 2000;
 const latencyStep = 50;
 
 // A temporary cursor in the setlist. The underlying page, layout and selection stay mounted.
-export function openKaraoke({ songs, selected, setlist, player, api, escape, read, commit, recheck, panel, exit }) {
+export function openKaraoke({ songs, selected, setlist, player, api, escape, read, commit, recheck, panel, exit, mode, setMode }) {
   const root = document.createElement('section');
   root.className = 'karaoke';
   root.setAttribute('aria-label', 'Karaoke');
@@ -19,9 +20,32 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
   closePlayer.disabled = true;
   const { audio } = player;
   const events = new AbortController();
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const resize = new ResizeObserver(() => painter?.follow());
   const find = selector => root.querySelector(selector);
   let index = songs.findIndex(song => song.id === selected);
   let request, snapshot, editor, track, starts, frame, lastCue, latency = 0, suggestion;
+  let painter, scroll, cues, gap, latencyLabel, wide = false;
+
+  function display(expanded) {
+    wide = expanded;
+    root.classList.toggle('k-wide', wide);
+    const button = find('[data-expand]');
+    if (!button) return;
+    button.setAttribute('aria-pressed', String(wide));
+    button.title = wide ? 'Riduci vista' : 'Schermo intero';
+    button.innerHTML = icon(wide ? 'minimize-2' : 'maximize-2');
+    refreshIcons(button);
+  }
+
+  function collapse() {
+    if (wide && document.fullscreenElement === document.documentElement) void document.exitFullscreen();
+    display(false);
+  }
+
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) display(false);
+  }, { signal: events.signal });
 
   function stop() {
     if (player.starting) player.togglePlayback();
@@ -44,7 +68,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
   };
 
   function showMessage(message, point) {
-    const notice = find('[data-gap]');
+    const notice = editor ? find('[data-gap]') : gap;
     const key = message + '/' + point;
     if (!notice || notice.dataset.message === key) return;
     notice.dataset.message = key;
@@ -68,35 +92,54 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     return `<button type="button" data-verse-start="${ms}" title="Vai all’inizio del verso">${escape(text)}</button>`;
   }
 
-  function paintCue({ row, active, word }) {
+  function paintCue(cue, live) {
+    const { row, active, word, sung, countdown } = cue;
     const role = player.select.value;
     const sameRows = lastCue?.row === row && lastCue.role === role;
-    if (sameRows && active === lastCue.active && word === lastCue.word) return;
+    if (sameRows && active === lastCue.active && word === lastCue.word && sung === lastCue.sung && countdown === lastCue.countdown) {
+      painter?.fill(cue.progress);
+      return;
+    }
     const verse = track.verses[row];
-    const pane = find('[data-cues]');
+    const pane = editor ? find('[data-cues]') : cues;
     if (!verse || !pane) return;
     const { lyrics } = snapshot;
-    // Durante l’evidenziazione delle parole mantieni i pulsanti e il focus.
     if (!sameRows) {
+      scroll?.cancel();
+      const stage = find('.k-stage');
+      const slide = live && stage && !pane.hidden && !motion.matches
+        && lastCue?.role === role && lastCue.row + 1 === row;
+      const distance = slide ? pane.children[1]?.offsetTop - pane.firstElementChild.offsetTop - stage.scrollTop : 0;
       const focused = pane.contains(document.activeElement) && document.activeElement.dataset.verseStart;
       pane.innerHTML = track.verses.slice(row, row + (editor ? 1 : 3)).map(({ index, from, to }) => {
         const text = lyrics.slice(from, to);
         const ms = starts.get(index);
         return `<p>${editor || verseTime(ms) === null ? escape(text) : verseButton(text, ms)}</p>`;
       }).join('');
-      if (focused) (pane.querySelector(`[data-verse-start="${focused}"]`) || find('.k-stage')).focus({ preventScroll: true });
+      if (focused) (pane.querySelector(`[data-verse-start="${focused}"]`) || stage).focus({ preventScroll: true });
+      if (stage) {
+        stage.scrollTop = 0;
+        painter = wordPainter(pane.firstElementChild, verse, lyrics, track.wordsAt(row), find('[data-guide]'), motion);
+        if (distance > 0) scroll = pane.animate([
+          { transform: `translateY(${Math.min(distance, stage.clientHeight * .42)}px)` }, { transform: 'none' },
+        ], { duration: 230, easing: 'cubic-bezier(.2,.7,.25,1)' });
+      }
     }
-    const first = pane.firstElementChild;
-    first.classList.toggle('singing', Boolean(active));
-    if (word || (sameRows && lastCue.word)) {
-      const target = first.querySelector('button') || first;
-      target.innerHTML = verseHTML(lyrics, verse, word, escape);
+    if (painter) painter.paint(cue);
+    else {
+      const first = pane.firstElementChild;
+      first.classList.toggle('singing', Boolean(active));
+      first.innerHTML = verseHTML(lyrics, verse, word, escape);
     }
-    lastCue = { row, role, active, word };
+    lastCue = { row, role, active, word, sung, countdown };
   }
 
-  function tick() {
+  function tick(event) {
+    // Durante l'ascolto il prossimo fotogramma leggerà già la posizione.
+    // Evita un secondo aggiornamento e il riordino dei callback nello stesso frame.
+    if (event?.type === 'timeupdate' && frame != null && !audio.paused && !audio.ended) return;
     cancelAnimationFrame(frame);
+    frame = null;
     if (!snapshot || events.signal.aborted || document.hidden) return;
     const live = !audio.paused && !audio.ended && !audio.error && !audio.seeking && audio.readyState >= 3;
     const role = player.select.value;
@@ -107,26 +150,31 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     const available = source && player.assetId && player.assetId === source.expected[role]?.id;
     const worklet = player.pitch.metrics?.startupFrames;
     const pitchMs = player.pitchValue && worklet ? Math.round(worklet * 1000 / player.pitch.context.sampleRate) : 0;
-    const delay = live ? latency + pitchMs : 0;
-    const time = available && !audio.ended && !audio.error && !player.versionSwitch
+    const delay = !audio.paused && !audio.seeking ? latency + pitchMs : 0;
+    const uncovered = base && mappedTime(source?.map, position, true) === null;
+    const time = available && !uncovered && !audio.ended && !audio.error && !player.versionSwitch
       ? originalTime(source, role, position - delay) : null;
     if (suggestion?.target === role && (position > 1 || live)) suggestion = null;
     if (editor) {
       showMessage(suggestion ? 'Cambio in pausa. Nessuna corrispondenza in questo punto.' : '', suggestion?.ms);
     } else {
-      const label = find('[data-latency-label]');
       const text = pitchMs ? `Compensazione automatica del pitch · ${pitchMs} ms` : '';
-      if (label.textContent !== text) label.textContent = text;
+      if (latencyLabel.textContent !== text) latencyLabel.textContent = text;
       let message = '';
       if (suggestion?.target === role) message = 'Cambio in pausa. Nessuna corrispondenza in questo punto.';
       else if (base && snapshot.map?.status !== 'verified') message = states[snapshot.map?.status || 'unverified'] + ' · Solo ascolto';
-      else if (base && mappedTime(snapshot.map, position, true) === null) message = 'Tratto scoperto della base';
+      else if (uncovered) message = 'Tratto scoperto della base';
       else if (!base && snapshot.expected.original && snapshot.document && snapshot.expected.original.hash !== snapshot.document.recording.hash) {
         message = 'Originale diverso · Tempi storici sospesi';
       }
       showMessage(message, suggestion?.ms);
     }
-    paintCue(track.at(time));
+    if (!live || motion.matches) scroll?.cancel();
+    if (editor || !cues.hidden) {
+      // Durante lo scambio di file non tornare per un fotogramma alla prima strofa.
+      const hold = !editor && lastCue && (audio.ended || player.versionSwitch || (base && time === null && snapshot.map?.status === 'verified'));
+      paintCue(hold ? { row: lastCue.row } : track.at(time), live);
+    }
     if (live) frame = requestAnimationFrame(tick);
   }
 
@@ -134,6 +182,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     audio.addEventListener(name, tick, { signal: events.signal });
   }
   document.addEventListener('visibilitychange', tick, { signal: events.signal });
+  motion.addEventListener('change', tick, { signal: events.signal });
   player.select.addEventListener('change', () => {
     const full = find('[data-full-text]');
     if (snapshot && full && !full.hidden) renderText(full);
@@ -148,9 +197,11 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
 
   async function load() {
     request?.abort();
+    resize.disconnect();
+    painter = null;
     request = new AbortController();
     const { signal } = request;
-    snapshot = suggestion = null;
+    snapshot = suggestion = lastCue = null;
     const song = songs[index];
     const current = setlist();
     const preferBase = player.songId !== song.id && song.timing?.base === 'verified' && song.timing.original !== 'verified';
@@ -161,6 +212,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
         <h2 tabindex="-1">${escape(song.title)} <span>${escape(song.artist)}</span></h2></div>
       <button class="button secondary square-button" data-prev aria-label="Brano precedente" ${index ? '' : 'disabled'}>${icon('chevron-left')}</button>
       <button class="button secondary square-button" data-next aria-label="Brano successivo" ${index + 1 < songs.length ? '' : 'disabled'}>${icon('chevron-right')}</button>
+      <button class="button secondary square-button" data-expand aria-label="Schermo intero"></button>
       <button class="button secondary" data-exit>${icon('x')} Esci</button>
     </header><div class="k-body" role="status">Lettura della sincronizzazione…</div>`;
     refreshIcons(root);
@@ -168,6 +220,15 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     find('[data-exit]').onclick = exit;
     find('[data-prev]').onclick = () => navigate(-1);
     find('[data-next]').onclick = () => navigate(1);
+    display(wide);
+    find('[data-expand]').onclick = () => {
+      if (wide) return collapse();
+      display(true);
+      // La vista senza strumenti resta disponibile anche senza Fullscreen API.
+      if (document.fullscreenEnabled && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    };
     try {
       const result = await read(song.id, signal);
       if (signal.aborted) return;
@@ -188,7 +249,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     const { document: doc, map, lyrics, expected } = snapshot;
     const pane = find('.k-body');
     pane.removeAttribute('role');
-    track = timeline(lyrics, doc);
+    track = timeline(lyrics, doc, undefined, mode);
     starts = new Map(doc?.lines.filter(line => line.start !== null).map(line => [line.index, line.start + doc.offsetMs]));
     lastCue = null;
     const missing = track.verses.length - (doc?.lines.filter(line => line.start !== null && line.end !== null).length ?? 0);
@@ -197,22 +258,33 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     const label = !expected.original && !expected.instrumental ? 'Nessun audio · Collega una traccia in Audio del brano.'
       : !expected.original && !doc ? 'Per iniziare collega la traccia con voce.' : status;
     pane.innerHTML = `<div class="k-summary">
-      <span>${icon('mic-2')} ${label}</span>
+      <select aria-label="Modalità di canto" data-mode aria-describedby="k-mode-help">
+        <option value="lines">Frasi</option>
+        <option value="precise">Parole precise</option>
+        <option value="auto">Parole automatiche</option>
+      </select>
+      <span id="k-mode-help" class="sr-only">Preferenza personale. Parole automatiche stima i tempi mancanti durante il canto. Parole precise usa solo attacchi salvati.</span>
+      <span class="k-status">${icon('mic-2')} ${label}</span>
       <button class="text-button" data-full aria-expanded="false">Testo integrale</button>
       <button class="text-button" data-info>Tempi e LRC</button>
+      <button class="button secondary k-listening" aria-controls="k-latency" aria-expanded="false">
+        ${icon('headphones')} Ascolto<span data-latency-summary></span>${icon('chevron-down')}
+      </button>
     </div>
+    <div role="alert" data-mode-error></div>
     <div class="k-stage" tabindex="0" role="region" aria-label="Testo karaoke">
       <div data-cues aria-live="off"></div>
       <div data-full-text hidden></div>
     </div>
+    <div data-guide></div>
     <div class="k-notice" role="status" data-gap></div>
     <div class="k-tools">
-      ${expected.original && track.verses.length ? `<button class="button secondary" data-search>${icon('search')} Cerca sincronizzazione online</button>` : ''}
-      ${(expected.original || doc) && track.verses.length ? `<button class="button primary" data-manual>${icon('pencil')} Crea o correggi manualmente</button>` : ''}
-      ${doc && expected.instrumental ? `<button class="button secondary" data-adapt>${icon('audio-lines')} Adattamento della base · ${states[map?.status || 'unverified']}</button>` : ''}
-      <button class="button secondary k-listening" aria-controls="k-latency" aria-expanded="false">
-        ${icon('headphones')} Ascolto<span data-latency-summary></span>${icon('chevron-down')}
-      </button>
+      ${expected.original && track.verses.length ? `<button class="button secondary" data-search aria-label="Cerca sincronizzazione online">${icon('search')}
+        <span>Cerca sincronizzazione online</span><span class="k-short">Cerca tempi</span></button>` : ''}
+      ${(expected.original || doc) && track.verses.length ? `<button class="button primary" data-manual aria-label="Crea o correggi manualmente">${icon('pencil')}
+        <span>Crea o correggi manualmente</span><span class="k-short">Correggi</span></button>` : ''}
+      ${doc && expected.instrumental ? `<button class="button secondary" data-adapt aria-label="Adattamento della base · ${states[map?.status || 'unverified']}">${icon('audio-lines')}
+        <span>Adattamento della base · ${states[map?.status || 'unverified']}</span><span class="k-short">Base</span></button>` : ''}
     </div>
     <section id="k-latency" class="k-latency" aria-label="Ascolto" hidden>
       <div class="k-latency-heading">
@@ -234,6 +306,21 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       <small data-latency-label></small>
     </section>`;
     refreshIcons(pane);
+    cues = find('[data-cues]');
+    gap = find('[data-gap]');
+    latencyLabel = find('[data-latency-label]');
+    resize.observe(find('.k-stage'));
+    const select = find('[data-mode]');
+    select.value = mode;
+    select.onchange = async () => {
+      mode = select.value;
+      track = timeline(lyrics, doc, track.verses, mode);
+      lastCue = null;
+      tick();
+      const error = find('[data-mode-error]');
+      error.textContent = '';
+      if (!await setMode(mode)) error.textContent = 'Preferenza non confermata. Controlla il salvataggio uscendo dal karaoke.';
+    };
     find('.k-stage').onclick = event => {
       const button = event.target.closest('[data-verse-start], [data-listen]');
       if (!button) return;
@@ -248,10 +335,12 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       const show = full.hidden;
       full.hidden = !show;
       find('[data-cues]').hidden = show;
+      find('[data-guide]').hidden = show;
       find('[data-full]').setAttribute('aria-expanded', String(show));
       find('[data-full]').textContent = show ? 'Segui il canto' : 'Testo integrale';
       if (show) renderText(full);
       find('.k-stage').scrollTop = 0;
+      if (!show) { tick(); painter?.follow(); }
     };
     find('[data-info]').onclick = () => panel(song, false, load);
     if (find('[data-search]')) find('[data-search]').onclick = () => panel(song, true, load);
@@ -305,6 +394,8 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
 
   function edit(mapping) {
     stop();
+    resize.disconnect();
+    painter = null;
     suggestion = null;
     editor = karaokeEditor(root, { mapping, snapshot, api, escape, player, song: songs[index], stop, seek, recheck,
       save: (method, content) => commit(snapshot.songId, method, snapshot.expected, content, mapping),
@@ -330,6 +421,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       if (event.key === 'Escape') {
         event.preventDefault();
         if (editor) editor.close();
+        else if (wide) collapse();
         else exit();
         return;
       }
@@ -345,6 +437,8 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       }
     },
     dispose() {
+      if (wide) collapse();
+      resize.disconnect();
       events.abort();
       request?.abort();
       cancelAnimationFrame(frame);

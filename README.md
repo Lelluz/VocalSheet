@@ -138,7 +138,13 @@ This [timing workflow](docs/karaoke-fase2.md) runs without the audio companion. 
 
 Select a song and open **Karaoke** (the microphone beside **Solo lettura**). Click or tap a lyric in the singing view or **Testo integrale** to jump to its start. Playback continues if the track is playing and stays paused otherwise. In **Testo integrale**, selecting the timestamp also starts playback. Use ← and → to browse songs, Space to play or pause outside controls and Esc to return to the same A4 page and zoom.
 
-For [LRCLIB words](docs/karaoke-parole-lrclib.md) with a start only, the highlight can last until the next word in the same line or the explicit line end for the final word, up to 1.5 seconds apart. Longer or uncertain gaps leave the word unhighlighted. These display limits never change the saved times.
+Choose **Modalità di canto** above the lyrics. Your account remembers the choice across songs and sessions.
+
+- **Parole automatiche** (default) follows saved times and estimates missing word boundaries locally. The caption under the lyrics tells you when a boundary is estimated.
+- **Parole precise** follows saved word starts. For [LRCLIB words](docs/karaoke-parole-lrclib.md) with a start only, the highlight can run to the next word in the same line or the explicit line end for the final word, up to 1.5 seconds apart. Uncertain intervals stay blank. A fully timed phrase with no usable words lights up as a whole.
+- **Frasi** highlights whole lines with a known start and end.
+
+The current word fills with color as you sing. Reduced motion keeps a static highlight. **Schermo intero** gives the lyrics more room and keeps the player available. [How word timing works](docs/karaoke-canto.md) explains pauses, long notes and partial timing. Estimates stay out of the editor, saved timing, LRC and backups. Updated readers support the optional mode preference in portable backups.
 
 - **Ascolto** adjusts when lyrics appear during playback. If they appear too early, choose **Ritarda**. If they appear too late, choose **Anticipa**. Each press shifts the lyrics by 50 ms. You can also drag the slider, enter milliseconds or choose **Azzera** to reset. This applies across songs until you exit karaoke and leaves saved timings unchanged.
 - **Cerca sincronizzazione online** opens the same comparison as the song editor. Once saved, the lyrics, timings and audio work with just the local server.

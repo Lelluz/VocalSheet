@@ -844,6 +844,11 @@ function startKaraoke() {
   }
   karaoke = openKaraoke({
     songs: setSongs(), selected: state.selectedSongId, setlist, player: audioPlayer, api, escape, commit,
+    mode: state.settings.karaokeMode ?? 'auto',
+    setMode(mode) {
+      state.settings.karaokeMode = mode;
+      return persist();
+    },
     async recheck() {
       if (!saveError) return;
       const generation = sessionGeneration;

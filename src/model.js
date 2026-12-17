@@ -37,9 +37,12 @@ export function isYouTubeMusicTrack(value) {
   return Boolean(value && typeof value.id === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(value.id) && isDeezerTrack({ ...value, id: 1 }));
 }
 
+const karaokeModes = ['lines', 'precise', 'auto'];
+
 export function isSettings(value) {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value)
-    && Object.keys(value).every(key => ['fontSize', 'columns', 'font', 'showNotes', 'theme'].includes(key))
+    && Object.keys(value).every(key => ['fontSize', 'columns', 'font', 'showNotes', 'theme', 'karaokeMode'].includes(key))
+    && (value.karaokeMode === undefined || karaokeModes.includes(value.karaokeMode))
     && (value.fontSize === undefined || Number.isFinite(value.fontSize) && value.fontSize >= 12 && value.fontSize <= 24)
     && (value.columns === undefined || [1, 2].includes(value.columns))
     && (value.font === undefined || ['sans', 'serif'].includes(value.font))
@@ -48,7 +51,7 @@ export function isSettings(value) {
 }
 
 export function isLayout(value) {
-  return isSettings(value) && !Object.hasOwn(value, 'theme');
+  return isSettings(value) && !Object.hasOwn(value, 'theme') && !Object.hasOwn(value, 'karaokeMode');
 }
 
 export function normalizeLayout(value = {}) {
@@ -309,6 +312,7 @@ export function normalizeWorkspace(value) {
     selectedSongId: songs.has(value.selectedSongId) ? value.selectedSongId : null,
     settings: {
       theme: ['light', 'dark'].includes(value.settings?.theme) ? value.settings.theme : 'system',
+      ...(karaokeModes.includes(value.settings?.karaokeMode) ? { karaokeMode: value.settings.karaokeMode } : {}),
     },
   };
 }
