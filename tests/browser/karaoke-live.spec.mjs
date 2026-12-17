@@ -1,0 +1,404 @@
+import { test, expect } from '@playwright/test';
+import { attachBackend, login } from './backend.mjs';
+import { prepare, source, timing, upload } from '../helpers/karaoke.mjs';
+import { wav } from '../helpers/audio.mjs';
+import { createLyricsSearch } from '../../server/lyrics/index.mjs';
+import { readTiming } from '../../server/karaoke.mjs';
+
+const manual = '/songs/manual';
+const text = '[Intro]\n\n  È qui 🌙\nAncora qui';
+const open = async page => {
+  await page.locator('[data-action="karaoke"]').press('Enter');
+  await expect(page.locator('[data-manual]')).toBeVisible();
+  await page.locator('audio').evaluate(audio => { audio.muted = true; });
+};
+const setTime = async (page, ms) => {
+  await page.waitForFunction(() => document.querySelector('audio').readyState >= 1);
+  await page.locator('audio').evaluate((audio, ms) => { audio.pause(); audio.currentTime = ms / 1000; }, ms);
+  await page.waitForFunction(() => !document.querySelector('audio').seeking);
+};
+const play = async page => {
+  await page.locator('.audio-player-toggle').click();
+  await page.waitForFunction(() => !document.querySelector('audio').paused);
+};
+const first = '[data-verse][data-edge="start"]';
+const last = '[data-verse][data-edge="end"]';
+async function checkContrast(page) {
+  const ratios = await page.locator('.singing').evaluate(line => {
+    const luminance = color => color.match(/\d+/g).slice(0, 3).map(v => Number(v) / 255)
+      .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)
+      .reduce((sum, v, i) => sum + v * [.2126, .7152, .0722][i], 0);
+    const ratio = (element, surface = element) => {
+      const a = luminance(getComputedStyle(element).color);
+      const b = luminance(getComputedStyle(surface).backgroundColor);
+      return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    };
+    const stage = line.closest('.k-stage');
+    return [ratio(line, stage), ratio(line.querySelector('mark')), ratio(line.nextElementSibling, stage)];
+  });
+  expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+}
+const fill = async (page, selector, ms) => page.locator(selector).fill(String(ms));
+const save = async page => {
+  await page.locator('.karaoke [data-save]').click();
+  await expect(page.locator('[data-manual]')).toBeVisible();
+};
+
+async function addSong(backend, client) {
+  expect((await client.request('/songs', { method: 'POST', body: { id: 'manual', title: 'Ritorno', artist: 'Isole',
+    lyrics: text, setlistId: 'prima' } })).status).toBe(200);
+  expect(await upload(backend, client, manual + '/audio/original', wav(8))).toBe(200);
+  expect(await upload(backend, client, manual + '/audio/instrumental', wav(9))).toBe(200);
+  expect((await client.request('/setlists/prima/items/manual', { method: 'PATCH', body: { pitchSemitones: 2 } })).status).toBe(200);
+  await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'prima', selectedSongId: 'fixture' } });
+}
+
+test('due brani in scaletta, LRCLIB simulato e marcatura manuale, riapertura offline e base ripristinata', async ({ context, page }, testInfo) => {
+  test.setTimeout(90000);
+  const calls = [];
+  const backend = await attachBackend(context, { findLyrics: createLyricsSearch({ fetchImpl: async url => {
+    calls.push(url.search);
+    return Response.json([{ id: 21, trackName: 'Riva', artistName: 'Isole', instrumental: false, syncedLyrics: source }]);
+  } }) });
+  try {
+    const client = await prepare(backend);
+    await addSong(backend, client);
+    const get = id => readTiming(backend.db, backend.admin.id, id);
+    const audio = page.locator('audio');
+    const role = page.getByLabel('Versione audio');
+    const active = page.locator('.karaoke .singing');
+    await context.route('https://**/*', route => route.abort());
+    await page.goto('/'); await login(page);
+    await page.locator('.preview-canvas').press('+');
+    await open(page);
+    await expect(audio).toHaveCount(1);
+    expect(calls).toEqual([]);
+    await page.locator('[data-search]').click();
+    await page.locator('#lyrics-search input').press('Enter');
+    await page.locator('[data-preview]').click();
+    await page.locator('[data-jump]').first().click();
+    await page.waitForFunction(() => document.querySelector('audio').currentTime > .2);
+    await page.locator('[data-pause]').click();
+    await page.locator('[data-heard]').check();
+    await page.locator('[data-save]').click();
+    await expect(page.locator('[data-manual]')).toBeVisible();
+    await setTime(page, 400);
+    await expect(active).toHaveCount(0);
+    await page.locator('[data-full]').click();
+    await expect(page.locator('[data-listen]')).toHaveCount(3);
+    await page.locator('[data-manual]').click();
+    await expect(page.locator(first)).toHaveValue('105');
+    for (const [i, end] of [800, 1700, 3300].entries()) {
+      await page.locator('[data-row]').selectOption(String(i));
+      await fill(page, last, end);
+    }
+    await save(page);
+    expect(get('fixture').document.origin).toEqual({ source: 'lrclib', externalId: '21' });
+    expect(get('fixture').document.lines.every(line => line.corrected)).toBe(true);
+    await setTime(page, 700);
+    await expect(active).toContainText('L’estate');
+    await play(page);
+    await page.locator('[data-next]').click();
+    await expect(page.locator('[data-manual]')).toBeVisible();
+    expect(await audio.evaluate(a => a.paused)).toBe(true);
+    await expect(page.locator('.audio-player-pitch-value')).toHaveText('+2');
+    await page.locator('[data-manual]').click();
+    await setTime(page, 500);
+    await page.locator('[data-marking]').press('Enter');
+    await page.keyboard.press('Space');
+    await expect(page.locator(first)).toHaveValue('500');
+    await fill(page, last, 1400);
+    await page.locator('[data-words] summary').click();
+    const word = edge => page.locator('[data-group="words"][data-edge="' + edge + '"]').first();
+    await word('start').fill('520');
+    await word('end').fill('900');
+    await page.locator('[data-repeat]').click();
+    await expect(page.locator('[data-loop]')).toHaveAttribute('aria-pressed', 'true');
+    await page.waitForFunction(() => document.querySelector('audio').currentTime > 1);
+    await page.waitForFunction(() => document.querySelector('audio').currentTime < .9);
+    await page.locator('[data-row]').selectOption('1');
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+    await setTime(page, 6000);
+    await page.locator('[data-start]').click();
+    await setTime(page, 7400);
+    await page.locator('[data-end]').click();
+    await expect(page.locator(last)).toHaveValue('7400');
+    await page.locator('[data-undo]').click();
+    await expect(page.locator(last)).toHaveValue('');
+    await page.locator('[data-redo]').click();
+    await expect(page.locator(last)).toHaveValue('7400');
+    await page.screenshot({ path: testInfo.outputPath('editor.png') });
+    expect(await page.locator('.k-editor').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await save(page);
+    expect(get('manual').document.origin.source).toBe('manual');
+    await setTime(page, 520);
+    await expect(active.locator('mark')).toHaveText('È');
+    await checkContrast(page);
+    expect(await page.locator('.karaoke').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
+    await setTime(page, 900);
+    await expect(active.locator('mark')).toHaveCount(0);
+    await expect(active).toHaveCount(1);
+    await setTime(page, 1400);
+    await expect(active).toHaveCount(0);
+    await setTime(page, 4200);
+    await expect(active).toHaveCount(0);
+    await setTime(page, 6000);
+    await expect(active).toHaveText('Ancora qui');
+    await play(page);
+    await page.waitForFunction(() => document.querySelector('audio').ended);
+    await expect(active).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-action="karaoke"]')).toBeFocused();
+    await expect(page.locator('.paper-lyrics')).toContainText('L’estate');
+    await expect(page.locator('[data-action="reset-paper"]')).toBeVisible();
+    await page.locator('[data-action="stage"]').click();
+    await expect(page.locator('.stage-controls')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await context.route('**/api/lyrics/**', route => route.abort());
+    await page.reload(); await open(page);
+    await setTime(page, 500);
+    await expect(active).toContainText('L’estate');
+    await page.keyboard.press('ArrowRight');
+    await page.locator('[data-manual]').click();
+    await fill(page, last, 6001);
+    await expect(page.locator('[data-problem]')).toContainText('sovrapposti');
+    await page.locator('[data-reset]').click();
+    await expect(page.locator(last)).toHaveValue('1400');
+    await fill(page, last, 1500);
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.keyboard.press('Escape');
+    await expect(page.locator(last)).toHaveValue('1500');
+    await save(page);
+    await page.locator('[data-adapt]').click();
+    await page.locator('[data-identity]').click();
+    const axis = (i, n) => page.locator('[data-axis="' + i + '"]').nth(n);
+    await axis(1, 0).fill('200');
+    await axis(0, 1).fill('2000');
+    await axis(1, 1).fill('200');
+    await expect(page.locator('[data-problem]')).toContainText('crescere');
+    await axis(1, 1).fill('2200');
+    await page.locator('[data-segment]').click();
+    for (const [i, pair] of [[5000, 5500], [8000, 8800]].entries()) {
+      for (const [j, value] of pair.entries()) await axis(j, i + 2).fill(String(value));
+    }
+    await page.screenshot({ path: testInfo.outputPath('map.png') });
+    expect(await page.locator('.k-editor').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.locator('[data-audition]').click();
+    await page.waitForFunction(() => !document.querySelector('[data-status] [value="verified"]').disabled);
+    await page.locator('[data-status]').selectOption('verified');
+    await expect(page.locator('[data-status]')).toHaveValue('verified');
+    await save(page);
+    expect(get('manual').map.status).toBe('verified');
+    await setTime(page, 800);
+    await expect(active.locator('mark')).toHaveText('È');
+    await role.selectOption('original');
+    await expect.poll(() => audio.evaluate(a => a.currentTime)).toBeCloseTo(.6, 2);
+    expect(await audio.evaluate(a => a.paused)).toBe(true);
+    await play(page);
+    await role.selectOption('instrumental');
+    await expect.poll(() => audio.evaluate(a => a.paused)).toBe(false);
+    await setTime(page, 3300);
+    await expect(active).toHaveCount(0);
+    await role.selectOption('original');
+    await expect(page.locator('[data-gap]')).toContainText('Nessuna corrispondenza');
+    await page.locator('[data-gap] button').click();
+    await expect.poll(() => audio.evaluate(a => a.currentTime)).toBeCloseTo(5, 2);
+    await page.setViewportSize({ width: 1200, height: 680 });
+    await page.emulateMedia({ colorScheme: 'light' });
+    await setTime(page, 600);
+    await expect(active.locator('mark')).toHaveText('È');
+    await checkContrast(page);
+    await page.screenshot({ path: testInfo.outputPath('sing.png') });
+    await client.request('/workspace');
+    expect((await client.request(manual + '/audio/original', { method: 'DELETE' })).status).toBe(200);
+    const archive = (await client.request('/backup/archive')).data;
+    for (const restored of [false, true]) {
+      if (restored) expect(await upload(backend, client, '/restore/archive', archive, true)).toBe(200);
+      await page.reload(); await open(page);
+      await page.locator('[data-next]').click();
+      await expect(page.locator('[data-adapt]')).toContainText('verificata');
+      await expect(role).toHaveValue('instrumental');
+      await setTime(page, 6600);
+      await expect(active).toHaveText('Ancora qui');
+      await play(page);
+      await page.waitForFunction(() => document.querySelector('audio').currentTime > 6.8);
+      await expect(active).toHaveText('Ancora qui');
+    }
+    expect(calls).toEqual(['?q=Riva+-+Isole']);
+  } finally { await context.close(); await backend.close(); }
+});
+
+for (const lost of [false, true]) {
+  test(lost ? 'risposta persa dopo il commit manuale, confronto e nessuna nuova scrittura'
+    : 'conflitto reale fra editor manuali, confronto senza perdere la bozza', async ({ context, page }) => {
+    const backend = await attachBackend(context);
+    try {
+      await prepare(backend);
+      await context.route('https://**/*', route => route.abort());
+      await page.goto('/'); await login(page); await open(page);
+      await page.locator('[data-manual]').click();
+      await fill(page, first, 800);
+      if (lost) {
+        await page.evaluate(() => {
+          const fetchOriginal = window.fetch;
+          window.fetch = async (url, options) => {
+            const response = await fetchOriginal(url, options);
+            if (url.endsWith('/timing') && options.method === 'POST') throw new TypeError('Risposta persa');
+            return response;
+          };
+        });
+      } else {
+        const other = await context.newPage();
+        await other.goto('/'); await open(other);
+        await other.locator('[data-manual]').click();
+        await fill(other, first, 250);
+        await save(other);
+      }
+      const writes = [];
+      page.on('request', request => {
+        if (request.url().endsWith(timing) && request.method() !== 'GET') writes.push(request.method());
+      });
+      await page.locator('.karaoke [data-save]').click();
+      await expect(page.locator('[data-comparison]')).toContainText(lost ? '0.800 s' : '0.250 s');
+      await page.locator('[data-recheck]').click();
+      await expect(page.locator('[data-problem]')).toContainText('modifiche più recenti');
+      await expect(page.locator(first)).toHaveValue('800');
+      await expect(page.locator('[data-state]')).toContainText('Bozza');
+      expect(writes).toEqual(['POST']);
+      expect(readTiming(backend.db, backend.admin.id, 'fixture').document.revision).toBe(1);
+      page.once('dialog', dialog => dialog.accept());
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.k-editor')).toHaveCount(0);
+    } finally { await context.close(); await backend.close(); }
+  });
+}
+
+test('piccola altezza, offset, pausa, buffering e ritorno visibile, pitch e base incompatibile', async ({ page, context }, testInfo) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = await prepare(backend);
+    await addSong(backend, client);
+    await context.route('https://**/*', route => route.abort());
+    await page.setViewportSize({ width: 720, height: 390 });
+    await page.goto('/'); await login(page); await open(page);
+    await page.locator('[data-next]').click();
+    await page.locator('[data-manual]').click();
+    await fill(page, first, 1000);
+    await fill(page, last, 4000);
+    await page.locator('summary').filter({ hasText: 'Ritardo e spostamento' }).click();
+    await fill(page, '[data-offset]', 120);
+    await fill(page, '[data-delta]', -100);
+    await page.locator('[data-shift]').click();
+    await expect(page.locator(first)).toHaveValue('900');
+    await save(page);
+    const audio = page.locator('audio');
+    const active = page.locator('.karaoke .singing');
+    await setTime(page, 1019);
+    await expect(active).toHaveCount(0);
+    await setTime(page, 1020);
+    await expect(active).toHaveCount(1);
+    await page.screenshot({ path: testInfo.outputPath('compact.png') });
+    await page.locator('.k-latency summary').click();
+    await fill(page, '[data-latency]', 1000);
+    await play(page);
+    await expect(active).toHaveCount(0);
+    await expect(page.locator('[data-latency-label]')).toHaveText(/Pitch · [1-9]\d* ms/);
+    await expect(active).toHaveCount(1);
+    await audio.evaluate(a => {
+      a.pause();
+      Object.defineProperty(a, 'readyState', { configurable: true, value: 2 });
+      a.dispatchEvent(new Event('waiting'));
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      a.currentTime = 6;
+    });
+    await page.waitForFunction(() => !document.querySelector('audio').seeking);
+    await audio.evaluate(a => {
+      delete a.readyState;
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await expect(active).toHaveCount(0);
+    await page.locator('[data-adapt]').click();
+    await page.locator('[data-status]').selectOption('incompatible');
+    await save(page);
+    await setTime(page, 1500);
+    await page.getByLabel('Versione audio').selectOption('instrumental');
+    await expect(page.locator('[data-gap]')).toContainText('pausa');
+    await play(page);
+    await expect(page.locator('[data-gap]')).toContainText('incompatibile');
+    await expect(active).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    expect(readTiming(backend.db, backend.admin.id, 'manual').document.offsetMs).toBe(120);
+    await setTime(page, 1500);
+    await page.getByLabel('Versione audio').selectOption('original');
+    await expect.poll(() => audio.evaluate(a => a.currentTime)).toBeCloseTo(1.5, 2);
+    await expect(page.locator('.audio-player-pitch-value')).toHaveText('+2');
+  } finally { await context.close(); await backend.close(); }
+});
+
+test('identità della registrazione e correzione della mappa dopo la riapertura', async ({ context, page }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = await prepare(backend);
+    const get = () => readTiming(backend.db, backend.admin.id, 'fixture');
+    const original = '/songs/fixture/audio/original', base = '/songs/fixture/audio/instrumental';
+    expect(await upload(backend, client, base, wav(6))).toBe(200);
+    await context.route('https://**/*', route => route.abort());
+    await page.goto('/'); await login(page); await open(page);
+    await page.locator('[data-manual]').click();
+    await fill(page, first, 300);
+    await fill(page, last, 900);
+    await save(page);
+    await page.locator('[data-adapt]').click();
+    await page.locator('[data-identity]').click();
+    await page.locator('[data-sample="0"]').first().click();
+    await page.waitForFunction(() => document.querySelector('audio').currentTime > .1);
+    await page.locator('[data-audition]').click();
+    await page.waitForFunction(() => !document.querySelector('[data-status] [value="verified"]').disabled);
+    await page.locator('[data-status]').selectOption('verified');
+    await save(page);
+    expect(get().map.segments).toEqual([[[0, 0], [5000, 5000]]]);
+    await page.reload(); await open(page);
+    await page.locator('[data-adapt]').click();
+    await page.locator('[data-insert]').first().click();
+    await expect(page.locator('[data-status]')).toHaveValue('unverified');
+    await page.locator('[data-drop]').nth(1).click();
+    await page.locator('[data-axis="1"]').first().fill('100');
+    await save(page);
+    expect(get().map.status).toBe('unverified');
+    expect(get().map.segments).toEqual([[[0, 100], [5000, 5000]]]);
+    const previous = get().document;
+    await client.request('/workspace');
+    expect(await upload(backend, client, original, wav(7))).toBe(200);
+    await page.reload(); await open(page);
+    await setTime(page, 500);
+    await expect(page.locator('[data-gap]')).toContainText('Originale diverso');
+    await expect(page.locator('.singing')).toHaveCount(0);
+    await page.locator('[data-manual]').click();
+    await expect(page.locator(first)).toHaveValue('');
+    await fill(page, first, 750);
+    page.once('dialog', dialog => dialog.dismiss());
+    await page.locator('.karaoke [data-save]').click();
+    await expect(page.locator(first)).toHaveValue('750');
+    expect(get().document).toEqual(previous);
+    page.once('dialog', dialog => dialog.accept());
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-manual]')).toBeVisible();
+    expect(await upload(backend, client, original, wav(5))).toBe(200);
+    expect(get().expected.original.id).not.toBe(previous.recording.id);
+    await page.reload(); await open(page);
+    await setTime(page, 500);
+    await expect(page.locator('.singing')).toContainText('L’estate');
+    expect(await upload(backend, client, base, wav(7))).toBe(200);
+    expect(get().map).toBeNull();
+    for (const endpoint of [original, base]) expect((await client.request(endpoint, { method: 'DELETE' })).status).toBe(200);
+    await page.reload(); await open(page);
+    await expect(page.locator('[data-cues]')).toContainText('L’estate');
+    await expect(page.locator('.audio-player')).toBeHidden();
+    await page.locator('[data-full]').click();
+    await expect(page.locator('[data-full-text]')).toContainText('Citta');
+    expect(get().document).toEqual(previous);
+  } finally { await context.close(); await backend.close(); }
+});

@@ -1,6 +1,6 @@
 # Piano per testi sincronizzati, modalità karaoke e video
 
-**17 dicembre 2026 · Fasi 1 e 2 concluse. Prossimo passo, fase 3.** Si possono già confrontare, salvare e recuperare i tempi online ed esportare LRC. La prima versione per cantare arriva alla fine della fase 3, con l'editor per partire anche da zero. Una volta salvati i tempi, basterà il server locale per cantare anche senza Internet, Python o VocalSheet Audio.
+**17 dicembre 2026 · Fasi 1–3 implementate.** Dalla scaletta si può cantare con la voce o con una base verificata, completare i tempi online e crearli a mano. Per cantare con i dati salvati basta il server locale, anche senza Internet, Python o VocalSheet Audio. La prossima fase riguarda la valutazione degli allineatori. Nessun motore è approvato.
 
 ## Percorso di lavoro
 
@@ -96,6 +96,8 @@ Derivare l'LRC UTF-8 per riga dal documento salvato. Per la base applicare la su
 **Uscita dalla fase.** Verificare su DB e media temporanei due proprietari, un brano condiviso fra scalette, due schede concorrenti, Unicode, annullamento, errore a metà scrittura e ripristino con e senza originale. Controllare che ricerca, modifica e stampa del solo testo continuino a funzionare anche senza tempi.
 
 ## 3. Karaoke ed editor
+
+**Primo traguardo utilizzabile, 17 dicembre 2026.** La [guida della fase 3](karaoke-fase3.md) descrive i comandi e il collaudo in Chromium con due brani sintetici, una risposta LRCLIB simulata e una base verificata recuperata da backup senza originale. Le prove tecniche non misurano il tempo di preparazione umana o la precisione musicale sulle registrazioni dei cataloghi.
 
 ### Cantare dalla scaletta
 

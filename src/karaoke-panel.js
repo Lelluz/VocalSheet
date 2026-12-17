@@ -48,7 +48,8 @@ function savedView(snapshot, escape) {
       ${doc.pauses.map(pause => `<p>${time(pause.start)} – ${time(pause.end)}</p>`).join('')}</details>` : ''}
     ${map?.segments.length ? `<details><summary>Mappa della base · revisione ${map.revision}</summary>
       ${map.segments.map(segment => `<p>Originale ${time(segment[0][0])} – ${time(segment.at(-1)[0])}
-        <br>Base ${time(segment[0][1])} – ${time(segment.at(-1)[1])} · ${segment.length} ancoraggi</p>`).join('')}</details>` : ''}
+        <br>Base ${time(segment[0][1])} – ${time(segment.at(-1)[1])} · ${segment.length} ancoraggi
+        <br>${segment.map(([x, y]) => time(x) + ' → ' + time(y)).join(' · ')}</p>`).join('')}</details>` : ''}
     <p>Tempi in secondi, prima del ritardo. Il trattino indica un estremo sconosciuto.</p>`;
 }
 
@@ -68,7 +69,7 @@ function downloadLrc(result, base) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-export function timingPanel(root, { api, song, player, escape, back, commit }) {
+export function timingPanel(root, { api, song, player, escape, back, commit, karaoke = false, online = false }) {
   const session = new AbortController();
   const find = selector => root.querySelector(selector);
   let snapshot, disposeSearch, busy = false;
@@ -78,7 +79,8 @@ export function timingPanel(root, { api, song, player, escape, back, commit }) {
   api.timing(song.id, session.signal).then(result => {
     if (session.signal.aborted) return;
     snapshot = result;
-    overview();
+    if (online && snapshot.etag === api.etag && snapshot.expected.original && song.lyrics === snapshot.lyrics) search();
+    else overview();
   }).catch(error => { if (root.isConnected) root.textContent = error.message; });
 
   function overview() {
@@ -86,8 +88,8 @@ export function timingPanel(root, { api, song, player, escape, back, commit }) {
     disposeSearch = null;
     const { document: doc, map, lyrics, expected } = snapshot;
     const stale = snapshot.etag !== api.etag || song.lyrics !== lyrics;
-    root.innerHTML = `<button class="text-button" data-back>Torna alla modifica</button>
-      <p>Si usa il testo già salvato. La bozza resta nell’editor.</p>
+    root.innerHTML = `<button class="text-button" data-back>Torna ${karaoke ? 'al karaoke' : 'alla modifica'}</button>
+      <p>Si usa il testo già salvato.${karaoke ? '' : ' La bozza resta nell’editor.'}</p>
       ${stale ? '<p role="alert">Lo studio è cambiato. Confronta i dati e conserva la bozza prima di ricaricare.</p>' : ''}
       ${!expected.original ? '<p>Per importare i tempi, collega la traccia con voce.</p>' : ''}
       ${!stale && expected.original && lyrics.trim() ? '<button class="button primary" data-online>Cerca sincronizzazione online</button>' : ''}

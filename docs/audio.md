@@ -4,6 +4,14 @@ Il [piano audio](piano-audio.md) è implementato per upload, due ruoli, ascolto,
 
 Dal 22 ottobre 2026 il pannello permette anche di scegliere YouTube Music. `song.youtubeMusic` e `song.deezer` sono associazioni indipendenti; il ruolo `original` mantiene un solo audio attivo, con origine `upload`, `deezer` oppure `youtube-music`. Il servizio iniziale è sempre YouTube Music a ogni apertura, indipendentemente da audio e associazioni esistenti. La scelta nel pannello non modifica il workspace finché non si associa o scarica esplicitamente una versione. Una nuova acquisizione conserva l’associazione all’altro servizio, che non viene presentata come provenienza dell’audio attivo.
 
+## Ascolto in karaoke
+
+[Karaoke](karaoke-fase3.md) usa l’elemento persistente con mute, volume, seek e pitch della scaletta. Il cambio di versione usa `mappedTime` in avanti o all’indietro sulla posizione del file. Il player trasferisce anche l’intenzione di riprodurre o restare in pausa durante il caricamento dei metadati. Senza corrispondenza carica l’altra traccia in pausa all’inizio e propone un ancoraggio se disponibile. Una base incompatibile resta ascoltabile. Chiudendo Karaoke il player torna a trasferire lo stesso numero di secondi.
+
+Ogni fotogramma parte da `audio.currentTime`. Durante la riproduzione il testo viene ritardato della stima iniziale del processore e del valore regolabile in **Ascolto**. Il [worklet](../src/audio-pitch-processor.js) comunica i frame mancanti fino alla prima estrazione, convertiti in ms alla frequenza dell’AudioContext. È una stima del riempimento iniziale, distinta dal ritardo acustico di uscita. A pitch zero la componente DSP è zero. La regolazione dispositivo, da −2000 a +2000 ms, dura fino all’uscita. In pausa o durante un seek il riferimento è la posizione del file.
+
+Sulla base si applica l’inversa della mappa al tempo di ascolto, poi si sottrae `offsetMs` per cercare gli intervalli dell’originale. La compensazione di ascolto non entra nei marcatori, nella mappa, nel backup o nell’LRC. Nessuna alterazione dei byte o correzione universale per il formato MP3.
+
 ## Cambio di tonalità nel player
 
 Il player applica una variazione intera da −12 a +12 semitoni a voce e base, con velocità dell’elemento fissata a `1` e `preservesPitch = false`. Due semitoni sono un tono. L’audio confermato è sempre l’originale immutabile; non vengono prodotti file trasposti e non cambiano testi o accordi. Il metadato editoriale `song.key` è dismesso dalla migrazione 007: non compare in libreria, card o documento. Solo la card del brano nella scaletta mostra il pitch confermato diverso da zero, per esempio `+1`. Il controllo non riconosce la tonalità iniziale né conserva i formanti; spostamenti ampi possono alterare il timbro. L’utente ha scelto di valutare la qualità musicale nell’interfaccia completa, dopo l’implementazione.

@@ -1,0 +1,65 @@
+# Cantare e preparare i tempi · Fase 3
+
+**17 dicembre 2026.** Dalla scaletta seleziona un brano e premi **Karaoke** accanto a **Modalità palco**. Per preparare un brano da zero bastano il testo salvato e un file con voce. Il canto e l’editor manuale funzionano con il solo server locale. La ricerca online richiede una connessione e parte solo su richiesta. Nessun modello o componente audio da installare.
+
+## Cantare
+
+- Usa il player in basso. Se il brano è già in ascolto nella stessa scaletta, rimangono posizione, versione e pitch temporaneo. Per cambiare il pitch salvato usa **PITCH**. Le frecce in alto o ← e → scorrono la scaletta senza avviare il nuovo brano. Fuori dai controlli, Spazio riproduce o mette in pausa.
+- Leggi la riga in primo piano e fino a due righe successive. Il colore e la sottolineatura indicano un intervallo attivo. Il fondo pieno distingue la parola corrente. L’attacco è incluso e la fine esclusa. Una parola con entrambi gli estremi può essere evidenziata anche se manca un estremo della riga. Durante le pause e nelle lacune la vista lascia il testo leggibile senza evidenziazione.
+- **Testo integrale** comprende spazi, intestazioni e righe vuote. I pulsanti degli inizi noti permettono di riascoltare anche righe ancora prive di fine. **Segui il canto** torna alla vista sincronizzata. Senza audio puoi ancora leggere.
+- **Ascolto** regola il solo ritardo del dispositivo fino all’uscita. I valori positivi ritardano il testo. Il ritardo del pitch è stimato separatamente dal processore. [Dettagli della riproduzione](audio.md#ascolto-in-karaoke).
+- **Esc** chiude prima il pannello o l’editor attivo. Uscendo da Karaoke ritrovi il foglio, la selezione, la pagina e lo zoom di partenza. La navigazione interna al karaoke è temporanea. Il player resta disponibile sull’ultima traccia.
+
+## Da una fonte online
+
+**Cerca sincronizzazione online** apre il [confronto della fase 2](karaoke-fase2.md) sul testo salvato. Seleziona la fonte, cerca, confronta e ascolta prima di confermare. LRCLIB spesso fornisce soltanto gli attacchi. Una riga senza fine resta da completare. Le ripetizioni ambigue sono indicate singolarmente. L’importazione sostitutiva richiede la conferma della perdita delle correzioni. **Tempi e LRC** mostra il documento e permette di esportare o eliminare la sincronizzazione.
+
+## Da zero o da tempi parziali
+
+1. Apri **Crea o correggi manualmente**. In **Tempi sull’originale** scegli la riga. I numeri contano anche intestazioni e righe vuote, che mantengono il proprio posto nel testo.
+2. Avvia la traccia con voce, poi **Attiva marcatura**. Con il focus sulla guida premi **Spazio** all’attacco. Su touch usa **Segna inizio**. **Segna fine** chiude la riga e passa alla successiva. Un altro attacco in modalità marcatura può passare alla riga successiva lasciando ignota la fine precedente. Spazio sui pulsanti mantiene la funzione del pulsante. Se hai spostato il focus puoi riattivare la marcatura o usare i pulsanti.
+3. I numeri delle righe, delle parole e delle pause sono millisecondi interi prima del ritardo del documento. Un campo vuoto indica un estremo sconosciuto. **Parole e frammenti** permette di completare o correggere i singoli intervalli. Prima di assegnare tempi a una parola coperta da un frammento occorre rimuovere esplicitamente il frammento. La croce cancella la coppia di marcatori. **Rimuovi tutti i tempi della riga** rimuove anche parole e frammenti. Per cambiare il testo torna a **Modifica brano**.
+4. **Ascolta la riga** salta all’inizio effettivo. **Ripeti la riga** richiede anche la fine. **Salta o ripeti una sezione** usa la posizione del file scelto nel player. Il cambio di versione e la chiusura dell’editor terminano il ciclo.
+5. In **Ritardo e spostamento delle righe** imposta il ritardo da salvare con il documento, oppure sposta un intervallo di righe di un numero intero di ms, anche negativo. Lo spostamento conserva distanze, parole, frammenti, pause interne ed estremi ignoti. Se produce sovrapposizioni o sfora la durata viene rifiutato. Le modifiche numeriche singole possono restare temporaneamente incoerenti mentre correggi gli estremi. Il salvataggio richiede una bozza valida e almeno un marcatore nel testo.
+
+### Bozze, conflitti e ripristino
+
+**Annulla** e **Ripeti** percorrono gli ultimi 60 passi. **Ripristina ultima versione salvata** torna al contenuto letto all’apertura dell’editor, anche se vuoto. La bozza resta solo in memoria. L’uscita con modifiche pendenti richiede conferma. La chiusura forzata della scheda può perdere la bozza.
+
+**Salva correzioni** crea un documento manuale o corregge il documento esistente, mantenendo provenienza e registrazione storica. Se la traccia con voce ora ha un’impronta diversa, l’editor avverte e propone una preparazione nuova. Solo la sostituzione confermata può eliminare tempi storici e mappa. In assenza dell’originale restano disponibili le correzioni numeriche sull’asse storico.
+
+In caso di errore il modulo resta aperto con la bozza e il confronto con la versione salvata. Se la risposta è andata persa, verifica prima se l’operazione è già riuscita. **Ricontrolla revisione** verifica lo stato del workspace senza reinviare i tempi. A revisione invariata puoi decidere di salvare di nuovo. Se lo studio è cambiato, annota le correzioni da conservare prima di ricaricare. Nessuna fusione automatica. Anche la copia di emergenza esclude la bozza dei tempi.
+
+## Adattare una base
+
+Salva almeno un punto sull’originale e collega la base. In **Adattamento della base**, usa le frecce di ascolto dei singoli punti oppure il player e **Usa posizione** nella colonna della traccia corrispondente. Ogni coppia contiene due posizioni dello stesso evento musicale in ms. Le coppie devono essere strettamente crescenti su entrambe le tracce. Ogni tratto ha almeno due coppie.
+
+| Caso | Come impostare la prova |
+| --- | --- |
+| Stesso inizio e stesso andamento | **Usa tempi identici** propone l’intervallo comune fino alla traccia più corta. Verifica anche il finale. |
+| La base anticipa di 2 s | Per esempio, abbina 30000 a 28000 e 60000 a 58000. Verifica altri punti e amplia la copertura con ancoraggi ascoltati. |
+| Velocità diversa | Due coppie determinano una scala e uno spostamento. Controlla almeno un terzo punto e inserisci altri ancoraggi per variazioni locali. |
+| Strofa tagliata, ripetizione ambigua o ritornello aggiunto | Termina il tratto prima della differenza. Usa **Aggiungi tratto** e riparti dove torna la corrispondenza. Nessun tempo viene estrapolato nella lacuna. |
+
+**Prova sulla base** usa in anteprima i tratti validi. Dopo l’ascolto di un tratto coperto seleziona **Verificata** e salva. Cambiare gli ancoraggi riporta la proposta a **Da verificare**. Scegli **Incompatibile** per lasciare la base disponibile per il solo ascolto. Durata, tipo di file e origine MDX non certificano la sincronia. L’audio rimane immutato.
+
+Durante il canto il cambio **Con voce / Base** converte la posizione nei due sensi e conserva pausa o riproduzione. Senza corrispondenza il player passa all’altra versione in pausa e propone un punto coperto se disponibile. Se rimuovi l’originale, una base verificata continua a funzionare anche dopo un ripristino. Una base diversa richiede una nuova mappa.
+
+## Formati e limiti
+
+Restano invariati [schema, revisioni e proiezione LRC](karaoke-fase2.md) e [archivio portabile](audio.md#contratto-del-backup-versione-2). Il backup .vsb conserva i tempi e la mappa salvati. L’LRC contiene solo gli inizi disponibili, arrotondati al centesimo dopo ritardo ed eventuale conversione. Le bozze, i cicli e la regolazione di ascolto non sono esportati.
+
+Sono fuori da questa fase forma d’onda avanzata, sincronia sillabica, adattamento automatico, generazione AI e video. La disponibilità dei cataloghi e la qualità musicale richiedono prove distinte. Restano valide le [misure della fase 1](karaoke-fase1.md).
+
+## Collaudo del 17 dicembre 2026
+
+I [test del modello](../tests/karaoke-session.test.mjs) verificano occorrenze, intervalli, lacune e spostamenti con parole, frammenti e pause. Le [prove in Chromium](../tests/browser/karaoke-live.spec.mjs) usano il server HTTP locale, SQLite, media, account e profili temporanei, con toni WAV e audio silenziato. Una risposta LRCLIB simulata fornisce tre inizi. Il secondo brano parte dal testo e dalla registrazione. Il collaudo completa le righe, corregge una parola, riapre senza cataloghi, prova le due versioni e riproduce la sola base dopo rimozione dell’originale e ripristino .vsb. Il conflitto usa due schede. La perdita della risposta dopo il commit, il buffering e il cambio di visibilità sono simulati. I test su fogli e PDF controllano anteprima, contenuto inviato alla stampa e download, senza stampante fisica.
+
+Nel [test del worklet](../tests/browser/pitch.spec.mjs) con Chromium 156.0.8078.4, toni stereo a 48 kHz e variazioni ±1, ±2, ±4 e ±12, il primo campione sopra soglia è arrivato fra 101,35 e 135,27 ms dopo l’attacco del segnale di ingresso. A +2 lo scarto è 123,21 ms. Il test forza il processore anche a zero, mentre il player a zero lo esclude. Nel rendering separato di 120 secondi a 44,1 kHz e −2, massimo 4408 frame accodati, capacità stabile a 12916 frame. Misure sintetiche su OfflineAudioContext. Non certificano il ritardo fisico del dispositivo, la qualità musicale o la precisione delle parole cantate.
+
+### Esiti nelle copie isolate
+
+- Node 24.16.0, `npm test` finale con 157/157 e `npm run build` riuscita. Il primo test UI jsdom non caricava l’import CSS dal modulo JavaScript. Il foglio entra ora da `style.css`.
+- Nei primi due tentativi Chromium la prova della base selezionava Verificata troppo presto. La selezione prematura viene respinta anche a schermo. Il test aspetta che il media avanzi in un tratto coperto e verifica la scelta prima di salvare.
+- `npm run test:browser` completo prima degli ultimi ritocchi e del quinto caso della fase 3, 87 superati, 8 esclusi per bundle, MDX reale e Deezer reale, un errore. In `companion.spec.mjs:409` il worker di annullamento simulato ha restituito ENGINE prima dello stato di separazione atteso. Due ripetizioni isolate sono riuscite con il Python di sviluppo già presente, senza modifiche al componente. La causa intermittente resta indeterminata.
+- Sui sorgenti finali, 17/17 mirati su karaoke, player, pitch, impostazioni della scaletta, zoom, palco, A4, stampa e PDF. Inclusi il contrasto nei due temi, movimento ridotto, la mappa riaperta, il cambio di hash e il ritorno degli stessi byte con un altro ID. Le esecuzioni si sovrappongono.

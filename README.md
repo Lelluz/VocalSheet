@@ -127,7 +127,17 @@ Use material you have permission to store, edit, print and export. **Crediti / c
 
 All setlists share the timing. Changing even spaces or line breaks can invalidate it. **Annulla** keeps your draft. **Salva ed elimina sincronizzazione** removes the timing and backing map across setlists. Removing the vocal recording keeps both. A different recording shows **Da verificare**. Use **Cerca testo** separately to change the words.
 
-This [phase 2 workflow](docs/karaoke-fase2.md) runs without the audio companion. The API also supports manual timings and backing maps. The singing view and interactive manual editor are planned for phase 3. Online timing availability varies by service and recording.
+This [timing workflow](docs/karaoke-fase2.md) runs without the audio companion. Online timing availability varies by service and recording.
+
+### Sing from a setlist
+
+Select a song and open **Karaoke** beside **Modalità palco**. Use the player to start, pause or seek. The current line lights up when both ends are known. A timed word gets its own highlight. **Testo integrale** shows the entire text and lets you jump to known starts. Use ← and → to browse songs, Space to play or pause outside controls and Esc to return to the same A4 page and zoom.
+
+- **Cerca sincronizzazione online** opens the same comparison as the song editor. Once saved, the lyrics, timings and audio work with just the local server.
+- **Crea o correggi manualmente** works from scratch with a saved vocal recording. Start playback, choose **Attiva marcatura**, press Space at the start of a line and **Segna fine** at the end. On touch screens use **Segna inizio**. Expand **Parole e frammenti** to edit individual times in milliseconds. Use **Salva correzioni** before leaving. Drafts live in memory.
+- **Adattamento della base** becomes available with saved times and a backing track. Enter matching musical points, using separate sections for cuts. Listen with **Prova sulla base**, choose **Verificata** and save. Switching versions outside the verified sections pauses playback. A verified backing track still works after removing the vocal recording.
+
+See the [karaoke guide](docs/karaoke-fase3.md) for looping, shifts, device delay, partial coverage and recovery after conflicts.
 
 ## Audio and rehearsal
 
@@ -270,6 +280,7 @@ Install Chromium with `npx playwright install chromium` only if missing. Playwri
 | Library and setlists | [UI and actions](src/main.js) · [Workspace model](src/model.js) · [Save queue](src/api-client.js) |
 | Lyrics and sheets | [Search panel](src/lyrics-search.js) · [Provider adapters](server/lyrics/) · [Pagination](src/pagination.js) · [Print CSS](src/style.css) |
 | Rehearsal | [Player](src/audio-player.js) · [Pitch](src/audio-pitch.js) · [Audio storage](server/audio-storage.mjs) · [Windows companion](companion/audio/) |
+| Karaoke | [Singing view](src/karaoke-view.js) · [Manual editor](src/karaoke-editor.js) · [Timing and map validation](src/karaoke.js) |
 | Server and data | [API](server/app-api.mjs) · [Authentication](server/auth.mjs) · [Database](server/db.mjs) · [Backups](server/backups.mjs) · [CLI](server/cli.mjs) |
 
 Most technical guides are in Italian. Start with the [architecture](docs/architecture.md), [design decisions](docs/decisions.md), [audio guide](docs/audio.md) or [local development instructions](AGENTS.md).
@@ -286,7 +297,7 @@ $audioDev = Join-Path $env:TEMP 'vocalsheet-audio-development'
 
 Keep the native window open. The connection and file-based MDX tests in settings use temporary results that expire after five minutes. Generating a track from a saved song requires a companion with `durable-mdx-v1` support.
 
-For background, see the [audio integration plan](docs/piano-audio.md), [vocal separation plan](docs/piano-vocal-remover.md) and [karaoke plan](docs/piano-karaoke.md). The [timing experiment](docs/karaoke-fase1.md) runs separately from the app. Karaoke editing and playback are planned for phase 3.
+For background, see the [audio integration plan](docs/piano-audio.md), [vocal separation plan](docs/piano-vocal-remover.md) and [karaoke plan](docs/piano-karaoke.md). The [timing experiment](docs/karaoke-fase1.md) runs separately from the app.
 
 </details>
 

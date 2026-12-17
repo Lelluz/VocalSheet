@@ -1,4 +1,5 @@
 @import './theme.css';
+@import './karaoke.css';
 
 .topbar-context { min-width: 0; flex: 1; }
 .topbar-right { flex-shrink: 0; }

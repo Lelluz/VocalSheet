@@ -4,6 +4,7 @@ import { icon, refreshIcons } from './icons.js';
 import { loadingButton, loadingWave, setStatus } from './loading.js';
 import { lyricsSearch, lyricsSources } from './lyrics-search.js';
 import { compareSaved, timingLabel, timingPanel } from './karaoke-panel.js';
+import { openKaraoke } from './karaoke-view.js';
 import { createInitialState } from './data.js';
 import { localSong } from './model.js';
 import { isDatabaseBackup, COVER_LIMIT, BACKUP_LIMIT, newSongId, moveSong, parsePageRange, formatDuration, songDuration, pitchOffset, isPitchSemitones, normalizeLayout, liveNote } from './model.js';
@@ -78,6 +79,7 @@ let currentPage = 0;
 let pages = [];
 let selectedTab = 'preview';
 let stageMode = false;
+let karaoke = null;
 let sidebarOpen = false;
 let audioNotificationsOpen = false;
 let searchTerm = '';
@@ -273,7 +275,9 @@ function render() {
         <div class="page-heading"><div><div class="title-row"><h1>${escape(current?.name || 'La tua prossima scaletta')}</h1>${current ? `<button class="icon-button title-menu" data-action="setlist-menu" title="Gestisci scaletta">${icon('more-horizontal')}</button>` : ''}</div>${current?.description?.trim() ? `<p class="setlist-description">${escape(current.description)}</p>` : ''}</div><div class="heading-actions"><button class="button secondary square-button" data-action="print" aria-label="Stampa" title="Stampa" ${!pages.length ? 'disabled' : ''}>${icon('printer')}</button><button class="button primary" data-action="export" title="Esporta PDF" aria-label="Esporta PDF" ${!pages.length ? 'disabled' : ''}>${icon('file-down')}<span><span class="export-verb">Esporta </span>PDF</span></button></div></div>
         <div class="studio-layout ${selectedTab === 'reader' ? 'reader-layout' : ''}">
           <div class="setlist-meta"><span>${icon('music-2')}<strong>${songs.length}</strong> brani</span><span>${icon('clock-3')}<strong>${Math.floor(totalDuration / 60)}</strong> min ${totalDuration % 60 ? `${totalDuration % 60} sec` : ''}</span><span id="save-status" role="status" hidden></span></div>
-          <div class="workspace-tabs"><div role="tablist" aria-label="Visualizzazione"><button class="workspace-tab ${selectedTab === 'preview' ? 'active' : ''}" role="tab" aria-selected="${selectedTab === 'preview'}" data-action="tab-preview">${icon('layout-template')} Scaletta e anteprima</button><button class="workspace-tab ${selectedTab === 'reader' ? 'active' : ''}" role="tab" aria-selected="${selectedTab === 'reader'}" data-action="tab-reader">${icon('book-open')} Solo lettura</button></div><button class="subtle-button" data-action="stage" title="Modalità palco">${icon('maximize-2')} Modalità palco</button></div>
+          <div class="workspace-tabs"><div role="tablist" aria-label="Visualizzazione"><button class="workspace-tab ${selectedTab === 'preview' ? 'active' : ''}" role="tab" aria-selected="${selectedTab === 'preview'}" data-action="tab-preview">${icon('layout-template')} Scaletta e anteprima</button><button class="workspace-tab ${selectedTab === 'reader' ? 'active' : ''}" role="tab" aria-selected="${selectedTab === 'reader'}" data-action="tab-reader">${icon('book-open')} Solo lettura</button></div>
+            <div class="performance-modes"><button class="subtle-button" data-action="karaoke" title="Karaoke">${icon('mic-2')} Karaoke</button>
+            <button class="subtle-button" data-action="stage" title="Modalità palco">${icon('maximize-2')} Modalità palco</button></div></div>
           <section class="songs-panel" aria-label="Brani nella scaletta"><div class="panel-title"><h2>I tuoi brani <span>${songs.length}</span></h2><button class="button primary setlist-add-song" data-action="add-song" aria-label="Aggiungi un brano" title="Aggiungi un brano">${icon('plus')}</button></div><div class="song-search">${icon('search')}<input id="setlist-search" placeholder="Cerca nella scaletta…" aria-label="Cerca nella scaletta" value="${escape(searchTerm)}" /><kbd>⌘ K</kbd></div><div class="song-list" id="song-list" data-scroll-region="songs" tabindex="0" role="region" aria-label="Lista dei brani">${renderSongList()}</div><div class="setlist-summary"><div><span>LA TUA SCALETTA, IN NUMERI</span><strong>${String(songs.length).padStart(2, '0')} <small>brani</small><span class="summary-divider">/</span>${Math.floor(totalDuration / 60)}<small> min di musica</small></strong></div><div class="mini-wave">${[14, 23, 34, 20, 42, 29, 49, 33, 21, 37, 26, 14].map(h => `<i style="height:${h}px"></i>`).join('')}</div></div></section>
           <section class="preview-panel" aria-label="Anteprima del foglio A4"><div class="preview-toolbar"><div class="preview-toolbar-label">${icon('file-down')}<strong>Anteprima A4</strong><span class="live-dot"></span></div><div class="preview-toolbar-actions"><span>210 × 297 mm</span><button class="icon-button" data-action="layout" title="Impostazioni di impaginazione">${icon('sliders-horizontal')}</button><button class="icon-button" data-action="reader" title="Ingrandisci anteprima">${icon('maximize-2')}</button></div></div><div class="preview-scroll" data-scroll-region="paper" tabindex="0" role="region" aria-label="Documento A4 scorrevole"><div class="preview-canvas"><button class="preview-reset" data-action="reset-paper" title="Ripristina posizione e zoom" hidden>${icon('locate-fixed')}<span>Ricentra foglio</span></button><div class="paper-holder" id="paper-holder"></div></div></div><div class="preview-footer"><div class="page-navigation"><button class="icon-button" data-action="prev-page" title="Pagina precedente" ${currentPage <= 0 ? 'disabled' : ''}>${icon('chevron-left')}</button><span>Pagina <strong>${pages.length ? currentPage + 1 : 0}</strong> di ${pages.length}</span><button class="icon-button" data-action="next-page" title="Pagina successiva" ${currentPage >= pages.length - 1 ? 'disabled' : ''}>${icon('chevron-right')}</button></div><button class="paper-size" data-action="layout">A4 verticale ${icon('chevron-down')}</button><div class="zoom-info">${icon('check')} Pronto per la stampa</div></div></section>
         </div>`}
@@ -822,6 +826,54 @@ function applySongDraft(workspace) {
   return true;
 }
 
+function exitKaraoke() {
+  karaoke?.dispose();
+  karaoke = null;
+  $('#app').inert = false;
+  $('[data-action="karaoke"]')?.focus({ preventScroll: true });
+}
+
+function startKaraoke() {
+  if (!selectedSong()) return toast('Aggiungi un brano alla scaletta per aprire il karaoke.', 'error');
+  closeAudioPanel(false);
+  closeAudioNotifications();
+  $('#app').inert = true;
+  async function commit(id, method, expected, content, map) {
+    const saved = await mutateAttachments(() => api.saveTiming(id, method, expected, content, map));
+    if (!saved) return;
+    toast(map ? 'Adattamento della base salvato' : method === 'DELETE' ? 'Sincronizzazione eliminata' : 'Sincronizzazione salvata in tutte le scalette');
+  }
+  karaoke = openKaraoke({
+    songs: setSongs(), selected: state.selectedSongId, setlist, player: audioPlayer, api, escape, commit,
+    async recheck() {
+      if (!saveError) return;
+      const generation = sessionGeneration;
+      await saver.retry();
+      if (generation === sessionGeneration) { saveError = null; paintSaveStatus(); }
+    },
+    exit: exitKaraoke,
+    async read(id, signal) {
+      await saver.queue;
+      return api.timing(id, signal);
+    },
+    panel(song, online, reload) {
+      openModal('Sincronizzazione', song.title, '<div data-timing-panel></div>', { wide: true });
+      disposeSearch = timingPanel($('[data-timing-panel]'), { api, song, player: audioPlayer, escape, back: closeModal,
+        karaoke: true, online,
+        async commit(method, expected, content) {
+          const generation = sessionGeneration;
+          savingSong = true;
+          try { await commit(song.id, method, expected, content); }
+          finally { if (generation === sessionGeneration) savingSong = false; }
+          if (generation !== sessionGeneration) return;
+          closeModal();
+          void reload();
+        },
+      });
+    },
+  });
+}
+
 function songTiming(button) {
   const form = $('#song-form'), song = saver.confirmed.songs.find(item => item.id === songDraft.id);
   if (!song || form.hidden || savingSong) return;
@@ -1144,6 +1196,7 @@ async function loadWorkspace() {
   const result = await api.request('/workspace');
   const backup = await api.request('/backup?metadata=1');
   if (generation !== sessionGeneration) return;
+  if (karaoke) exitKaraoke();
   audioPlayer.reset();
   state = result.workspace; cachedAttachments = backup.attachments;
   saver = new WorkspaceSaver(api, state); saveError = null;
@@ -1153,6 +1206,7 @@ async function loadWorkspace() {
 }
 
 function clearAccount() {
+  if (karaoke) exitKaraoke();
   closeAudioNotifications();
   void audioCompanion.forget();
   closeAudioPanel(false);
@@ -1459,6 +1513,7 @@ function settingsModal(category = 'appearance') {
 }
 
 const actions = {
+  karaoke: startKaraoke,
   'reset-paper': () => paperViewport.reset(),
   'toggle-audio-notifications': toggleAudioNotifications,
   'close-audio-notifications': () => closeAudioNotifications(true),
@@ -1594,6 +1649,7 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('keydown', event => {
   if (event.defaultPrevented) return;
+  if (karaoke && !document.body.classList.contains('modal-open')) return karaoke.keydown(event);
   if (event.key === 'Escape' && audioNotificationsOpen) { event.preventDefault(); closeAudioNotifications(true); return; }
   if (event.key === 'Escape' && sidebarOpen && !document.body.classList.contains('modal-open')) { event.preventDefault(); toggleSidebar(); return; }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !document.body.classList.contains('modal-open')) { event.preventDefault(); $('#setlists-search, #setlist-search, #library-search, #admin-search')?.focus(); }
@@ -1605,7 +1661,7 @@ document.addEventListener('keydown', event => {
 });
 window.addEventListener('afterprint', () => { $('#print-root').innerHTML = ''; });
 document.addEventListener('error', event => { if (event.target instanceof HTMLImageElement) failCover(event.target); }, true);
-window.addEventListener('beforeunload', event => { if (pendingSaves || saveError) { event.preventDefault(); event.returnValue = ''; } });
+window.addEventListener('beforeunload', event => { if (pendingSaves || saveError || karaoke?.dirty) { event.preventDefault(); event.returnValue = ''; } });
 
 applyTheme();
 $('#app').innerHTML = `<main class="access-page"><p class="studio-loading" role="status">${loadingWave}Apertura dello studio…</p></main>`;

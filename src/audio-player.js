@@ -165,9 +165,22 @@ export class AudioPlayer {
   }
   switchVersion() {
     const asset = this.assets[this.select.value];
-    if (!asset || asset.id === this.assetId) return;
-    const time = this.versionSwitch?.time ?? this.audio.currentTime;
-    const resume = this.versionSwitch?.resume ?? (this.starting || !this.audio.paused && !this.audio.ended);
+    if (!asset || asset.id === this.assetId && !this.convertPosition) return;
+    let time = this.versionSwitch?.time ?? this.audio.currentTime;
+    let resume = this.versionSwitch?.resume ?? (this.starting || !this.audio.paused && !this.audio.ended);
+    if (this.convertPosition) {
+      const converted = this.convertPosition(this.select.value, time * 1000);
+      if (converted === null) resume = false;
+      time = (converted ?? 0) / 1000;
+      if (asset.id === this.assetId) {
+        if (this.starting) this.togglePlayback();
+        this.cancelVersionSwitch();
+        if (!resume) this.audio.pause();
+        this.audio.currentTime = time;
+        if (resume && this.audio.paused) void this.play();
+        return;
+      }
+    }
     this.setAsset(asset);
     const pending = { time, resume, ready: () => {
       if (this.versionSwitch !== pending) return;

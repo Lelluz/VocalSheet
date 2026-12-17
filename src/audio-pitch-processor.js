@@ -18,13 +18,15 @@ class VocalSheetPitchProcessor extends SoundTouchProcessorBase {
   }
   onProcessComplete(result) {
     this.missingFrames += result.frameCount - result.toExtract;
-    if (this._blockCount % 100 !== 0) return;
+    const started = result.toExtract && this.startupFrames === undefined;
+    if (started) this.startupFrames = this.missingFrames;
+    if (!started && this._blockCount % 100 !== 0) return;
     const buffers = [...new Set([this._pipe.inputBuffer, this._pipe.outputBuffer,
       this._pipe.transposer.inputBuffer, this._pipe.transposer.outputBuffer,
       this._pipe.stretch.inputBuffer, this._pipe.stretch.outputBuffer])];
     this.port.postMessage({
       type: 'metrics', framesBuffered: result.available, underrunCount: this._underrunCount,
-      missingFrames: this.missingFrames,
+      missingFrames: this.missingFrames, startupFrames: this.startupFrames,
       blockCount: this._blockCount, outputRms: result.outputRms, outputPeak: result.outputPeak,
       queuedFrames: buffers.reduce((total, buffer) => total + buffer.frameCount, 0),
       capacityFrames: buffers.reduce((total, buffer) => total + buffer.capacityFrames, 0),

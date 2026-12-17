@@ -10,6 +10,7 @@ Mappa dell’implementazione locale. Vedi [decisions.md](decisions.md) per i vin
 | `src/main.js` | Stato in memoria, accesso, gestione utenti, rendering/azioni, editor, palco, backup, stampa e PDF. |
 | [`src/loading.js`](../src/loading.js) | Indicatore di attività condiviso per messaggi di stato, ricerche e pulsanti. |
 | [`src/lyrics-search.js`](../src/lyrics-search.js) | Ricerca esplicita, confronto in memoria e anteprima del testo. |
+| [`src/karaoke-view.js`](../src/karaoke-view.js), [`src/karaoke-editor.js`](../src/karaoke-editor.js), [`src/karaoke-session.js`](../src/karaoke-session.js) | Canto dalla scaletta, editor in memoria e conversione fra registrazioni. |
 | `src/api-client.js` | HTTP sulla stessa origine, CSRF, annullamento per sessione, ETag e coda di operazioni specifiche. |
 | `src/model.js` | Validazione condivisa di brani, workspace, impostazioni e formato backup; riordino, intervalli e durata. |
 | `src/data.js` | Stato iniziale vuoto. Nessuna lettura o pulizia del vecchio browser storage. |
@@ -173,6 +174,14 @@ La [009](../server/migrations/009-local-song-ids.sql) aggiorna gli ID sul posto,
 ## Sincronizzazioni
 
 La [010](../server/migrations/010-karaoke.sql) aggiunge contatori e due documenti per coppia proprietario/brano. [Il backend](../server/karaoke.mjs) legge solo il riepilogo facoltativo `song.timing` nel workspace. `GET /api/songs/:id/timing` fornisce il dettaglio del singolo brano e le dipendenze per la scrittura. [Confronto](../src/karaoke-alignment.js), [validazione, mappa e LRC](../src/karaoke.js) e [pannello](../src/karaoke-panel.js) condividono i riferimenti assoluti sul testo. Il server ripete la validazione sulla versione in transazione. [Contratto, limiti e casi di invalidazione](karaoke-fase2.md).
+
+### Canto e preparazione
+
+L’azione `karaoke` monta una sezione esterna a `#app`, che rimane inerte fino all’uscita. Il cursore temporaneo nella scaletta lascia intatti selezione e foglio. Il cambio di brano annulla la lettura precedente. La vista usa il player della sessione con l’ID della scaletta e carica il solo dettaglio richiesto dopo la coda delle scritture. Per le ricerche esplicite e gli LRC riapre `timingPanel` in modale. Il ritorno e il cambio account rilasciano segnali, fotogramma, ciclo e conversione di posizione.
+
+[`timeline`](../src/karaoke-session.js) indicizza per occorrenza le righe validate. Due ricerche binarie individuano la riga e la parola rispetto al tempo del media. Solo gli intervalli completi sono attivi, con fine esclusa. Le pause esplicite sono disgiunte per contratto. La [conversione della base e la latenza](audio.md#ascolto-in-karaoke) riguardano il player. Il testo salvato rimane identico.
+
+L’editor tiene separati contenuto e dipendenze lette. Conserva fino a 60 passi di annullamento in memoria e valida con le funzioni della fase 2. Le operazioni usano `mutateAttachments`, `WorkspaceSaver.run` e `ApiClient.saveTiming`. Un confronto rilegge senza adottare la revisione. Il ricontrollo esplicito della coda non ripete la scrittura. [Flussi e prove della fase 3](karaoke-fase3.md).
 
 ## Scritture e conflitti
 
