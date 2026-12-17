@@ -5,6 +5,7 @@ import { openDatabase, readWorkspace, saveSong, saveSetlist, saveSettings, clean
 import { isWorkspace, isPitchSemitones, setlistPitchOffsets, setlistLiveNotes, COVER_LIMIT, BACKUP_LIMIT } from '../src/model.js';
 import { hashPassword, verifyPassword, createUser, issueSession, clearCookie, sessionFor, checkOrigin, publicUser, fail, audit, loginLimiter } from './auth.mjs';
 import { storeCover, validateImage } from './covers.mjs';
+import { catalogCovers, fetchCatalogCover } from './catalog-covers.mjs';
 import { exportBackup, checkBackupBudget, validateBackup, restoreBackup } from './backups.mjs';
 import { createAudioStorage, storeAudio, streamAudio, inspectAudio, mp3Index, replacedAudioBytes } from './audio-storage.mjs';
 import { exportArchive, receiveArchive, restoreArchive } from './audio-backups.mjs';
@@ -29,6 +30,20 @@ function cleanSong(value) {
 const notFound = () => fail(404, 'NOT_FOUND', 'Elemento non trovato.');
 const requireValid = condition => { if (!condition) throw fail(400, 'INVALID_DATA', 'Dati non validi.'); };
 
+// Inside the song/audio transaction, roll back only the optional image if it
+// would make an otherwise valid workspace impossible to back up.
+function attachOptionalCover(db, userId, songId, image) {
+  try {
+    db.transaction(() => {
+      const id = storeCover(db, userId, image);
+      db.prepare('UPDATE songs SET cover_id=? WHERE user_id=? AND id=? AND cover_id IS NULL').run(id, userId, songId);
+      checkBackupBudget(db, userId, readWorkspace(db, userId));
+    })();
+  } catch (error) {
+    if (error.code !== 'WORKSPACE_SIZE') throw error;
+  }
+}
+
 async function readJson(req, limit) {
   if (!(req.headers['content-type'] || '').startsWith('application/json')) throw fail(415, 'CONTENT_TYPE', 'Invia dati JSON.');
   if (Number(req.headers['content-length']) > limit) { req.resume(); throw fail(413, 'BODY_SIZE', 'Richiesta troppo grande.'); }
@@ -43,10 +58,11 @@ async function readJson(req, limit) {
 }
 
 export function appApi({ db = openDatabase(), storage = createAudioStorage(), findDeezer = searchDeezer,
-  findLyrics = searchLyrics,
+  findLyrics = searchLyrics, fetchCover = fetchCatalogCover,
   downloadDeezer = acquireDeezer, hasDeezer = deezerConfigured, youtube = youtubeMusic, audioJobOrigins, audioInstaller = audioInstallerPath() } = {}) {
   const limitLogin = loginLimiter();
   const searches = new Map();
+  const artwork = catalogCovers();
   storage.reconcile(db);
   const generated = generatedUploads(db, storage);
   const jobs = audioJobs(db, storage, audioJobOrigins);
@@ -159,6 +175,12 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
         throw notFound();
       }
       const userId = session.id;
+      const getArtwork = async (choice, signal, source) => {
+        const url = artwork.lookup(session, choice) || source;
+        if (!url) return null;
+        try { return await fetchCover(url, choice.provider, { signal }); }
+        catch { signal.throwIfAborted(); return null; }
+      };
       const revision = () => db.prepare('SELECT revision FROM users WHERE id=?').get(userId).revision;
       const assertRevision = () => { if (req.headers['if-match'] !== `"${revision()}"`) throw fail(412, 'REVISION_CONFLICT', 'Lo studio è cambiato in un’altra scheda. Conserva la tua copia e ricarica prima di riprovare.'); };
       const workspaceResponse = () => { res.setHeader('ETag', `"${revision()}"`); return json({ workspace: readWorkspace(db, userId) }); };
@@ -204,7 +226,9 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
         const controller = new AbortController(), cancel = () => controller.abort(); res.once('close', cancel);
         try {
           const tracks = await youtube.search(new URL(req.url, 'http://127.0.0.1').searchParams.get('q'), { signal: controller.signal });
-          const status = await youtube.status(); authorized(); return json({ tracks, ...status });
+          const status = await youtube.status(); authorized();
+          artwork.remember(session, 'youtube-music', tracks);
+          return json({ tracks, ...status });
         } finally { res.off('close', cancel); }
       }
       if (path === '/deezer/search' && method === 'GET') {
@@ -214,7 +238,9 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
         const controller = new AbortController(); const cancel = () => controller.abort(); res.once('close', cancel);
         try {
           const tracks = await findDeezer(new URL(req.url, 'http://127.0.0.1').searchParams.get('q'), { signal: controller.signal });
-          authorized(); return json({ tracks, ...deezerStatus() });
+          authorized();
+          artwork.remember(session, 'deezer', tracks);
+          return json({ tracks, ...deezerStatus() });
         } finally { res.off('close', cancel); }
       }
       if (path === '/backup/archive' && method === 'GET') return await exportArchive(db, userId, storage, res);
@@ -310,7 +336,8 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
         const association = isDeezer ? 'deezer' : 'youtubeMusic';
         if (isDeezer && session.role !== 'admin') throw fail(403, 'DEEZER_ACCESS', 'Download riservato agli amministratori locali.');
         assertRevision();
-        if (!db.prepare('SELECT 1 FROM songs WHERE user_id=? AND id=?').get(userId, downloadSong[1])) throw notFound();
+        const target = db.prepare('SELECT cover_id FROM songs WHERE user_id=? AND id=?').get(userId, downloadSong[1]);
+        if (!target) throw notFound();
         const body = await readJson(req, 1024);
         requireValid(Object.keys(body).length === 1 && (isDeezer ? Number.isSafeInteger(body.trackId) && body.trackId > 0 : typeof body.trackId === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(body.trackId)));
         if (isDeezer && !hasDeezer()) throw fail(503, 'DEEZER_CONFIG', deezerStatus().message);
@@ -332,6 +359,8 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
               ...(Number.isSafeInteger(progress.total) ? { total: progress.total } : {}) });
           } });
           controller.signal.throwIfAborted();
+          const image = target.cover_id ? null : await getArtwork({ provider: downloadSong[2], trackId: body.trackId }, controller.signal, acquired.artworkUrl);
+          controller.signal.throwIfAborted();
           db.transaction(() => {
             const current = authorized(); assertRevision();
             if (isDeezer && current.role !== 'admin') throw fail(403, 'DEEZER_ACCESS', 'Download riservato agli amministratori locali.');
@@ -343,6 +372,7 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
             db.prepare('INSERT INTO song_audio VALUES (?,?,?,?) ON CONFLICT(user_id,song_id,role) DO UPDATE SET asset_id=excluded.asset_id').run(userId, song.id, 'original', id);
             saveSong(db, userId, cleanSong({ ...song, [association]: acquired.track }), song.cover?.startsWith('/api/covers/') ? song.cover.slice(12) : null);
             checkBackupBudget(db, userId, readWorkspace(db, userId));
+            if (image && !song.cover?.startsWith('/api/covers/')) attachOptionalCover(db, userId, song.id, image);
             db.prepare('UPDATE users SET revision=revision+1 WHERE id=?').run(userId);
           })();
           audioCommitted = true;
@@ -397,6 +427,31 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
       assertRevision();
       let restored = null;
       if (path === '/restore' && method === 'POST') restored = validateBackup(body);
+      let catalogImage;
+      if (body.catalogCover !== undefined) {
+        const creating = path === '/songs' && method === 'POST';
+        const choice = body.catalogCover;
+        requireValid((creating || coverUpdate && method === 'PUT') && choice && Object.keys(choice).length === 2
+          && (choice.provider === 'deezer' ? Number.isSafeInteger(choice.trackId) && choice.trackId > 0
+            : choice.provider === 'youtube-music' && typeof choice.trackId === 'string' && /^[a-zA-Z0-9_-]{11}$/.test(choice.trackId)));
+        if (!creating) {
+          requireValid(Object.keys(body).every(key => ['catalogCover', 'replace'].includes(key)) && (body.replace === undefined || body.replace === true));
+          const current = db.prepare('SELECT cover_id FROM songs WHERE user_id=? AND id=?').get(userId, coverUpdate[1]);
+          if (!current) throw notFound();
+          if (current.cover_id && !body.replace) throw fail(409, 'COVER_EXISTS', 'Il brano ha già una cover.');
+        }
+        const controller = new AbortController();
+        const cancel = () => controller.abort();
+        res.once('close', cancel);
+        try {
+          catalogImage = await getArtwork(choice, controller.signal);
+          if (res.destroyed) return;
+          if (!creating && !catalogImage) throw fail(422, 'COVER_UNAVAILABLE', 'Cover non disponibile. Scegli un’altra immagine o ripeti la ricerca.');
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          throw error;
+        } finally { res.off('close', cancel); }
+      }
       const committed = db.transaction(() => {
         authorized(); assertRevision();
         const workspace = readWorkspace(db, userId);
@@ -407,7 +462,10 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
         } else if (coverUpdate && ['PUT', 'DELETE'].includes(method)) {
           const current = workspace.songs.find(song => song.id === coverUpdate[1]); if (!current) throw notFound();
           let coverId = null;
-          if (method === 'PUT') {
+          if (catalogImage) {
+            if (current.cover?.startsWith('/api/covers/') && !body.replace) throw fail(409, 'COVER_EXISTS', 'Il brano ha già una cover.');
+            coverId = storeCover(db, userId, catalogImage);
+          } else if (method === 'PUT') {
             requireValid(Object.keys(body).every(key => ['base64', 'mime'].includes(key)) && typeof body.base64 === 'string'
               && body.base64.length <= Math.ceil(COVER_LIMIT / 3) * 4 && Buffer.from(body.base64, 'base64').toString('base64') === body.base64);
             const uploaded = validateImage(Buffer.from(body.base64, 'base64'), body.mime);
@@ -468,6 +526,7 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
           if (body.selectedSongId && !workspace.songs.some(song => song.id === body.selectedSongId)) throw notFound();
           saveSettings(db, userId, { ...workspace, ...body, settings: { ...workspace.settings, ...body.settings } });
         } else throw notFound();
+        if (catalogImage && path === '/songs') attachOptionalCover(db, userId, body.id, catalogImage);
         const updated = readWorkspace(db, userId);
         requireValid(isWorkspace(updated));
         saveSettings(db, userId, updated); cleanupCovers(db, userId); checkBackupBudget(db, userId, updated);

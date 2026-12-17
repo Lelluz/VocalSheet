@@ -6,7 +6,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { acquireDeezer, decryptDeezer, parseDeezerSong, validateDeezerMediaUrl, deezerRequest } from '../server/deezer-download.mjs';
 import { readWorkspace } from '../server/db.mjs';
-import { testBackend, apiSession } from './helpers/database.mjs';
+import { testBackend, apiSession, png } from './helpers/database.mjs';
+import { validateImage } from '../server/covers.mjs';
 import { deezerFixture, deezerTrack } from './helpers/deezer.mjs';
 import { wav } from './helpers/audio.mjs';
 import { ApiClient } from '../src/api-client.js';
@@ -116,6 +117,29 @@ test('Deezer API commits the audio and catalog association together, preserves e
   assert.equal((await download(client, 'foreign-song')).status, 404);
   assert.equal((await client.request(`/songs/${song.id}/audio/deezer`, { method: 'POST', body: { trackId: 42 }, headers: { 'X-CSRF-Token': '' } })).status, 403);
   assert.equal((await client.request(`/songs/${song.id}/audio/deezer`, { method: 'POST', body: { trackId: 42 }, headers: { 'If-Match': before } })).status, 412);
+});
+
+test('Deezer adds only missing artwork and image failure never prevents MP3 delivery', async t => {
+  let attempts = 0;
+  const { client } = await setup(t, deezerFixture(), {
+    findDeezer: async () => [{ ...deezerTrack, artworkUrl: 'https://e-cdns-images.dzcdn.net/fixture.jpg' }],
+    fetchCover: async () => {
+      if (++attempts === 1) throw new Error('offline');
+      return validateImage(png, 'image/png');
+    },
+  });
+  await client.request('/deezer/search?q=Brano');
+  const first = (await download(client)).result.workspace.songs[0];
+  assert.equal(first.audio.original.source, 'deezer');
+  assert.equal(first.cover, '/covers/fallback.svg');
+  const second = (await download(client)).result.workspace.songs[0];
+  assert.match(second.cover, /^\/api\/covers\//);
+  const manual = await client.request(`/songs/${song.id}/cover`, { method: 'PUT',
+    body: { mime: 'image/png', base64: Buffer.concat([png, Buffer.from('manual')]).toString('base64') } });
+  const third = (await download(client)).result.workspace.songs[0];
+  assert.notEqual(third.cover, second.cover);
+  assert.equal(third.cover, manual.data.workspace.songs[0].cover);
+  assert.equal(attempts, 2);
 });
 
 test('Deezer quota, provider errors and SQL failures preserve the previous audio and association', async t => {

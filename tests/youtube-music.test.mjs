@@ -7,7 +7,8 @@ import { runMediaTool } from '../server/youtube-music.mjs';
 import { createAudioStorage } from '../server/audio-storage.mjs';
 import { readWorkspace } from '../server/db.mjs';
 import { isStoredSong } from '../src/model.js';
-import { testBackend, apiSession } from './helpers/database.mjs';
+import { testBackend, apiSession, png } from './helpers/database.mjs';
+import { validateImage } from '../server/covers.mjs';
 import { youtubeFixture, youtubeTrack, youtubeSearchTrack, mediaFixturePath } from './helpers/youtube.mjs';
 import { mp3, wav } from './helpers/audio.mjs';
 
@@ -68,7 +69,8 @@ test('tool cancellation kills the owned process tree, enforces timeouts and leav
 });
 
 test('ordinary users choose YouTube Music, keep both provider associations and round-trip bytes and origin in v2 backups', async t => {
-  const backend = await testBackend({ youtube: youtubeFixture(), hasDeezer: () => false }); t.after(() => backend.close());
+  const backend = await testBackend({ youtube: youtubeFixture(), hasDeezer: () => false,
+    fetchCover: async () => validateImage(png, 'image/png') }); t.after(() => backend.close());
   const client = apiSession(backend.origin); await client.login('user@example.test'); await client.request('/workspace');
   const deezer = { id: 42, title: 'Altra registrazione', artist: 'Altro artista', album: '', duration: 180 };
   const song = { id: 'yt-song', title: 'Titolo personale', artist: 'Cantante', lyrics: 'Non perdere il testo', duration: 180, deezer };
@@ -81,6 +83,8 @@ test('ordinary users choose YouTube Music, keep both provider associations and r
   const events = result.data.toString().trim().split('\n').map(line => JSON.parse(line)); const savedResult = events.at(-1);
   assert.equal(savedResult.type, 'result'); client.etag = savedResult.etag;
   const saved = savedResult.workspace.songs[0]; assert.equal(saved.audio.original.source, 'youtube-music');
+  assert.match(saved.cover, /^\/api\/covers\//);
+  assert.deepEqual((await client.request(saved.cover.slice(4))).data, png);
   assert.deepEqual(saved.deezer, deezer); assert.deepEqual(saved.youtubeMusic, youtubeTrack); assert.equal(saved.title, song.title); assert.equal(saved.duration, undefined); assert.ok(isStoredSong(saved));
   const bytes = await client.request(`/audio/${saved.audio.original.id}`); assert.deepEqual(bytes.data, mp3());
   const admin = apiSession(backend.origin); await admin.login(); await admin.request('/workspace');
@@ -91,6 +95,7 @@ test('ordinary users choose YouTube Music, keep both provider associations and r
     headers: { Origin: backend.origin, Cookie: admin.cookie, 'X-CSRF-Token': admin.csrf, 'If-Match': admin.etag, 'Content-Type': 'application/vnd.vocalsheet.backup' } });
   assert.equal(restore.status, 200); const restored = readWorkspace(backend.db, backend.admin.id).songs[0];
   assert.deepEqual(restored.youtubeMusic, youtubeTrack); assert.deepEqual(restored.audio, saved.audio);
+  assert.deepEqual((await admin.request(restored.cover.slice(4))).data, png);
   const edit = await client.request('/songs/yt-song', { method: 'PATCH', body: { lyrics: 'Testo aggiornato' } });
   assert.equal(edit.status, 200);
   const updated = edit.data.workspace.songs[0];

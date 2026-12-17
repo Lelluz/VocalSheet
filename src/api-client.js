@@ -147,7 +147,7 @@ export class WorkspaceSaver {
     this.queue = operation.catch(error => { this.error = error; });
     return operation;
   }
-  save(workspace, removal) {
+  save(workspace, removal, artwork) {
     const target = structuredClone(workspace);
     const operation = this.queue.then(async () => {
       if (this.generation !== this.api.generation) throw Object.assign(new Error('Sessione cambiata.'), { code: 'ABORTED' });
@@ -162,9 +162,10 @@ export class WorkspaceSaver {
         const current = this.confirmed.songs.find(item => item.id === song.id);
         if (!current) {
           const setlistId = target.setlists.find(set => set.songIds.includes(song.id) && this.confirmed.setlists.some(current => current.id === set.id))?.id;
-          await write('/songs', 'POST', { ...song, setlistId });
+          await write('/songs', 'POST', { ...song, setlistId, ...(artwork?.id === song.id ? { catalogCover: artwork.choice } : {}) });
         } else if (!same(current, song)) {
-          const changes = Object.fromEntries(Object.entries(song).filter(([key, value]) => key !== 'timing' && !same(current[key], value)));
+          // A draft queued before an attachment commit must not reset its cover.
+          const changes = Object.fromEntries(Object.entries(song).filter(([key, value]) => key !== 'timing' && key !== 'cover' && !same(current[key], value)));
           if (removal?.id === song.id && changes.lyrics !== undefined) changes.removeTiming = removal.confirmation;
           if (Object.keys(changes).length) await write(`/songs/${song.id}`, 'PATCH', changes);
         }

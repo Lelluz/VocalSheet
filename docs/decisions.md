@@ -76,9 +76,11 @@ Tutte le mutazioni controllano origine e CSRF. Il workspace usa ETag/If-Match e 
 
 ## D09 — Cover private
 
-Le immagini salvate continuano a funzionare senza cataloghi esterni. I nuovi brani mostrano un segnaposto fino a un caricamento manuale. L’API valida firma, MIME e limite di 5 MiB. Sostituzione e rimozione verificano proprietario e revisione. Il server non acquisisce immagini da URL di brani. Le anteprime dei cataloghi audio mantengono le proprie restrizioni.
+Le immagini salvate funzionano anche senza cataloghi esterni. Durante l’importazione di un nuovo testo si cerca la cover su Deezer e, se necessario, su YouTube Music. Deezer fornisce la copertina dell’album e risponde senza avviare strumenti esterni. YouTube Music può offrire anche una miniatura video. La bozza mostra la proposta e lascia scegliere un’altra immagine o nessuna. Un abbinamento ambiguo richiede una scelta esplicita.
 
-**Riferimenti:** [covers.mjs](../server/covers.mjs), [database.spec.mjs](../tests/browser/database.spec.mjs).
+Il recupero in libreria e il download MP3 completano solo le cover mancanti. La sostituzione passa da **Salva cover**. Se il catalogo non risponde o l’immagine supera il limite del backup, il nuovo brano o l’audio possono essere salvati con il segnaposto. Gli URL temporanei restano separati dalle associazioni audio. Il server accetta una selezione di catalogo o un upload manuale, verifica firma, MIME e limite di 5 MiB e conserva i byte nel database privato.
+
+**Riferimenti:** [architettura](architecture.md#copertine-e-crediti), [controlli del catalogo](../server/catalog-covers.mjs), [test browser](../tests/browser/catalog-covers.spec.mjs).
 
 
 ## D10 — Audio privati, lettore persistente e catalogo Deezer

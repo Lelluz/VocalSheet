@@ -78,6 +78,11 @@ export function youtubeTrack(info) {
   return isYouTubeMusicTrack(track) ? track : null;
 }
 
+function youtubeArtwork(info) {
+  return [info.thumbnail, ...(Array.isArray(info.thumbnails) ? info.thumbnails.map(image => image?.url).reverse() : [])]
+    .map(value => safeAudioArtwork(value, 'youtube-music')).find(Boolean) || '';
+}
+
 export function createYouTubeMusic({ run = runMediaTool, paths = mediaToolPaths } = {}) {
   let checked, checking, searches = 0;
   const details = new Map();
@@ -119,9 +124,7 @@ export function createYouTubeMusic({ run = runMediaTool, paths = mediaToolPaths 
             const raw = await run(paths().ytDlp, [...commonArgs(), '--no-playlist', '--dump-single-json', '--', `https://music.youtube.com/watch?v=${item.id}`], { signal: combined, timeout: 20000 });
             const info = JSON.parse(raw), track = youtubeTrack(info);
             if (!track || track.id !== item.id || info.is_live || ['is_live', 'is_upcoming'].includes(info.live_status)) continue;
-            const artworkUrl = [info.thumbnail, ...(Array.isArray(info.thumbnails) ? info.thumbnails.map(image => image?.url).reverse() : [])]
-              .map(value => safeAudioArtwork(value, 'youtube-music')).find(Boolean) || '';
-            enriched[index] = { ...track, artworkUrl };
+            enriched[index] = { ...track, artworkUrl: youtubeArtwork(info) };
             details.set(track.id, { track: enriched[index], until: Date.now() + 300000 });
             if (details.size > 120) details.delete(details.keys().next().value);
           } catch (error) { if (combined.aborted) throw error; }
@@ -166,7 +169,7 @@ export function createYouTubeMusic({ run = runMediaTool, paths = mediaToolPaths 
       combined.throwIfAborted();
       if (Math.abs(asset.duration - track.duration) > Math.max(3, track.duration * 0.02)) throw unavailable();
       await onProgress({ phase: 'verify' });
-      return { asset: Object.assign(asset, { source: 'youtube-music' }), track };
+      return { asset: Object.assign(asset, { source: 'youtube-music' }), track, artworkUrl: youtubeArtwork(info) };
     } catch (error) {
       asset?.discard();
       if (signal?.aborted) throw cancelled();

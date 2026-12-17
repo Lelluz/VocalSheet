@@ -1,5 +1,6 @@
 import './style.css';
 import { coverHTML, coverUrl, failCover } from './cover.js';
+import { coverPicker, coverChoice, searchCovers } from './cover-search.js';
 import { icon, refreshIcons } from './icons.js';
 import { loadingButton, loadingWave, setStatus } from './loading.js';
 import { lyricsSearch, lyricsSources } from './lyrics-search.js';
@@ -184,7 +185,14 @@ function toggleAudioNotifications() {
 audioCompanion.onJobs = paintAudioJobs;
 audioCompanion.onReady = job => toast(`Base per «${job.source.title}» pronta da ascoltare e salvare.`);
 
-async function persist(removal) {
+function cacheCovers() {
+  const generation = sessionGeneration, revision = api.etag;
+  api.request('/backup?metadata=1').then(backup => {
+    if (generation === sessionGeneration && revision === api.etag) cachedAttachments = backup.attachments;
+  }).catch(() => {});
+}
+
+async function persist(removal, artwork) {
   if (!user || !saver) return false;
   if (saveError && [400, 413].includes(saveError.status)) { saver.error = null; saveError = null; }
   const generation = sessionGeneration;
@@ -192,7 +200,7 @@ async function persist(removal) {
   pendingSaves++;
   paintSaveStatus();
   try {
-    const saved = await saver.save(state, removal);
+    const saved = await saver.save(state, removal, artwork);
     if (generation !== sessionGeneration) return false;
     if (sequence === saveSequence) state = saved;
     else for (const song of state.songs) {
@@ -201,7 +209,7 @@ async function persist(removal) {
     }
     saveError = null;
     // Cache image bytes for an emergency copy, including while the server is offline later.
-    api.request('/backup?metadata=1').then(backup => { if (generation === sessionGeneration) cachedAttachments = backup.attachments; }).catch(() => {});
+    cacheCovers();
     return true;
   } catch (error) {
     if (generation !== sessionGeneration) return false;
@@ -381,7 +389,7 @@ function renderSongList() {
 
 function renderLibrary() {
   const songs = state.songs.filter(s => `${s.title} ${s.artist} ${s.album}`.toLowerCase().includes(searchTerm.toLowerCase()));
-  return `<div class="page-heading"><div><div class="eyebrow">LE CANZONI CHE TI ACCOMPAGNANO</div><h1>Libreria brani</h1><p>Tutte le tue canzoni, pronte per la prossima scaletta.</p></div><div class="heading-actions library-heading-actions"><button class="button secondary" data-action="new-song">${icon('pencil')} Scrivi un brano</button><button class="button primary" data-action="add-song">${icon('plus')} Aggiungi brano</button></div></div><div class="library-tools"><div class="song-search">${icon('search')}<input id="library-search" placeholder="Cerca per titolo, artista o album…" aria-label="Cerca nella libreria" value="${escape(searchTerm)}" /></div></div><div class="library-grid" data-scroll-region="library" tabindex="0" role="region" aria-label="Brani della libreria">${songs.map(song => `<article class="library-card">${cover(song)}<div class="library-song-info"><span class="eyebrow" title="${escape(song.album || (song.lyricsOrigin ? lyricsSources[song.lyricsOrigin.source] : 'BRANO PERSONALE'))}">${escape(song.album || (song.lyricsOrigin ? lyricsSources[song.lyricsOrigin.source] : 'BRANO PERSONALE'))}</span><h2 title="${escape(song.title)}">${escape(song.title)}</h2><p title="${escape(song.artist)}">${escape(song.artist)}</p><div class="library-card-meta"><span>${songDuration(song) ? formatDuration(songDuration(song)) : '—'}</span>${songAudioIndicators(song)}</div></div><div class="library-card-actions">${songAudioButtons(song)}<button class="icon-button" data-action="edit-cover" data-id="${escape(song.id)}" aria-label="Modifica cover di ${escape(song.title)}" title="Modifica cover">${icon('image')}</button><button class="icon-button" data-action="edit-song" data-id="${escape(song.id)}" aria-label="Modifica ${escape(song.title)}" title="Modifica brano">${icon('pencil')}</button><button class="icon-button" data-action="add-library-song" data-id="${escape(song.id)}" title="Aggiungi ${escape(song.title)} alle scalette" aria-label="Aggiungi ${escape(song.title)} alle scalette">${icon('plus')}</button><button class="icon-button" data-action="delete-library-song" data-id="${escape(song.id)}" aria-label="Elimina ${escape(song.title)} dalla libreria" title="Elimina dalla libreria">${icon('trash-2')}</button></div></article>`).join('') || `<div class="empty-list">${icon('search')}<h3>Nessun brano trovato</h3><p>Cambia ricerca o crea il tuo primo brano.</p></div>`}</div><p class="library-footnote">${icon('info')} La tua musica è salvata nel database locale del tuo account. Puoi esportare un backup dalle impostazioni.</p>`;
+  return `<div class="page-heading"><div><div class="eyebrow">LE CANZONI CHE TI ACCOMPAGNANO</div><h1>Libreria brani</h1><p>Tutte le tue canzoni, pronte per la prossima scaletta.</p></div><div class="heading-actions library-heading-actions"><button class="button secondary" data-action="new-song">${icon('pencil')} Scrivi un brano</button><button class="button primary" data-action="add-song">${icon('plus')} Aggiungi brano</button></div></div><div class="library-tools"><div class="song-search">${icon('search')}<input id="library-search" placeholder="Cerca per titolo, artista o album…" aria-label="Cerca nella libreria" value="${escape(searchTerm)}" /></div>${state.songs.some(song => !coverUrl(song.cover)) ? `<button class="text-button find-covers" data-action="find-covers">${icon('image')} Recupera copertine mancanti</button>` : ''}</div><div class="library-grid" data-scroll-region="library" tabindex="0" role="region" aria-label="Brani della libreria">${songs.map(song => `<article class="library-card">${cover(song)}<div class="library-song-info"><span class="eyebrow" title="${escape(song.album || (song.lyricsOrigin ? lyricsSources[song.lyricsOrigin.source] : 'BRANO PERSONALE'))}">${escape(song.album || (song.lyricsOrigin ? lyricsSources[song.lyricsOrigin.source] : 'BRANO PERSONALE'))}</span><h2 title="${escape(song.title)}">${escape(song.title)}</h2><p title="${escape(song.artist)}">${escape(song.artist)}</p><div class="library-card-meta"><span>${songDuration(song) ? formatDuration(songDuration(song)) : '—'}</span>${songAudioIndicators(song)}</div></div><div class="library-card-actions">${songAudioButtons(song)}<button class="icon-button" data-action="edit-cover" data-id="${escape(song.id)}" aria-label="Modifica cover di ${escape(song.title)}" title="Modifica cover">${icon('image')}</button><button class="icon-button" data-action="edit-song" data-id="${escape(song.id)}" aria-label="Modifica ${escape(song.title)}" title="Modifica brano">${icon('pencil')}</button><button class="icon-button" data-action="add-library-song" data-id="${escape(song.id)}" title="Aggiungi ${escape(song.title)} alle scalette" aria-label="Aggiungi ${escape(song.title)} alle scalette">${icon('plus')}</button><button class="icon-button" data-action="delete-library-song" data-id="${escape(song.id)}" aria-label="Elimina ${escape(song.title)} dalla libreria" title="Elimina dalla libreria">${icon('trash-2')}</button></div></article>`).join('') || `<div class="empty-list">${icon('search')}<h3>Nessun brano trovato</h3><p>Cambia ricerca o crea il tuo primo brano.</p></div>`}</div><p class="library-footnote">${icon('info')} La tua musica è salvata nel database locale del tuo account. Puoi esportare un backup dalle impostazioni.</p>`;
 }
 
 function paperFootnotes(song) {
@@ -658,14 +666,98 @@ function openSetlistItemSettings(songId, setlistId) {
   paintSetlistItemSettings();
 }
 
-function coverEditor(id) {
+function saveCover(id, body, batch = false) {
+  return mutateAttachments(() => api.request(`/songs/${id}/cover`, {
+    method: body ? 'PUT' : 'DELETE', body, revision: true,
+  }), batch);
+}
+
+function findMissingCovers() {
+  const ids = state.songs.filter(song => !coverUrl(song.cover)).map(song => song.id);
+  if (!ids.length) return;
+  openModal('Recupera copertine mancanti', 'Cercheremo titolo e artista su Deezer e, se serve, su YouTube Music.',
+    `<div class="cover-batch"><p>Brani senza copertina in libreria: ${ids.length}. Salviamo solo le corrispondenze sicure. Le cover già presenti resteranno invariate.</p>
+    <progress aria-label="Brani controllati" max="${ids.length}" value="0" hidden></progress>
+    <p role="status"></p></div><div class="modal-actions"><button class="button secondary" data-action="close-modal">Chiudi</button>
+    <button class="button primary" data-start-covers>Avvia recupero</button></div>`, { initialFocus: '[data-start-covers]' });
+  const start = $('[data-start-covers]'), progress = $('.cover-batch progress'), status = $('.cover-batch [role=status]');
+  const controller = new AbortController(), { signal } = controller;
+  disposeSearch = () => {
+    controller.abort();
+    ($('[data-action="find-covers"]') || $('#library-search'))?.focus();
+  };
+  const generation = sessionGeneration;
+  start.onclick = async () => {
+    start.textContent = 'Interrompi';
+    start.onclick = () => { controller.abort(); start.disabled = true; };
+    progress.hidden = false;
+    let saved = 0, skipped = 0, unavailable = 0;
+    let message = '';
+    try {
+      for (const id of ids) {
+        signal.throwIfAborted();
+        const song = songById(id);
+        if (!song || coverUrl(song.cover)) { progress.value++; continue; }
+        const update = name => setStatus(status, `${progress.value + 1} di ${ids.length} · ${song.title} · ${name}`, true);
+        const recover = async provider => {
+          const { suggested, failed } = await searchCovers(api, song, signal, update, provider);
+          signal.throwIfAborted();
+          if (!suggested) {
+            if (failed || provider) unavailable++;
+            else skipped++;
+            return;
+          }
+          update('Salvataggio…');
+          try {
+            await saveCover(id, { catalogCover: coverChoice(suggested) }, true);
+            saved++;
+          } catch (error) {
+            if (error.code !== 'COVER_UNAVAILABLE') throw error;
+            if (suggested.provider === 'deezer') return recover('youtube-music');
+            unavailable++;
+          }
+        };
+        await recover();
+        progress.value++;
+        // Both existing catalog routes allow one search per second per user.
+        if (progress.value < ids.length && !signal.aborted) await new Promise(resolve => setTimeout(resolve, 1050));
+      }
+    } catch (error) {
+      if (!signal.aborted) message = error.message;
+    } finally {
+      if (saved && generation === sessionGeneration) cacheCovers();
+      if (status.isConnected) {
+        start.hidden = true;
+        const outcome = message || (signal.aborted ? 'Recupero interrotto.' : 'Recupero completato.');
+        status.textContent = `${outcome} Cover salvate: ${saved}. Senza corrispondenza sicura: ${skipped}. Non disponibili: ${unavailable}.`;
+        $('.modal-actions [data-action="close-modal"]').focus();
+      }
+    }
+  };
+}
+
+function coverEditor(id, initial) {
   const song = songById(id); if (!song) return;
   const generation = sessionGeneration;
-  openModal('Modifica cover', 'La cover del brano si aggiorna in tutte le scalette.', `<div class="cover-editor-preview">${cover(song)}</div><label>Nuova cover<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" /><span class="field-hint">JPEG, PNG o WebP, massimo 5 MiB.</span></label><p id="cover-feedback" role="status" aria-live="polite"></p><div class="modal-actions"><button class="button secondary" data-action="close-modal">Annulla</button><button class="button secondary" id="remove-cover" ${coverUrl(song.cover) ? '' : 'disabled'}>${icon('trash-2')} Rimuovi cover</button><button class="button primary" id="save-cover" disabled>${icon('save')} Salva cover</button></div>`);
+  openModal('Modifica cover', 'La cover del brano si aggiorna in tutte le scalette.', `<div class="cover-editor-preview">${cover(song)}</div><div data-cover-picker></div><label>Nuova cover<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" /><span class="field-hint">JPEG, PNG o WebP, massimo 5 MiB.</span></label><p id="cover-feedback" role="status" aria-live="polite"></p><div class="modal-actions"><button class="button secondary" data-action="close-modal">Annulla</button><button class="button secondary" id="remove-cover" ${coverUrl(song.cover) ? '' : 'disabled'}>${icon('trash-2')} Rimuovi cover</button><button class="button primary" id="save-cover" disabled>${icon('save')} Salva cover</button></div>`);
   const input = $('#cover-file'), save = $('#save-cover'), remove = $('#remove-cover'), feedback = $('#cover-feedback');
   let selected = null;
+  const preview = $('.cover-editor-preview');
+  const picker = coverPicker($('[data-cover-picker]'), { api, escape, initial, readSong: () => song,
+    change(choice) {
+      selected = choice;
+      save.disabled = !choice;
+      preview.hidden = Boolean(choice);
+      if (choice) input.value = '';
+      preview.innerHTML = cover(song);
+      feedback.textContent = '';
+    },
+  });
+  disposeSearch = picker.dispose;
+  if (initial) save.focus();
   input.addEventListener('change', () => {
-    const file = input.files[0]; selected = null; save.disabled = true; feedback.textContent = '';
+    const file = input.files[0];
+    picker.reset();
     if (!file) return;
     if (!file.size || file.size > COVER_LIMIT || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
       feedback.textContent = 'Scegli un’immagine JPEG, PNG o WebP non vuota, fino a 5 MiB.'; return;
@@ -683,15 +775,22 @@ function coverEditor(id) {
   const commit = async deleting => {
     if (!deleting && !selected) return;
     input.disabled = save.disabled = remove.disabled = true;
+    const panel = $('[data-cover-picker]');
+    panel.inert = true;
+    picker.dispose();
     setStatus(feedback, deleting ? 'Rimozione della cover…' : 'Salvataggio della cover…', true);
     try {
-      await mutateAttachments(() => api.request(`/songs/${id}/cover`, { method: deleting ? 'DELETE' : 'PUT', ...(deleting ? {} : { body: selected }), revision: true }));
+      const body = selected?.catalogCover && coverUrl(song.cover) ? { ...selected, replace: true } : selected;
+      await saveCover(id, deleting ? undefined : body);
       if (generation !== sessionGeneration) return;
-      api.request('/backup?metadata=1').then(backup => { if (generation === sessionGeneration) cachedAttachments = backup.attachments; }).catch(() => {});
-      if (feedback.isConnected) closeModal();
+      if (feedback.isConnected) {
+        closeModal();
+        if (!initial) $(`[data-action="edit-cover"][data-id="${id}"], [data-action="song-menu"][data-id="${id}"]`)?.focus();
+      }
       toast(deleting ? 'Cover rimossa' : 'Cover aggiornata in tutte le scalette');
     } catch (error) {
       if (generation !== sessionGeneration) return;
+      panel.inert = false;
       feedback.textContent = error.message;
       input.disabled = false; save.disabled = !selected; remove.disabled = !coverUrl(song.cover);
     }
@@ -712,14 +811,21 @@ function songEditor(id, addToSet = false, initial = null) {
       ${song ? `<button type="button" class="button secondary" data-action="song-timing">${timingLabel(song.timing)}</button>` : ''}
       ${song ? `<button type="button" class="button secondary" data-action="search-lyrics">${icon('search')} Cerca testo</button>` : ''}
     </div>
-    <div class="form-row"><label>Titolo<input name="title" required maxlength="300" value="${escape(song?.title || '')}" placeholder="Il titolo del brano" /></label><label>Artista<input name="artist" required maxlength="300" value="${escape(song?.artist || '')}" placeholder="Nome dell’artista" /></label></div><label>Album<input name="album" maxlength="2000" value="${escape(song?.album || '')}" placeholder="Nome dell’album (facoltativo)" /></label><label>Crediti / copyright<span class="field-hint">Autori e attribuzione riportati sul foglio A4. Verifica le attribuzioni prima di salvare.</span><input name="copyright" maxlength="4000" value="${escape(song?.copyright || '')}" placeholder="Autori o dicitura di copyright (facoltativo)" /></label><label>Testo del brano <span class="field-hint">Usa [STROFA], [RITORNELLO] o [BRIDGE] per indicare le sezioni.</span><textarea name="lyrics" rows="12" maxlength="200000" placeholder="[STROFA 1]&#10;La prima riga della tua canzone…"></textarea></label>
+    <div class="form-row"><label>Titolo<input name="title" required maxlength="300" value="${escape(song?.title || '')}" placeholder="Il titolo del brano" /></label><label>Artista<input name="artist" required maxlength="300" value="${escape(song?.artist || '')}" placeholder="Nome dell’artista" /></label></div><label>Album<input name="album" maxlength="2000" value="${escape(song?.album || '')}" placeholder="Nome dell’album (facoltativo)" /></label>${online ? '<div data-cover-picker></div>' : ''}<label>Crediti / copyright<span class="field-hint">Autori e attribuzione riportati sul foglio A4. Verifica le attribuzioni prima di salvare.</span><input name="copyright" maxlength="4000" value="${escape(song?.copyright || '')}" placeholder="Autori o dicitura di copyright (facoltativo)" /></label><label>Testo del brano <span class="field-hint">Usa [STROFA], [RITORNELLO] o [BRIDGE] per indicare le sezioni.</span><textarea name="lyrics" rows="12" maxlength="200000" placeholder="[STROFA 1]&#10;La prima riga della tua canzone…"></textarea></label>
     ${online && destination ? `<label class="checkbox-label"><input type="checkbox" data-include> Aggiungi anche a «${escape(destination.name)}»</label>` : ''}
     <div class="modal-actions"><button type="button" class="button secondary" data-action="close-modal">Annulla</button><button type="submit" class="button primary">${icon('check')} ${online ? 'Salva in libreria' : song ? 'Salva modifiche' : 'Crea brano'}</button></div></form>`, { wide: true });
   const form = $('#song-form');
   const controls = form.elements;
+  let picker;
   controls.lyrics.value = song?.lyrics || '';
   if (online) {
     for (const key of ['title', 'artist', 'album', 'lyrics', 'copyright']) controls[key].value = initial[key] || '';
+    picker = coverPicker($('[data-cover-picker]', form), { api, escape, automatic: true,
+      readSong: () => ({ title: controls.title.value, artist: controls.artist.value, album: controls.album.value,
+        duration: controls.title.value === initial.title && controls.artist.value === initial.artist ? initial.duration : undefined }),
+    });
+    disposeSearch = picker.dispose;
+    for (const key of ['title', 'artist', 'album']) controls[key].addEventListener('input', () => picker.reset('Dati modificati. Ripeti la ricerca per aggiornare la cover.'));
   }
   songDraft = { id: draftId, origin: initial?.lyricsOrigin || song?.lyricsOrigin, destination: destination?.id, addToSet,
     savedLyrics: song?.lyrics, normalizedLyrics: song && controls.lyrics.value };
@@ -761,7 +867,9 @@ function songEditor(id, addToSet = false, initial = null) {
     form.inert = true;
     const generation = sessionGeneration;
     const restore = loadingButton($('[type="submit"]', form), 'Salvataggio…');
-    const saved = await persist(removal);
+    const choice = await picker?.choice();
+    if (sessionGeneration !== generation) return;
+    const saved = await persist(removal, choice && { id: draftId, choice });
     restore();
     if (sessionGeneration !== generation) return;
     savingSong = false;
@@ -779,7 +887,8 @@ function songEditor(id, addToSet = false, initial = null) {
     closeModal(); render();
     const focus = song ? `[data-action="edit-song"][data-id="${draftId}"], [data-action="song-menu"][data-id="${draftId}"]` : '[data-action="add-song"]';
     $(focus)?.focus();
-    toast(song ? 'Brano aggiornato. Sei pronto a cantare.' : 'Il tuo brano è nella libreria');
+    if (choice && !coverUrl(songById(draftId)?.cover)) toast('Brano salvato senza cover. Riprova da Modifica cover.', 'error');
+    else toast(song ? 'Brano aggiornato. Sei pronto a cantare.' : 'Il tuo brano è nella libreria');
   }
 }
 
@@ -963,6 +1072,7 @@ function openAudioPanel(id, trigger) {
   activeAudioSongId = id; activeAudioSetlistId = setlistId; audioPanelTrigger = trigger;
   audioPanelRoot.innerHTML = `<aside class="audio-panel" aria-labelledby="audio-panel-title"><header class="audio-panel-header"><div><span class="eyebrow">AUDIO DEL BRANO</span><h2 id="audio-panel-title" tabindex="-1">${escape(song.title)}</h2><p>${escape(song.artist)}</p></div><button class="icon-button" data-action="close-audio-panel" aria-label="Chiudi pannello audio">${icon('x')}</button></header><div class="audio-panel-content">${audioEditorHTML()}</div></aside>`;
   activeAudioEditor = bindAudioEditor($('.audio-editor', audioPanelRoot), { api, escape, song: () => songById(id), mutate: mutateAttachments,
+    useCover: choice => coverEditor(id, choice),
     companion: audioCompanion, songs: () => state.songs, previewGenerated: (resource, item) => audioPlayer.previewGenerated(resource, item),
     preview: (item, role) => playSongAudio(item, role, setlistId),
     previewFile: (file, item) => { audioPlayer.previewFile(file, item); return audioPlayer.play(); },
@@ -1011,12 +1121,16 @@ audioPlayer.onPitchChange = value => {
   paintSetlistItemSettings();
 };
 
-async function mutateAttachments(operation) {
+async function mutateAttachments(operation, batch = false) {
   if (pendingSaves || saveError) throw new Error('Completa il salvataggio o conserva la copia di emergenza e ricarica prima di modificare gli allegati.');
   const generation = sessionGeneration; pendingSaves++; paintSaveStatus();
   try {
     const workspace = await saver.run(operation);
     if (generation !== sessionGeneration) return;
+    if (!batch) {
+      const cached = new Set(cachedAttachments.map(item => '/api/covers/' + item.id));
+      if (workspace.songs.some(song => coverUrl(song.cover) && !cached.has(song.cover))) cacheCovers();
+    }
     state = workspace;
     render();
     return workspace;
@@ -1024,7 +1138,8 @@ async function mutateAttachments(operation) {
     if (generation === sessionGeneration) {
       saveError = error;
       if (error.status === 401) audioPlayer.reset();
-      if ([400, 413, 415, 429, 507].includes(error.status) || error.rejected && ![401, 412].includes(error.status)) { saver.error = null; saveError = null; }
+      if (['COVER_UNAVAILABLE', 'COVER_EXISTS'].includes(error.code) || [400, 413, 415, 429, 507].includes(error.status)
+        || error.rejected && ![401, 412].includes(error.status)) { saver.error = null; saveError = null; }
     }
     throw error;
   } finally { if (generation === sessionGeneration) { pendingSaves--; paintSaveStatus(); } }
@@ -1056,7 +1171,7 @@ function addSongModal() {
     disposeSearch = null;
     if (button.dataset.source === 'online') {
       disposeSearch = lyricsSearch($('#add-song-content'), { api, escape,
-        choose: (version, { title, artist, album }) => songEditor(null, false, { title, artist, album, ...version }),
+        choose: (version, { title, artist, album, duration }) => songEditor(null, false, { title, artist, album, duration, ...version }),
       });
     } else {
       showLocal();
@@ -1588,6 +1703,7 @@ const actions = {
   'select-song': el => selectSong(el.dataset.id),
   'song-menu': el => songMenu(el.dataset.id),
   'edit-cover': el => coverEditor(el.dataset.id),
+  'find-covers': findMissingCovers,
   'search-lyrics': searchSongLyrics,
   'song-timing': songTiming,
   'edit-song': el => songEditor(el.dataset.id),

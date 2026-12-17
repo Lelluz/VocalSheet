@@ -385,6 +385,8 @@
 .deezer-result { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; padding: 18px 0; border-bottom: 1px solid var(--theme-line, #e7dfd8); }
 .audio-result-cover { position: relative; width: 64px; height: 64px; display: grid; place-items: center; overflow: hidden; border-radius: 8px; background: var(--accent-soft); color: var(--accent); font-size: 28px; }
 .audio-result-cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.audio-result-cover .icon { position: absolute; bottom: 3px; right: 3px; width: 22px; height: 22px; padding: 4px; background: #271d19de; color: white; border-radius: 6px; }
+.audio-result-cover:is(:hover, :focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 .audio-result-info { min-width: 0; }
 .audio-result-info > strong { display: block; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
 .audio-editor .audio-result-info p { margin: 3px 0; font-size: 13px; }
@@ -746,6 +748,24 @@
 .cover-placeholder > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cover-editor-preview { display: flex; justify-content: center; margin-bottom: 20px; }
 .cover-editor-preview > .cover { width: 150px; height: 150px; border-radius: 12px; object-fit: cover; }
+.cover-editor-preview[hidden], .cover-picker [hidden] { display: none; }
+.cover-picker { margin-bottom: 18px; padding: 12px; border: 1px solid var(--theme-line, #eae3dd); border-radius: 10px; }
+.cover-summary, .cover-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.cover-summary img { width: 64px; height: 64px; display: block; border-radius: 7px; object-fit: cover; }
+.cover-copy { flex: 1 1 136px; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
+.cover-copy [role=status] { display: block; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.cover-picker .text-button, .library-tools .find-covers { min-height: 36px; font-size: 12px; }
+.cover-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr)); gap: 8px; max-height: 236px; overflow: auto; margin: 10px -3px 0; padding: 3px; }
+.cover-options button { display: flex; gap: 10px; text-align: left; align-items: center; border: 1px solid var(--theme-line, #eae3dd); padding: 8px; border-radius: 8px; font-size: 12px; }
+.cover-options button:is(:hover, [aria-pressed=true]) { border-color: var(--accent); }
+.cover-options button[aria-pressed=true] { background: var(--accent-soft); }
+.cover-options img { width: 48px; height: 48px; border-radius: 5px; object-fit: cover; }
+.cover-options span { min-width: 0; }
+.cover-options :is(strong, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.5; }
+.cover-options small { font-size: 11px; color: var(--muted); }
+.cover-picker button:focus-visible, .find-covers:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.cover-batch { font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.cover-batch progress { width: 100%; accent-color: var(--accent); }
 .paper .cover-placeholder { background: #efe8e4; color: #877468; print-color-adjust: exact; }
 
 /* Movimento solo su schermo: nessuna attesa nelle azioni o modifica ai fogli. */

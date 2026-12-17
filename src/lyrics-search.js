@@ -420,7 +420,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
           ${fields.copyright && combined.length <= 4000 ? '<option value="both">Conserva entrambi</option>' : ''}
         </select></label>` : ''}
         <p>Il testo nell’editor sarà sostituito. Le modifiche varranno per tutte le scalette dopo il salvataggio.</p>`
-        : '<p>Nel prossimo passaggio verifica titolo, artista e album e completa i dati mancanti.</p>'}
+        : '<p>Nel prossimo passaggio puoi correggere i dati. Per la cover cercheremo titolo e artista su Deezer e, se serve, su YouTube Music.</p>'}
       <div class="modal-actions"><button type="button" class="button secondary" data-return>Annulla</button>
         <button type="button" class="button primary" data-choose>${icon(song ? 'check' : 'pencil')} ${song ? 'Sostituisci nell’editor' : 'Verifica e modifica'}</button></div>`;
     refreshIcons(preview);

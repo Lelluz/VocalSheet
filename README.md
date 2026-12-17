@@ -119,7 +119,17 @@ For existing songs, both lyrics and timing searches start with `Title - Artist` 
 
 VocalSheet sends only the metadata needed for each search you request. Better Lyrics, QQ Music and KuGou share one service and rate limit. Some searches require a key that VocalSheet does not supply. Try LRCLIB or enter the lyrics manually. See the [provider checks and limits](docs/piano-ricerca-testi.md).
 
-Use material you have permission to store, edit, print and export. **Crediti / copyright** appears on screen and on exported sheets. **Modifica cover** accepts JPEG, PNG or WebP up to 5 MiB. Saved covers stay in your account’s local database.
+Use material you have permission to store, edit, print and export. **Crediti / copyright** appears on screen and on exported sheets.
+
+### Find cover art
+
+When you select **Verifica e modifica** for a new song, VocalSheet searches Deezer by title and artist. If it finds no clear match, it tries YouTube Music via yt-dlp. Album and duration help distinguish editions locally. YouTube thumbnails can be video stills. Check the preview, choose **Altre cover** for alternatives or **Senza cover** to skip. If you edit the title, artist or album, select **Cerca cover online** to refresh the suggestion.
+
+**Salva in libreria** saves the song even if the image is unavailable. If you save during a slow search, VocalSheet waits up to four more seconds for a suggestion. The cover is shared by all setlists and stored privately in your local database and backups.
+
+- **Libreria brani → Modifica cover** lets you search online or upload a JPEG, PNG or WebP file up to 5 MiB. Confirm with **Salva cover**.
+- **Recupera copertine mancanti** searches the whole library, skipping existing artwork and ambiguous results. You can stop the run and keep the covers already saved.
+- In **Audio del brano → Cerca e scarica**, select a result’s thumbnail to use it without downloading or linking the audio. Downloading an MP3 also tries to fill an empty cover. Existing images are preserved.
 
 ### Save and recover synchronized lyrics
 

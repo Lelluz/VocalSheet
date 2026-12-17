@@ -127,7 +127,7 @@ test('audio categories preserve search, support keyboard navigation and adapt to
     await first.getByRole('button', { name: /Scarica MP3/ }).focus();
     await page.keyboard.press('Tab'); await expect(associate).toBeFocused();
     await page.keyboard.press('Tab'); await expect(external).toBeFocused();
-    const actions = first.locator('button, a');
+    const actions = first.locator('.audio-result-actions').locator('button, a');
     await expect(actions).toHaveCount(4);
     expect(await actions.evaluateAll(items => new Set(items.map(item => item.offsetTop)).size)).toBe(1);
     expect(await first.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);

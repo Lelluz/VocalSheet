@@ -164,7 +164,9 @@ export async function acquireDeezer(trackId, { storage, signal, onProgress = () 
     // A valid MP3 preview or truncated stream must never become the full track.
     if (Math.abs(asset.duration - track.duration) > Math.max(3, track.duration * 0.02)) throw unavailable();
     await onProgress({ phase: 'verify', received: total, total });
-    return { asset: Object.assign(asset, { source: 'deezer' }), track };
+    const artworkUrl = typeof data.ALB_PICTURE === 'string' && /^[a-f0-9]{32}$/.test(data.ALB_PICTURE)
+      ? `https://e-cdns-images.dzcdn.net/images/cover/${data.ALB_PICTURE}/500x500-000000-80-0-0.jpg` : '';
+    return { asset: Object.assign(asset, { source: 'deezer' }), track, artworkUrl };
   } catch (error) {
     asset?.discard();
     if (error.status) throw error;

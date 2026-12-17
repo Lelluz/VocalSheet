@@ -2,7 +2,7 @@ import { formatDuration, isDeezerTrack, isYouTubeMusicTrack } from './model.js';
 import { rankDeezerTracks as rankAudioTracks } from './deezer-client.js';
 import { icon, refreshIcons } from './icons.js';
 import { bindSearchStatus, loadingWave, setStatus } from './loading.js';
-import { safeAudioArtwork } from './audio-artwork.js';
+import { safeAudioArtwork, searchAudioCatalog } from './audio-artwork.js';
 import { audioCompanionSettingsHTML, bindAudioCompanionSettings } from './audio-companion-settings.js';
 
 const roles = [['original', 'Traccia con voce'], ['instrumental', 'Base senza voce']];
@@ -56,7 +56,7 @@ export const audioEditorHTML = () => `<section class="audio-editor" aria-label="
   <details class="audio-storage"><summary>Formati e spazio disponibile</summary><p>MP3 o WAV PCM. I file sono condivisi fra le scalette.</p><p data-audio-usage role="status">${loadingWave}Verifica dello spazio disponibile…</p></details>
 </section>`;
 
-export function bindAudioEditor(root, { api, song, escape, mutate, preview, previewFile, previewDeezer, associate, companion, songs, previewGenerated }) {
+export function bindAudioEditor(root, { api, song, escape, mutate, preview, previewFile, previewDeezer, associate, useCover, companion, songs, previewGenerated }) {
   let pending = {}; let search; let upload; let disposed = false; let busy = false; let canDownload = false;
   let companionBinding;
   const $ = selector => root.querySelector(selector);
@@ -159,7 +159,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     busy = value;
     $('.audio-operation').hidden = !value || activeSection === operationSection;
     setStatus($('[data-audio-operation-status]'), value ? `Operazione in corso in ${operationSection === 'files' ? 'File salvati' : 'Cerca e scarica'}.` : '', value);
-    for (const input of root.querySelectorAll('[data-audio-provider], [data-audio-file], [data-audio-remove], [data-deezer-choose], [data-deezer-remove], [data-file-retry], [data-file-discard], [data-deezer-download], [data-deezer-current], [data-deezer-query], [data-deezer-search], [data-deezer-broad]')) {
+    for (const input of root.querySelectorAll('[data-audio-provider], [data-audio-file], [data-audio-remove], [data-use-cover], [data-deezer-choose], [data-deezer-remove], [data-file-retry], [data-file-discard], [data-deezer-download], [data-deezer-current], [data-deezer-query], [data-deezer-search], [data-deezer-broad]')) {
       input.disabled = value || input.hasAttribute('data-audio-remove') && !song()?.audio?.[input.dataset.audioRemove]
         || (input.hasAttribute('data-deezer-download') || input.hasAttribute('data-deezer-current')) && !canDownload;
     }
@@ -170,7 +170,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
   const capability = data => {
     canDownload = data.acquisitionAvailable === true;
     $('[data-deezer-capability]').textContent = canDownload
-      ? 'Il MP3 verrà salvato nella traccia con voce. Un file presente sarà sostituito al termine.'
+      ? 'Il MP3 verrà salvato nella traccia con voce. Un file presente sarà sostituito al termine. Se manca la cover, proveremo a salvarla insieme al brano.'
       : data.message || 'Download non disponibile. Puoi associare il catalogo o caricare un file dal computer.';
     $('[data-deezer-capability]').classList.toggle('audio-download-unavailable', !canDownload);
     paint(); setBusy(busy);
@@ -262,7 +262,7 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
     results.replaceChildren();
     let message = '';
     try {
-      const result = await api.request(`/${provider}/search?q=${encodeURIComponent(query.value)}`, { signal });
+      const result = await searchAudioCatalog(api, provider, query.value, signal);
       if (signal.aborted) return;
       capability(result);
       const ranked = rankAudioTracks(result.tracks.filter(provider === 'deezer' ? isDeezerTrack : isYouTubeMusicTrack), song());
@@ -274,7 +274,9 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
         const url = provider === 'deezer' ? `https://www.deezer.com/track/${track.id}` : `https://music.youtube.com/watch?v=${track.id}`;
         const version = track.version || track.title.match(/\b(live|remix|radio edit|remaster\w*)\b/i)?.[0] || (provider === 'deezer' ? 'Versione originale' : 'Versione da verificare');
         return `<article class="deezer-result" aria-label="${label}">
-          <div class="audio-result-cover"><span aria-hidden="true">♪</span>${artwork ? `<img src="${escape(artwork)}" alt="" loading="lazy" referrerpolicy="no-referrer" />` : ''}</div>
+          ${artwork ? `<button type="button" class="audio-result-cover" data-use-cover="${index}" title="Usa questa copertina" aria-label="Usa questa copertina · ${label}">
+            <img src="${escape(artwork)}" alt="" loading="lazy" referrerpolicy="no-referrer" />${icon('image')}</button>`
+            : '<div class="audio-result-cover" aria-hidden="true">♪</div>'}
           <div class="audio-result-info"><strong>${escape(track.title)}</strong><p>${escape(track.artist)}</p>${track.album ? `<p class="audio-result-album">${escape(track.album)}</p>` : ''}<span class="audio-version">${escape(version)}</span></div><span class="audio-result-duration">${formatDuration(track.duration)}</span>
           <div class="audio-result-actions">
             ${provider === 'deezer' && track.preview ? `<button type="button" class="audio-listen" data-deezer-preview="${index}" aria-label="Ascolta anteprima Deezer · ${escape(track.title)}" title="Ascolta anteprima Deezer">${icon('play')}</button>` : ''}
@@ -285,7 +287,16 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
         </article>`;
       }).join('');
       refreshIcons(results);
-      for (const image of root.querySelectorAll('.audio-result-cover img')) image.addEventListener('error', () => image.remove(), { once: true });
+      for (const button of results.querySelectorAll('[data-use-cover]')) {
+        button.onclick = () => useCover({ ...ranked[Number(button.dataset.useCover)], provider });
+        button.querySelector('img').onerror = () => {
+          const placeholder = document.createElement('div');
+          placeholder.className = 'audio-result-cover';
+          placeholder.textContent = '♪';
+          placeholder.setAttribute('aria-hidden', 'true');
+          button.replaceWith(placeholder);
+        };
+      }
       for (const button of root.querySelectorAll('[data-deezer-download]')) button.addEventListener('click', () => download(ranked[Number(button.dataset.deezerDownload)]));
       for (const button of root.querySelectorAll('[data-deezer-choose]')) {
         button.disabled = busy;

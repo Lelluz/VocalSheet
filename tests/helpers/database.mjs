@@ -20,7 +20,10 @@ export async function testBackend(options = {}) {
   const ordinary = createUser(db, { email: 'user@example.test', name: 'Utente prova', passwordHash: hash, mustChange: false });
   const storage = options.storage || createAudioStorage(join(directory, 'media'), options.limits);
   const audioJobOrigins = new Set(AUDIO_JOB_ORIGINS);
-  const handler = appApi({ db, storage, audioJobOrigins, ...options });
+  // Importing a lyrics fixture can now trigger artwork lookups. Keep all catalogs offline.
+  const handler = appApi({ db, storage, audioJobOrigins, findDeezer: async () => [],
+    youtube: { search: async () => [], status: async () => ({ searchAvailable: false, acquisitionAvailable: false }) },
+    fetchCover: async () => null, ...options });
   const server = createServer(handler);
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const origin = `http://127.0.0.1:${server.address().port}`;
