@@ -495,7 +495,6 @@
 }
 
 @media (min-width: 651px) and (max-width: 1599px) {
-  .studio-layout > .workspace-tabs .subtle-button { font-size: 0; }
   .studio-layout > .workspace-tabs .subtle-button .icon { width: 15px; height: 15px; }
 }
 
