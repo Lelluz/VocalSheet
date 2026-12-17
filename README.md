@@ -124,7 +124,7 @@ Use material you have permission to store, edit, print and export. **Crediti / c
 ### Save and recover synchronized lyrics
 
 1. Save the lyrics and attach the vocal recording as **Traccia con voce**. Go to **Modifica brano → Sincronizzazione → Cerca sincronizzazione online**. The comparison uses the saved words. Any draft stays in the editor.
-2. Choose a version, check missing or repeated lines and play the start, middle and end using the timestamps. A dash means an unknown boundary. Enter a delay in milliseconds if needed. Positive values move the lyrics later. Confirm after listening and select **Salva sincronizzazione**. A replacement discards previous corrections.
+2. Choose a version and check missing or repeated lines. A dash means an unknown boundary. You can listen with the mini player or jump to a line by selecting its timestamp. Enter a delay in milliseconds if needed. Positive values move the lyrics later. You can select **Salva sincronizzazione** without playing the track. **Sostituisci sincronizzazione** discards previous corrections.
 3. Return to **Sincronizzazione** to inspect the saved times or download an LRC. **Parziale** on an export means some lines have no usable start. A verified backing map enables a separate LRC for that track. Keep a full backup to preserve words, line ends, corrections and maps.
 
 All setlists share the timing. Changing even spaces or line breaks can invalidate it. **Annulla** keeps your draft. **Salva ed elimina sincronizzazione** removes the timing and backing map across setlists. Removing the vocal recording keeps both. A different recording shows **Da verificare**. Use **Cerca testo** separately to change the words.

@@ -1,6 +1,8 @@
 import { lyricsSearch, timingSources } from './lyrics-search.js';
 import { savedVerses } from './karaoke-alignment.js';
 import { exportLrc, timingProposal, validateDocument } from './karaoke.js';
+import { formatDuration } from './model.js';
+import { icon, refreshIcons } from './icons.js';
 
 const labels = { manual: 'Manuale', ai: 'AI', ...timingSources };
 const states = { verified: 'Verificata', unverified: 'Da verificare', incompatible: 'Incompatibile', absent: 'Assente' };
@@ -69,6 +71,77 @@ function downloadLrc(result, base) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
+function bindTimingPlayer(preview, player, song, original, offset) {
+  const { audio } = player;
+  const events = new AbortController();
+  const toggle = preview.querySelector('[data-toggle-audio]');
+  const seek = preview.querySelector('[data-seek]');
+  const elapsed = preview.querySelector('[data-elapsed]');
+  const error = preview.querySelector('[data-playback-error]');
+  const duration = original.durationMs / 1000;
+  const current = () => player.assetId === original.id;
+  const playing = () => current() && (player.starting || !audio.paused);
+  let started = false;
+
+  function update() {
+    const active = playing();
+    const label = active ? 'Pausa' : 'Riproduci traccia con voce';
+    if (toggle.title !== label) {
+      toggle.title = label;
+      toggle.setAttribute('aria-label', label);
+      toggle.innerHTML = icon(active ? 'pause' : 'play');
+      refreshIcons(toggle);
+    }
+    if (current()) seek.value = audio.ended ? duration : audio.currentTime;
+    const position = seek.valueAsNumber;
+    elapsed.textContent = formatDuration(position >= duration ? duration : Math.floor(position));
+    seek.style.setProperty('--range-fill', position / duration * 100 + '%');
+    seek.setAttribute('aria-valuetext', elapsed.textContent + ' di ' + formatDuration(duration));
+  }
+
+  async function play(position) {
+    error.textContent = '';
+    if (!current()) position ??= seek.valueAsNumber;
+    player.sync(song, 'original');
+    if (position !== undefined) audio.currentTime = position;
+    started = true;
+    const playback = player.play();
+    update();
+    await playback;
+    if (events.signal.aborted) return;
+    error.textContent = player.error.textContent;
+    update();
+  }
+  function pause() {
+    if (player.starting) player.togglePlayback();
+    audio.pause();
+    update();
+  }
+  toggle.onclick = () => playing() ? pause() : play();
+  seek.oninput = () => {
+    if (current()) audio.currentTime = seek.valueAsNumber;
+    update();
+  };
+  for (const button of preview.querySelectorAll('[data-jump]')) {
+    button.onclick = () => {
+      const position = Number(button.dataset.jump) + offset.valueAsNumber;
+      if (!Number.isSafeInteger(position) || position < 0 || position >= original.durationMs) {
+        error.textContent = 'Punto di ascolto fuori durata.';
+        return;
+      }
+      void play(position / 1000);
+    };
+  }
+  for (const event of ['timeupdate', 'play', 'pause', 'ended', 'seeked', 'emptied', 'error']) {
+    audio.addEventListener(event, update, { signal: events.signal });
+  }
+  update();
+  return () => {
+    events.abort();
+    if (started && current()) pause();
+  };
+}
+
 export function timingPanel(root, { api, song, player, escape, back, commit, karaoke = false, online = false }) {
   const session = new AbortController();
   const find = selector => root.querySelector(selector);
@@ -99,7 +172,7 @@ export function timingPanel(root, { api, song, player, escape, back, commit, kar
         <p>Perderai tempi, correzioni, adattamento della base e video dipendenti in tutte le scalette.</p>
         <button class="button secondary" data-cancel>Annulla</button>
         <button class="button primary" data-delete>Elimina tempi</button></details>` : ''}
-      <p role="alert"></p><div data-comparison></div>`;
+      <p role="alert" data-save-error></p><div data-comparison></div>`;
     find('[data-back]').onclick = cancel;
     find('[data-back]').focus();
     if (find('[data-online]')) find('[data-online]').onclick = search;
@@ -125,7 +198,7 @@ export function timingPanel(root, { api, song, player, escape, back, commit, kar
     if (busy) return;
     busy = true;
     root.inert = true;
-    const status = view.querySelector('[role="alert"]');
+    const status = view.querySelector('[data-save-error]');
     status.textContent = 'Salvataggio in corso…';
     try {
       await commit(method, snapshot.expected, content);
@@ -161,57 +234,28 @@ export function timingPanel(root, { api, song, player, escape, back, commit, kar
       ${issues.some(issue => !['text', 'ambiguous', 'comparison-limit'].includes(issue)) ? '<p>La fonte presenta anomalie. Verifica lacune, ordine e durata sulla registrazione.</p>' : ''}
       ${timingRows(lyrics, content, escape, true, comparison, timing)}
       <details><summary>Trascrizione della fonte</summary><div class="lyrics-text">${escape(timing.lines.map(line => line.text).join('\n'))}</div></details>
-      <p>Il trattino indica un tempo sconosciuto. Ascolta inizio, centro, finale e ripetizioni premendo i tempi. Verifica anche le pause.</p>
-      <div class="timing-controls">
-        <button class="button secondary" data-play>Ascolta originale</button><button class="button secondary" data-pause>Pausa</button>
+      <p>Premi un tempo per ascoltare il verso. Il trattino indica un tempo sconosciuto.</p>
+      <div class="timing-playback">
+        <div class="timing-player" role="group" aria-label="Traccia con voce">
+          <button type="button" data-toggle-audio></button>
+          <span data-elapsed></span>
+          <input type="range" data-seek min="0" max="${original.durationMs / 1000}" value="0" step="0.1" aria-label="Posizione nella traccia con voce">
+          <span>${formatDuration(original.durationMs / 1000)}</span>
+        </div>
         <label>Ritardo del testo (ms)<input type="number" step="1" value="0" required data-offset></label>
       </div>
+      <p role="alert" data-playback-error></p>
       ${timing.offsetMs !== null ? `<p>Offset della fonte non applicato · ${escape(timing.offsetMs)} ms</p>` : ''}
       ${previous ? '<p>La sostituzione elimina tempi e correzioni precedenti e invalida i video in tutte le scalette. Se cambia la registrazione perderai anche la mappa della base.</p>' : ''}
-      <label class="checkbox-label"><input type="checkbox" data-heard> Ho verificato la registrazione all’ascolto${previous ? ' e confermo la sostituzione' : ''}</label>
-      <p role="alert"></p>
+      <p role="alert" data-save-error></p>
       <div class="modal-actions"><button type="button" class="button secondary" data-close>Annulla</button>
-      <button type="button" class="button primary" data-save disabled>${previous ? 'Sostituisci sincronizzazione' : 'Salva sincronizzazione'}</button></div>
+      <button type="button" class="button primary" data-save>${previous ? 'Sostituisci sincronizzazione' : 'Salva sincronizzazione'}</button></div>
       <div data-comparison></div>`);
     const get = selector => preview.querySelector(selector);
-    const offset = get('[data-offset]'), check = get('[data-heard]'), saveButton = get('[data-save]');
-    const status = get('[role="alert"]');
-    const audio = player.audio;
-    let played = false, started = false;
-    function update() {
-      check.disabled = !played;
-      saveButton.disabled = !played || !check.checked || !content.lines.length;
-    }
-    function heard() {
-      if (started && player.assetId === original.id) { played = true; update(); }
-    }
-    audio.addEventListener('playing', heard);
-    async function play(ms) {
-      player.sync(song, 'original');
-      if (ms !== undefined) {
-        const position = ms + offset.valueAsNumber;
-        if (!Number.isSafeInteger(position) || position < 0 || position >= original.durationMs) {
-          status.textContent = 'Punto di ascolto fuori durata.';
-          return;
-        }
-        audio.currentTime = position / 1000;
-      }
-      started = true;
-      await player.play();
-      if (!audio.paused && audio.readyState >= 2) heard();
-      status.textContent = player.error.textContent;
-    }
-    for (const button of preview.querySelectorAll('[data-jump]')) button.onclick = () => play(Number(button.dataset.jump));
-    get('[data-play]').onclick = () => play();
-    function pause() {
-      if (!started || player.assetId !== original.id) return;
-      if (player.starting) player.togglePlayback();
-      audio.pause();
-    }
-    get('[data-pause]').onclick = pause;
+    const offset = get('[data-offset]'), saveButton = get('[data-save]');
+    const status = get('[data-save-error]');
     get('[data-close]').onclick = close;
-    check.onchange = update;
-    offset.oninput = () => { check.checked = played = false; update(); };
+    saveButton.disabled = !content.lines.length;
     saveButton.onclick = () => {
       content.offsetMs = offset.valueAsNumber;
       try {
@@ -220,14 +264,10 @@ export function timingPanel(root, { api, song, player, escape, back, commit, kar
       } catch (error) { status.textContent = error.message; return; }
       void save(preview, previous ? 'PUT' : 'POST', content);
     };
-    update();
     if (!content.lines.length) status.textContent = 'Nessun tempo utilizzabile per il testo salvato.';
     get('[data-close]').focus({ preventScroll: true });
     preview.closest('.modal-content').scrollTop = 0;
-    return () => {
-      audio.removeEventListener('playing', heard);
-      pause();
-    };
+    return bindTimingPlayer(preview, player, song, original, offset);
   }
   return () => { session.abort(); disposeSearch?.(); };
 }

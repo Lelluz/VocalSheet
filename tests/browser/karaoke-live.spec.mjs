@@ -53,7 +53,7 @@ async function addSong(backend, client) {
   await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'prima', selectedSongId: 'fixture' } });
 }
 
-test('SimpMusic da tastiera su mobile, confronto locale, annullamento e salvataggio dopo ascolto', async ({ context, page }) => {
+test('SimpMusic da tastiera su mobile, annullamento, salvataggio e sostituzione senza ascolto', async ({ context, page }) => {
   const backend = await attachBackend(context);
   try {
     const client = await prepare(backend);
@@ -84,6 +84,12 @@ test('SimpMusic da tastiera su mobile, confronto locale, annullamento e salvatag
     await compare.press('Enter');
     await expect(page.locator('.lyrics-message')).toContainText('formato LRC');
     await expect(paste).toBeFocused();
+    const other = '[00:01.00]Verso di un altro brano';
+    await paste.fill(other);
+    await compare.press('Enter');
+    await expect(page.locator('.lyrics-preview [data-save]')).toBeDisabled();
+    await expect(page.locator('[data-save-error]')).toContainText('Nessun tempo utilizzabile');
+    await page.keyboard.press('Escape');
     await paste.fill(source);
     expect(await page.locator('.modal-content').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await compare.press('Enter');
@@ -93,16 +99,28 @@ test('SimpMusic da tastiera su mobile, confronto locale, annullamento e salvatag
     await expect(paste).toHaveValue(source);
     expect(get()).toBeNull();
     await compare.press('Enter');
-    await expect(page.locator('.lyrics-preview [data-save]')).toBeDisabled();
-    await page.locator('[data-jump]').first().press('Enter');
-    await expect(page.locator('[data-heard]')).toBeEnabled();
-    await page.locator('[data-pause]').click();
-    await page.locator('[data-heard]').check();
+    await expect(page.locator('.lyrics-preview input[type="checkbox"]')).toHaveCount(0);
+    await expect(page.locator('.lyrics-preview [data-save]')).toBeEnabled();
     await page.locator('.lyrics-preview [data-save]').press('Enter');
     await expect(page.locator('[data-manual]')).toBeVisible();
     expect(get().origin).toEqual({ source: 'simpmusic', externalId: null });
     expect(get().lines.map(line => line.start)).toEqual([105, 1000, 2300]);
-    expect(requests).toEqual(['Senza tempi', source, source].map(lrc => ({ source: 'simpmusic', lrc })));
+    await page.locator('[data-search]').press('Enter');
+    await select.selectOption('simpmusic');
+    await paste.fill(source);
+    await compare.press('Enter');
+    await expect(page.locator('.lyrics-preview')).toContainText('correzioni precedenti');
+    const replace = page.getByRole('button', { name: 'Sostituisci sincronizzazione' });
+    await page.locator('[data-offset]').fill('-500');
+    await replace.press('Enter');
+    await expect(page.locator('[data-save-error]')).toContainText('fuori dalla durata');
+    expect(get().revision).toBe(1);
+    await page.locator('[data-offset]').fill('120');
+    await replace.press('Enter');
+    await expect(page.locator('[data-manual]')).toBeVisible();
+    expect(get()).toMatchObject({ revision: 2, offsetMs: 120 });
+    expect(await page.locator('audio').evaluate(audio => audio.played.length)).toBe(0);
+    expect(requests).toEqual(['Senza tempi', other, source, source, source].map(lrc => ({ source: 'simpmusic', lrc })));
   } finally { await backend.close(); }
 });
 
@@ -131,10 +149,9 @@ test('due brani in scaletta, LRCLIB simulato e marcatura manuale, riapertura off
     await page.locator('[data-preview]').click();
     await page.locator('[data-jump]').first().click();
     await page.waitForFunction(() => document.querySelector('audio').currentTime > .2);
-    await page.locator('[data-pause]').click();
-    await page.locator('[data-heard]').check();
     await page.locator('[data-save]').click();
     await expect(page.locator('[data-manual]')).toBeVisible();
+    await expect(audio).toHaveJSProperty('paused', true);
     await setTime(page, 400);
     await expect(active).toHaveCount(0);
     await page.locator('[data-full]').click();
