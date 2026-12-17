@@ -16,7 +16,7 @@ Le prime tre fasi condividono un solo formato dei tempi e un solo player. Le fas
 
 ## Cosa vede chi canta
 
-Dalla scaletta, **Karaoke** apre una vista accanto a **Modalità palco**. Se esiste già una sincronizzazione valida per l'audio scelto, si può iniziare subito. Altrimenti la vista propone due azioni.
+Dalla scaletta, il pulsante **Karaoke** a destra di **Solo lettura** apre la vista di canto. Se esiste già una sincronizzazione valida per l'audio scelto, si può iniziare subito. Altrimenti la vista propone due azioni.
 
 - **Cerca sincronizzazione online** apre il confronto fra versioni. Si ascolta l'audio locale con il testo salvato, si controllano gli eventuali scarti e si sceglie **Salva sincronizzazione** oppure **Annulla**.
 - **Crea o correggi manualmente** apre lo stesso editor sia su un brano privo di tempi sia su una sincronizzazione da rifinire. Funziona anche se i cataloghi sono irraggiungibili.

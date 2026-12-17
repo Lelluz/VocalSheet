@@ -85,11 +85,17 @@ test('wheel zoom anchors the sheet, dragging and animated reset preserve A4 and 
     expect(await page.locator('#print-root .paper').evaluate(element => ({ width: Math.round(element.getBoundingClientRect().width), transform: getComputedStyle(element).transform }))).toEqual({ width: 794, transform: 'none' });
     await page.emulateMedia({ media: 'screen' });
     await page.keyboard.press('Escape');
-    await page.locator('[data-action="stage"]').click();
+    await expect(page.locator('.workspace-tabs').getByRole('button', { name: /palco|schermo intero/i })).toHaveCount(0);
+    const fullscreen = page.locator('.preview-toolbar').getByRole('button', { name: 'Schermo intero' });
+    await fullscreen.press('Enter');
+    await expect(page.locator('.stage-controls strong')).toHaveText(/^2 \/ /);
     expect(await holder.evaluate(element => element.style.transform)).toBe('');
     await expect(reset).toBeHidden();
     await page.keyboard.press('ArrowLeft');
     await page.keyboard.press('Escape');
+    await expect(fullscreen).toBeVisible();
+    await expect(page.locator('.page-navigation')).toContainText('Pagina 1');
+    await expect(page.getByRole('tab', { name: 'Scaletta e anteprima' })).toHaveAttribute('aria-selected', 'true');
   } finally { await context.close(); await backend.close(); }
 });
 

@@ -1,6 +1,6 @@
 # Cantare e preparare i tempi · Fase 3
 
-**17 dicembre 2026.** Dalla scaletta seleziona un brano e premi **Karaoke** accanto a **Modalità palco**. Per preparare un brano da zero bastano il testo salvato e un file con voce. Il canto e l’editor manuale funzionano con il solo server locale. La ricerca online richiede una connessione e parte solo su richiesta. Nessun modello o componente audio da installare.
+**17 dicembre 2026.** Dalla scaletta seleziona un brano e premi **Karaoke** (il microfono a destra di **Solo lettura**). Per preparare un brano da zero bastano il testo salvato e un file con voce. Il canto e l’editor manuale funzionano con il solo server locale. La ricerca online richiede una connessione e parte solo su richiesta. Nessun modello o componente audio da installare.
 
 ## Cantare
 

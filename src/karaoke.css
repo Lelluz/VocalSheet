@@ -3,9 +3,8 @@
 }
 
 @media screen {
-  .studio-layout .workspace-tabs > .performance-modes { gap: 12px; }
-  .workspace-tabs .performance-modes button { white-space: nowrap; padding-inline: 1px; }
-  .workspace-tabs .performance-modes button:hover { color: var(--accent); }
+  .workspace-tabs .karaoke-button { white-space: nowrap; padding-inline: 1px; }
+  .workspace-tabs .karaoke-button:hover { color: var(--accent); }
   .karaoke {
     position: fixed; inset: 0 0 var(--audio-player-space, 0); z-index: 24;
     display: flex; flex-direction: column; overflow: auto; overscroll-behavior: contain;
@@ -117,9 +116,8 @@
   .k-stage [data-cues] { font-size: 23px; }
 }
 @media screen and (max-width: 450px) {
-  .studio-layout .workspace-tabs > .performance-modes { gap: 8px; }
-  .studio-layout .workspace-tabs .performance-modes button { font-size: 0; gap: 0; }
-  .studio-layout .workspace-tabs .performance-modes .icon { width: 16px; height: 16px; }
+  .studio-layout .workspace-tabs .karaoke-button { font-size: 0; gap: 0; }
+  .studio-layout .workspace-tabs .karaoke-button .icon { width: 16px; height: 16px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .karaoke * { transition: none; animation: none; }

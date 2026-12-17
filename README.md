@@ -83,7 +83,7 @@ Keep the database and media directory together, outside `public/` and `dist/`. E
 2. **Add a song.** Select **Aggiungi un brano → Scrivila tu**. Enter the title, artist and lyrics, then choose **Crea brano**. Put headings like `[VERSE 1]` and `[CHORUS]` on their own lines.
 3. **Add a cue.** Open the sliders on the song card, enter a note such as *Guitar intro · 4 bars* under **Note per il live** and choose **Salva nella scaletta**. Long notes appear abbreviated on the sheet.
 4. **Check the page.** Select **A4 verticale** to choose a font, size, one or two columns, and whether to show notes. The pencil on the sheet edits the shared lyrics.
-5. **Perform or print.** Open **Modalità palco** for stage mode. Choose the printer icon (**Stampa**) to print or **Esporta PDF** to export the entire set, the current page or a range such as `1-3, 5`.
+5. **Perform or print.** Select **Schermo intero** at the top right of **Anteprima A4** to enter stage mode. Choose the printer icon (**Stampa**) to print or **Esporta PDF** to export the entire set, the current page or a range such as `1-3, 5`.
 
 To reuse a song, open **Libreria brani**, press **+** on its card and select one or more setlists. **Già presente** marks existing entries. Duplicating a setlist copies its layout, cues and pitch settings. Removing a song from a setlist keeps it in the library but clears its settings for that show. Deleting it from the library removes it from every setlist.
 
@@ -131,7 +131,7 @@ This [timing workflow](docs/karaoke-fase2.md) runs without the audio companion. 
 
 ### Sing from a setlist
 
-Select a song and open **Karaoke** beside **Modalità palco**. Use the player to start, pause or seek. The current line lights up when both ends are known. A timed word gets its own highlight. **Testo integrale** shows the entire text and lets you jump to known starts. Use ← and → to browse songs, Space to play or pause outside controls and Esc to return to the same A4 page and zoom.
+Select a song and open **Karaoke** (the microphone beside **Solo lettura**). Use the player to start, pause or seek. The current line lights up when both ends are known. A timed word gets its own highlight. **Testo integrale** shows the entire text and lets you jump to known starts. Use ← and → to browse songs, Space to play or pause outside controls and Esc to return to the same A4 page and zoom.
 
 - **Cerca sincronizzazione online** opens the same comparison as the song editor. Once saved, the lyrics, timings and audio work with just the local server.
 - **Crea o correggi manualmente** works from scratch with a saved vocal recording. Start playback, choose **Attiva marcatura**, press Space at the start of a line and **Segna fine** at the end. On touch screens use **Segna inizio**. Expand **Parole e frammenti** to edit individual times in milliseconds. Use **Salva correzioni** before leaving. Drafts live in memory.
