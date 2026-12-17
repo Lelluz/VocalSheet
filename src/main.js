@@ -739,7 +739,21 @@ function findMissingCovers() {
 function coverEditor(id, initial) {
   const song = songById(id); if (!song) return;
   const generation = sessionGeneration;
-  openModal('Modifica cover', 'La cover del brano si aggiorna in tutte le scalette.', `<div class="cover-editor-preview">${cover(song)}</div><div data-cover-picker></div><label>Nuova cover<input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" /><span class="field-hint">JPEG, PNG o WebP, massimo 5 MiB.</span></label><p id="cover-feedback" role="status" aria-live="polite"></p><div class="modal-actions"><button class="button secondary" data-action="close-modal">Annulla</button><button class="button secondary" id="remove-cover" ${coverUrl(song.cover) ? '' : 'disabled'}>${icon('trash-2')} Rimuovi cover</button><button class="button primary" id="save-cover" disabled>${icon('save')} Salva cover</button></div>`);
+  openModal('Modifica cover', 'La cover del brano si aggiorna in tutte le scalette.', `
+    <div class="cover-editor">
+      <div class="cover-editor-preview">${cover(song)}</div>
+      <label>Nuova cover
+        <input id="cover-file" type="file" accept="image/jpeg,image/png,image/webp" />
+        <span class="field-hint">JPEG, PNG o WebP, massimo 5 MiB.</span>
+      </label>
+      <div data-cover-picker></div>
+      <p id="cover-feedback" role="status" aria-live="polite"></p>
+    </div>
+    <div class="modal-actions">
+      <button class="button secondary" id="remove-cover" ${coverUrl(song.cover) ? '' : 'disabled'}>${icon('trash-2')} Rimuovi cover</button>
+      <button class="button secondary" data-action="close-modal">Annulla</button>
+      <button class="button primary" id="save-cover" disabled>${icon('save')} Salva cover</button>
+    </div>`);
   const input = $('#cover-file'), save = $('#save-cover'), remove = $('#remove-cover'), feedback = $('#cover-feedback');
   let selected = null;
   const preview = $('.cover-editor-preview');

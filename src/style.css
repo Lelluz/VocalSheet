@@ -746,8 +746,6 @@
 .cover-placeholder { position: relative; display: inline-grid; place-items: center; overflow: hidden; background: var(--accent-soft); color: var(--accent); }
 .cover-placeholder > svg { position: absolute; inset: 0; margin: auto; width: 40%; height: 40%; opacity: .7; }
 .cover-placeholder > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.cover-editor-preview { display: flex; justify-content: center; margin-bottom: 20px; }
-.cover-editor-preview > .cover { width: 150px; height: 150px; border-radius: 12px; object-fit: cover; }
 .cover-editor-preview[hidden], .cover-picker [hidden] { display: none; }
 .cover-picker { margin-bottom: 18px; padding: 12px; border: 1px solid var(--theme-line, #eae3dd); border-radius: 10px; }
 .cover-summary, .cover-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
@@ -764,6 +762,60 @@
 .cover-options :is(strong, small) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; line-height: 1.5; }
 .cover-options small { font-size: 11px; color: var(--muted); }
 .cover-picker button:focus-visible, .find-covers:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* La cover salvata, il file locale e la scelta online occupano lo stesso spazio. */
+.modal:has(.cover-editor) { max-width: 880px; }
+.modal:has(.cover-editor) .modal-header { padding-block: 20px 16px; }
+.modal:has(.cover-editor) .modal-header h2 { margin-top: 4px; }
+.modal:has(.cover-editor) .modal-header p { margin-top: 3px; }
+.modal-content:has(> .cover-editor) { display: flex; flex-direction: column; padding-bottom: 20px; scrollbar-gutter: auto; }
+.cover-editor {
+  display: grid; grid-template-columns: 144px minmax(0, 1fr);
+  grid-template-areas: "preview file" "preview status" "preview controls" "options options" "feedback feedback";
+  align-items: center; column-gap: 22px; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  margin: -4px; padding: 4px;
+}
+.cover-editor :is(.cover-picker, .cover-summary) { display: contents; }
+.cover-editor :is(.cover-editor-preview, [data-cover-preview]) { grid-area: preview; }
+.cover-editor :is(.cover-editor-preview > .cover, [data-cover-preview] img) {
+  display: grid; width: 100%; height: auto; aspect-ratio: 1; border-radius: 10px; object-fit: cover;
+}
+.cover-editor > label { grid-area: file; min-width: 0; margin-bottom: 0; }
+.cover-editor .cover-copy { grid-area: status; }
+.cover-editor .cover-copy strong, .cover-editor .cover-copy [role=status]:empty { display: none; }
+.cover-editor .cover-copy [role=status] { margin-top: 10px; }
+.cover-editor .cover-controls { grid-area: controls; gap: 2px 16px; }
+.cover-editor .cover-controls button { padding-inline: 0; }
+.cover-editor [data-cover-options] { grid-area: options; }
+.cover-editor .cover-options { grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr)); margin-top: 16px; }
+.cover-editor #cover-feedback { grid-area: feedback; font-size: 12px; overflow-wrap: anywhere; }
+.cover-editor #cover-feedback:not(:empty) { margin-top: 10px; }
+.cover-editor + .modal-actions { flex: none; margin-top: 18px; padding-top: 16px; }
+.cover-editor + .modal-actions #remove-cover { margin-right: auto; }
+@media (max-width: 650px) {
+  .cover-editor {
+    grid-template-columns: 80px minmax(0, 1fr); column-gap: 12px;
+    grid-template-areas: "preview file" "status status" "controls controls" "options options" "feedback feedback";
+  }
+  .cover-editor .cover-controls { margin-top: 6px; }
+  .cover-editor + .modal-actions { margin-top: 12px; padding-top: 12px; }
+}
+@media (max-width: 420px) {
+  .cover-editor + .modal-actions .button { padding-inline: 8px; }
+  .cover-editor + .modal-actions .icon { display: none; }
+}
+@media (max-width: 650px), (max-height: 720px) {
+  .cover-editor .cover-options { margin-top: 6px; max-height: none; overflow: visible; }
+}
+@media (max-height: 540px) {
+  .modal:has(.cover-editor) { max-height: calc(100dvh - 24px); }
+  .modal:has(.cover-editor) .modal-header { padding-block: 8px; }
+  .modal:has(.cover-editor) .modal-header h2 { margin-top: 0; font-size: 20px; }
+  .modal:has(.cover-editor) .eyebrow { display: none; }
+  .modal-content:has(> .cover-editor) { padding-bottom: 10px; }
+  .cover-editor + .modal-actions { margin-top: 8px; padding-top: 8px; }
+}
+
 .cover-batch { font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 .cover-batch progress { width: 100%; accent-color: var(--accent); }
 .paper .cover-placeholder { background: #efe8e4; color: #877468; print-color-adjust: exact; }

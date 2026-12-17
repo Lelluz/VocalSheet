@@ -108,6 +108,40 @@ test('a broken Deezer preview falls back to YouTube Music and Senza cover skips 
   } finally { await context.close(); await b.close(); }
 });
 
+test('cover editor keeps the preview beside upload and save visible with many results', async ({ page, context }) => {
+  const editions = Array.from({ length: 12 }, (_, i) => ({
+    ...track, id: 100 + i, album: 'Edizione ' + i, artworkUrl: track.artworkUrl + '?edition=' + i,
+  }));
+  const b = await setup(context, { findDeezer: async () => editions });
+  try {
+    await b.client.request('/songs', post({ ...song, title: 'Riva live', id: 'song', lyrics: '' }));
+    await b.client.request('/songs/song/cover', { method: 'PUT', body: { mime: 'image/png', base64: png.toString('base64') } });
+    await page.setViewportSize({ width: 830, height: 900 });
+    await library(page);
+    await page.locator('[data-action="edit-cover"]').first().press('Enter');
+    await page.getByRole('button', { name: 'Cerca cover online' }).press('Enter');
+    await expect(page.locator('[data-cover-status]')).toContainText('Nessuna corrispondenza sicura');
+    const preview = await page.locator('.cover-editor-preview').boundingBox();
+    const file = await page.locator('#cover-file').boundingBox();
+    expect(preview.x + preview.width).toBeLessThan(file.x);
+    expect(file.y).toBeLessThan(preview.y + preview.height);
+    const choices = page.locator('.cover-options button');
+    expect(await choices.evaluateAll(items => items[0].offsetTop === items[2].offsetTop)).toBe(true);
+    for (const [width, height] of [[830, 900], [844, 390], [360, 640]]) {
+      await page.setViewportSize({ width, height });
+      await page.screenshot({ path: 'test-results/cover-editor-' + width + '.png', animations: 'disabled' });
+      await expect(page.locator('#save-cover')).toBeInViewport({ ratio: 1 });
+      expect(await page.locator('.cover-editor').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    await choices.last().focus();
+    await expect(page.locator('#save-cover')).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-cover-preview] img')).toBeVisible();
+    await expect(page.locator('#save-cover')).toBeEnabled();
+    await expect(page.locator('#save-cover')).toBeInViewport({ ratio: 1 });
+  } finally { await context.close(); await b.close(); }
+});
+
 test('stopping a batch during lookup prevents late writes', async ({ page, context }) => {
   const gate = Promise.withResolvers(), started = Promise.withResolvers();
   const b = await setup(context, { findDeezer: async () => { started.resolve(); await gate.promise; return [track]; } });
