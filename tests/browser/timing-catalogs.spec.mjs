@@ -65,6 +65,7 @@ test('confronto in ascolto, crediti offline e correzione dopo il ripristino', as
     await results.first().locator('button').press('Enter');
     const preview = page.locator('.lyrics-preview');
     const audio = page.locator('audio');
+    await preview.getByText('Confronta verso per verso').press('Enter');
     await preview.locator('[data-jump]').first().press('Enter');
     const mark = preview.locator('[data-preview-verse] mark');
     await expect(mark).toHaveText('Cambiare');

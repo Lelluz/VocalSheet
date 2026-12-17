@@ -4,11 +4,15 @@
 
 ## Percorso nell’app
 
-1. Salva il testo del brano e collega la registrazione con voce. Da **Modifica brano → Sincronizzazione** puoi vedere il documento esistente, anche senza audio. L’apertura legge soltanto dati locali.
-2. **Cerca sincronizzazione online** parte dai metadati salvati. Scegli fonte e versione. Il testo in bozza resta nell’editor. Per confrontare parole nuove, salvale prima. Per sostituire le parole usa **Cerca testo**.
-3. Confronta il testo salvato con la trascrizione e controlla lacune e ripetizioni. Se vuoi ascoltare la traccia con voce, usa il mini player o premi il tempo di un verso. Il ritardo positivo sposta il testo in avanti. L’eventuale offset della fonte è informativo.
-4. Scegli **Salva sincronizzazione** anche senza ascoltare, inclusi i casi in cui hai modificato il ritardo. **Sostituisci sincronizzazione** scarta le precedenti correzioni dopo l’avviso. **Annulla** torna ai risultati. Il salvataggio dei tempi lascia invariati la bozza, i crediti, la provenienza del testo e gli audio.
-5. Riapri il pannello per vedere tempi e parole o per scaricare l’LRC. La copertura completa delle righe indica solo la presenza degli intervalli. La precisione musicale dipende dall’ascolto sulla registrazione corretta.
+Apri **Modifica brano → Sincronizzazione**. Il percorso ha tre passaggi.
+
+1. **Brano** mostra il testo salvato e la traccia con voce. Per cercare i tempi servono entrambi. Se hai già una sincronizzazione, puoi aprire **Versi e tempi salvati** o esportare l’LRC anche senza audio. L’apertura legge soltanto dati locali.
+2. **Versione** si apre con **Cerca sincronizzazione online**, anche dal karaoke. Scegli la fonte e premi **Cerca**, poi **Confronta tempi** sulla versione che vuoi provare. La bozza resta nell’editor. Per confrontare parole nuove, salvale prima. Per sostituire le parole usa **Cerca testo**.
+3. **Verifica** mostra la copertura e l’anteprima del canto. Apri **Dettagli dei tempi** per i conteggi o **Confronta verso per verso** per controllare lacune e ripetizioni e ascoltare un punto preciso. Un ritardo positivo sposta il testo in avanti. L’eventuale offset della fonte è informativo.
+
+La freccia indietro e **Esc** permettono di risalire i passaggi. Durante una ricerca, **Esc** interrompe prima la richiesta. Finché resti nella sincronizzazione, puoi tornare alle versioni trovate senza ripetere la ricerca. **Torna alla modifica** riporta alla bozza.
+
+Puoi scegliere **Salva sincronizzazione** anche senza ascoltare. **Sostituisci sincronizzazione** scarta le precedenti correzioni dopo l’avviso. **Annulla** torna ai risultati o al testo incollato da SimpMusic. Il salvataggio dei tempi lascia invariati la bozza, i crediti, la provenienza del testo e gli audio. La copertura completa delle righe indica solo la presenza degli intervalli. La precisione musicale dipende dall’ascolto sulla registrazione corretta.
 
 Con [LRCLIB](karaoke-parole-lrclib.md#scelta-e-salvataggio) il confronto mostra anche la copertura delle parole e permette di ascoltare separatamente Lyricsfile e LRC, se disponibili. Le fini usate solo per il colore non entrano nel documento v1. Un trattino può quindi rimanere accanto a una parola evidenziata.
 

@@ -441,9 +441,10 @@ test('Lyricsfile, anteprima da tastiera, salvataggio e ripristino offline con ba
     await expect(rows.nth(2)).toContainText('Solo testo');
     await rows.first().getByRole('button').press('Enter');
     const preview = page.locator('.lyrics-preview');
+    await preview.getByText('Dettagli dei tempi').press('Enter');
+    await expect(preview.getByText('4/4 parole evidenziabili')).toBeVisible();
     await expect(preview).toContainText('Testo salvato');
     await expect(preview).toContainText('4/4 parole con attacco');
-    await expect(preview).toContainText('4/4 parole evidenziabili');
     await expect(preview).toContainText('correzioni precedenti');
     await preview.locator('[data-offset]').fill('150');
     await preview.locator('[data-alternate]').press('Enter');
@@ -459,6 +460,8 @@ test('Lyricsfile, anteprima da tastiera, salvataggio e ripristino offline con ba
     await expect(preview.locator('[data-save-error]')).toContainText('fuori dalla durata');
     expect(get()).toEqual(before);
     await preview.locator('[data-offset]').fill('100');
+    await expect(preview.locator('[data-save-error]')).toBeHidden();
+    await preview.getByText('Confronta verso per verso').press('Enter');
     await preview.locator('[data-jump]').first().press('Enter');
     const mark = preview.locator('[data-preview-verse] mark');
     await expect(mark).toHaveText('È');
@@ -601,6 +604,7 @@ test('due brani in scaletta, LRCLIB simulato e marcatura manuale, riapertura off
     await page.locator('[data-search]').click();
     await page.locator('#lyrics-search input').press('Enter');
     await page.locator('[data-preview]').click();
+    await page.getByText('Confronta verso per verso').click();
     await page.locator('[data-jump]').first().click();
     await page.waitForFunction(() => document.querySelector('audio').currentTime > .2);
     await page.locator('[data-save]').click();

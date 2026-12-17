@@ -822,7 +822,7 @@ function songEditor(id, addToSet = false, initial = null) {
   openModal(online ? 'Conferma i dati del brano' : song ? 'Ogni parola, al posto giusto.' : 'La tua prossima canzone', subtitle, `<form id="song-form">
     <div class="lyrics-editor-tools">
       <span data-origin></span>
-      ${song ? `<button type="button" class="button secondary" data-action="song-timing">${timingLabel(song.timing)}</button>` : ''}
+      ${song ? `<button type="button" class="button secondary" data-action="song-timing">${icon('audio-lines')} <span>${timingLabel(song.timing)}</span></button>` : ''}
       ${song ? `<button type="button" class="button secondary" data-action="search-lyrics">${icon('search')} Cerca testo</button>` : ''}
     </div>
     <div class="form-row"><label>Titolo<input name="title" required maxlength="300" value="${escape(song?.title || '')}" placeholder="Il titolo del brano" /></label><label>Artista<input name="artist" required maxlength="300" value="${escape(song?.artist || '')}" placeholder="Nome dell’artista" /></label></div><label>Album<input name="album" maxlength="2000" value="${escape(song?.album || '')}" placeholder="Nome dell’album (facoltativo)" /></label>${online ? '<div data-cover-picker></div>' : ''}<label>Crediti / copyright<span class="field-hint">Autori e attribuzione riportati sul foglio A4. Verifica le attribuzioni prima di salvare.</span><input name="copyright" maxlength="4000" value="${escape(song?.copyright || '')}" placeholder="Autori o dicitura di copyright (facoltativo)" /></label><label>Testo del brano <span class="field-hint">Usa [STROFA], [RITORNELLO] o [BRIDGE] per indicare le sezioni.</span><textarea name="lyrics" rows="12" maxlength="200000" placeholder="[STROFA 1]&#10;La prima riga della tua canzone…"></textarea></label>
@@ -985,7 +985,7 @@ function startKaraoke() {
       return api.timing(id, signal);
     },
     panel(song, online, reload) {
-      openModal('Sincronizzazione', song.title, '<div data-timing-panel></div>', { wide: true });
+      openModal('Sincronizzazione', `${song.title} · ${song.artist}`, '<div data-timing-panel></div>', { wide: true });
       disposeSearch = timingPanel($('[data-timing-panel]'), { api, song, player: audioPlayer, escape, back: closeModal,
         karaoke: true, online,
         async commit(method, expected, content) {
@@ -1008,8 +1008,10 @@ function songTiming(button) {
   const root = document.createElement('div');
   form.after(root);
   form.hidden = true;
-  const title = $('#modal-title'), original = title.textContent;
-  title.textContent = 'Sincronizzazione · ' + song.title;
+  const title = $('#modal-title'), subtitle = $('.modal-header p');
+  const original = title.textContent, description = subtitle.textContent;
+  title.textContent = 'Sincronizzazione';
+  subtitle.textContent = `${song.title} · ${song.artist}`;
   function back() {
     if (savingSong) return;
     returnToSong = null;
@@ -1017,8 +1019,9 @@ function songTiming(button) {
     disposeSearch = null;
     root.remove();
     title.textContent = original;
+    subtitle.textContent = description;
     form.hidden = false;
-    button.textContent = timingLabel(songById(song.id)?.timing);
+    $('span', button).textContent = timingLabel(songById(song.id)?.timing);
     button.focus();
   }
   returnToSong = back;

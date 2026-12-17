@@ -595,7 +595,9 @@
   display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
 }
 .lyrics-editor-tools { justify-content: space-between; color: var(--accent); font-size: 12px; }
-.lyrics-editor-tools:has(span:empty:only-child) { display: none; }
+.lyrics-editor-tools [data-origin] { flex-basis: 100%; }
+.lyrics-editor-tools [data-origin]:empty, .lyrics-editor-tools:has([data-origin]:empty:only-child) { display: none; }
+.lyrics-editor-tools .button { min-height: 44px; white-space: normal; }
 .lyrics-editor-tools, .lyrics-search > .text-button, .lyrics-preview > .text-button { margin-bottom: 16px; }
 .lyrics-search, .lyrics-preview, #song-form { overflow-wrap: anywhere; }
 #song-form .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -627,6 +629,93 @@
 .timing-panel h3 { margin: 18px 0 8px; }
 .timing-panel p { margin: 12px 0; font-size: 14px; line-height: 1.55; }
 .timing-panel summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+.modal:has(.timing-wizard) .modal-header { padding-bottom: 12px; overflow-wrap: anywhere; }
+.modal:has(.timing-wizard) .modal-header .eyebrow { display: none; }
+.modal:has(.timing-wizard) .modal-header h2 { margin: 0; }
+.modal:has(.timing-wizard) .modal-header p { margin-top: 4px; font-size: 13px; }
+.timing-wizard h3 { margin: 0 0 14px; font-size: 17px; }
+.timing-wizard p { color: var(--muted); font-size: 13px; }
+.timing-wizard summary { padding-block: 7px; font-size: 13px; font-weight: 600; }
+.timing-wizard summary:hover, .timing-wizard .text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.timing-nav {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px 16px;
+  padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--line);
+}
+@media screen and (min-height: 580px) {
+  .timing-nav { position: sticky; top: 0; z-index: 1; background: var(--theme-surface); }
+  .modal-content:has(.timing-wizard) { scroll-padding-top: 86px; }
+}
+.timing-nav .text-button { padding: 0; min-height: 36px; gap: 8px; }
+.timing-nav .icon { width: 17px; height: 17px; }
+.timing-nav ol, .timing-nav li { display: flex; align-items: center; }
+.timing-nav ol { margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 12px; font-weight: 600; }
+.timing-nav li { gap: 6px; }
+.timing-nav li + li::before { content: ''; width: 24px; height: 1px; margin-inline: 5px; background: var(--line); }
+.timing-nav li span {
+  display: grid; place-items: center; width: 23px; height: 23px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent); font-size: 11px;
+}
+.timing-nav li .icon { width: 14px; height: 14px; stroke-width: 2.5; }
+.timing-nav [aria-current] { color: var(--accent); font-weight: 750; }
+.timing-nav [aria-current] span { background: var(--theme-primary); color: var(--theme-on-primary); }
+.timing-nav [aria-current] ~ li span { border: 1px solid var(--line); background: transparent; color: inherit; }
+.timing-files { border-radius: var(--radius-medium); border: 1px solid var(--line); background: var(--theme-input); }
+.timing-files > div, .timing-files summary { display: flex; align-items: center; gap: 10px; padding: 14px; font-size: 13px; font-weight: 600; }
+.timing-files > div { padding-right: 41px; }
+.timing-files strong { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--muted); }
+.timing-files .icon { color: var(--accent); width: 17px; height: 17px; }
+.timing-files details { border-top: 1px solid var(--line); }
+.timing-files details[open] summary .icon:last-child { transform: rotate(180deg); }
+.timing-files .lyrics-text { margin: 0 14px 14px; }
+.timing-wizard [data-online] { margin-top: 4px; }
+.timing-wizard [data-overview] > .timing-controls { padding-top: 16px; border-top: 1px solid var(--line); }
+.timing-wizard .timing-delete summary { color: light-dark(#963b32, #f1b3a7); }
+.timing-wizard .lyrics-search-row { grid-template-areas: 'query source .' 'field service button'; row-gap: 9px; }
+.timing-wizard .lyrics-search-row label { margin: 0; min-height: 0; font-size: 12px; }
+.timing-wizard [for="timing-query"] { grid-area: query; }
+.timing-wizard [for="timing-source"] { grid-area: source; }
+#timing-query { grid-area: field; }
+#timing-source { grid-area: service; }
+.timing-wizard .lyrics-search-row:has([name=q][hidden]) { grid-template-areas: 'source' 'service'; grid-template-columns: 1fr; }
+.timing-wizard .lyrics-search-row .button { grid-area: button; }
+.timing-wizard .lyrics-results { max-height: none; overflow: visible; }
+.timing-wizard .lyrics-results article {
+  margin: 10px 0; padding: 14px; align-items: flex-start; background: var(--theme-input);
+  border: 1px solid var(--line); border-radius: var(--radius-medium);
+}
+.timing-wizard .lyrics-results article:is(:hover, :focus-within) { border-color: var(--theme-selected-line); }
+.timing-wizard [data-preview] { flex: none; font-size: 12px; padding-inline: 12px; gap: 5px; }
+.timing-wizard [data-words-only] { min-height: 36px; padding-inline: 0; }
+.timing-wizard .lyrics-hint, .timing-wizard .lyrics-preview p { font-size: 12px; margin: 8px 0; }
+.timing-wizard .lyrics-preview > label, .timing-format {
+  display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 12px; margin: 10px 0;
+}
+.timing-format { flex-wrap: wrap; justify-content: space-between; color: var(--muted); }
+.timing-format button { padding: 6px 0; }
+.timing-wizard [data-version] { flex: 1; }
+.timing-coverage {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px;
+  margin: 14px 0; padding: 12px 14px; background: var(--theme-raised); border-radius: var(--radius-medium);
+  font-size: 12px; color: var(--muted);
+}
+.timing-coverage strong { font-size: 14px; color: var(--theme-text); }
+.timing-coverage > span { grid-area: 2 / 1; }
+.timing-coverage details { grid-area: 1 / 2 / 3; }
+.timing-coverage details[open] { grid-area: 3 / 1 / auto / -1; }
+.timing-coverage summary { font-size: 12px; }
+.timing-inspect { margin-top: 16px; }
+.timing-wizard .timing-rows { max-height: clamp(130px, 23dvh, 240px); margin: 8px 0; }
+.timing-wizard .timing-row { font-size: 14px; }
+.timing-wizard .timing-row summary { padding: 3px 0; font-size: 12px; font-weight: 500; }
+.timing-wizard .timing-row button { padding: 4px 0; }
+.timing-wizard .timing-notice, .timing-wizard [role="alert"]:not(:empty) {
+  display: flex; align-items: flex-start; gap: 7px; color: var(--theme-text); padding: 4px 0;
+}
+.timing-wizard .timing-notice .icon { width: 16px; height: 16px; margin-top: 1px; color: var(--accent); }
+.timing-wizard .lyrics-preview .timing-notice { border-left: 2px solid var(--theme-selected-line); padding-left: 10px; }
+.timing-wizard [role="alert"]:not(:empty) { font-weight: 650; color: light-dark(#963b32, #f1b3a7); }
+.timing-wizard .modal-actions { margin-top: 12px; padding-top: 16px; }
+.timing-wizard .modal-actions .button { font-size: 13px; }
 .timing-summary { display: grid; gap: 3px; margin-top: 6px; font-size: 13px; line-height: 1.45; }
 .timing-summary b { color: var(--accent); font-size: 14px; }
 .timing-verse {
@@ -645,7 +734,7 @@
 .lyrics-info .timing-credits { text-align: left; }
 .timing-credits a, .timing-panel [data-license] a { text-decoration: underline; color: inherit; }
 .timing-summary .timing-pick {
-  font-size: 12px; padding: 5px 9px; border-radius: var(--radius-small);
+  display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 5px 9px; border-radius: var(--radius-small);
   justify-self: start; color: var(--accent); background: var(--accent-soft);
 }
 .timing-summary .timing-warning { font-weight: 600; }
@@ -653,7 +742,7 @@
 .timing-panel .button { white-space: normal; height: auto; min-height: 42px; padding-block: 9px; }
 .timing-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; }
 .timing-controls input { max-width: 10rem; }
-.timing-playback { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 16px 0; }
+.timing-playback { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 10px 0 0; }
 .timing-playback label { margin: 0; flex: 0 0 132px; }
 .timing-playback [data-offset] { height: 46px; }
 .timing-player {
@@ -680,7 +769,25 @@
 .timing-row span { white-space: pre-wrap; line-height: 1.5; }
 .timing-row small { display: block; color: var(--muted); line-height: 1.6; }
 .timing-row > :first-child { font-size: 13px; font-variant-numeric: tabular-nums; justify-self: start; }
+@media (max-width: 620px) {
+  .timing-nav { flex-direction: column; align-items: stretch; margin-bottom: 14px; }
+  .timing-nav ol { justify-content: space-between; }
+  .timing-nav li + li::before { display: none; }
+  .timing-nav .text-button { align-self: flex-start; }
+}
 @media (max-width: 560px) {
+  .lyrics-editor-tools .button, .timing-wizard [data-online] { width: 100%; }
+  .timing-nav ol { font-size: 11px; }
+  .timing-nav li { gap: 4px; }
+  .timing-nav li span { width: 20px; height: 20px; }
+  .timing-wizard .lyrics-search-row { grid-template-areas: 'query query' 'field field' 'source .' 'service button'; }
+  .timing-wizard .lyrics-results article { flex-direction: column; gap: 8px; }
+  .timing-wizard .lyrics-info { flex: auto; width: 100%; }
+  .timing-wizard [data-preview] { width: 100%; }
+  .timing-wizard .lyrics-preview > label { flex-direction: column; align-items: stretch; }
+  .timing-coverage { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .timing-coverage details { grid-area: auto; }
+  .timing-coverage summary { padding: 4px 0; }
   .timing-row { grid-template-columns: 1fr; gap: 4px; }
   .timing-playback label { flex: 1 0 100%; flex-direction: row; align-items: center; justify-content: space-between; }
   .timing-playback [data-offset] { max-width: 7rem; }

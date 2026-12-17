@@ -8,6 +8,63 @@ import { parseTiming } from '../../server/lyrics/timing.mjs';
 import { createLyricsSearch } from '../../server/lyrics/index.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 
+test('sincronizzazione guidata, ritorno tra i passaggi e bozza conservata senza nuove richieste', async ({ page, context }) => {
+  const calls = [];
+  const backend = await attachBackend(context, { findLyrics: createLyricsSearch({ fetchImpl: async url => {
+    calls.push(url.search);
+    return Response.json([{ id: 21, trackName: 'Luna', artistName: 'Isole', instrumental: false, syncedLyrics: source }]);
+  } }) });
+  try {
+    const client = await prepare(backend);
+    const song = { id: 'luna', title: 'Luna', artist: 'Isole', lyrics: lyrics + '\nAltri versi'.repeat(50) };
+    expect((await client.request('/songs', { method: 'POST', body: song })).status).toBe(200);
+    expect(await upload(backend, client, '/songs/luna/audio/original', wav(5))).toBe(200);
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await page.goto('/'); await login(page);
+    await page.locator('[data-action="view-library"]').click();
+    await page.locator('[data-action="edit-song"][data-id="luna"]').click();
+    const trigger = page.locator('[data-action="song-timing"]');
+    const box = await trigger.boundingBox();
+    expect(box.x).toBe((await page.locator('#song-form [name=title]').boundingBox()).x);
+    expect(box.y).toBe((await page.locator('[data-action="search-lyrics"]').boundingBox()).y);
+    await page.setViewportSize({ width: 360, height: 740 });
+    const draft = page.locator('#song-form [name=lyrics]');
+    await draft.fill('Parole in bozza');
+    await trigger.press('Enter');
+    const step = page.getByRole('list', { name: 'Passaggi della sincronizzazione' }).locator('[aria-current=step]');
+    const back = page.getByRole('button', { name: 'Torna alla modifica' });
+    await expect(step).toContainText('Brano');
+    await expect(back.locator('svg')).toBeVisible();
+    await expect(page.locator('.timing-files .lyrics-text')).toBeHidden();
+    const search = page.locator('[data-online]');
+    await search.press('Enter');
+    await expect(step).toContainText('Versione');
+    expect(calls).toEqual([]);
+    await page.getByRole('searchbox', { name: 'Titolo, artista o album' }).press('Enter');
+    const preview = page.getByRole('button', { name: /Confronta tempi 1/ });
+    await preview.press('Enter');
+    await expect(step).toContainText('Verifica');
+    await expect(page.locator('.timing-rows')).toBeHidden();
+    await expect(page.locator('.timing-player')).toBeInViewport();
+    await page.locator('[data-offset]').fill('120');
+    await page.getByRole('button', { name: 'Torna ai risultati' }).press('Enter');
+    await expect(preview).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(search).toBeFocused();
+    await search.press('Enter');
+    await preview.press('Enter');
+    await expect(page.locator('[data-offset]')).toHaveValue('120');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Torna al brano' }).press('Enter');
+    await back.press('Enter');
+    await expect(trigger).toBeFocused();
+    await expect(trigger.locator('svg')).toBeVisible();
+    await expect(draft).toHaveValue('Parole in bozza');
+    expect(calls).toEqual(['?q=Luna+-+Isole']);
+    expect(readWorkspace(backend.db, backend.admin.id).songs.find(s => s.id === song.id)).toMatchObject(song);
+  } finally { await backend.close(); }
+});
+
 test('Misty, ricerca breve e accesso esplicito alla versione LRCLIB importata fuori elenco', async ({ page, context }) => {
   const calls = [];
   const song = { title: 'Misty', artist: 'Sarah Vaughan', album: 'Vaughan And Violins',
@@ -105,6 +162,7 @@ test('tempi online, ascolto, bozza, riapertura, LRC, conferma superata in due sc
     await expect(audio).toHaveJSProperty('paused', true);
     await seek.press('Home');
     await expect(audio).toHaveJSProperty('currentTime', 0);
+    await page.getByText('Confronta verso per verso').press('Enter');
     await page.locator('[data-jump]').nth(1).press('Enter');
     await expect.poll(() => audio.evaluate(audio => audio.currentTime)).toBeGreaterThan(1.1);
     await mini.getByRole('button', { name: 'Pausa' }).click();

@@ -35,31 +35,47 @@ export function appleTrackId(term) {
   } catch { return null; }
 }
 
+export function timingNavigation(step, backLabel) {
+  const steps = ['Brano', 'Versione', 'Verifica'];
+  return `<div class="timing-nav">
+    <button class="text-button" type="button" ${step === 3 ? 'data-close' : 'data-back'}>${icon('arrow-left')} ${backLabel}</button>
+    <ol aria-label="Passaggi della sincronizzazione">
+      ${steps.map((label, index) => `<li${index + 1 === step ? ' aria-current="step"' : ''}>
+        <span aria-hidden="true">${index + 1 < step ? icon('check') : index + 1}</span>${label}</li>`).join('')}
+    </ol>
+  </div>`;
+}
+
 function assessedSummary(item) {
   const { coverage, warnings, recommended } = item.assessment;
   const { label, total, starts, intervals, lineStarts, verses, fragments } = coverage ?? {};
   const share = total ? Math.floor(100 * starts / total) : 0;
   return `<div class="timing-summary">
-    ${recommended ? '<strong class="timing-pick">Consigliata · testo e durata compatibili</strong>' : ''}
+    ${recommended ? `<strong class="timing-pick">${icon('check')} Consigliata · testo e durata compatibili</strong>` : ''}
     ${coverage ? `<b>${label === 'Solo testo' && item.timing.lines.length ? 'Nessuna corrispondenza temporizzata' : label}</b>
-      <span>Testo salvato · ${starts}/${total} parole con attacco (${share}%) · ${intervals === 1 ? '1 intervallo completo' : intervals + ' intervalli completi'}</span>
-      <span>${lineStarts}/${verses} inizi di riga${fragments ? ' · ' + fragments + ' frammenti' : ''}</span>` : ''}
+      <span>${lineStarts}/${verses} inizi di riga · ${starts}/${total} parole con attacco (${share}%)</span>
+      ${starts || fragments ? `<span>${intervals === 1 ? '1 intervallo completo' : intervals + ' intervalli completi'}${fragments ? ' · ' + fragments + ' frammenti' : ''}</span>` : ''}` : ''}
     ${warnings.length ? `<span class="timing-warning">${warnings.join(' · ')}</span>` : ''}
     <details><summary>Catalogo e marcatori</summary>${timingSummary(item.timing, item.lyrics)}</details>
   </div>`;
 }
 
-export function timingSummary(timing, lyrics, track) {
+export function timingSummary(timing, lyrics, track, details = '') {
   const saved = Boolean(track);
   const { label, total, starts, intervals, lineStarts, lines, verses, fragments } = timingCoverage(timing, lyrics, saved);
-  const scope = saved ? 'Testo salvato' : 'Catalogo';
-  const detail = starts ? ` · ${starts - intervals} solo attacco · ${intervals === 1 ? '1 intervallo completo' : intervals + ' intervalli completi'}` : '';
-  return `<div class="timing-summary">
-    <b>${label}</b>
-    <span>${scope} · ${lineStarts}/${verses} inizi di riga · ${lines === 1 ? '1 riga completa' : lines + ' righe complete'}</span>
-    ${total ? `<span>${starts}/${total} parole con attacco${detail}</span>` : ''}
+  const stats = `<div class="timing-summary">
+    <span>${saved ? 'Testo salvato' : 'Catalogo'} · ${lineStarts}/${verses} inizi di riga · ${lines === 1 ? '1 riga completa' : lines + ' righe complete'}</span>
+    ${total ? `<span>${starts}/${total} parole con attacco${starts ? ' · ' + (starts - intervals) + ' solo attacco' : ''}</span>` : ''}
+    ${starts ? `<span>${intervals === 1 ? '1 intervallo completo' : intervals + ' intervalli completi'}</span>` : ''}
     ${track && starts ? `<span>${track.wordCount}/${total} parole evidenziabili</span>` : ''}
     ${fragments ? `<span>${fragments === 1 ? '1 frammento' : fragments + ' frammenti'} da verificare</span>` : ''}
+    ${details}
+  </div>`;
+  if (!saved) return `<b>${label}</b>${stats}`;
+  return `<div class="timing-coverage">
+    <strong>${label}</strong>
+    <span>${lineStarts}/${verses} inizi di riga${starts ? ' · ' + starts + '/' + total + ' parole con attacco' : ''}</span>
+    <details><summary>Dettagli dei tempi</summary>${stats}</details>
   </div>`;
 }
 
@@ -112,12 +128,14 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   let request, timer, previewButton, disposePreview;
   const find = selector => root.querySelector(selector);
   root.innerHTML = `<div class="lyrics-search">
-    ${back ? `<button class="text-button" type="button" data-back>${icon('arrow-left')} ${timingPreview ? 'Sincronizzazione' : 'Torna alla modifica'}</button>` : ''}
+    ${timingPreview ? timingNavigation(2, 'Torna al brano') : back ? `<button class="text-button" type="button" data-back>${icon('arrow-left')} Torna alla modifica</button>` : ''}
+    ${timingPreview ? '<h3>Scegli una versione</h3>' : ''}
     <form id="lyrics-search" autocomplete="off">
       <div class="lyrics-search-row">
-        <input type="search" name="q" required maxlength="2606" value="${escape(initial)}"
+        ${timingPreview ? '<label for="timing-query">Titolo, artista o album</label><label for="timing-source">Fonte dei tempi</label>' : ''}
+        <input type="search" name="q" ${timingPreview ? 'id="timing-query"' : ''} required maxlength="2606" value="${escape(initial)}"
           aria-label="Titolo, artista o album" aria-describedby="lyrics-format" placeholder="Titolo, artista o album…">
-        <select name="source" aria-label="${timingPreview ? 'Fonte dei tempi' : 'Fonte del testo'}">${Object.entries(sources).map(([id, name]) =>
+        <select name="source" ${timingPreview ? 'id="timing-source"' : ''} aria-label="${timingPreview ? 'Fonte dei tempi' : 'Fonte del testo'}">${Object.entries(sources).map(([id, name]) =>
           `<option value="${id}">${name}</option>`).join('')}</select>
         <button type="submit" class="button primary">${icon('search')} <span></span></button>
       </div>
@@ -137,7 +155,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     <div class="lyrics-history" role="group" aria-label="Ricerche precedenti"></div>
     ${timingPreview ? '<button type="button" class="text-button" data-words-only aria-pressed="false" hidden></button>' : ''}
     <div class="lyrics-results"></div>
-    <p class="lyrics-hint">Verifica versione e crediti. Usa solo testi che puoi conservare, modificare e stampare. Mantieni le attribuzioni dovute.</p>
+    <p class="lyrics-hint">${timingPreview ? 'Il confronto usa il testo salvato. Testo e audio restano sul dispositivo.' : 'Verifica versione e crediti. Usa solo testi che puoi conservare, modificare e stampare. Mantieni le attribuzioni dovute.'}</p>
   </div><div class="lyrics-preview" hidden></div>`;
   const form = find('form'), field = form.elements.q, select = form.elements.source, submit = find('[type="submit"]');
   const paste = find('[data-simpmusic]'), lrc = form.elements.lrc, compare = paste?.querySelector('button');
@@ -202,6 +220,11 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     field.placeholder = free ? 'Titolo, artista o album…' : 'Titolo - Artista - Album';
     find('#lyrics-format').textContent = free ? '' : 'Scrivi il titolo oppure usa il formato «Titolo - Artista - Album». L’album è facoltativo.';
     field.setAttribute('aria-label', select.value === 'paxsenix' ? 'ID o link del brano Apple Music' : 'Titolo, artista o album');
+    if (timingPreview) {
+      const label = find('[for="timing-query"]');
+      label.hidden = local;
+      label.textContent = field.getAttribute('aria-label');
+    }
     if (select.value === 'combined') find('#lyrics-format').textContent = 'Titolo e artista su LRCLIB e Unison. Confronto locale.';
     if (select.value === 'unison') find('#lyrics-format').textContent = 'Usa «Titolo - Artista» per cercare fino a cinque versioni.';
     if (select.value === 'paxsenix') {
@@ -220,11 +243,16 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
 
   function details(item, summary = true) {
     const { source, metadata, status, credits, externalId, timing } = item;
+    const origin = sources[source] + (externalId ? ' · ' + escape(externalId) : '')
+      + (originId && source === 'lrclib' && externalId === originId ? ' · Versione importata' : '');
+    const sameSong = !summary && metadata.title === song.title && metadata.artist === song.artist;
+    const title = escape(metadata.title || 'Titolo non confermato');
+    const artist = escape(metadata.artist || 'Artista non confermato');
     return `<div class="lyrics-info">
-      <span class="eyebrow">${sources[source]}${externalId ? ' · ' + escape(externalId) : ''}${originId && source === 'lrclib' && externalId === originId ? ' · Versione importata' : ''} · ${availability[status]}</span>
-      <strong>${escape(metadata.title || 'Titolo non confermato')}</strong>
+      <span class="eyebrow">${origin}${timingPreview && status === 'available' ? '' : ' · ' + availability[status]}</span>
+      ${sameSong ? '' : `<strong>${title}${timingPreview ? ' · ' + artist : ''}</strong>`}
       ${source === 'unison' && timing.origin.videoId === song.youtubeMusic?.id ? '<span>Video YouTube Music associato</span>' : ''}
-      <span>${escape(metadata.artist || 'Artista non confermato')}</span>
+      ${timingPreview ? '' : `<span>${artist}</span>`}
       <small>${escape(metadata.album || 'Album non confermato')} · ${metadata.duration === undefined ? 'Durata non confermata' : formatDuration(metadata.duration)}</small>
       ${timingCredits(timing?.origin, escape) || (credits ? `<small>Crediti della fonte · ${escape(credits)}</small>` : '')}
       ${summary && timingPreview && status === 'available' ? assessedSummary(item) : ''}
@@ -249,7 +277,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     }
     list.innerHTML = !current || request ? '' : entry.results.map((item, index) =>
       `<article${entry.wordsOnly && !withWords(item) ? ' hidden' : ''}>${details(item)}${item.status === 'available' ?
-        `<button type="button" class="button secondary square-button" title="${timingPreview ? 'Confronta tempi' : 'Anteprima del testo'}" data-preview="${index}" aria-label="${timingPreview ? 'Confronta tempi' : 'Anteprima'} ${index + 1} · ${escape(item.metadata.title || sources[item.source])}">${icon('eye')}</button>` : ''}</article>`).join('');
+        `<button type="button" class="button secondary${timingPreview ? '' : ' square-button'}" title="${timingPreview ? 'Confronta tempi' : 'Anteprima del testo'}" data-preview="${index}" aria-label="${timingPreview ? 'Confronta tempi' : 'Anteprima'} ${index + 1} · ${escape(item.metadata.title || sources[item.source])}">${timingPreview ? 'Confronta tempi ' + icon('chevron-right') : icon('eye')}</button>` : ''}</article>`).join('');
     refreshIcons(panel);
     list.scrollTop = 0;
     if (source === 'simpmusic') setSearchStatus(false, request ? 'Lettura dei tempi…' : notice);
@@ -369,23 +397,26 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     preview.hidden = true;
     preview.replaceChildren();
     panel.hidden = false;
+    if (timingPreview) root.closest('.modal-content').scrollTop = searchScroll;
     previewButton?.focus();
     previewButton = null;
   }
 
-  function openPreview(button, item, lrc = false, offsets = new Map(), started = false) {
+  let searchScroll = 0;
+  const offsets = new WeakMap();
+  function openPreview(button, item, lrc = false, started = false) {
     const entry = history.get(select.value);
+    if (timingPreview && !panel.hidden) searchScroll = root.closest('.modal-content').scrollTop;
     previewButton = button;
     panel.hidden = true;
     preview.hidden = false;
     if (timingPreview) {
-      preview.innerHTML = item.source === 'simpmusic'
-        ? '<h3>SimpMusic · Tempi incollati</h3><p>Gli inizi di riga permettono di saltare al verso. Per evidenziarlo durante il canto, aggiungi anche la fine nell’editor manuale.</p>'
-        : details(item, false);
+      const local = item.source === 'simpmusic';
+      preview.innerHTML = timingNavigation(3, local ? 'Torna alla ricerca' : 'Torna ai risultati')
+        + (local ? '<h3>SimpMusic · Tempi incollati</h3>' : details(item, false));
       function switchTo(next, alternate, selector) {
-        offsets.set(lrc ? item.timing.lrc : item.timing, preview.querySelector('[data-offset]')?.value);
         const keep = disposePreview?.(true);
-        openPreview(next.button, next.item, alternate, offsets, keep);
+        openPreview(next.button, next.item, alternate, keep);
         preview.querySelector(selector)?.focus();
       }
       if (list.querySelectorAll('article:not([hidden]) [data-preview]').length > 1) {
@@ -399,14 +430,15 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
         };
       }
       if (item.timing?.lrc) {
-        preview.insertAdjacentHTML('beforeend', `<p>Tempi LRCLIB · ${lrc ? 'LRC' : 'Lyricsfile'}</p>
-          <button type="button" class="text-button" data-alternate>${lrc ? 'Torna a Lyricsfile' : 'Confronta anche i tempi LRC'}</button>`);
+        preview.insertAdjacentHTML('beforeend', `<div class="timing-format">Tempi LRCLIB · ${lrc ? 'LRC' : 'Lyricsfile'}
+          <button type="button" class="text-button" data-alternate>${icon('refresh-cw')} ${lrc ? 'Torna a Lyricsfile' : 'Confronta anche i tempi LRC'}</button></div>`);
         preview.querySelector('[data-alternate]').onclick = () => switchTo({ button, item }, !lrc, '[data-alternate]');
       }
       const selected = lrc ? { ...item, timing: item.timing.lrc } : item;
       disposePreview = timingPreview(selected, preview, closePreview, offsets.get(selected.timing), started);
-      const version = preview.querySelector('[data-version]')?.parentElement;
-      if (version) (preview.querySelector('[data-preview-verse]') ?? preview.querySelector('.timing-playback'))?.before(version);
+      const offset = preview.querySelector('[data-offset]');
+      offset?.addEventListener('input', () => offsets.set(selected.timing, offset.value));
+      refreshIcons(preview);
       return;
     }
     const combined = [fields.copyright, item.credits].filter(Boolean).join(' · ');
@@ -460,7 +492,10 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     showResults();
   };
   stop.onclick = () => { cancel(); showResults('Ricerca annullata.'); (select.value === 'simpmusic' ? compare : submit).focus(); };
-  if (back) find('[data-back]').onclick = back;
+  if (back) find('[data-back]').onclick = () => {
+    if (request) { cancel(); showResults(); }
+    back();
+  };
   panel.onclick = event => {
     const button = event.target.closest('button');
     if (!button) return;
