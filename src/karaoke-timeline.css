@@ -20,7 +20,7 @@
   .k-transport [data-cues] { flex: 1; min-width: 0; text-align: center; color: var(--muted); font-size: 16px; }
   .k-transport [data-cues] p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .k-transport [data-cues] p:not(.singing) { display: none; }
-  .k-transport [data-cues] .singing { color: var(--sea); text-decoration: none; font-weight: 700; }
+  .k-transport [data-cues] .singing { text-decoration: none; font-weight: 700; }
   .k-transport .icon-button, .k-row-nav .icon-button { width: 34px; height: 34px; }
   .karaoke .k-transport [data-play-track] {
     border-radius: 50%; background: var(--theme-primary); color: var(--theme-on-primary); width: 38px; height: 38px; flex-shrink: 0;

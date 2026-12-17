@@ -328,7 +328,11 @@ async function checkContrast(page) {
       return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
     };
     const stage = line.closest('.k-stage');
-    return [ratio(line, stage), ratio(line.querySelector('mark')), ratio(line.nextElementSibling, stage)];
+    const mark = line.querySelector('mark');
+    const sung = line.querySelector('.k-sung');
+    const ratios = [ratio(line, stage), ratio(mark), ratio(line.nextElementSibling, stage)];
+    if (sung) ratios.push(ratio(sung, stage), ratio(sung, mark));
+    return ratios;
   });
   expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
 }

@@ -52,8 +52,6 @@
     border-radius: var(--radius-panel); background: var(--theme-surface);
     box-shadow: var(--theme-shadow); border: 1px solid var(--line); padding: 24px; text-align: center;
   }
-  :is(.k-stage, .timing-verse) { --k-fill: #006853; --k-highlight: #def4ea; }
-  :root[data-theme='dark'] :is(.k-stage, .timing-verse) { --k-fill: #60efc5; --k-highlight: #163831; }
   .k-stage [data-cues] {
     width: 100%; padding-top: clamp(0px, 36cqh - 1.65em, 30cqh);
     font-size: clamp(26px, 4.25vw, 54px); line-height: 1.4; font-weight: 750; letter-spacing: -.025em;
@@ -75,17 +73,16 @@
   }
   .karaoke .singing { color: var(--accent); text-decoration: underline; text-underline-offset: .18em; text-decoration-thickness: .055em; }
   .karaoke mark { background: var(--accent); color: var(--theme-input); border-radius: .12em; }
-  .k-stage .singing { color: var(--k-fill); }
   .k-stage .k-words { color: var(--theme-text); text-decoration: none; }
-  :is(.k-stage, .timing-verse) .k-sung { color: var(--k-fill); }
+  :is(.k-stage, .timing-verse) .k-sung { color: var(--accent); }
   :is(.k-stage, .timing-verse) mark {
-    color: var(--theme-text); background: var(--k-highlight);
-    box-shadow: 0 .065em var(--k-fill); box-decoration-break: clone;
+    color: var(--theme-text); background: var(--accent-soft);
+    box-shadow: 0 .065em var(--accent); box-decoration-break: clone;
   }
   @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     @supports (background-clip: text) {
       :is(.k-stage, .timing-verse) mark span {
-        background: linear-gradient(90deg, var(--k-fill) calc(var(--sweep) - .055em), currentColor calc(var(--sweep) + .055em));
+        background: linear-gradient(90deg, var(--accent) calc(var(--sweep) - .055em), currentColor calc(var(--sweep) + .055em));
         background-clip: text; -webkit-text-fill-color: transparent;
       }
     }
