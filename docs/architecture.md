@@ -190,6 +190,8 @@ L’azione `karaoke` monta una sezione esterna a `#app`, che rimane inerte fino 
 
 L’editor tiene separati contenuto e dipendenze lette. Conserva fino a 60 passi di annullamento in memoria e valida con le funzioni della fase 2. Le operazioni usano `mutateAttachments`, `WorkspaceSaver.run` e `ApiClient.saveTiming`. Un confronto rilegge senza adottare la revisione. Il ricontrollo esplicito della coda non ripete la scrittura. [Flussi e prove della fase 3](karaoke-fase3.md).
 
+La [timeline di modifica](../src/karaoke-timeline.js) usa l’asse della traccia con voce, inclusivo del ritardo del documento. Il trascinamento mostra un’anteprima temporanea. Al rilascio l’editor valida e registra una sola modifica nella bozza. Le dimensioni grafiche delle etichette parziali non assegnano tempi. La [forma d’onda](../src/karaoke-waveform.js) legge la finestra visibile (massimo 30 s) con Range autenticati da 64 KiB o meno. Per WAV legge i campioni PCM, per MP3 usa l’indice di fotogrammi e un blocco di preroll per la decodifica locale. Cambiare finestra annulla le letture precedenti. Nessuna modifica al player o ai file salvati.
+
 ## Scritture e conflitti
 
 `GET /workspace` restituisce la revisione come ETag. Ogni mutazione del workspace controlla If-Match e incrementa la revisione nella transazione. Le derivazioni delle password avvengono prima della transazione; dopo ogni attesa viene ricontrollata la sessione prima di scrivere.

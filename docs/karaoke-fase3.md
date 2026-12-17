@@ -19,6 +19,19 @@ Per [SimpMusic](karaoke-fase2.md#simpmusic) apri il sito dal pannello, copia **S
 
 ## Da zero o da tempi parziali
 
+### Posizionare i versi sulla timeline
+
+Apri **Crea o correggi manualmente** con la traccia **Con voce**. Scegli un verso in **Testo** o nel menu **Riga**. Se ha già un tempo, l’ascolto si sposta su quel punto. Il cursore segue la registrazione. Il verso selezionato per la modifica resta evidenziato anche mentre ascolti altri versi.
+
+- Tocca la forma d’onda per spostare il cursore. Usa **+** e **−** per cambiare lo zoom e le frecce ai lati per passare a un altro intervallo.
+- Trascina da inizio a fine nella fascia libera sotto la traccia per assegnare i tempi alla riga selezionata. Per spostare un verso già presente trascina il centro del blocco. Le parole e i frammenti si spostano con il verso.
+- Trascina un bordo per correggere un estremo. Se un tempo manca, il blocco è tratteggiato. La larghezza provvisoria serve solo a leggere il testo. Un trascinamento che crea una sovrapposizione viene rifiutato.
+- Da tastiera scegli la riga con ↑ e ↓ nell’elenco. Con il focus su un blocco, ← e → lo spostano di 50 ms o di 500 ms con Maiusc. Puoi sempre regolare **Inizio** e **Fine** nei campi numerici.
+
+La timeline include il ritardo del documento. I campi in millisecondi mostrano i tempi prima del ritardo. Ogni trascinamento accettato è un singolo passo di **Annulla**. Premi **Salva correzioni** per conservare la bozza.
+
+### Segnare i tempi durante l’ascolto
+
 1. Apri **Crea o correggi manualmente**. In **Tempi sull’originale** scegli la riga. I numeri contano anche intestazioni e righe vuote, che mantengono il proprio posto nel testo.
 2. Avvia la traccia con voce, poi **Attiva marcatura**. Con il focus sulla guida premi **Spazio** all’attacco. Su touch usa **Segna inizio**. **Segna fine** chiude la riga e passa alla successiva. Un altro attacco in modalità marcatura può passare alla riga successiva lasciando ignota la fine precedente. Spazio sui pulsanti mantiene la funzione del pulsante. Se hai spostato il focus puoi riattivare la marcatura o usare i pulsanti.
 3. I numeri delle righe, delle parole e delle pause sono millisecondi interi prima del ritardo del documento. Un campo vuoto indica un estremo sconosciuto. **Parole e frammenti** permette di completare o correggere i singoli intervalli. Prima di assegnare tempi a una parola coperta da un frammento occorre rimuovere esplicitamente il frammento. La croce cancella la coppia di marcatori. **Rimuovi tutti i tempi della riga** rimuove anche parole e frammenti. Per cambiare il testo torna a **Modifica brano**.
@@ -52,7 +65,7 @@ Durante il canto il cambio **Con voce / Base** converte la posizione nei due sen
 
 Restano invariati [schema, revisioni e proiezione LRC](karaoke-fase2.md) e [archivio portabile](audio.md#contratto-del-backup-versione-2). Il backup .vsb conserva i tempi e la mappa salvati. L’LRC contiene solo gli inizi disponibili, arrotondati al centesimo dopo ritardo ed eventuale conversione. Le bozze, i cicli e la regolazione di ascolto non sono esportati.
 
-Sono fuori da questa fase forma d’onda avanzata, sincronia sillabica, adattamento automatico, generazione AI e video. La disponibilità dei cataloghi e la qualità musicale richiedono prove distinte. Restano valide le [misure della fase 1](karaoke-fase1.md).
+La forma d’onda mostra i picchi dell’intera traccia con voce. Se il browser non riesce a disegnarla puoi comunque usare il righello e i blocchi. Restano fuori da questa fase sincronia sillabica, adattamento automatico, generazione AI e video. La disponibilità dei cataloghi e la qualità musicale richiedono prove distinte. Restano valide le [misure della fase 1](karaoke-fase1.md).
 
 ## Collaudo del 17 dicembre 2026
 
