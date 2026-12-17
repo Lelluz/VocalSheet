@@ -19,7 +19,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
   const events = new AbortController();
   const find = selector => root.querySelector(selector);
   let index = songs.findIndex(song => song.id === selected);
-  let request, snapshot, editor, track, frame, lastCue, latency = 0, suggestion;
+  let request, snapshot, editor, track, starts, frame, lastCue, latency = 0, suggestion;
 
   function stop() {
     if (player.starting) player.togglePlayback();
@@ -56,19 +56,42 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     }
   }
 
+  function verseTime(ms) {
+    const role = player.select.value;
+    if (ms == null || !player.assetId || player.assetId !== snapshot.expected[role]?.id) return null;
+    return role === 'instrumental' ? mappedTime(snapshot.map, ms) : originalTime(snapshot, role, ms);
+  }
+
+  function verseButton(text, ms) {
+    return `<button type="button" data-verse-start="${ms}" title="Vai all’inizio del verso">${escape(text)}</button>`;
+  }
+
   function paintCue({ row, active, word }) {
-    const key = [row, Boolean(active), word?.from].join('/');
-    if (key === lastCue) return;
-    lastCue = key;
+    const role = player.select.value;
+    const sameRows = lastCue?.row === row && lastCue.role === role;
+    if (sameRows && active === lastCue.active && word === lastCue.word) return;
     const verse = track.verses[row];
     const pane = find('[data-cues]');
     if (!verse || !pane) return;
     const { lyrics } = snapshot;
-    pane.innerHTML = track.verses.slice(row, row + (editor ? 1 : 3)).map(({ from, to }, i) => {
-      const line = !i && word ? escape(lyrics.slice(from, word.from)) + '<mark>' + escape(lyrics.slice(word.from, word.to))
-        + '</mark>' + escape(lyrics.slice(word.to, to)) : escape(lyrics.slice(from, to));
-      return `<p class="${!i && active ? 'singing' : ''}">${line}</p>`;
-    }).join('');
+    // Durante l’evidenziazione delle parole mantieni i pulsanti e il focus.
+    if (!sameRows) {
+      const focused = pane.contains(document.activeElement) && document.activeElement.dataset.verseStart;
+      pane.innerHTML = track.verses.slice(row, row + (editor ? 1 : 3)).map(({ index, from, to }) => {
+        const text = lyrics.slice(from, to);
+        const ms = starts.get(index);
+        return `<p>${editor || verseTime(ms) === null ? escape(text) : verseButton(text, ms)}</p>`;
+      }).join('');
+      if (focused) (pane.querySelector(`[data-verse-start="${focused}"]`) || find('.k-stage')).focus({ preventScroll: true });
+    }
+    const first = pane.firstElementChild;
+    first.classList.toggle('singing', Boolean(active));
+    if (word || (sameRows && lastCue.word)) {
+      const target = first.querySelector('button') || first;
+      target.innerHTML = word ? escape(lyrics.slice(verse.from, word.from)) + '<mark>' + escape(lyrics.slice(word.from, word.to))
+        + '</mark>' + escape(lyrics.slice(word.to, verse.to)) : escape(lyrics.slice(verse.from, verse.to));
+    }
+    lastCue = { row, role, active, word };
   }
 
   function tick() {
@@ -110,7 +133,11 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     audio.addEventListener(name, tick, { signal: events.signal });
   }
   document.addEventListener('visibilitychange', tick, { signal: events.signal });
-  player.select.addEventListener('change', tick, { signal: events.signal });
+  player.select.addEventListener('change', () => {
+    const full = find('[data-full-text]');
+    if (snapshot && full && !full.hidden) renderText(full);
+    tick();
+  }, { signal: events.signal });
 
   function navigate(delta) {
     if (index + delta < 0 || index + delta >= songs.length) return;
@@ -161,6 +188,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     const pane = find('.k-body');
     pane.removeAttribute('role');
     track = timeline(lyrics, doc);
+    starts = new Map(doc?.lines.filter(line => line.start !== null).map(line => [line.index, line.start + doc.offsetMs]));
     lastCue = null;
     const missing = track.verses.length - (doc?.lines.filter(line => line.start !== null && line.end !== null).length ?? 0);
     const status = !track.verses.length ? 'Aggiungi il testo in Modifica brano.'
@@ -187,6 +215,14 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       </details>
     </div>`;
     refreshIcons(pane);
+    find('.k-stage').onclick = event => {
+      const button = event.target.closest('[data-verse-start], [data-listen]');
+      if (!button) return;
+      const time = verseTime(Number(button.dataset.verseStart ?? button.dataset.listen));
+      if (time === null) return;
+      suggestion = null;
+      seek(time, button.hasAttribute('data-listen'));
+    };
     find('[data-latency]').oninput = event => {
       if (event.target.validity.valid) latency = event.target.valueAsNumber || 0;
     };
@@ -208,22 +244,12 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
   }
 
   function renderText(full) {
-    const { document: doc, lyrics } = snapshot;
-    const lines = new Map(doc?.lines.map(line => [line.index, line]));
-    full.innerHTML = lyrics.split(/\r\n?|\n/).map((text, i) => {
-      const line = lines.get(i);
-      if (line?.start == null) return `<p>${escape(text)}</p>`;
-      const ms = line.start + doc.offsetMs;
-      return `<p><button class="text-button" data-listen="${ms}" aria-label="Ascolta riga ${i + 1}">${seconds(ms)}</button> ${escape(text)}</p>`;
+    full.innerHTML = snapshot.lyrics.split(/\r\n?|\n/).map((text, i) => {
+      const ms = starts.get(i);
+      if (ms === undefined) return `<p>${escape(text)}</p>`;
+      if (verseTime(ms) === null) return `<p><small>${seconds(ms)}</small> ${escape(text)}</p>`;
+      return `<p><button class="text-button" data-listen="${ms}" aria-label="Ascolta riga ${i + 1}">${seconds(ms)}</button> ${verseButton(text, ms)}</p>`;
     }).join('');
-    full.onclick = event => {
-      const button = event.target.closest('[data-listen]');
-      if (!button) return;
-      const ms = Number(button.dataset.listen);
-      const time = player.select.value === 'instrumental' ? mappedTime(snapshot.map, ms) : originalTime(snapshot, 'original', ms);
-      if (time === null) { stop(); showMessage('Punto non disponibile su questa traccia.'); return; }
-      seek(time, true);
-    };
   }
 
   function edit(mapping) {

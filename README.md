@@ -135,7 +135,7 @@ This [timing workflow](docs/karaoke-fase2.md) runs without the audio companion. 
 
 ### Sing from a setlist
 
-Select a song and open **Karaoke** (the microphone beside **Solo lettura**). Use the player to start, pause or seek. The current line lights up when both ends are known. A timed word gets its own highlight. **Testo integrale** shows the entire text and lets you jump to known starts. Use ← and → to browse songs, Space to play or pause outside controls and Esc to return to the same A4 page and zoom.
+Select a song and open **Karaoke** (the microphone beside **Solo lettura**). Click or tap a lyric in the singing view or **Testo integrale** to jump to its start. Playback continues if the track is playing and stays paused otherwise. In **Testo integrale**, selecting the timestamp also starts playback. A known start is enough to jump, while highlighting requires both ends of a line or word. Use ← and → to browse songs, Space to play or pause outside controls and Esc to return to the same A4 page and zoom.
 
 - **Cerca sincronizzazione online** opens the same comparison as the song editor. Once saved, the lyrics, timings and audio work with just the local server.
 - **Crea o correggi manualmente** works from scratch with a saved vocal recording. Start playback, choose **Attiva marcatura**, press Space at the start of a line and **Segna fine** at the end. On touch screens use **Segna inizio**. Expand **Parole e frammenti** to edit individual times in milliseconds. Use **Salva correzioni** before leaving. Drafts live in memory.

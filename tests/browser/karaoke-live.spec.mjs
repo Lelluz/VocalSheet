@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { attachBackend, login } from './backend.mjs';
-import { prepare, source, timing, upload } from '../helpers/karaoke.mjs';
+import { lyrics, prepare, source, timing, upload } from '../helpers/karaoke.mjs';
+import { timingProposal } from '../../src/karaoke.js';
+import { parseTiming } from '../../server/lyrics/timing.mjs';
 import { wav } from '../helpers/audio.mjs';
 import { createLyricsSearch } from '../../server/lyrics/index.mjs';
 import { readTiming } from '../../server/karaoke.mjs';
@@ -52,6 +54,44 @@ async function addSong(backend, client) {
   expect((await client.request('/setlists/prima/items/manual', { method: 'PATCH', body: { pitchSemitones: 2 } })).status).toBe(200);
   await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'prima', selectedSongId: 'fixture' } });
 }
+
+test('salto dal testo, versi ripetuti senza fine e ritardo salvato, in pausa e durante il canto', async ({ context, page }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = await prepare(backend);
+    const { expected } = (await client.request(timing)).data;
+    const raw = parseTiming({ source: 'lrclib', externalId: '44', status: 'available' }, source);
+    const { content } = timingProposal(lyrics, raw, expected.original.durationMs);
+    content.offsetMs = 120;
+    expect((await client.request(timing, { method: 'POST', body: { expected, content } })).status).toBe(200);
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/'); await login(page); await open(page);
+    const audio = page.locator('audio');
+    const position = () => audio.evaluate(a => a.currentTime);
+    const cues = page.locator('[data-cues]').getByRole('button');
+    await expect(cues).toHaveCount(3);
+    await cues.nth(1).click();
+    await expect.poll(position).toBeCloseTo(1.12, 2);
+    await expect(audio).toHaveJSProperty('paused', true);
+    await expect(cues.first()).toBeFocused();
+    await cues.nth(1).press('Enter');
+    await expect.poll(position).toBeCloseTo(2.42, 2);
+    await expect(cues).toHaveCount(1);
+    await page.locator('[data-full]').click();
+    const full = page.locator('[data-full-text]');
+    await full.getByRole('button', { name: /L’estate/ }).click();
+    await expect.poll(position).toBeCloseTo(.225, 2);
+    await expect(audio).toHaveJSProperty('paused', true);
+    await full.locator('[data-listen]').first().click();
+    await expect(audio).toHaveJSProperty('paused', false);
+    await page.locator('[data-full]').click();
+    await cues.last().click();
+    await expect.poll(position).toBeGreaterThanOrEqual(2.42);
+    await expect(audio).toHaveJSProperty('paused', false);
+    await expect(page.locator('.singing')).toHaveCount(0);
+    expect(readTiming(backend.db, backend.admin.id, 'fixture').document.revision).toBe(1);
+  } finally { await backend.close(); }
+});
 
 test('SimpMusic da tastiera su mobile, annullamento, salvataggio e sostituzione senza ascolto', async ({ context, page }) => {
   const backend = await attachBackend(context);
@@ -204,6 +244,9 @@ test('due brani in scaletta, LRCLIB simulato e marcatura manuale, riapertura off
     expect(get('manual').document.origin.source).toBe('manual');
     await setTime(page, 520);
     await expect(active.locator('mark')).toHaveText('È');
+    await active.locator('mark').click();
+    await expect.poll(() => audio.evaluate(a => a.currentTime)).toBeCloseTo(.5, 2);
+    await setTime(page, 520);
     await checkContrast(page);
     expect(await page.locator('.karaoke').evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
     await setTime(page, 900);
@@ -289,7 +332,8 @@ test('due brani in scaletta, LRCLIB simulato e marcatura manuale, riapertura off
       await page.locator('[data-next]').click();
       await expect(page.locator('[data-adapt]')).toContainText('verificata');
       await expect(role).toHaveValue('instrumental');
-      await setTime(page, 6600);
+      await page.locator('[data-cues]').getByText('Ancora qui').click();
+      await expect.poll(() => audio.evaluate(a => a.currentTime)).toBeCloseTo(6.6, 2);
       await expect(active).toHaveText('Ancora qui');
       await play(page);
       await page.waitForFunction(() => document.querySelector('audio').currentTime > 6.8);
@@ -398,6 +442,7 @@ test('piccola altezza, offset, pausa, buffering e ritorno visibile, pitch e base
     await expect(page.locator('[data-gap]')).toContainText('pausa');
     await play(page);
     await expect(page.locator('[data-gap]')).toContainText('incompatibile');
+    await expect(page.locator('[data-cues] button')).toHaveCount(0);
     await expect(active).toHaveCount(0);
     await page.keyboard.press('Escape');
     expect(readTiming(backend.db, backend.admin.id, 'manual').document.offsetMs).toBe(120);
@@ -445,6 +490,7 @@ test('identità della registrazione e correzione della mappa dopo la riapertura'
     await page.reload(); await open(page);
     await setTime(page, 500);
     await expect(page.locator('[data-gap]')).toContainText('Originale diverso');
+    await expect(page.locator('[data-cues] button')).toHaveCount(0);
     await expect(page.locator('.singing')).toHaveCount(0);
     await page.locator('[data-manual]').click();
     await expect(page.locator(first)).toHaveValue('');
@@ -469,6 +515,7 @@ test('identità della registrazione e correzione della mappa dopo la riapertura'
     await expect(page.locator('.audio-player')).toBeHidden();
     await page.locator('[data-full]').click();
     await expect(page.locator('[data-full-text]')).toContainText('Citta');
+    await expect(page.locator('.k-stage button')).toHaveCount(0);
     expect(get().document).toEqual(previous);
   } finally { await context.close(); await backend.close(); }
 });
