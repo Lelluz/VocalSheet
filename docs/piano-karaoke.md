@@ -1,6 +1,6 @@
 # Piano per testi sincronizzati, modalità karaoke e video
 
-**17 dicembre 2026 · Fase 1 conclusa con limiti di copertura, fase 2 da avviare.** La prima versione utilizzabile arriva alla fine della fase 3. Con un testo salvato e la registrazione originale si potrà preparare il karaoke cercando i tempi online oppure segnandoli durante l'ascolto. Una volta salvati i tempi, basterà il server locale per cantare anche senza Internet, Python o VocalSheet Audio.
+**17 dicembre 2026 · Fasi 1 e 2 concluse. Prossimo passo, fase 3.** Si possono già confrontare, salvare e recuperare i tempi online ed esportare LRC. La prima versione per cantare arriva alla fine della fase 3, con l'editor per partire anche da zero. Una volta salvati i tempi, basterà il server locale per cantare anche senza Internet, Python o VocalSheet Audio.
 
 ## Percorso di lavoro
 
@@ -31,7 +31,7 @@ Dalla scaletta, **Karaoke** apre una vista accanto a **Modalità palco**. Se esi
 
 ### Cosa riusare
 
-La [ricerca dei testi](architecture.md#ricerca-dei-testi) usa già quattro fonti su due servizi HTTP. Il [pannello](../src/lyrics-search.js) gestisce scelta della fonte, annullamento, confronto e ripresa dell'ultima risposta. Il [risultato comune](../server/lyrics/common.mjs) contiene testo semplice. Solo il [percorso sperimentale](../tools/karaoke/timing.mjs) recupera anche i tempi.
+La [ricerca dei testi](architecture.md#ricerca-dei-testi) usa quattro fonti su due servizi HTTP. Il [pannello](../src/lyrics-search.js) gestisce scelta della fonte, annullamento, confronto e ripresa dell'ultima risposta. Il [risultato comune](../server/lyrics/common.mjs) contiene testo semplice. La richiesta esplicita dei tempi e il laboratorio condividono il [parser temporale](../server/lyrics/timing.mjs).
 
 | Fonte | Punto di partenza | Cosa verificare nella risposta |
 | --- | --- | --- |
@@ -64,6 +64,8 @@ Usare registrazioni autorizzate fuori dal repository, in italiano e inglese. Inc
 **Uscita dalla fase.** Documentare quali formati usare subito, quali proporre solo come traccia per l'editor e quali escludere. Separare i test con risposte simulate dalle misure reali. Se nessuna fonte dà tempi utilizzabili, procedere con il percorso manuale delle fasi 2 e 3. Una prova simulata non chiude la verifica dei cataloghi.
 
 ## 2. Salvataggio e recupero
+
+**Implementata il 17 dicembre 2026.** Il [contratto della fase 2](karaoke-fase2.md) descrive schema 010, API, conferme, mappe, LRC e ripristino. **Modifica brano → Sincronizzazione** usa il testo salvato e l’unico player. Tempi manuali e mappe sono già gestibili tramite API. I controlli interattivi per crearli e correggerli appartengono alla fase 3. Il collaudo usa fixture locali e lascia invariate le conclusioni musicali della fase 1.
 
 **Un documento temporale per proprietario e brano condiviso.** I tempi possono provenire da una versione online, dall'editor o in futuro dall'AI. La provenienza dei tempi è distinta da quella del testo e degli audio. Mantenere il [contratto del brano](architecture.md#contratto-del-brano) e le [decisioni D24–D27](decisions.md#d24--ricerca-dei-testi-separata-dal-salvataggio). Non aggiungere marcatori alle lyrics o campi a `lyricsOrigin`.
 

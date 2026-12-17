@@ -1,0 +1,200 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { attachBackend, login } from './backend.mjs';
+import { lyrics, path, prepare, source, timing, upload } from '../helpers/karaoke.mjs';
+import { wav } from '../helpers/audio.mjs';
+import { timingProposal } from '../../src/karaoke.js';
+import { parseTiming } from '../../server/lyrics/timing.mjs';
+import { createLyricsSearch } from '../../server/lyrics/index.mjs';
+import { readWorkspace } from '../../server/db.mjs';
+
+test('tempi online, ascolto, bozza, riapertura, LRC, conferma superata in due schede', async ({ page, context }) => {
+  const urls = [];
+  const backend = await attachBackend(context, { findLyrics: createLyricsSearch({ fetchImpl: async url => {
+    urls.push(url.search);
+    return Response.json([{ id: 21, trackName: 'Riva', artistName: 'Isole', instrumental: false, syncedLyrics: source }]);
+  } }) });
+  try {
+    await prepare(backend);
+    const saved = () => readWorkspace(backend.db, backend.admin.id).songs[0];
+    const open = async tab => {
+      await tab.locator('[data-action="view-library"]').click();
+      await tab.locator('[data-action="edit-song"]').click();
+    };
+    await context.route('https://**/*', route => route.abort());
+    await page.goto('/'); await login(page);
+    await open(page);
+    await page.setViewportSize({ width: 360, height: 740 });
+    const text = page.locator('#song-form [name=lyrics]');
+    await text.fill('Bozza non inviata');
+    const panel = page.locator('[data-action="song-timing"]');
+    await panel.press('Enter');
+    await page.locator('[data-online]').press('Enter');
+    await page.locator('#lyrics-search [name=q]').press('Enter');
+    await page.locator('[data-preview]').press('Enter');
+    await expect(page.locator('.timing-rows')).toContainText('L’estate');
+    await expect(page.locator('.timing-row')).toHaveCount(3);
+    expect(await page.locator('.modal-content').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.locator('[data-close]').click();
+    expect(saved().timing).toBeUndefined();
+    await page.locator('[data-preview]').click();
+    const save = page.locator('[data-save]');
+    await expect(save).toBeDisabled();
+    await page.locator('audio').evaluate(audio => { audio.muted = true; });
+    await page.locator('[data-jump]').nth(1).press('Enter');
+    await expect.poll(() => page.locator('audio').evaluate(audio => audio.currentTime)).toBeGreaterThan(1.1);
+    await page.locator('[data-pause]').click();
+    await page.locator('[data-heard]').check();
+    await save.click();
+    await expect(text).toHaveValue('Bozza non inviata');
+    await expect(panel).toContainText('Parziale');
+    expect(saved()).toMatchObject({ lyrics, copyright: 'Miei', lyricsOrigin: { source: 'qq' }, timing: { revision: 1 } });
+    expect(urls).toEqual(['?q=Riva+-+Isole']);
+    await page.setViewportSize({ width: 1280, height: 850 });
+    await page.reload();
+    await expect(page.locator('.paper-lyrics')).toContainText('L’estate');
+    await expect(page.locator('.paper-lyrics')).not.toContainText('[00:');
+    await open(page);
+    await panel.click();
+    const download = page.waitForEvent('download');
+    await page.getByText('Esporta LRC · Originale').click();
+    const file = await download;
+    expect(await readFile(await file.path(), 'utf8')).toContain('[00:00.11]  L’estate 🌙');
+    await page.keyboard.press('Escape');
+    await text.fill('  ' + lyrics);
+    await page.locator('#song-form [type=submit]').click();
+    await expect(page.getByText('Eliminare la sincronizzazione?')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(text).toHaveValue('  ' + lyrics.replace('\r', ''));
+    await page.locator('#song-form [type=submit]').click();
+    const other = await context.newPage();
+    await other.goto('/');
+    const status = await other.evaluate(async path => {
+      const current = await (await fetch('/api' + path)).json();
+      const { csrf } = await (await fetch('/api/auth/me')).json();
+      const { version, origin, lines, pauses } = current.document;
+      return (await fetch('/api' + path, { method: 'PATCH', headers: { 'Content-Type': 'application/json',
+        'X-CSRF-Token': csrf, 'If-Match': current.etag }, body: JSON.stringify({ expected: current.expected,
+        content: { version, origin, lines, pauses, offsetMs: 42 } }) })).status;
+    }, timing);
+    expect(status).toBe(200);
+    await page.getByText('Salva ed elimina sincronizzazione').click();
+    await expect(page.locator('#modal-save-feedback')).toContainText('altra scheda');
+    await expect(page.locator('.timing-panel')).toContainText('Ritardo 42 ms');
+    await expect(text).toHaveValue('  ' + lyrics.replace('\r', ''));
+    expect(saved().timing.revision).toBe(2);
+    expect(saved().lyrics).toBe(lyrics);
+    await other.reload();
+    await open(other);
+    await other.locator('#song-form [name=copyright]').fill('Nuovo credito');
+    await other.locator('#song-form [type=submit]').click();
+    await expect.poll(() => saved().copyright).toBe('Nuovo credito');
+    expect(saved().lyrics).toBe(lyrics);
+    expect(saved().timing.revision).toBe(2);
+    await other.locator('[data-action="edit-song"]').click();
+    await other.locator('#song-form [name=lyrics]').fill('Nuovo testo');
+    await other.locator('#song-form [type=submit]').click();
+    await other.getByText('Salva ed elimina sincronizzazione').click();
+    await expect.poll(() => saved().lyrics).toBe('Nuovo testo');
+    expect(saved().timing).toBeUndefined();
+  } finally { await backend.close(); }
+});
+
+test('base senza originale, fogli e PDF leggono solo il testo, esito incerto della cancellazione', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = await prepare(backend);
+    const get = async () => (await client.request(timing)).data;
+    const take = await get();
+    const content = timingProposal(lyrics, parseTiming({ source: 'lrclib', externalId: '44', status: 'available' }, source), 5000).content;
+    expect((await client.request(timing, { method: 'POST', body: { expected: take.expected, content } })).status).toBe(200);
+    expect(await upload(backend, client, path + '/audio/instrumental', wav(6))).toBe(200);
+    const map = { version: 1, method: 'manual', status: 'verified', segments: [[[0, 100], [1500, 1600]]] };
+    expect((await client.request(timing + '/map', { method: 'PUT', body: { expected: (await get()).expected, content: map } })).status).toBe(200);
+    await client.request(path + '/audio/original', { method: 'DELETE' });
+    await context.route('https://**/*', route => route.abort());
+    await page.goto('/'); await login(page);
+    await page.evaluate(() => {
+      window.print = () => { window.printed = document.querySelector('#print-root .paper-lyrics').textContent; };
+      const draw = CanvasRenderingContext2D.prototype.fillText;
+      window.drawn = [];
+      CanvasRenderingContext2D.prototype.fillText = function(...args) { window.drawn.push(args[0]); return draw.apply(this, args); };
+    });
+    await page.locator('[data-action="print"]').click();
+    await page.locator('#export-submit').click();
+    await expect.poll(() => page.evaluate(() => window.printed)).toContain('L’estate');
+    expect(await page.evaluate(() => window.printed)).not.toContain('[00:');
+    await page.locator('[data-action="export"]').click();
+    const download = page.waitForEvent('download');
+    await page.locator('#export-submit').click();
+    expect((await download).suggestedFilename()).toMatch(/\.pdf$/);
+    const sheet = await page.evaluate(() => window.drawn.join(' '));
+    expect(sheet).toContain('L’estate');
+    expect(sheet).not.toContain('[00:');
+    await page.locator('[data-action="view-library"]').click();
+    await page.locator('[data-action="edit-song"]').click();
+    await page.locator('#song-form [name=lyrics]').fill('Bozza');
+    await page.locator('[data-action="song-timing"]').click();
+    await expect(page.locator('.timing-panel')).toContainText('Base · Verificata');
+    await expect(page.locator('[data-online]')).toHaveCount(0);
+    const lrc = page.waitForEvent('download');
+    await page.getByText('Esporta LRC · Base · Parziale').click();
+    expect(await readFile(await (await lrc).path(), 'utf8')).toBe('[00:00.21]  L’estate 🌙\n[00:01.10]Citta\u0300\n');
+    await page.evaluate(() => {
+      const send = window.fetch;
+      window.writes = 0;
+      window.fetch = async (url, options) => {
+        const response = await send(url, options);
+        if (url.endsWith('/timing') && options.method === 'DELETE') {
+          window.writes++;
+          throw new TypeError('Risposta persa');
+        }
+        return response;
+      };
+    });
+    await page.locator('.timing-delete summary').click();
+    await page.locator('[data-delete]').click();
+    await expect(page.locator('[data-comparison]')).toContainText('Nessuna sincronizzazione salvata');
+    await page.locator('#modal-save-feedback [data-action="retry-save"]').click();
+    await expect(page.locator('#modal-save-feedback')).toContainText('modifiche più recenti');
+    await expect(page.locator('#song-form [name=lyrics]')).toHaveValue('Bozza');
+    expect(await page.evaluate(() => window.writes)).toBe(1);
+    expect((await get()).document).toBeNull();
+    expect((await get()).lyrics).toBe(lyrics);
+  } finally { await backend.close(); }
+});
+
+test('Cerca testo conserva la sincronizzazione fino alla conferma anche con tempi della fonte malformati', async ({ page, context }) => {
+  const backend = await attachBackend(context, { findLyrics: createLyricsSearch({ fetchImpl: async () => Response.json([
+    { id: 17, trackName: 'Riva', artistName: 'Isole', instrumental: false, plainLyrics: 'Testo nuovo', syncedLyrics: {} },
+  ]) }) });
+  try {
+    const client = await prepare(backend);
+    const get = async () => (await client.request(timing)).data;
+    const content = timingProposal(lyrics, parseTiming({ source: 'lrclib', externalId: '44', status: 'available' }, source), 5000).content;
+    expect((await client.request(timing, { method: 'POST', body: { expected: (await get()).expected, content } })).status).toBe(200);
+    const initial = await get();
+    await context.route('https://**/*', route => route.abort());
+    await page.goto('/'); await login(page);
+    await page.locator('[data-action="view-library"]').click();
+    await page.locator('[data-action="edit-song"]').click();
+    await page.locator('#song-form [name=title]').fill('Riva live');
+    await page.locator('[data-action="search-lyrics"]').click();
+    await page.locator('#lyrics-search [name=q]').press('Enter');
+    await page.locator('[data-preview]').click();
+    await page.locator('[data-choose]').click();
+    const submit = page.locator('#song-form [type=submit]');
+    await submit.click();
+    await page.locator('.timing-panel').getByRole('button', { name: 'Annulla' }).click();
+    expect(await get()).toEqual(initial);
+    await expect(page.locator('#song-form [name=lyrics]')).toHaveValue('Testo nuovo');
+    await expect(page.locator('#song-form [name=title]')).toHaveValue('Riva live');
+    await submit.click();
+    await page.getByText('Salva ed elimina sincronizzazione').click();
+    await expect(page.locator('#song-form')).toHaveCount(0);
+    const [song] = readWorkspace(backend.db, backend.admin.id).songs;
+    expect(song).toMatchObject({ title: 'Riva live', lyrics: 'Testo nuovo', copyright: 'Miei',
+      lyricsOrigin: { source: 'lrclib', externalId: '17' }, audio: { original: { id: initial.expected.original.id } } });
+    expect((await get()).document).toBeNull();
+  } finally { await backend.close(); }
+});

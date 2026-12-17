@@ -617,6 +617,27 @@
 }
 .lyrics-text:focus-visible { outline: 2px solid var(--theme-focus); }
 .lyrics-preview label { margin: 12px 0; }
+.timing-panel { overflow-wrap: anywhere; }
+.timing-panel h3 { margin: 18px 0 8px; }
+.timing-panel p { margin: 12px 0; font-size: 14px; line-height: 1.55; }
+.timing-panel summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+.timing-panel .button { white-space: normal; height: auto; min-height: 42px; padding-block: 9px; }
+.timing-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 16px 0; }
+.timing-controls input { max-width: 10rem; }
+.timing-rows {
+  margin: 14px 0; padding: 0 14px; border: 1px solid var(--line); border-radius: var(--radius-medium);
+  max-height: 36dvh; overflow: auto; background: var(--theme-input);
+}
+.timing-row { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: baseline; gap: 10px; padding: 10px 0; }
+.timing-row + .timing-row { border-top: 1px solid var(--line); }
+.timing-row span { white-space: pre-wrap; line-height: 1.5; }
+.timing-row small { display: block; color: var(--muted); line-height: 1.6; }
+.timing-row > :first-child { font-size: 13px; font-variant-numeric: tabular-nums; justify-self: start; }
+@media (max-width: 560px) {
+  .timing-row { grid-template-columns: 1fr; gap: 4px; }
+  .timing-controls .button, .timing-panel .modal-actions .button { width: 100%; }
+  .timing-panel .modal-actions { flex-wrap: wrap; }
+}
 @media (max-width: 560px) {
   .lyrics-search-row { grid-template-columns: minmax(0, 1fr) auto; }
   .lyrics-search-row input { grid-column: 1 / -1; }

@@ -108,6 +108,16 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
       field.querySelector('[data-audio-details]').innerHTML = asset
         ? `<strong class="audio-file-name">${escape(asset.name)}</strong><p class="audio-file-meta">${formatDuration(asset.duration)} · ${mib(asset.size)}<br>Origine: ${escape(names[asset.source] || '')}</p>`
         : '<p class="audio-file-empty">Nessun audio salvato.</p>';
+      const timing = song()?.timing;
+      if (timing) {
+        const info = document.createElement('p');
+        info.className = 'audio-file-meta';
+        const status = role === 'original' ? timing.original : timing.base;
+        const label = { verified: 'Verificata', incompatible: 'Incompatibile', unverified: 'Da verificare' }[status];
+        info.textContent = role === 'original' ? 'Sincronizzazione · ' + (label || 'Tempi conservati')
+          : label ? 'Mappa karaoke · ' + label + '. Rimuovere o cambiare la base elimina la mappa.' : '';
+        if (info.textContent) field.querySelector('[data-audio-details]').append(info);
+      }
       const selection = field.querySelector('[data-audio-pending]');
       selection.innerHTML = pending[role] ? `<p>Selezionato: ${escape(pending[role].name)} · ${mib(pending[role].size)}</p>
         <div class="audio-pending-actions">

@@ -3,6 +3,7 @@ import { readWorkspace, saveSettings, saveSong, saveSetlist } from './db.mjs';
 import { fail } from './auth.mjs';
 import { validateImage, storeCover } from './covers.mjs';
 import { backupData } from './backup-manifest.mjs';
+import { validateArchiveTimings } from './karaoke.mjs';
 
 export { checkBackupBudget } from './backup-manifest.mjs';
 
@@ -21,7 +22,8 @@ export function validateBackup(value, version = 1) {
     if (image.hash !== attachment.hash || bytes.toString('base64') !== attachment.base64) throw fail(400, 'BACKUP_HASH', 'Hash o codifica della cover non valido.');
     return { ...image, id: attachment.id };
   });
-  return { workspace: converted.workspace, images };
+  if (value.karaoke) validateArchiveTimings(value.karaoke, value.workspace.songs, value.audio);
+  return { workspace: converted.workspace, images, karaoke: converted.karaoke || [] };
 }
 
 export function restoreBackup(db, userId, validated) {

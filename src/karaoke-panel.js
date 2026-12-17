@@ -1,0 +1,231 @@
+import { lyricsSearch, lyricsSources } from './lyrics-search.js';
+import { savedVerses } from './karaoke-alignment.js';
+import { exportLrc, timingProposal, validateDocument } from './karaoke.js';
+
+const labels = { manual: 'Manuale', ai: 'AI', ...lyricsSources };
+const states = { verified: 'Verificata', unverified: 'Da verificare', incompatible: 'Incompatibile', absent: 'Assente' };
+const time = ms => ms === null ? '—' : (ms / 1000).toFixed(3) + ' s';
+
+export function timingLabel(summary) {
+  if (!summary) return 'Sincronizzazione';
+  if (summary.original === 'unverified') return 'Sincronizzazione · Da verificare';
+  return 'Sincronizzazione · ' + (summary.coverage === 'complete' ? 'Completa' : 'Parziale');
+}
+
+function timingRows(lyrics, content, escape, listen = false, comparison, source) {
+  const links = new Map(comparison?.lines.map(row => [row.index, row.sourceIndex]));
+  const rows = new Map(content.lines.map(line => [line.index, line]));
+  const ambiguous = new Set(content.ambiguous);
+  return `<div class="timing-rows" tabindex="0" role="region" aria-label="Righe del testo salvato">
+    ${savedVerses(lyrics).map(({ index, from, to }) => {
+      const row = rows.get(index);
+      const local = lyrics.slice(from, to);
+      const remote = source?.lines[links.get(index)]?.text;
+      const start = row?.start ?? null;
+      const times = time(start) + ' – ' + time(row?.end ?? null);
+      return `<div class="timing-row">
+        ${listen && start !== null ? `<button type="button" class="text-button" data-jump="${start}" aria-label="Ascolta riga ${index + 1} a ${time(start)}">${times}</button>` : `<small>${times}</small>`}
+        <div><span>${escape(local)}</span>${remote && remote !== local ? `<small>Fonte · ${escape(remote)}</small>` : ''}
+        ${row?.corrected ? '<small>Corretta</small>' : ''}
+        ${ambiguous.has(index) ? '<small>Ripetizione da verificare</small>' : ''}
+        ${row?.words.length || row?.fragments.length ? `<details><summary>Parole e frammenti</summary>${[...row.words, ...row.fragments].sort((a, b) => a.from - b.from)
+          .map(part => `<small>${escape(lyrics.slice(part.from, part.to))} · ${time(part.start)} – ${time(part.end)}</small>`).join('')}</details>` : ''}</div>
+      </div>`;
+    }).join('')}</div>`;
+}
+
+function savedView(snapshot, escape) {
+  const { document: doc, lyrics, map, expected } = snapshot;
+  if (!doc) return '<p>Nessuna sincronizzazione salvata.</p><div class="lyrics-text" tabindex="0">' + escape(lyrics) + '</div>';
+  const original = !expected.original ? 'absent' : expected.original.hash === doc.recording.hash ? 'verified' : 'unverified';
+  const base = !expected.instrumental ? 'absent' : map?.status || 'unverified';
+  return `<h3>Tempi salvati · revisione ${doc.revision}</h3>
+    <p>${escape(labels[doc.origin.source])}${doc.origin.externalId ? ' · ' + escape(doc.origin.externalId) : ''} · Testo rev. ${doc.textRevision} · Ritardo ${doc.offsetMs} ms</p>
+    <p>Traccia con voce · ${states[original]} &nbsp; Base · ${states[base]}</p>
+    ${original !== 'verified' ? '<p>I tempi restano riferiti alla registrazione storica.</p>' : ''}
+    ${timingRows(lyrics, doc, escape)}
+    ${doc.pauses.length ? `<details><summary>Pause esplicite · ${doc.pauses.length}</summary>
+      ${doc.pauses.map(pause => `<p>${time(pause.start)} – ${time(pause.end)}</p>`).join('')}</details>` : ''}
+    ${map?.segments.length ? `<details><summary>Mappa della base · revisione ${map.revision}</summary>
+      ${map.segments.map(segment => `<p>Originale ${time(segment[0][0])} – ${time(segment.at(-1)[0])}
+        <br>Base ${time(segment[0][1])} – ${time(segment.at(-1)[1])} · ${segment.length} ancoraggi</p>`).join('')}</details>` : ''}
+    <p>Tempi in secondi, prima del ritardo. Il trattino indica un estremo sconosciuto.</p>`;
+}
+
+export async function compareSaved(root, api, id, escape) {
+  root.textContent = 'Lettura della versione salvata…';
+  try {
+    const current = await api.timing(id);
+    if (root.isConnected) root.innerHTML = savedView(current, escape);
+  } catch (error) { root.textContent = error.message; }
+}
+
+function downloadLrc(result, base) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([result.text], { type: 'text/plain;charset=utf-8' }));
+  link.download = base ? 'VocalSheet-base.lrc' : 'VocalSheet-originale.lrc';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+export function timingPanel(root, { api, song, player, escape, back, commit }) {
+  const session = new AbortController();
+  const find = selector => root.querySelector(selector);
+  let snapshot, disposeSearch, busy = false;
+  const cancel = () => { if (!busy) back(); };
+  root.className = 'timing-panel';
+  root.innerHTML = '<p role="status">Lettura dei tempi…</p>';
+  api.timing(song.id, session.signal).then(result => {
+    if (session.signal.aborted) return;
+    snapshot = result;
+    overview();
+  }).catch(error => { if (root.isConnected) root.textContent = error.message; });
+
+  function overview() {
+    disposeSearch?.();
+    disposeSearch = null;
+    const { document: doc, map, lyrics, expected } = snapshot;
+    const stale = snapshot.etag !== api.etag || song.lyrics !== lyrics;
+    root.innerHTML = `<button class="text-button" data-back>Torna alla modifica</button>
+      <p>Si usa il testo già salvato. La bozza resta nell’editor.</p>
+      ${stale ? '<p role="alert">Lo studio è cambiato. Confronta i dati e conserva la bozza prima di ricaricare.</p>' : ''}
+      ${!expected.original ? '<p>Per importare i tempi, collega la traccia con voce.</p>' : ''}
+      ${!stale && expected.original && lyrics.trim() ? '<button class="button primary" data-online>Cerca sincronizzazione online</button>' : ''}
+      ${savedView(snapshot, escape)}
+      <div class="timing-controls"></div>
+      ${doc && !stale ? `<details class="timing-delete"><summary>Elimina sincronizzazione</summary>
+        <p>Perderai tempi, correzioni, adattamento della base e video dipendenti in tutte le scalette.</p>
+        <button class="button secondary" data-cancel>Annulla</button>
+        <button class="button primary" data-delete>Elimina tempi</button></details>` : ''}
+      <p role="alert"></p><div data-comparison></div>`;
+    find('[data-back]').onclick = cancel;
+    find('[data-back]').focus();
+    if (find('[data-online]')) find('[data-online]').onclick = search;
+    if (!doc) return;
+    for (const base of [false, true]) {
+      if (base && map?.status !== 'verified') continue;
+      const result = exportLrc(lyrics, doc, base ? map : null);
+      const button = document.createElement('button');
+      button.className = 'button secondary';
+      button.disabled = !result.text;
+      button.textContent = 'Esporta LRC · ' + (base ? 'Base' : 'Originale')
+        + (result.missing ? ' · Parziale (' + result.missing + ' senza inizio)' : '');
+      button.onclick = () => downloadLrc(result, base);
+      find('.timing-controls').append(button);
+    }
+    if (!stale) {
+      find('[data-cancel]').onclick = () => { find('details.timing-delete').open = false; find('.timing-delete summary').focus(); };
+      find('[data-delete]').onclick = () => save(root, 'DELETE');
+    }
+  }
+
+  async function save(view, method, content) {
+    if (busy) return;
+    busy = true;
+    root.inert = true;
+    const status = view.querySelector('[role="alert"]');
+    status.textContent = 'Salvataggio in corso…';
+    try {
+      await commit(method, snapshot.expected, content);
+    } catch (error) {
+      if (!root.isConnected) return;
+      status.textContent = error.message;
+      await compareSaved(view.querySelector('[data-comparison]'), api, song.id, escape);
+    } finally { root.inert = false; busy = false; }
+  }
+
+  function search() {
+    disposeSearch = lyricsSearch(root, { api, escape, song, fields: song, back: overview, timingPreview });
+  }
+
+  function timingPreview({ timing }, preview, close) {
+    const { document: previous, lyrics, expected } = snapshot;
+    const original = expected.original;
+    let proposal;
+    try { proposal = timingProposal(lyrics, timing, original.durationMs); }
+    catch {
+      preview.insertAdjacentHTML('beforeend', '<p role="alert">Impossibile confrontare i tempi con questo testo.</p><button class="button secondary">Risultati</button>');
+      preview.querySelector('button').onclick = close;
+      preview.querySelector('button').focus();
+      return;
+    }
+    const { content, comparison } = proposal;
+    const count = content.lines.filter(row => row.start !== null).length;
+    const issues = comparison.issues;
+    preview.insertAdjacentHTML('beforeend', `<p>Confronto con il testo salvato · La bozza non cambia.</p>
+      <p>${count} inizi · ${comparison.missing.length} righe senza riscontro · ${comparison.extra.length} righe solo nella fonte</p>
+      ${issues.includes('ambiguous') ? '<p>Ripetizioni ambigue escluse.</p>' : ''}
+      ${issues.includes('comparison-limit') ? '<p>Troppe righe diverse per il confronto.</p>' : ''}
+      ${issues.some(issue => !['text', 'ambiguous', 'comparison-limit'].includes(issue)) ? '<p>La fonte presenta anomalie. Verifica lacune, ordine e durata sulla registrazione.</p>' : ''}
+      ${timingRows(lyrics, content, escape, true, comparison, timing)}
+      <details><summary>Trascrizione della fonte</summary><div class="lyrics-text">${escape(timing.lines.map(line => line.text).join('\n'))}</div></details>
+      <p>Il trattino indica un tempo sconosciuto. Ascolta inizio, centro, finale e ripetizioni premendo i tempi. Verifica anche le pause.</p>
+      <div class="timing-controls">
+        <button class="button secondary" data-play>Ascolta originale</button><button class="button secondary" data-pause>Pausa</button>
+        <label>Ritardo del testo (ms)<input type="number" step="1" value="0" required data-offset></label>
+      </div>
+      ${timing.offsetMs !== null ? `<p>Offset della fonte non applicato · ${escape(timing.offsetMs)} ms</p>` : ''}
+      ${previous ? '<p>La sostituzione elimina tempi e correzioni precedenti e invalida i video in tutte le scalette. Se cambia la registrazione perderai anche la mappa della base.</p>' : ''}
+      <label class="checkbox-label"><input type="checkbox" data-heard> Ho verificato la registrazione all’ascolto${previous ? ' e confermo la sostituzione' : ''}</label>
+      <p role="alert"></p>
+      <div class="modal-actions"><button type="button" class="button secondary" data-close>Annulla</button>
+      <button type="button" class="button primary" data-save disabled>${previous ? 'Sostituisci sincronizzazione' : 'Salva sincronizzazione'}</button></div>
+      <div data-comparison></div>`);
+    const get = selector => preview.querySelector(selector);
+    const offset = get('[data-offset]'), check = get('[data-heard]'), saveButton = get('[data-save]');
+    const status = get('[role="alert"]');
+    const audio = player.audio;
+    let played = false, started = false;
+    function update() {
+      check.disabled = !played;
+      saveButton.disabled = !played || !check.checked || !content.lines.length;
+    }
+    function heard() {
+      if (started && player.assetId === original.id) { played = true; update(); }
+    }
+    audio.addEventListener('playing', heard);
+    async function play(ms) {
+      player.sync(song, 'original');
+      if (ms !== undefined) {
+        const position = ms + offset.valueAsNumber;
+        if (!Number.isSafeInteger(position) || position < 0 || position >= original.durationMs) {
+          status.textContent = 'Punto di ascolto fuori durata.';
+          return;
+        }
+        audio.currentTime = position / 1000;
+      }
+      started = true;
+      await player.play();
+      if (!audio.paused && audio.readyState >= 2) heard();
+      status.textContent = player.error.textContent;
+    }
+    for (const button of preview.querySelectorAll('[data-jump]')) button.onclick = () => play(Number(button.dataset.jump));
+    get('[data-play]').onclick = () => play();
+    function pause() {
+      if (!started || player.assetId !== original.id) return;
+      if (player.starting) player.togglePlayback();
+      audio.pause();
+    }
+    get('[data-pause]').onclick = pause;
+    get('[data-close]').onclick = close;
+    check.onchange = update;
+    offset.oninput = () => { check.checked = played = false; update(); };
+    saveButton.onclick = () => {
+      content.offsetMs = offset.valueAsNumber;
+      try {
+        validateDocument({ ...content, recording: original, textRevision: expected.textRevision,
+          textHash: expected.textHash, revision: expected.revision + 1 }, lyrics, expected.textHash);
+      } catch (error) { status.textContent = error.message; return; }
+      void save(preview, previous ? 'PUT' : 'POST', content);
+    };
+    update();
+    if (!content.lines.length) status.textContent = 'Nessun tempo utilizzabile per il testo salvato.';
+    get('[data-close]').focus({ preventScroll: true });
+    preview.closest('.modal-content').scrollTop = 0;
+    return () => {
+      audio.removeEventListener('playing', heard);
+      pause();
+    };
+  }
+  return () => { session.abort(); disposeSearch?.(); };
+}

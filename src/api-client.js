@@ -67,7 +67,16 @@ export class ApiClient {
       return bytes;
     } finally { await reader.cancel().catch(() => {}); }
   }
-  async request(path, { method = 'GET', body, revision = false, signal } = {}) {
+  timing(songId, signal) {
+    // A comparison must never advance the revision used by pending workspace writes.
+    return this.request(`/songs/${encodeURIComponent(songId)}/timing`, { signal, adoptRevision: false });
+  }
+  saveTiming(songId, method, expected, content, map = false) {
+    return this.request(`/songs/${encodeURIComponent(songId)}/timing${map ? '/map' : ''}`, {
+      method, revision: true, body: { expected, content },
+    });
+  }
+  async request(path, { method = 'GET', body, revision = false, signal, adoptRevision = true } = {}) {
     const generation = this.generation;
     let response;
     try {
@@ -92,7 +101,7 @@ export class ApiClient {
       });
     }
     if (data.csrf) this.csrf = data.csrf;
-    if (response.headers.get('etag')) this.etag = response.headers.get('etag');
+    if (adoptRevision && response.headers.get('etag')) this.etag = response.headers.get('etag');
     return data;
   }
   upload(path, file, { method = 'PUT', mime = 'application/vnd.vocalsheet.backup', signal, onProgress } = {}) {
@@ -138,7 +147,7 @@ export class WorkspaceSaver {
     this.queue = operation.catch(error => { this.error = error; });
     return operation;
   }
-  save(workspace) {
+  save(workspace, removal) {
     const target = structuredClone(workspace);
     const operation = this.queue.then(async () => {
       if (this.generation !== this.api.generation) throw Object.assign(new Error('Sessione cambiata.'), { code: 'ABORTED' });
@@ -155,7 +164,8 @@ export class WorkspaceSaver {
           const setlistId = target.setlists.find(set => set.songIds.includes(song.id) && this.confirmed.setlists.some(current => current.id === set.id))?.id;
           await write('/songs', 'POST', { ...song, setlistId });
         } else if (!same(current, song)) {
-          const changes = Object.fromEntries(Object.entries(song).filter(([key, value]) => !same(current[key], value)));
+          const changes = Object.fromEntries(Object.entries(song).filter(([key, value]) => key !== 'timing' && !same(current[key], value)));
+          if (removal?.id === song.id && changes.lyrics !== undefined) changes.removeTiming = removal.confirmation;
           if (Object.keys(changes).length) await write(`/songs/${song.id}`, 'PATCH', changes);
         }
       }

@@ -10,6 +10,9 @@ import { createAudioStorage, storeAudio, streamAudio, inspectAudio, replacedAudi
 import { exportArchive, receiveArchive, restoreArchive } from './audio-backups.mjs';
 import { searchDeezer } from './deezer.mjs';
 import { searchLyrics } from './lyrics/index.mjs';
+import { parseTiming } from './lyrics/timing.mjs';
+import { confirmLyricsChange, readTiming, writeTiming } from './karaoke.mjs';
+import { timingLimit, mapLimit } from '../src/karaoke.js';
 import { acquireDeezer, deezerConfigured } from './deezer-download.mjs';
 import { youtubeMusic } from './youtube-music.mjs';
 import { createReadStream } from 'node:fs';
@@ -161,14 +164,23 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
       const workspaceResponse = () => { res.setHeader('ETag', `"${revision()}"`); return json({ workspace: readWorkspace(db, userId) }); };
       if (await jobs.handleBrowser(req, res, path, session, json, readJson, authorized, assertRevision, workspaceResponse)) return;
       if (path === '/workspace' && method === 'GET') return db.transaction(workspaceResponse)();
-      if (path === '/lyrics/search' && method === 'POST') {
+      const timing = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/timing(\/map)?$/.exec(path);
+      if (timing && !timing[2] && method === 'GET') {
+        const snapshot = db.transaction(() => {
+          authorized();
+          return { ...readTiming(db, userId, timing[1]), etag: `"${revision()}"` };
+        })();
+        res.setHeader('ETag', snapshot.etag);
+        return json(snapshot);
+      }
+      if (['/lyrics/search', '/lyrics/timing'].includes(path) && method === 'POST') {
         const input = await readJson(req, 16384);
         authorized();
         const controller = new AbortController();
         const cancel = () => controller.abort();
         res.once('close', cancel);
         try {
-          const result = await findLyrics(input, { signal: controller.signal });
+          const result = await findLyrics(input, { signal: controller.signal, ...(path === '/lyrics/timing' ? { timing: parseTiming } : {}) });
           authorized();
           return json(result);
         } catch (error) {
@@ -207,11 +219,13 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
       }
       if (path === '/backup/archive' && method === 'GET') return await exportArchive(db, userId, storage, res);
       if (path === '/backup' && method === 'GET') {
-        const backup = exportBackup(db, userId);
+        const workspace = readWorkspace(db, userId);
+        const excludedTiming = workspace.songs.some(song => song.timing);
+        const backup = exportBackup(db, userId, workspace);
         const excludedAudio = backup.workspace.songs.flatMap(song => Object.entries(song.audio || {}).map(([role, asset]) => ({ songId: song.id, role, ...asset })));
-        if (excludedAudio.length && !new URL(req.url, 'http://127.0.0.1').searchParams.has('metadata')) throw fail(409, 'BACKUP_AUDIO', 'Usa il backup completo .vsb per includere gli audio.');
+        if ((excludedAudio.length || excludedTiming) && !new URL(req.url, 'http://127.0.0.1').searchParams.has('metadata')) throw fail(409, 'BACKUP_AUDIO', 'Usa il backup completo .vsb per includere audio e sincronizzazioni.');
         for (const song of backup.workspace.songs) delete song.audio;
-        return json({ ...backup, ...(excludedAudio.length ? { incomplete: true, excludedAudio } : {}) });
+        return json({ ...backup, ...(excludedAudio.length || excludedTiming ? { incomplete: true, excludedAudio } : {}) });
       }
       const audio = /^\/audio\/([a-zA-Z0-9_-]{1,128})$/.exec(path);
       if (audio && ['GET', 'HEAD'].includes(method)) {
@@ -362,7 +376,8 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
         } finally { restored?.discard(); release(); }
       }
       const coverUpdate = /^\/songs\/([a-zA-Z0-9_-]{1,128})\/cover$/.exec(path);
-      const body = method === 'DELETE' ? {} : await readJson(req, path === '/restore' ? BACKUP_LIMIT : coverUpdate ? Math.ceil(COVER_LIMIT / 3) * 4 + 1024 : 2 * 1024 * 1024);
+      const body = timing ? await readJson(req, (timing[2] ? mapLimit : timingLimit) + 2048)
+        : method === 'DELETE' ? {} : await readJson(req, path === '/restore' ? BACKUP_LIMIT : coverUpdate ? Math.ceil(COVER_LIMIT / 3) * 4 + 1024 : 2 * 1024 * 1024);
       requireValid(!('user_id' in body) && !('userId' in body) && !('owner' in body));
       assertRevision();
       let restored = null;
@@ -372,7 +387,9 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
         const workspace = readWorkspace(db, userId);
         const match = /^\/(songs|setlists)\/([a-zA-Z0-9_-]{1,128})(?:\/(items))?$/.exec(path);
         const itemPitch = /^\/setlists\/([a-zA-Z0-9_-]{1,128})\/items\/([a-zA-Z0-9_-]{1,128})$/.exec(path);
-        if (coverUpdate && ['PUT', 'DELETE'].includes(method)) {
+        if (timing) {
+          writeTiming(db, userId, timing[1], Boolean(timing[2]), method, body);
+        } else if (coverUpdate && ['PUT', 'DELETE'].includes(method)) {
           const current = workspace.songs.find(song => song.id === coverUpdate[1]); if (!current) throw notFound();
           let coverId = null;
           if (method === 'PUT') {
@@ -414,6 +431,7 @@ export function appApi({ db = openDatabase(), storage = createAudioStorage(), fi
           else if (type === 'songs' && method === 'PATCH' && !items) {
             requireValid(body.id === undefined || body.id === id);
             const song = cleanSong({ ...current, ...body, id });
+            confirmLyricsChange(db, userId, current, song.lyrics, body.removeTiming);
             if (song.cover?.startsWith('/api/covers/') && !db.prepare('SELECT 1 FROM covers WHERE user_id=? AND id=?').get(userId, song.cover.slice(12))) throw notFound();
             saveSong(db, userId, song, song.cover?.startsWith('/api/covers/') ? song.cover.slice(12) : null);
           } else if (type === 'setlists' && ((method === 'PATCH' && !items) || (method === 'PUT' && items))) {

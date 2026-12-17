@@ -3,6 +3,7 @@ import { coverHTML, coverUrl, failCover } from './cover.js';
 import { icon, refreshIcons } from './icons.js';
 import { loadingButton, loadingWave, setStatus } from './loading.js';
 import { lyricsSearch, lyricsSources } from './lyrics-search.js';
+import { compareSaved, timingLabel, timingPanel } from './karaoke-panel.js';
 import { createInitialState } from './data.js';
 import { localSong } from './model.js';
 import { isDatabaseBackup, COVER_LIMIT, BACKUP_LIMIT, newSongId, moveSong, parsePageRange, formatDuration, songDuration, pitchOffset, isPitchSemitones, normalizeLayout, liveNote } from './model.js';
@@ -33,6 +34,7 @@ audioPanelRoot.id = 'audio-panel-root'; document.body.append(audioPanelRoot);
 audioPlayer.onClose = id => $(`[data-action="play-song"][data-id="${id}"]`)?.focus();
 let songDraft = null;
 let disposeSearch = null;
+let returnToSong = null;
 let savingSong = false;
 let setlistItemDraft = null;
 let state = createInitialState();
@@ -180,7 +182,7 @@ function toggleAudioNotifications() {
 audioCompanion.onJobs = paintAudioJobs;
 audioCompanion.onReady = job => toast(`Base per «${job.source.title}» pronta da ascoltare e salvare.`);
 
-async function persist() {
+async function persist(removal) {
   if (!user || !saver) return false;
   if (saveError && [400, 413].includes(saveError.status)) { saver.error = null; saveError = null; }
   const generation = sessionGeneration;
@@ -188,7 +190,7 @@ async function persist() {
   pendingSaves++;
   paintSaveStatus();
   try {
-    const saved = await saver.save(state);
+    const saved = await saver.save(state, removal);
     if (generation !== sessionGeneration) return false;
     if (sequence === saveSequence) state = saved;
     else for (const song of state.songs) {
@@ -476,9 +478,9 @@ function openModal(title, subtitle, content, options = {}) {
   document.body.classList.add('modal-open');
   refreshIcons();
   const keydown = event => {
-    if (event.key === 'Escape') closeModal();
+    if (event.key === 'Escape') dismissModal();
     if (event.key === 'Tab') {
-      const focusable = $$('button:not([disabled]), input:not([disabled]), textarea, select, a[href], [tabindex="0"]', $('#modal-root')).filter(el => el.offsetParent !== null && !el.closest('[inert]'));
+      const focusable = $$('button:not([disabled]), input:not([disabled]), textarea, select, summary, a[href], [tabindex="0"]', $('#modal-root')).filter(el => el.offsetParent !== null && !el.closest('[inert]'));
       const first = focusable[0]; const last = focusable.at(-1);
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -493,8 +495,15 @@ function openModal(title, subtitle, content, options = {}) {
   });
 }
 
+function dismissModal() {
+  if (savingSong && user) return;
+  if (returnToSong) returnToSong();
+  else closeModal();
+}
+
 function closeModal() {
   if (savingSong && user) return;
+  returnToSong = null;
   disposeSearch?.();
   disposeSearch = null;
   songDraft = null;
@@ -697,6 +706,7 @@ function songEditor(id, addToSet = false, initial = null) {
   openModal(online ? 'Conferma i dati del brano' : song ? 'Ogni parola, al posto giusto.' : 'La tua prossima canzone', subtitle, `<form id="song-form">
     <div class="lyrics-editor-tools">
       <span data-origin></span>
+      ${song ? `<button type="button" class="button secondary" data-action="song-timing">${timingLabel(song.timing)}</button>` : ''}
       ${song ? `<button type="button" class="button secondary" data-action="search-lyrics">${icon('search')} Cerca testo</button>` : ''}
     </div>
     <div class="form-row"><label>Titolo<input name="title" required maxlength="300" value="${escape(song?.title || '')}" placeholder="Il titolo del brano" /></label><label>Artista<input name="artist" required maxlength="300" value="${escape(song?.artist || '')}" placeholder="Nome dell’artista" /></label></div><label>Album<input name="album" maxlength="2000" value="${escape(song?.album || '')}" placeholder="Nome dell’album (facoltativo)" /></label><label>Crediti / copyright<span class="field-hint">Autori e attribuzione riportati sul foglio A4. Verifica le attribuzioni prima di salvare.</span><input name="copyright" maxlength="4000" value="${escape(song?.copyright || '')}" placeholder="Autori o dicitura di copyright (facoltativo)" /></label><label>Testo del brano <span class="field-hint">Usa [STROFA], [RITORNELLO] o [BRIDGE] per indicare le sezioni.</span><textarea name="lyrics" rows="12" maxlength="200000" placeholder="[STROFA 1]&#10;La prima riga della tua canzone…"></textarea></label>
@@ -708,25 +718,71 @@ function songEditor(id, addToSet = false, initial = null) {
   if (online) {
     for (const key of ['title', 'artist', 'album', 'lyrics', 'copyright']) controls[key].value = initial[key] || '';
   }
-  songDraft = { id: draftId, origin: initial?.lyricsOrigin || song?.lyricsOrigin, destination: destination?.id, addToSet };
+  songDraft = { id: draftId, origin: initial?.lyricsOrigin || song?.lyricsOrigin, destination: destination?.id, addToSet,
+    savedLyrics: song?.lyrics, normalizedLyrics: song && controls.lyrics.value };
   paintLyricsOrigin();
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (savingSong || form.hidden) return;
+    const current = saver.confirmed.songs.find(item => item.id === draftId);
+    if (current?.timing && draftLyrics(controls.lyrics.value) !== current.lyrics) {
+      const warning = document.createElement('section');
+      warning.className = 'timing-panel';
+      warning.innerHTML = `<h3>Eliminare la sincronizzazione?</h3>
+        <p>Il testo di «${escape(current.title)}» cambierà in tutte le scalette. Anche spazi e a capo possono spostare le parole.</p>
+        <p>Perderai la sincronizzazione (revisione ${current.timing.revision}), le correzioni, la mappa della base e i video dipendenti in tutte le scalette.</p>
+        <div class="modal-actions"><button class="button secondary">Annulla</button>
+        <button class="button primary">Salva ed elimina sincronizzazione</button></div>`;
+      form.after(warning);
+      form.hidden = true;
+      const cancel = () => {
+        returnToSong = null;
+        warning.remove();
+        form.hidden = false;
+        controls.lyrics.focus();
+      };
+      returnToSong = cancel;
+      $('button', warning).onclick = cancel;
+      $('button', warning).focus();
+      $('.primary', warning).onclick = () => {
+        cancel();
+        void submitSong({ id: draftId, confirmation: current.timing });
+      };
+      return;
+    }
+    await submitSong();
+  });
+  async function submitSong(removal) {
     if (!applySongDraft(state)) return toast('Inserisci titolo e artista.', 'error');
     savingSong = true;
     form.inert = true;
     const generation = sessionGeneration;
-    const saved = await saveForm(form);
+    const restore = loadingButton($('[type="submit"]', form), 'Salvataggio…');
+    const saved = await persist(removal);
+    restore();
     if (sessionGeneration !== generation) return;
     savingSong = false;
     form.inert = false;
-    if (!saved) { $('#modal-save-feedback button')?.focus(); return; }
+    if (!saved) {
+      $('#modal-save-feedback button')?.focus();
+      if (song) {
+        const comparison = document.createElement('div');
+        comparison.className = 'timing-panel';
+        $('#modal-save-feedback')?.after(comparison);
+        void compareSaved(comparison, api, draftId, escape);
+      }
+      return;
+    }
     closeModal(); render();
     const focus = song ? `[data-action="edit-song"][data-id="${draftId}"], [data-action="song-menu"][data-id="${draftId}"]` : '[data-action="add-song"]';
     $(focus)?.focus();
     toast(song ? 'Brano aggiornato. Sei pronto a cantare.' : 'Il tuo brano è nella libreria');
-  });
+  }
+}
+
+// A textarea normalizes CRLF. Preserve the exact string on metadata-only edits.
+function draftLyrics(value) {
+  return songDraft.normalizedLyrics === value ? songDraft.savedLyrics : value;
 }
 
 function paintLyricsOrigin() {
@@ -739,6 +795,7 @@ function applySongDraft(workspace) {
   const form = $('#song-form');
   if (!form || !songDraft) return true;
   const fields = Object.fromEntries(new FormData(form));
+  fields.lyrics = draftLyrics(fields.lyrics);
   const { id, origin, destination, addToSet } = songDraft;
   const existing = workspace.songs.find(item => item.id === id);
   for (const key of ['title', 'artist']) {
@@ -763,6 +820,40 @@ function applySongDraft(workspace) {
     if (addToSet) workspace.selectedSongId = id;
   }
   return true;
+}
+
+function songTiming(button) {
+  const form = $('#song-form'), song = saver.confirmed.songs.find(item => item.id === songDraft.id);
+  if (!song || form.hidden || savingSong) return;
+  const root = document.createElement('div');
+  form.after(root);
+  form.hidden = true;
+  const title = $('#modal-title'), original = title.textContent;
+  title.textContent = 'Sincronizzazione · ' + song.title;
+  function back() {
+    if (savingSong) return;
+    returnToSong = null;
+    disposeSearch?.();
+    disposeSearch = null;
+    root.remove();
+    title.textContent = original;
+    form.hidden = false;
+    button.textContent = timingLabel(songById(song.id)?.timing);
+    button.focus();
+  }
+  returnToSong = back;
+  disposeSearch = timingPanel(root, { api, song, player: audioPlayer, escape, back,
+    async commit(method, expected, content) {
+      savingSong = true;
+      const generation = sessionGeneration;
+      try {
+        await mutateAttachments(() => api.saveTiming(song.id, method, expected, content));
+      } finally { if (generation === sessionGeneration) savingSong = false; }
+      if (generation !== sessionGeneration) return;
+      back();
+      toast(method === 'DELETE' ? 'Sincronizzazione eliminata' : 'Sincronizzazione salvata in tutte le scalette');
+    },
+  });
 }
 
 function searchSongLyrics(button) {
@@ -1288,6 +1379,7 @@ async function backup() {
 }
 
 function emergencyCopy() {
+  const hasTiming = state.songs.some(song => song.timing);
   const copy = structuredClone(state);
   applySongDraft(copy);
   copy.songs = copy.songs.map(localSong);
@@ -1302,7 +1394,8 @@ function emergencyCopy() {
   const covers = new Set(copy.songs.map(song => song.cover));
   downloadJSON({ format: 'vocalsheet-database-backup', version: 1, workspace: copy,
     attachments: cachedAttachments.filter(image => covers.has('/api/covers/' + image.id)),
-    incomplete: Boolean(excludedAudio.length || pendingAudio.length || missing.length), excludedAudio, pendingAudio }, 'VocalSheet-emergenza.json');
+    incomplete: Boolean(hasTiming || excludedAudio.length || pendingAudio.length || missing.length), excludedAudio, pendingAudio }, 'VocalSheet-emergenza.json');
+  if (hasTiming) return toast('Copia dei testi scaricata. Audio e sincronizzazioni esclusi. Conservali con il backup .vsb.', 'error');
   toast(excludedAudio.length || pendingAudio.length ? 'Copia dei testi scaricata. Gli audio non sono inclusi; usa il backup completo per conservarli.' : missing.length ? `Copia dei testi scaricata. Cover non disponibili: ${missing.join(', ')}.` : 'Copia di emergenza scaricata', excludedAudio.length || pendingAudio.length || missing.length ? 'error' : 'success');
 }
 
@@ -1313,7 +1406,7 @@ function settingsModal(category = 'appearance') {
     { id: 'audio', title: 'Audio locale', icon: 'mic-2', group: 'Collegamenti', description: 'Collega il componente locale e gestisci la generazione delle basi.',
       content: audioCompanionSettingsHTML() },
     { id: 'backup', title: 'Dati e backup', icon: 'folder-open', group: 'Il tuo studio', description: 'Conserva una copia della tua musica e delle tue scalette.',
-      content: `<div class="settings-section"><h3>Backup del tuo account</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Esporta un backup per trasferirle su un altro dispositivo.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div>` },
+      content: `<div class="settings-section"><h3>Backup del tuo account</h3><p>Le modifiche vengono salvate nel database locale dopo conferma del server. Il backup .vsb include audio, sincronizzazioni e mappe salvate. Esclude bozze, lavori temporanei e video rigenerabili. La copia di emergenza esclude anche audio e sincronizzazioni.</p><div class="settings-buttons"><button class="button secondary" data-action="backup">${icon('download')} Esporta backup</button><button class="button secondary" data-action="import">${icon('upload')} Importa backup</button></div></div>` },
     { id: 'account', title: 'Account', icon: 'settings-2', group: 'Il tuo studio', description: 'Gestisci l’accesso al tuo studio personale.',
       content: `<div class="settings-section"><h3>Il tuo profilo</h3><dl class="settings-profile"><div><dt>Nome</dt><dd>${escape(user.name)}</dd></div><div><dt>Email</dt><dd>${escape(user.email)}</dd></div></dl><button class="button secondary" data-action="change-password">${icon('key-round')} Cambia password</button></div>` },
   ];
@@ -1342,7 +1435,7 @@ function settingsModal(category = 'appearance') {
         imported = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
         if (!isDatabaseBackup(imported)) throw new Error('Formato non valido');
       }
-      openModal('Ripristina il tuo studio', `Il backup contiene ${imported.workspace.setlists.length} scalette e ${imported.workspace.songs.length} brani. Sostituirà i dati del tuo account, incluse cover e associazioni audio. Il server controllerà tutti gli allegati prima di sostituire i dati.${imported.incomplete ? ' Questa copia è incompleta: gli audio esclusi non verranno ripristinati.' : ''}`, `<div class="info-box">${icon('info')}<span>Prima di procedere puoi esportare una copia dei dati attuali.</span></div><div class="modal-actions"><button class="button secondary" data-action="backup">${icon('download')} Backup attuale</button><button class="button primary" id="confirm-import">${icon('upload')} Ripristina dati</button></div>`);
+      openModal('Ripristina il tuo studio', `Il backup contiene ${imported.workspace.setlists.length} scalette e ${imported.workspace.songs.length} brani. Sostituirà i dati del tuo account, incluse cover, associazioni audio e sincronizzazioni. ${imported.karaoke?.length ? `Sincronizzazioni nel backup: ${imported.karaoke.length}.` : 'Il backup non contiene sincronizzazioni.'} Il server controllerà tutti gli allegati prima di sostituire i dati.${imported.incomplete ? ' Questa copia è incompleta: gli audio esclusi non verranno ripristinati.' : ''}`, `<div class="info-box">${icon('info')}<span>Prima di procedere puoi esportare una copia dei dati attuali.</span></div><div class="modal-actions"><button class="button secondary" data-action="backup">${icon('download')} Backup attuale</button><button class="button primary" id="confirm-import">${icon('upload')} Ripristina dati</button></div>`);
       $('#confirm-import').addEventListener('click', async event => {
         const button = event.currentTarget;
         const restore = loadingButton(button, 'Ripristino…');
@@ -1403,8 +1496,14 @@ const actions = {
   'retry-save': async () => {
     const generation = sessionGeneration;
     try {
-      if (!applySongDraft(state)) return toast('Inserisci titolo e artista.', 'error');
       await saver.retry();
+      if (generation !== sessionGeneration) return;
+      if (songDraft && $('#song-form')) {
+        saveError = null;
+        paintSaveStatus();
+        if (!$('#song-form').hidden) $('#song-form').requestSubmit();
+        return;
+      }
       if (generation === sessionGeneration && await persist()) { closeModal(); render(); }
     } catch (error) {
       if (generation !== sessionGeneration) return;
@@ -1429,6 +1528,7 @@ const actions = {
   'song-menu': el => songMenu(el.dataset.id),
   'edit-cover': el => coverEditor(el.dataset.id),
   'search-lyrics': searchSongLyrics,
+  'song-timing': songTiming,
   'edit-song': el => songEditor(el.dataset.id),
   'remove-song': async el => { const current = setlist(); current.songIds = current.songIds.filter(id => id !== el.dataset.id); if (current.pitchOffsets) delete current.pitchOffsets[el.dataset.id]; if (current.liveNotes) delete current.liveNotes[el.dataset.id]; audioPlayer.refresh(state.songs, state.setlists, saver.confirmed.setlists); if (state.selectedSongId === el.dataset.id) state.selectedSongId = current.songIds[0] || null; currentPage = Math.max(0, pages.findIndex(p => p.songId === state.selectedSongId)); if (!await persist()) return; closeModal(); render(); toast('Brano rimosso dalla scaletta'); },
   'move-up': el => reorder(el.dataset.id, -1),
@@ -1440,7 +1540,7 @@ const actions = {
   'add-library-song': el => addLibrarySongModal(el.dataset.id),
   'delete-library-song': el => {
     const song = songById(el.dataset.id);
-    confirmDialog('Eliminare il brano dalla libreria?', `“${song.title}” verrà rimosso anche da tutte le scalette che lo contengono.`, async () => {
+    confirmDialog('Eliminare il brano dalla libreria?', `“${song.title}” verrà rimosso anche da tutte le scalette che lo contengono.${song.timing ? ' Perderai anche sincronizzazione, correzioni, adattamento della base e video dipendenti.' : ''}`, async () => {
       state.songs = state.songs.filter(s => s.id !== song.id);
       state.setlists.forEach(s => { s.songIds = s.songIds.filter(id => id !== song.id); if (s.pitchOffsets) delete s.pitchOffsets[song.id]; if (s.liveNotes) delete s.liveNotes[song.id]; });
       if (state.selectedSongId === song.id) { state.selectedSongId = setlist()?.songIds[0] || null; currentPage = 0; }
@@ -1469,7 +1569,7 @@ const actions = {
   },
   backup,
   import: () => $('#import-file')?.click(),
-  'close-modal': closeModal,
+  'close-modal': dismissModal,
 };
 
 async function reorder(id, delta) {
@@ -1480,7 +1580,7 @@ document.addEventListener('click', event => {
   if (audioNotificationsOpen && !event.target.closest('.audio-notifications')) closeAudioNotifications($('#audio-notifications-panel')?.contains(document.activeElement));
   const target = event.target.closest('[data-action]');
   if (target && !target.disabled) { event.preventDefault(); actions[target.dataset.action]?.(target); }
-  if (event.target.classList.contains('modal-backdrop')) closeModal();
+  if (event.target.classList.contains('modal-backdrop')) dismissModal();
 });
 document.addEventListener('input', event => {
   if (event.target.id === 'setlists-search') { setlistsQuery = event.target.value; setlistsPage = 0; paintSetlistsResults(); }

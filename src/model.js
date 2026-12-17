@@ -196,7 +196,7 @@ function validAudioReferences(songs, audio) {
 
 function validBackup(value, version) {
   const keys = ['format', 'version', 'workspace', 'attachments'];
-  if (![1, 2].includes(version) || !only(value, keys.concat(version === 2 ? ['audio'] : ['incomplete', 'excludedAudio', 'pendingAudio']))
+  if (![1, 2].includes(version) || !only(value, keys.concat(version === 2 ? ['audio', 'karaoke'] : ['incomplete', 'excludedAudio', 'pendingAudio']))
     || value.format !== 'vocalsheet-database-backup' || value.version !== version
     || !isWorkspace(value.workspace, backupSong) || !Array.isArray(value.attachments) || value.attachments.length > 5000) return false;
   if (version === 2 && !validAudioReferences(value.workspace.songs, value.audio)) return false;
@@ -225,6 +225,8 @@ export function convertBackup(value, version = 1) {
   if (!validBackup(value, version)) return null;
   const { workspace } = value;
   const ids = new Set(workspace.songs.map(song => song.id));
+  if (value.karaoke !== undefined && (!Array.isArray(value.karaoke) || value.karaoke.length > ids.size
+    || !value.karaoke.every(entry => ids.has(entry?.songId)) || new Set(value.karaoke.map(entry => entry.songId)).size !== value.karaoke.length)) return null;
   if (value.incomplete !== undefined && typeof value.incomplete !== 'boolean'
     || !validExclusions(value.excludedAudio, ids, false) || !validExclusions(value.pendingAudio, ids, true)
     || (value.excludedAudio?.length || value.pendingAudio?.length) && !value.incomplete) return null;
@@ -239,7 +241,7 @@ export function convertBackup(value, version = 1) {
   });
   if (!isWorkspace(converted)) return null;
   const result = { ...value, workspace: converted };
-  for (const key of ['excludedAudio', 'pendingAudio']) {
+  for (const key of ['excludedAudio', 'pendingAudio', 'karaoke']) {
     if (value[key]) result[key] = value[key].map(item => ({ ...item, songId: rename(item.songId) }));
   }
   return result;
@@ -247,7 +249,18 @@ export function convertBackup(value, version = 1) {
 
 export const isDatabaseBackup = value => Boolean(convertBackup(value));
 
-export function isWorkspace(value, validateSong = isStoredSong) {
+function workspaceSong(value) {
+  if (!value?.timing) return isStoredSong(value);
+  const { timing, ...song } = value;
+  return isStoredSong(song) && only(timing, ['generation', 'textRevision', 'revision', 'mapRevision', 'coverage', 'original', 'base'])
+    && typeof timing.generation === 'string' && /^[a-f0-9]{32}$/.test(timing.generation)
+    && [timing.textRevision, timing.revision, timing.mapRevision].every(n => Number.isSafeInteger(n) && n >= 0)
+    && ['complete', 'partial'].includes(timing.coverage)
+    && ['absent', 'verified', 'unverified'].includes(timing.original)
+    && ['absent', 'verified', 'unverified', 'incompatible'].includes(timing.base);
+}
+
+export function isWorkspace(value, validateSong = workspaceSong) {
   if (!only(value, ['version', 'songs', 'setlists', 'settings', 'activeSetId', 'selectedSongId'])
     || value.version !== 1 || !Array.isArray(value.songs) || !Array.isArray(value.setlists)
     || value.songs.length > 5000 || value.setlists.length > 500

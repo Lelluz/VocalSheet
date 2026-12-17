@@ -7,6 +7,7 @@ import { readWorkspace } from './db.mjs';
 import { validateBackup, restoreBackup } from './backups.mjs';
 import { storeAudio, inspectAudio } from './audio-storage.mjs';
 import { fail } from './auth.mjs';
+import { restoreTimings } from './karaoke.mjs';
 
 // VSB2: 8-byte magic, uint32be JSON length, UTF-8 manifest, then each audio's exact bytes in manifest order.
 // No entry paths, compression, extraction commands or arbitrary filenames are accepted.
@@ -71,4 +72,5 @@ export function restoreArchive(db, userId, storage, validated) {
   for (const asset of validated.staged) storeAudio(db, storage, userId, asset, asset.id);
   const insert = db.prepare('INSERT INTO song_audio VALUES (?,?,?,?)');
   for (const song of validated.workspace.songs) for (const [role, asset] of Object.entries(song.audio || {})) insert.run(userId, song.id, role, asset.id);
+  restoreTimings(db, userId, validated.karaoke);
 }

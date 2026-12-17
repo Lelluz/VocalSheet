@@ -288,3 +288,11 @@ La [009](conversione-brani.md) sostituisce l’identità tecnica storica. L’UP
 Il riconoscimento usa struttura e identità, senza deduzioni dal testo o dai crediti. Il ripiego automatico era una scelta di rendering. Non si può dedurre che una dicitura salvata sia eliminabile. La compatibilità è limitata alla conversione. Le impronte esatte dei prefissi e del valore storico di `source` permettono di rifiutare provenienze e percorsi arbitrari senza conservare indirizzi operativi. La provenienza del testo valida resta indipendente da entrambi i cataloghi audio.
 
 La conversione v1/v2 verifica il grafo originale prima della normalizzazione e il modello corrente dopo la trasformazione. Il formato binario rimane compatibile. Le [regressioni](../tests/song-conversion.test.mjs) usano fixture. Il ritiro del codice è separato dalla conversione personale e dalla bonifica fisica e storica.
+
+## D28 — Tempi condivisi e registrazione storica
+
+La [fase 2](karaoke-fase2.md) conserva un documento per proprietario e brano. Una generazione locale distingue ricreazioni e ripristini. I contatori di testo, tempi e mappa rendono obsolete le operazioni precedenti anche dopo un ritorno allo stesso hash. Le modifiche alle parole richiedono una conferma riferita al riepilogo visto. Il backend controlla di nuovo tutto nella transazione.
+
+Le occorrenze puntano al testo esatto. Estremi sconosciuti, lacune e ripetizioni ambigue restano espliciti. La verifica di una registrazione segue i byte. La mappa della base lega due impronte e copre solo i tratti dichiarati. Questo consente di rimuovere l’originale e liberarne lo spazio senza perdere una base verificata. Il pitch della scaletta è indipendente.
+
+L’estensione v2 è facoltativa e con hash. Il lettore precedente rifiuta le chiavi sconosciute, evitando ripristini apparentemente riusciti con perdita dei tempi. LRC è una proiezione degli inizi di riga. Il documento strutturato rimane la fonte per correzioni, canto e futuri video.

@@ -119,6 +119,16 @@ VocalSheet sends only the metadata needed for each search you request. Better Ly
 
 Use material you have permission to store, edit, print and export. **Crediti / copyright** appears on screen and on exported sheets. **Modifica cover** accepts JPEG, PNG or WebP up to 5 MiB. Saved covers stay in your account’s local database.
 
+### Save and recover synchronized lyrics
+
+1. Save the lyrics and attach the vocal recording as **Traccia con voce**. Go to **Modifica brano → Sincronizzazione → Cerca sincronizzazione online**. The comparison uses the saved words. Any draft stays in the editor.
+2. Choose a version, check missing or repeated lines and play the start, middle and end using the timestamps. A dash means an unknown boundary. Enter a delay in milliseconds if needed. Positive values move the lyrics later. Confirm after listening and select **Salva sincronizzazione**. A replacement discards previous corrections.
+3. Return to **Sincronizzazione** to inspect the saved times or download an LRC. **Parziale** on an export means some lines have no usable start. A verified backing map enables a separate LRC for that track. Keep a full backup to preserve words, line ends, corrections and maps.
+
+All setlists share the timing. Changing even spaces or line breaks can invalidate it. **Annulla** keeps your draft. **Salva ed elimina sincronizzazione** removes the timing and backing map across setlists. Removing the vocal recording keeps both. A different recording shows **Da verificare**. Use **Cerca testo** separately to change the words.
+
+This [phase 2 workflow](docs/karaoke-fase2.md) runs without the audio companion. The API also supports manual timings and backing maps. The singing view and interactive manual editor are planned for phase 3. Online timing availability varies by service and recording.
+
 ## Audio and rehearsal
 
 Select the waveform on a song card to open **Audio del brano → File salvati**. Choose **Carica file** to attach an **original** or a **backing track**. The round button on a saved file or song card plays and pauses the track. Use the version selector in the bottom player to switch tracks at the same point in the song. Playback continues as you browse. Selecting another lyric sheet stops it.
@@ -192,15 +202,15 @@ To recover an existing administrator, stop ongoing operations and run `npm run a
 
 | What you need | What to keep |
 | --- | --- |
-| Move one account’s music | A portable `.vsb` archive with the saved workspace, covers and confirmed audio |
+| Move one account’s music | A portable `.vsb` archive with the saved workspace, covers, confirmed audio, timing and backing maps |
 | Recover the whole installation | A private SQLite snapshot and its adjacent `.media` directory, including all users’ saved audio |
-| Recover unsaved edits after a conflict | An emergency copy from the affected tab |
+| Recover unsaved text edits after a conflict | An emergency copy from the affected tab. Audio, timing and maps are excluded |
 
 ### Portable account backup
 
-Go to **Impostazioni → Dati e backup → Esporta backup**. Save any generated tracks you want to keep first. Unsaved drafts and temporary jobs are excluded.
+Go to **Impostazioni → Dati e backup → Esporta backup**. Save any generated tracks you want to keep first. Unsaved drafts, temporary jobs and regenerable videos are excluded. Use the updated app to read archives containing synchronized lyrics. The previous v2 reader rejects the new optional field.
 
-After confirmation and validation, **Importa backup** replaces the current account’s workspace, including its audio. Credentials and other accounts stay intact. **Export the current workspace first**, especially before importing a version 1 JSON file, which contains no audio.
+After confirmation and validation, **Importa backup** replaces the current account’s workspace, including its audio and timing. Credentials and other accounts stay intact. **Export the current workspace first**, especially before importing an older archive or a version 1 JSON file, which contains neither audio nor timing.
 
 <details>
 <summary><strong>Format and compatibility</strong></summary>

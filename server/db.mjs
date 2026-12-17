@@ -7,6 +7,7 @@ import { normalizeWorkspace, normalizeLayout, pitchOffset, liveNote, localSong, 
 import { migrateSongs } from './song-migration.mjs';
 import { checkBackupBudget } from './backup-manifest.mjs';
 import { audioMetadata } from './audio-storage.mjs';
+import { attachTimingSummaries } from './karaoke.mjs';
 
 export const databasePath = () => resolve(process.env.VOCALSHEET_DB || 'data/vocalsheet.sqlite');
 
@@ -48,7 +49,7 @@ export function readWorkspace(db, userId) {
   const settings = db.prepare('SELECT data FROM user_settings WHERE user_id=?').get(userId);
   const items = db.prepare('SELECT * FROM setlist_items WHERE user_id=? ORDER BY position').all(userId);
   const audio = db.prepare('SELECT a.*,s.song_id,s.role FROM audio_assets a JOIN song_audio s ON a.user_id=s.user_id AND a.id=s.asset_id WHERE a.user_id=?').all(userId);
-  return normalizeWorkspace({
+  const workspace = normalizeWorkspace({
     ...createInitialState(), ...(settings ? JSON.parse(settings.data) : {}),
     songs: db.prepare('SELECT * FROM songs WHERE user_id=? ORDER BY rowid').all(userId).map(row => ({
       ...JSON.parse(row.data), cover: row.cover_id ? `/api/covers/${row.cover_id}` : '/covers/fallback.svg',
@@ -62,6 +63,8 @@ export function readWorkspace(db, userId) {
       pitchOffsets: Object.fromEntries(items.filter(item => item.setlist_id === row.id && item.pitch_semitones !== 0).map(item => [item.song_id, item.pitch_semitones])),
     })),
   });
+  attachTimingSummaries(db, userId, workspace.songs);
+  return workspace;
 }
 
 export function saveSettings(db, userId, workspace) {

@@ -28,22 +28,22 @@ function validResult(item, source) {
 }
 
 // Una sola richiesta e al massimo l'ultima risposta riuscita per fonte nella modale.
-export function lyricsSearch(root, { api, escape, song, fields = {}, choose, back }) {
+export function lyricsSearch(root, { api, escape, song, fields = {}, choose, back, timingPreview }) {
   const history = new Map();
   const catalogs = [song?.youtubeMusic, song?.deezer];
   if (song?.audio?.original?.source === 'deezer') catalogs.reverse();
   const duration = song && (songDuration(song) || catalogs.find(track => track?.duration)?.duration);
   const albumHint = fields.album || catalogs.find(track => track?.album)?.album;
   const initial = [fields.title, fields.artist, albumHint].filter(Boolean).join(' - ').trim();
-  let request, timer, previewButton;
+  let request, timer, previewButton, disposePreview;
   const find = selector => root.querySelector(selector);
   root.innerHTML = `<div class="lyrics-search">
-    ${back ? `<button class="text-button" type="button" data-back>${icon('arrow-left')} Torna alla modifica</button>` : ''}
+    ${back ? `<button class="text-button" type="button" data-back>${icon('arrow-left')} ${timingPreview ? 'Sincronizzazione' : 'Torna alla modifica'}</button>` : ''}
     <form id="lyrics-search" autocomplete="off">
       <div class="lyrics-search-row">
         <input type="search" name="q" required maxlength="2606" value="${escape(initial)}"
           aria-label="Titolo, artista o album" aria-describedby="lyrics-format" placeholder="Titolo, artista o album…">
-        <select name="source" aria-label="Fonte del testo">${Object.entries(lyricsSources).map(([id, name]) =>
+        <select name="source" aria-label="${timingPreview ? 'Fonte dei tempi' : 'Fonte del testo'}">${Object.entries(lyricsSources).map(([id, name]) =>
           `<option value="${id}">${name}</option>`).join('')}</select>
         <button type="submit" class="button primary">${icon('search')} <span></span></button>
       </div>
@@ -93,13 +93,14 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     clearTimeout(timer);
   }
 
-  function details({ source, metadata, status, credits, externalId }) {
+  function details({ source, metadata, status, credits, externalId, timing }) {
     return `<div class="lyrics-info">
       <span class="eyebrow">${lyricsSources[source]}${externalId ? ' · ' + escape(externalId) : ''} · ${availability[status]}</span>
       <strong>${escape(metadata.title || 'Titolo non confermato')}</strong>
       <span>${escape(metadata.artist || 'Artista non confermato')}</span>
       <small>${escape(metadata.album || 'Album non confermato')} · ${metadata.duration === undefined ? 'Durata non confermata' : formatDuration(metadata.duration)}</small>
       ${credits ? `<small>Crediti della fonte · ${escape(credits)}</small>` : ''}
+      ${timingPreview ? `<small>${timing?.lines?.filter(line => line.start !== null).length || 0} inizi di riga · ${timing?.lines?.reduce((n, line) => n + line.fragments.length, 0) || 0} frammenti</small>` : ''}
     </div>`;
   }
 
@@ -113,7 +114,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
       `<button class="text-button" type="button" data-history="${key}">${icon('history')} Rivedi ${lyricsSources[key]} (${saved.results.length})</button>`).join('');
     list.innerHTML = !current || request ? '' : entry.results.map((item, index) =>
       `<article>${details(item)}${item.status === 'available' ?
-        `<button type="button" class="button secondary square-button" title="Anteprima del testo" data-preview="${index}" aria-label="Anteprima ${index + 1} · ${escape(item.metadata.title || lyricsSources[source])}">${icon('eye')}</button>` : ''}</article>`).join('');
+        `<button type="button" class="button secondary square-button" title="${timingPreview ? 'Confronta tempi' : 'Anteprima del testo'}" data-preview="${index}" aria-label="${timingPreview ? 'Confronta tempi' : 'Anteprima'} ${index + 1} · ${escape(item.metadata.title || lyricsSources[source])}">${icon('eye')}</button>` : ''}</article>`).join('');
     refreshIcons(panel);
     setSearchStatus(request && lyricsSources[source], notice || summary);
   }
@@ -128,7 +129,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     request = controller;
     showResults();
     try {
-      const data = await api.request('/lyrics/search', { method: 'POST', body: input, signal: controller.signal });
+      const data = await api.request(timingPreview ? '/lyrics/timing' : '/lyrics/search', { method: 'POST', body: input, signal: controller.signal });
       if (request !== controller) return;
       if (data?.source !== source || !Array.isArray(data.results) || data.results.length > 20
         || !data.results.every(item => validResult(item, source))) {
@@ -149,6 +150,8 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   }
 
   function closePreview() {
+    disposePreview?.();
+    disposePreview = null;
     preview.hidden = true;
     preview.replaceChildren();
     panel.hidden = false;
@@ -163,6 +166,11 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     previewButton = button;
     panel.hidden = true;
     preview.hidden = false;
+    if (timingPreview) {
+      preview.innerHTML = details(item);
+      disposePreview = timingPreview(item, preview, closePreview);
+      return;
+    }
     const combined = [fields.copyright, item.credits].filter(Boolean).join(' · ');
     preview.innerHTML = `<button type="button" class="text-button" data-return>${icon('arrow-left')} Risultati</button>
       ${details(item)}
@@ -215,5 +223,5 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   };
   showResults();
   field.focus();
-  return () => { cancel(); history.clear(); root.onkeydown = null; root.replaceChildren(); };
+  return () => { cancel(); disposePreview?.(); history.clear(); root.onkeydown = null; root.replaceChildren(); };
 }

@@ -6,7 +6,7 @@ import { betterLyrics, isBetterSource } from './better-lyrics.mjs';
 export function createLyricsSearch({ parseTiming, ...options } = {}) {
   const getLibrary = lyricsClient(options);
   const getBetter = lyricsClient(options);
-  return async (input, { signal } = {}) => {
+  return async (input, { signal, timing = parseTiming } = {}) => {
     const source = input?.source;
     if (source !== 'lrclib' && !isBetterSource(source)) throw invalidQuery();
     let requested;
@@ -15,8 +15,8 @@ export function createLyricsSearch({ parseTiming, ...options } = {}) {
       requested = { externalId: input.externalId };
     } else requested = searchMetadata(input);
     const results = source === 'lrclib'
-      ? await lrclib(requested, { getJson: getLibrary, signal, parseTiming })
-      : await betterLyrics(source, requested, { getJson: getBetter, signal, parseTiming });
+      ? await lrclib(requested, { getJson: getLibrary, signal, parseTiming: timing })
+      : await betterLyrics(source, requested, { getJson: getBetter, signal, parseTiming: timing });
     signal?.throwIfAborted();
     return { source, requested, results };
   };

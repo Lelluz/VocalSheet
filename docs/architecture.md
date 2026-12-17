@@ -51,7 +51,7 @@ Le ricerche audio e testi usano `bindSearchStatus()` per indicare il servizio, s
 
 `VOCALSHEET_DB` seleziona il file (default `data/vocalsheet.sqlite`), escluso da Git e vietato dentro `dist/` e `public/`. Vite ne vieta il download statico, compresi WAL/SHM e accessi `@fs`. Tutti i server devono usare lo stesso percorso per condividere l’istanza. Non esiste sincronizzazione remota.
 
-Le tabelle sono `users`, `sessions`, `songs`, `covers`, `setlists`, `setlist_items`, `user_settings`, `admin_events`, `audio_assets`, `song_audio`, `audio_jobs`, `media_pins`, `installation` e `schema_migrations`. Gli ID utente sono UUID indipendenti dall’email. `password_hash` è nullable per una futura identità esterna, che non è implementata.
+Le tabelle sono `users`, `sessions`, `songs`, `covers`, `setlists`, `setlist_items`, `user_settings`, `admin_events`, `audio_assets`, `song_audio`, `audio_jobs`, `media_pins`, `installation`, `karaoke_state`, `karaoke_documents`, `karaoke_maps` e `schema_migrations`. Gli ID utente sono UUID indipendenti dall’email. `password_hash` è nullable per una futura identità esterna, che non è implementata.
 
 Brani, cover e scalette hanno chiavi composte `(user_id,id)`; gli elementi hanno riferimenti composti allo stesso proprietario, posizione univoca e nessun brano duplicato per scaletta. I campi normalizzati del brano sono conservati in `songs.data` JSON validato, con `cover_id` relazionale. Testo, crediti e provenienza dichiarata restano condivisi. I campi editoriali di tonalità, BPM e durata sono dismessi. Le note live appartengono agli elementi delle scalette. Le cover sono BLOB con MIME, dimensione e SHA-256, deduplicati solo nello stesso account. Le immagini non più referenziate vengono eliminate nella transazione.
 
@@ -126,7 +126,7 @@ La risposta è `{source, requested, results}`. `requested` contiene i campi di r
 
 LRCLIB preferisce `plainLyrics`, con ripiego su `syncedLyrics` senza marcatori temporali LRC. Il testo conserva spazi, strofe e ripetizioni, con terminatori LF e limite di 200000 caratteri. Tutti i campi sono dati esterni da rendere con `escape()`.
 
-Il [laboratorio karaoke](karaoke-fase1.md) abilita la lettura separata dei tempi con un'opzione interna di `createLyricsSearch`. La POST ordinaria non accetta opzioni temporali e restituisce solo il contratto precedente. Un `syncedLyrics` malformato non invalida un `plainLyrics` utilizzabile. Nessuno dei due percorsi salva i tempi.
+La POST ordinaria non accetta opzioni temporali. `POST /api/lyrics/timing` aggiunge il [parser della fase 1](../server/lyrics/timing.mjs) ai medesimi client e limiti. Un `syncedLyrics` malformato lascia utilizzabile il `plainLyrics` valido. Entrambe le ricerche sono di sola lettura.
 
 Le sole altre fonti accettate passano da [better-lyrics.mjs](../server/lyrics/better-lyrics.mjs) su `https://api.betterlyrics.org`. Una GET per ricerca con `s` e, se disponibili, `a`, `al` e `d` arrotondato al secondo intero. Nessun dettaglio per ID, chiave, ricerca alternativa automatica o cache locale. Si verifica anche `X-Provider` quando presente.
 
@@ -170,6 +170,10 @@ Si conserva solo l’ultima risposta riuscita per fonte nel pannello, insieme ai
 
 La [009](../server/migrations/009-local-song-ids.sql) aggiorna gli ID sul posto, mantenendo ordine per rowid e chiavi composte. [Il supporto JavaScript](../server/song-migration.mjs) opera nella transazione delle migrazioni con FK differite, verifica di integrità, controllo del budget e revisione dei soli account interessati. [Il manifest](../server/backup-manifest.mjs) è condiviso fra budget ed esportazione. Il modello applica la stessa proiezione a scritture, lettura, copie di emergenza e conversione validata v1/v2. [Campi, criteri di riconoscimento e procedura a servizi fermi](conversione-brani.md).
 
+## Sincronizzazioni
+
+La [010](../server/migrations/010-karaoke.sql) aggiunge contatori e due documenti per coppia proprietario/brano. [Il backend](../server/karaoke.mjs) legge solo il riepilogo facoltativo `song.timing` nel workspace. `GET /api/songs/:id/timing` fornisce il dettaglio del singolo brano e le dipendenze per la scrittura. [Confronto](../src/karaoke-alignment.js), [validazione, mappa e LRC](../src/karaoke.js) e [pannello](../src/karaoke-panel.js) condividono i riferimenti assoluti sul testo. Il server ripete la validazione sulla versione in transazione. [Contratto, limiti e casi di invalidazione](karaoke-fase2.md).
+
 ## Scritture e conflitti
 
 `GET /workspace` restituisce la revisione come ETag. Ogni mutazione del workspace controlla If-Match e incrementa la revisione nella transazione. Le derivazioni delle password avvengono prima della transazione; dopo ogni attesa viene ricontrollata la sessione prima di scrivere.
@@ -187,6 +191,8 @@ I formati di risposta di [LRCLIB](https://lrclib.net/docs.txt) e [Better Lyrics,
 I fogli usano solo i crediti salvati in `copyright` e le eventuali note live. La fonte della trascrizione non genera un credito di ripiego.
 
 ## Backup e A4
+
+L’estensione facoltativa `karaoke` del [manifest v2](audio.md#contratto-del-backup-versione-2) conserva documenti e mappe con hash. La copia di emergenza e il JSON v1 li escludono. Anteprima, palco, stampa e PDF continuano a leggere `lyrics` senza marcatori.
 
 Il backup utente completo è `vocalsheet-database-backup` versione 2, archivio `.vsb` a flusso con manifest, cover base64 e audio binari separati. Il manifest resta entro 100 MiB a ogni commit, i byte audio rispettano quota e limiti dedicati. Il restore valida hash, strutture e riferimenti in staging prima della transazione. I JSON versione 1 restano importabili e producono brani senza audio. La cache delle cover e la copia di emergenza non caricano i byte audio; dichiarano gli allegati esclusi. Gli snapshot amministrativi proteggono i file con pin, eseguono `db.backup()` e copiano gli audio immutabili nella directory adiacente `.media`; il solo SQLite è parziale se ha audio. Ripristino su DB assente e media vuoti, a server fermi. Procedure nel [README](../README.md#backups), contratto in [audio.md](audio.md).
 
