@@ -203,10 +203,10 @@ export class AudioPlayer {
       if (this.versionSwitch !== pending) return;
       this.cancelVersionSwitch();
       const duration = this.trackDuration;
-      this.audio.currentTime = Number.isFinite(duration) ? Math.min(time, duration) : time;
+      this.audio.currentTime = Number.isFinite(duration) ? Math.min(pending.time, duration) : pending.time;
       this.starting = false; this.updatePlayback(); this.updateProgress();
       // A shorter version stays at its end instead of restarting from zero.
-      if (pending.resume && (!Number.isFinite(duration) || time < duration)) void this.play();
+      if (pending.resume && (!Number.isFinite(duration) || pending.time < duration)) void this.play();
     } };
     this.versionSwitch = pending;
     this.audio.addEventListener('loadedmetadata', pending.ready);

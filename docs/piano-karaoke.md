@@ -1,6 +1,6 @@
 # Piano per testi sincronizzati, modalità karaoke e video
 
-**17 dicembre 2026 · Fasi 1–3 implementate.** Dalla scaletta si può cantare con la voce o con una base verificata, completare i tempi online e crearli a mano. Per cantare con i dati salvati basta il server locale, anche senza Internet, Python o VocalSheet Audio. La prossima fase riguarda la valutazione degli allineatori. Nessun motore è approvato.
+**17 dicembre 2026 · Fasi 1–3 implementate.** Dalla scaletta si può cantare subito con la voce o con la base, completare i tempi online e crearli a mano. Per cantare con i dati salvati basta il server locale, anche senza Internet, Python o VocalSheet Audio. La prossima fase riguarda la valutazione degli allineatori. Nessun motore è approvato.
 
 ## Percorso di lavoro
 
@@ -84,9 +84,9 @@ Il workspace espone lo stato sintetico. Caricare il dettaglio del solo brano ric
 | Importare o correggere i tempi | Salvare esplicitamente una nuova revisione. Conservare le parole e invalidare i video dipendenti. Avvisare prima di sostituire correzioni esistenti. |
 | Cambiare il testo, compresi spazi o righe che modificano i riferimenti | Avvisare che si perderanno sincronizzazione e video in tutte le scalette. **Annulla** conserva la bozza. **Salva ed elimina sincronizzazione** lega la conferma alle revisioni viste. Testo, metadati, cover e invalidazione si salvano insieme. |
 | Cambiare solo titolo, artista o crediti | Conservare i tempi. Invalidare solo i video che incorporano i dati modificati. Note e impaginazione non cambiano la sincronizzazione. |
-| Rimuovere l'originale | Conservare tempi, correzioni, riferimento storico, mappe e video validi. Lasciare liberi i byte per la pulizia differita. Con una base verificata si può continuare a cantare ed esportare. |
+| Rimuovere l'originale | Conservare tempi, correzioni, riferimento storico, mappe e video validi. Lasciare liberi i byte per la pulizia differita. Si può continuare a cantare sulla base con i tempi diretti o con l’adattamento verificato. |
 | Collegare un originale diverso | Segnarlo **Da verificare**. Conservare il documento storico e le basi già verificate fino a verifica o rigenerazione riuscita. |
-| Sostituire la base o correggerne la mappa | Invalidare i video che dipendono dalla vecchia versione. Una nuova base richiede una nuova verifica. I tempi dell'originale restano validi. |
+| Sostituire la base o correggerne la mappa | Invalidare i video che dipendono dalla vecchia versione. Una nuova base usa subito i tempi dell’originale nel karaoke. |
 | Provare un pitch o cambiare solo le note | Conservare tempi e video. Il salvataggio di un pitch diverso con video presente segue la [fase 5](#5-esportazione-video). |
 
 Controllare le stesse regole in tutti i percorsi di scrittura, inclusi eliminazione del brano e ripristino. Una modifica alle dipendenze deve annullare o rendere superati i lavori in corso. Una conferma precedente non autorizza la perdita di un risultato arrivato dopo l'apertura della finestra.
@@ -95,7 +95,7 @@ Controllare le stesse regole in tutti i percorsi di scrittura, inclusi eliminazi
 
 Includere documento, correzioni e mappe confermate nel [backup portabile v2](audio.md#contratto-del-backup-versione-2). Verificare il budget del manifest, gli hash, la rimappatura dei riferimenti al ripristino e la compatibilità dei lettori prima di fissare l'estensione. Conservare l'importazione dei precedenti archivi e del JSON v1 senza audio. Un originale storico assente non deve impedire il ripristino della base verificata. Escludere bozze, lavori e video rigenerabili, dichiarandolo nell'interfaccia. Gestire separatamente gli snapshot amministrativi completi.
 
-Derivare l'LRC UTF-8 per riga dal documento salvato. Per la base applicare la sua mappa. Documentare gli arrotondamenti e segnalare l'export parziale se mancano inizi attendibili. Il documento strutturato conserva anche fini, pause e parole che l'LRC standard non rappresenta.
+Derivare l'LRC UTF-8 per riga dal documento salvato. L’LRC originale vale anche per la base con i tempi diretti. Con una mappa verificata offrire l’esportazione separata della base. Documentare gli arrotondamenti e segnalare l'export parziale se mancano inizi attendibili. Il documento strutturato conserva anche fini, pause e parole che l'LRC standard non rappresenta.
 
 **Uscita dalla fase.** Verificare su DB e media temporanei due proprietari, un brano condiviso fra scalette, due schede concorrenti, Unicode, annullamento, errore a metà scrittura e ripristino con e senza originale. Controllare che ricerca, modifica e stampa del solo testo continuino a funzionare anche senza tempi.
 
@@ -122,7 +122,7 @@ Bastano ascolto, marcatori e campi numerici accessibili. Rinviare la forma d'ond
 
 ### Adattare una base senza spostare il testo dell'originale
 
-Distinguere **Tempi sull'originale** da **Adattamento della base**. L'editor permette di aggiungere, spostare e rimuovere coppie di punti musicali corrispondenti e riascoltare il risultato. L'utente conferma la compatibilità dopo l'ascolto. La mappa può essere **Da verificare**, **Verificata** o **Incompatibile**.
+Tutte le basi seguono automaticamente i tempi dell’originale. **Regola sincronizzazione base** permette di aggiungere, spostare e rimuovere coppie di punti musicali corrispondenti e riascoltare il risultato. L’utente può attivare l’adattamento dopo l’ascolto o conservare la proposta senza applicarla. **Ripristina sincronizzazione originale** elimina le regolazioni salvate.
 
 | Differenza osservata | Correzione da provare |
 | --- | --- |
@@ -132,9 +132,9 @@ Distinguere **Tempi sull'originale** da **Adattamento della base**. L'editor per
 | Variazioni locali nello stesso ordine | Usare ancoraggi crescenti su entrambe le tracce e una mappa a tratti invertibile solo negli intervalli coperti. |
 | Strofa tagliata o ritornello aggiunto | Lasciare scoperta la sezione ambigua. Richiedere un adattamento esplicito o una base diversa. |
 
-Evitare di ricavare il rapporto di velocità dalle durate totali o di deformare l'audio. Anche una base generata con MDX richiede verifica della posizione musicale e del ritardo di codifica. La tolleranza sulla durata di un upload non certifica la compatibilità karaoke.
+Usare la stessa posizione in millisecondi per basi caricate e generate con MDX. Evitare di ricavare il rapporto di velocità dalle durate totali o di deformare l’audio.
 
-Durante il cambio versione convertire la posizione attraverso la mappa, conservando pausa o riproduzione. Senza corrispondenza mettere in pausa e proporre un punto valido. Una base incompatibile resta ascoltabile normalmente. Se è stato rimosso l'originale, una base già verificata continua a usare la mappa salvata.
+Durante il cambio versione conservare pausa o riproduzione. Solo con una mappa verificata convertire la posizione e, nelle lacune, mettere in pausa e proporre un punto valido. Una base dichiarata incompatibile resta disponibile per il solo ascolto. Se è stato rimosso l’originale, la base continua a usare i tempi salvati con l’eventuale adattamento.
 
 **Primo traguardo utilizzabile.** In un browser reale preparare un brano da una risposta con tempi e un altro da zero. Se i cataloghi non sono disponibili, usare una risposta simulata e dichiararlo. Riaprire entrambi con il solo server locale attivo, correggere e recuperare i tempi da backup. Provare cambio versione, pause, ripetizioni, spostamenti ai confini, pitch, conflitti, tastiera e schermi stretti. Rimuovere l'originale su una copia di prova e verificare che una base già confermata resti utilizzabile anche dopo il ripristino. Verificare il ritorno al foglio, palco, A4 a una e due colonne, stampa con intervalli e PDF.
 

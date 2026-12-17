@@ -68,7 +68,11 @@ test('la forma d’onda segue il segnale MP3 VBR anche lontano dall’inizio', a
     await page.locator('[data-start]').click();
     await expect(page.locator('[data-verse][data-edge="start"]')).toHaveValue('185000');
     await expect(page.locator('.k-clip.partial')).toContainText('Oltre le dune e il mare');
-  } finally { await backend.close(); }
+  } finally {
+    // Il player MP3 può avere ancora richieste Range aperte al termine della prova.
+    await context.close();
+    await backend.close();
+  }
 });
 
 test('timeline con ritardo, bordi, spostamento delle parole, annullamento e disegno di una riga', async ({ context, page }, testInfo) => {

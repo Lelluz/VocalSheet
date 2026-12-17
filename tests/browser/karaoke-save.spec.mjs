@@ -199,7 +199,7 @@ test('base senza originale, fogli e PDF leggono solo il testo, esito incerto del
     await page.locator('[data-action="edit-song"]').click();
     await page.locator('#song-form [name=lyrics]').fill('Bozza');
     await page.locator('[data-action="song-timing"]').click();
-    await expect(page.locator('.timing-panel')).toContainText('Base · Verificata');
+    await expect(page.locator('.timing-panel')).toContainText('Base · Personalizzata');
     await expect(page.locator('[data-online]')).toHaveCount(0);
     const lrc = page.waitForEvent('download');
     await page.getByText('Esporta LRC · Base · Parziale').click();

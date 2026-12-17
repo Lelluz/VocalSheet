@@ -112,10 +112,10 @@ export function bindAudioEditor(root, { api, song, escape, mutate, preview, prev
       if (timing) {
         const info = document.createElement('p');
         info.className = 'audio-file-meta';
-        const status = role === 'original' ? timing.original : timing.base;
-        const label = { verified: 'Verificata', incompatible: 'Incompatibile', unverified: 'Da verificare' }[status];
-        info.textContent = role === 'original' ? 'Sincronizzazione · ' + (label || 'Tempi conservati')
-          : label ? 'Mappa karaoke · ' + label + '. Rimuovere o cambiare la base elimina la mappa.' : '';
+        const label = { verified: 'Verificata', unverified: 'Da verificare', absent: 'Tempi conservati' }[timing.original];
+        info.textContent = role === 'original' ? 'Sincronizzazione · ' + label
+          : timing.base === 'verified' ? 'Sincronizzazione personalizzata. Rimuovere o cambiare la base elimina le regolazioni.'
+          : timing.base === 'incompatible' ? 'Base incompatibile · Solo ascolto' : '';
         if (info.textContent) field.querySelector('[data-audio-details]').append(info);
       }
       const selection = field.querySelector('[data-audio-pending]');

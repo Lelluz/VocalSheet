@@ -1,18 +1,16 @@
 import { icon, refreshIcons } from './icons.js';
 import { pitchOffset } from './model.js';
-import { mappedTime } from './karaoke.js';
-import { timeline, originalTime, transferPosition, verseHTML } from './karaoke-session.js';
+import { backingTime, timeline, originalTime, transferPosition, verseHTML } from './karaoke-session.js';
 import { karaokeEditor } from './karaoke-editor.js';
 import { wordPainter } from './karaoke-cues.js';
 import { timingCredits } from './timing-origin.js';
 
 const seconds = ms => (ms / 1000).toFixed(3) + ' s';
-const states = { incompatible: 'Base incompatibile', unverified: 'Base da verificare', verified: 'Base verificata' };
 const latencyLimit = 2000;
 const latencyStep = 50;
 
 // A temporary cursor in the setlist. The underlying page, layout and selection stay mounted.
-export function openKaraoke({ songs, selected, setlist, player, api, escape, read, commit, recheck, panel, exit, mode, setMode }) {
+export function openKaraoke({ setSongs, selected, setlist, player, api, escape, read, commit, recheck, panel, exit, mode, setMode }) {
   const root = document.createElement('section');
   root.className = 'karaoke';
   root.setAttribute('aria-label', 'Karaoke');
@@ -24,7 +22,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const resize = new ResizeObserver(() => painter?.follow());
   const find = selector => root.querySelector(selector);
-  let index = songs.findIndex(song => song.id === selected);
+  let songs, index;
   let request, snapshot, editor, track, starts, frame, lastCue, latency = 0, suggestion;
   let painter, scroll, cues, gap, latencyLabel, wide = false;
 
@@ -61,6 +59,8 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
   }
 
   player.convertPosition = (target, ms) => {
+    // Il riepilogo è già disponibile se si cambia traccia mentre arrivano i tempi.
+    if (!snapshot && songs[index].timing?.base === 'unverified') return ms;
     const source = editor ? editor.preview() : snapshot;
     const result = source ? transferPosition(source, target, ms) : { time: null };
     suggestion = result.time === null ? { target, ms: result.suggestion } : null;
@@ -86,7 +86,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
   function verseTime(ms) {
     const role = player.select.value;
     if (ms == null || !player.assetId || player.assetId !== snapshot.expected[role]?.id) return null;
-    return role === 'instrumental' ? mappedTime(snapshot.map, ms) : originalTime(snapshot, role, ms);
+    return role === 'instrumental' ? backingTime(snapshot.map, ms) : originalTime(snapshot, role, ms);
   }
 
   function verseButton(text, ms) {
@@ -144,16 +144,16 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     if (!snapshot || events.signal.aborted || document.hidden) return;
     const live = !audio.paused && !audio.ended && !audio.error && !audio.seeking && audio.readyState >= 3;
     const role = player.select.value;
-    const position = audio.currentTime * 1000;
+    const position = (player.versionSwitch?.time ?? audio.currentTime) * 1000;
     if (editor?.tick(position, live)) return;
     const source = editor ? editor.preview() : snapshot;
     const base = role === 'instrumental';
     const available = source && player.assetId && player.assetId === source.expected[role]?.id;
     const worklet = player.pitch.metrics?.startupFrames;
     const pitchMs = player.pitchValue && worklet ? Math.round(worklet * 1000 / player.pitch.context.sampleRate) : 0;
-    const delay = !audio.paused && !audio.seeking ? latency + pitchMs : 0;
-    const uncovered = base && mappedTime(source?.map, position, true) === null;
-    const time = available && !uncovered && !audio.ended && !audio.error && !player.versionSwitch
+    const delay = (player.versionSwitch?.resume ?? (!audio.paused && !audio.seeking)) ? latency + pitchMs : 0;
+    const uncovered = base && source?.map?.status === 'verified' && backingTime(source.map, position, true) === null;
+    const time = available && !uncovered && !audio.ended && !audio.error
       ? originalTime(source, role, position - delay) : null;
     if (suggestion?.target === role && (position > 1 || live)) suggestion = null;
     if (editor) {
@@ -163,7 +163,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       if (latencyLabel.textContent !== text) latencyLabel.textContent = text;
       let message = '';
       if (suggestion?.target === role) message = 'Cambio in pausa. Nessuna corrispondenza in questo punto.';
-      else if (base && snapshot.map?.status !== 'verified') message = states[snapshot.map?.status || 'unverified'] + ' · Solo ascolto';
+      else if (base && snapshot.map?.status === 'incompatible') message = 'Base incompatibile · Solo ascolto';
       else if (uncovered) message = 'Tratto scoperto della base';
       else if (!base && snapshot.expected.original && snapshot.document && snapshot.expected.original.hash !== snapshot.document.recording.hash) {
         message = 'Originale diverso · Tempi storici sospesi';
@@ -172,8 +172,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     }
     if (!live || motion.matches) scroll?.cancel();
     if (editor || !cues.hidden) {
-      // Durante lo scambio di file non tornare per un fotogramma alla prima strofa.
-      const hold = !editor && lastCue && (audio.ended || player.versionSwitch || (base && time === null && snapshot.map?.status === 'verified'));
+      const hold = !editor && lastCue && (audio.ended || (base && time === null && snapshot.map?.status === 'verified'));
       paintCue(hold ? { row: lastCue.row } : track.at(time), live);
     }
     if (live) frame = requestAnimationFrame(tick);
@@ -203,6 +202,8 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     request = new AbortController();
     const { signal } = request;
     snapshot = suggestion = lastCue = null;
+    songs = setSongs();
+    index ??= songs.findIndex(song => song.id === selected);
     const song = songs[index];
     const current = setlist();
     const preferBase = player.songId !== song.id && song.timing?.base === 'verified' && song.timing.original !== 'verified';
@@ -285,8 +286,10 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
         <span>Cerca sincronizzazione online</span><span class="k-short">Cerca tempi</span></button>` : ''}
       ${(expected.original || doc) && track.verses.length ? `<button class="button primary" data-manual aria-label="Crea o correggi manualmente">${icon('pencil')}
         <span>Crea o correggi manualmente</span><span class="k-short">Correggi</span></button>` : ''}
-      ${doc && expected.instrumental ? `<button class="button secondary" data-adapt aria-label="Adattamento della base · ${states[map?.status || 'unverified']}">${icon('audio-lines')}
-        <span>Adattamento della base · ${states[map?.status || 'unverified']}</span><span class="k-short">Base</span></button>` : ''}
+      ${doc && expected.instrumental ? `<button class="button secondary" data-adapt aria-label="Regola sincronizzazione base"
+        ${map?.status === 'verified' ? 'aria-describedby="k-adapted"' : ''}>${icon('audio-lines')}
+        <span>Regola sincronizzazione base</span><span class="k-short">Base</span>
+        ${map?.status === 'verified' ? '<small id="k-adapted">Personalizzata</small>' : ''}</button>` : ''}
     </div>
     <section id="k-latency" class="k-latency" aria-label="Ascolto" hidden>
       <div class="k-latency-heading">

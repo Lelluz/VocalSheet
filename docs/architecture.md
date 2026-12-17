@@ -201,6 +201,8 @@ Il [calcolo delle stime](../src/karaoke-words.js) si attiva solo in **Parole aut
 
 L’editor tiene separati contenuto e dipendenze lette. Conserva fino a 60 passi di annullamento in memoria e valida con le funzioni della fase 2. Le operazioni usano `mutateAttachments`, `WorkspaceSaver.run` e `ApiClient.saveTiming`. Un confronto rilegge senza adottare la revisione. Il ricontrollo esplicito della coda non ripete la scrittura. [Flussi e prove della fase 3](karaoke-fase3.md).
 
+[`backingTime`](../src/karaoke-session.js) usa la stessa regola per evidenziazione, salti, ascolto delle righe e passaggio fra tracce. Una mappa verificata delega a `mappedTime` anche nelle lacune, una dichiarazione di incompatibilità restituisce `null`, altrimenti il valore in millisecondi passa invariato. In attesa del dettaglio, il player riconosce il caso diretto dal riepilogo aggiornato della scaletta. Solo l’editor della base può provare ancoraggi non ancora verificati. Il ripristino elimina la sola mappa tramite la coda delle scritture.
+
 La [timeline di modifica](../src/karaoke-timeline.js) usa l’asse della traccia con voce, inclusivo del ritardo del documento. Il trascinamento mostra un’anteprima temporanea. Al rilascio l’editor valida e registra una sola modifica nella bozza. Le dimensioni grafiche delle etichette parziali non assegnano tempi. La [forma d’onda](../src/karaoke-waveform.js) legge la finestra visibile (massimo 30 s) con Range autenticati da 64 KiB o meno. Per WAV legge i campioni PCM, per MP3 usa l’indice di fotogrammi e un blocco di preroll per la decodifica locale. Cambiare finestra annulla le letture precedenti. Nessuna modifica al player o ai file salvati.
 
 ## Scritture e conflitti

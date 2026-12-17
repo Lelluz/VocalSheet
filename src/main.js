@@ -840,10 +840,11 @@ function startKaraoke() {
   async function commit(id, method, expected, content, map) {
     const saved = await mutateAttachments(() => api.saveTiming(id, method, expected, content, map));
     if (!saved) return;
-    toast(map ? 'Adattamento della base salvato' : method === 'DELETE' ? 'Sincronizzazione eliminata' : 'Sincronizzazione salvata in tutte le scalette');
+    if (map) toast(method === 'DELETE' ? 'Sincronizzazione originale ripristinata' : 'Regolazioni della base salvate');
+    else toast(method === 'DELETE' ? 'Sincronizzazione eliminata' : 'Sincronizzazione salvata in tutte le scalette');
   }
   karaoke = openKaraoke({
-    songs: setSongs(), selected: state.selectedSongId, setlist, player: audioPlayer, api, escape, commit,
+    setSongs, selected: state.selectedSongId, setlist, player: audioPlayer, api, escape, commit,
     mode: state.settings.karaokeMode ?? 'auto',
     setMode(mode) {
       state.settings.karaokeMode = mode;

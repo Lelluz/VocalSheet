@@ -301,7 +301,7 @@ L’estensione v2 è facoltativa e con hash. Il lettore precedente rifiuta le ch
 
 La [vista di canto](karaoke-fase3.md) tiene un cursore temporaneo nella scaletta. Il ritorno conserva pagina, selezione e zoom. Il player mantiene l’origine dell’ascolto e il pitch della coppia brano–scaletta. La conversione di posizione ha la durata della vista. All’esterno continua il cambio di versione ordinario.
 
-I marcatori sono tempi del file. Il ritardo del documento è condiviso, la compensazione di ascolto è effimera. Le sole coppie confermate autorizzano la conversione nella vista di canto. L’editor può provare una proposta localmente e richiede un nuovo ascolto dopo ogni modifica degli ancoraggi. Una lacuna interrompe l’interpolazione anche quando gli estremi sono vicini o le durate coincidono. Le bozze restano in memoria fino al salvataggio o allo scarto.
+I marcatori sono tempi del file. Il ritardo del documento è condiviso, la compensazione di ascolto è effimera. La base segue direttamente l’originale, come descritto in D33. L’editor può provare una proposta localmente e richiede un nuovo ascolto dopo ogni modifica degli ancoraggi per attivarli. Una lacuna interrompe l’interpolazione anche quando gli estremi sono vicini o le durate coincidono. Le bozze restano in memoria fino al salvataggio o allo scarto.
 
 ## D30 — Tempi di parola LRCLIB
 
@@ -320,3 +320,9 @@ L’account conserva la preferenza facoltativa in SQLite, inclusa nel backup del
 Nella [terza sessione sulle parole](karaoke-cataloghi.md) la ricerca esplicita comprende Unison con attribuzione e Paxsenix con il solo ID pubblico del brano Apple Music. La ricerca per nome di Paxsenix ha negato l’accesso e le istanze disponibili di YouLyPlus non hanno restituito documenti. Le fonti del testo rimangono invariate.
 
 LRCLIB resta iniziale. Il confronto tra servizi è facoltativo e ammette risposte parziali. La scelta si basa sui tempi trasferibili al testo salvato. Una sequenza di almeno tre parole consecutive e univoche può conservare marcatori interni anche quando cambiano gli a capo. Le frasi restano prive di estremi se manca il riscontro integrale. Ogni versione ha un proprio asse temporale. Solo una conferma esplicita sostituisce il documento. Le attribuzioni dei tempi viaggiano con esso anche offline.
+
+## D33 — Tempi condivisi fra voce e base
+
+La rimozione della voce conserva normalmente la struttura musicale. Per tutte le basi, indipendentemente dalla provenienza, il [karaoke](karaoke-fase3.md#adattare-una-base) legge quindi lo stesso documento allo stesso millisecondo. Una differenza di durata può dipendere dalla coda del file e non determina una variazione di velocità. Le correzioni si riflettono su entrambe le versioni senza duplicazioni o mappe generate.
+
+Un adattamento verificato prevale sui tempi diretti e conserva le lacune. La scelta esplicita **Incompatibile** consente solo l’ascolto. Negli altri casi, comprese le proposte salvate senza verifica, si usano i tempi originali. **Ripristina sincronizzazione originale** elimina la sola mappa. La regola si applica in lettura anche a brani e backup esistenti, senza migrazioni. Resta separato il controllo sull’impronta di una traccia con voce sostituita.

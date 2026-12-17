@@ -4,7 +4,7 @@ import { mappedTime } from './karaoke.js';
 import { compareSaved } from './karaoke-panel.js';
 import { timingCredits } from './timing-origin.js';
 import { lyricTimeline, timelineHTML, timestamp } from './karaoke-timeline.js';
-import { timingDraft, mapDraft, checkDraft, emptyLine, putLine, editPart, moveSelection } from './karaoke-session.js';
+import { backingTime, timingDraft, mapDraft, checkDraft, emptyLine, putLine, editPart, moveSelection } from './karaoke-session.js';
 
 const number = (label, attr, value, min = 0) => `<label>${label}<input type="number" step="1" min="${min}" value="${value ?? ''}" ${attr}></label>`;
 const edgeName = { start: 'Inizio', end: 'Fine' };
@@ -35,7 +35,7 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
     }
     return next;
   };
-  const title = mapping ? 'Adattamento della base' : 'Tempi sull’originale';
+  const title = mapping ? 'Regola sincronizzazione base' : 'Tempi sull’originale';
   const dirty = () => draft !== initial || Boolean(find('input:invalid[data-edit]'));
   if (!mapping && expected.original && player.select.value !== 'original') player.sync(song, 'original');
   if (!mapping && matches && doc) {
@@ -52,7 +52,7 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
     <div class="k-history">
       <button class="text-button" data-undo>${icon('rotate-ccw')} Annulla</button>
       <button class="text-button" data-redo>${icon('rotate-ccw')} Ripeti</button>
-      <button class="text-button" data-reset title="Ripristina ultima versione salvata">Ripristina</button>
+      <button class="text-button" data-reset title="Ripristina ultima versione salvata">${mapping ? 'Scarta modifiche' : 'Ripristina'}</button>
       <span data-state></span>
       ${timingCredits(doc?.origin, escape)}
     </div>
@@ -199,21 +199,22 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
   }
 
   function mapControls() {
-    return `<p>Segna lo stesso punto musicale sulle due tracce, anche per basi generate. Usa almeno due coppie per tratto. Per un taglio o una ripetizione incerta, inizia un nuovo tratto dopo la lacuna.</p>
+    return `<p>Di norma la base segue i tempi dell’originale. Se l’attacco o il ritmo cambiano, abbina gli stessi punti musicali sulle due tracce. Usa almeno due coppie per tratto. Per tagli o ripetizioni, inizia un nuovo tratto dopo la lacuna.</p>
+      ${map ? `<button class="text-button" data-restore-original>${icon('rotate-ccw')} Ripristina sincronizzazione originale</button>` : ''}
       <div class="k-inline">
         <span>Originale · ${time(doc.recording.durationMs)} s${matches ? '' : ' (storico)'} &nbsp; Base · ${time(expected.instrumental.durationMs)} s</span>
-        <button class="button secondary" data-identity>Usa tempi identici</button>
+        <button class="button secondary" data-identity>Precompila ancoraggi</button>
         <button class="button secondary" data-segment>Aggiungi tratto</button>
       </div>
       <div data-segments></div>
       <section class="k-section">
-        <label>Compatibilità della base
+        <label>Sincronizzazione della base
           <select data-status>
-            <option value="unverified">Da verificare</option><option value="verified">Verificata</option>
-            <option value="incompatible">Incompatibile</option>
+            <option value="unverified">Tempi originali</option><option value="verified">Verificata</option>
+            <option value="incompatible">Incompatibile · Solo ascolto</option>
           </select>
         </label>
-        <p>Controlla la prova in alto sulla base, anche dopo ogni lacuna. Dopo l’ascolto seleziona Verificata. Cambiare gli ancoraggi richiede un nuovo ascolto.</p>
+        <p>Per applicare gli ancoraggi, ascolta la prova, scegli Verificata e salva. Con Tempi originali puoi salvare gli ancoraggi senza applicarli.</p>
         <button class="button secondary" data-audition>${icon('play')} Prova sulla base</button>
       </section>`;
   }
@@ -312,7 +313,8 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
     find('[data-redo]').disabled = !redo.length;
     find('[data-reset]').disabled = !changed;
     saveButton.disabled = !changed;
-    const count = mapping ? draft.segments.length + ' tratti' : `${draft.lines.filter(complete).length}/${verses.length} righe`;
+    const count = mapping ? (draft.segments.length === 1 ? '1 tratto' : draft.segments.length + ' tratti')
+      : `${draft.lines.filter(complete).length}/${verses.length} righe`;
     status.textContent = count + (changed ? ' · Bozza' : '');
     preview = null;
     problem.textContent = '';
@@ -350,7 +352,9 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
   }
 
   function changeSegment(el, edit, field) {
-    const index = Number(el.closest('[data-segment-id]').dataset.segmentId);
+    const section = el.closest('[data-segment-id]');
+    if (!section) return;
+    const index = Number(section.dataset.segmentId);
     const j = Number(el.closest('[data-point]')?.dataset.point);
     const segments = draft.segments.slice();
     const segment = segments[index].map(point => point.slice());
@@ -415,7 +419,7 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
     const line = current();
     const convert = ms => {
       const t = ms + draft.offsetMs;
-      if (player.select.value === 'instrumental') return mappedTime(preview?.map, t);
+      if (player.select.value === 'instrumental') return preview ? backingTime(preview.map, t) : null;
       return replacing || matches ? t : null;
     };
     const from = convert(line.start);
@@ -500,6 +504,12 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
 
   function mapAction(button) {
     const data = button.dataset;
+    if ('restoreOriginal' in data) {
+      if (window.confirm('Eliminare le regolazioni della base e le eventuali modifiche in bozza? La base seguirà i tempi originali in tutte le scalette.')) {
+        void submit(true);
+      }
+      return;
+    }
     if ('identity' in data) {
       const end = Math.min(doc.recording.durationMs, expected.instrumental.durationMs);
       return changeMap([[[0, 0], [end, end]]]);
@@ -531,21 +541,24 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
     });
   }
 
-  async function submit() {
+  async function submit(restoreOriginal = false) {
     if (busy) return;
     try {
-      const invalid = find('input[data-edit]:invalid');
-      if (invalid) {
-        invalid.closest('details')?.setAttribute('open', '');
-        invalid.focus();
-        throw new Error('Controlla i valori numerici. Usa millisecondi interi.');
+      if (!restoreOriginal) {
+        const invalid = find('input[data-edit]:invalid');
+        if (invalid) {
+          invalid.closest('details')?.setAttribute('open', '');
+          invalid.focus();
+          throw new Error('Controlla i valori numerici. Usa millisecondi interi.');
+        }
+        checkDraft(snapshot, draft, replacing);
+        if (replacing && !window.confirm('Sostituire tempi e correzioni storiche ed eliminare la mappa della base in tutte le scalette?')) return;
       }
-      checkDraft(snapshot, draft, replacing);
-      if (replacing && !window.confirm('Sostituire tempi e correzioni storiche ed eliminare la mappa della base in tutte le scalette?')) return;
       busy = true;
       root.inert = true;
       say('Salvataggio in corso…');
-      await save(mapping || replacing ? 'PUT' : doc ? 'PATCH' : 'POST', draft);
+      if (restoreOriginal) await save('DELETE');
+      else await save(mapping || replacing ? 'PUT' : doc ? 'PATCH' : 'POST', draft);
       if (signal.aborted) return;
       busy = false;
       root.inert = false;
@@ -570,7 +583,8 @@ export function karaokeEditor(root, { mapping, snapshot, api, escape, player, so
 
   root.addEventListener('click', event => {
     const button = event.target.closest('button');
-    if (!button || button.disabled || busy || button.closest('[data-gap]')) return;
+    // Il clic che ha montato l'editor può ancora propagarsi dalla vista precedente.
+    if (!button || !root.contains(button) || button.disabled || busy || button.closest('[data-gap]')) return;
     grouped = null;
     try { action(button); } catch (error) { say(error.message); }
   }, { signal });

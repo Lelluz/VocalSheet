@@ -8,7 +8,7 @@ import { formatDuration } from './model.js';
 import { icon, refreshIcons } from './icons.js';
 
 const labels = { manual: 'Manuale', ai: 'AI', ...timingSources };
-const states = { verified: 'Verificata', unverified: 'Da verificare', incompatible: 'Incompatibile', absent: 'Assente' };
+const states = { verified: 'Verificata', unverified: 'Da verificare', absent: 'Assente' };
 const time = ms => ms === null ? '—' : (ms / 1000).toFixed(3) + ' s';
 
 export function timingLabel(summary) {
@@ -43,17 +43,18 @@ function savedView(snapshot, escape) {
   const { document: doc, lyrics, map, expected } = snapshot;
   if (!doc) return '<p>Nessuna sincronizzazione salvata.</p><div class="lyrics-text" tabindex="0">' + escape(lyrics) + '</div>';
   const original = !expected.original ? 'absent' : expected.original.hash === doc.recording.hash ? 'verified' : 'unverified';
-  const base = !expected.instrumental ? 'absent' : map?.status || 'unverified';
+  const base = !expected.instrumental ? 'Assente' : map?.status === 'verified' ? 'Personalizzata'
+    : map?.status === 'incompatible' ? 'Incompatibile · Solo ascolto' : 'Tempi originali';
   return `<h3>Tempi salvati · revisione ${doc.revision}</h3>
     <p>${escape(labels[doc.origin.source])}${doc.origin.externalId ? ' · ' + escape(doc.origin.externalId) : ''} · Testo rev. ${doc.textRevision} · Ritardo ${doc.offsetMs} ms</p>
     ${timingCredits(doc.origin, escape)}
-    <p>Traccia con voce · ${states[original]} &nbsp; Base · ${states[base]}</p>
+    <p>Traccia con voce · ${states[original]} &nbsp; Base · ${base}</p>
     ${original !== 'verified' ? '<p>I tempi restano riferiti alla registrazione storica.</p>' : ''}
     ${timingSummary(doc, lyrics, timeline(lyrics, doc))}
     ${timingRows(lyrics, doc, escape)}
     ${doc.pauses.length ? `<details><summary>Pause esplicite · ${doc.pauses.length}</summary>
       ${doc.pauses.map(pause => `<p>${time(pause.start)} – ${time(pause.end)}</p>`).join('')}</details>` : ''}
-    ${map?.segments.length ? `<details><summary>Mappa della base · revisione ${map.revision}</summary>
+    ${map?.segments.length ? `<details><summary>Ancoraggi della base${map.status === 'verified' ? '' : ' non attivi'} · revisione ${map.revision}</summary>
       ${map.segments.map(segment => `<p>Originale ${time(segment[0][0])} – ${time(segment.at(-1)[0])}
         <br>Base ${time(segment[0][1])} – ${time(segment.at(-1)[1])} · ${segment.length} ancoraggi
         <br>${segment.map(([x, y]) => time(x) + ' → ' + time(y)).join(' · ')}</p>`).join('')}</details>` : ''}

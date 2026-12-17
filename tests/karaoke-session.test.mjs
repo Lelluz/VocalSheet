@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { savedVerses } from '../src/karaoke-alignment.js';
-import { checkDraft, editPart, emptyLine, mapDraft, moveSelection, originalTime, putLine, timeline,
+import { backingTime, checkDraft, editPart, emptyLine, mapDraft, moveSelection, originalTime, putLine, timeline,
   timingDraft, transferPosition } from '../src/karaoke-session.js';
 import { exportLrc } from '../src/karaoke.js';
 
@@ -51,6 +51,26 @@ test('spostamento senza deformare pause, frammenti o estremi ignoti', () => {
   assert.throws(() => checkDraft(snapshot, moveSelection(draft, 2, 2, 100)), /sovrapposti/);
   assert.throws(() => checkDraft(snapshot, moveSelection(draft, 2, 3, -1200)), /durata/);
   assert.throws(() => editPart(draft.lines[0], 'words', fragment, 'end', 2250), /frammento/);
+});
+
+test('tempi diretti nelle due direzioni, senza mappa o con ancoraggi non verificati', () => {
+  const proposal = { ...mapDraft(), segments: [[[200, 300], [2000, 2500]]] };
+  for (const map of [null, proposal]) {
+    const data = { ...snapshot, map };
+    for (const ms of [0, 1200.75, 13500, 17999]) {
+      assert.equal(backingTime(map, ms), ms);
+      assert.equal(originalTime(data, 'instrumental', ms), ms);
+      for (const role of ['original', 'instrumental']) assert.deepEqual(transferPosition(data, role, ms), { time: ms });
+    }
+    const solo = { ...data, expected: { ...expected, original: null } };
+    assert.equal(originalTime(solo, 'instrumental', 1200), 1200);
+    assert.equal(originalTime(solo, 'original', 1200), null);
+    assert.equal(originalTime({ ...data, document: null }, 'instrumental', 1200), null);
+    assert.equal(backingTime(map, NaN), null);
+  }
+  const incompatible = { ...snapshot, map: { ...proposal, status: 'incompatible' } };
+  assert.equal(backingTime(incompatible.map, 1200), null);
+  for (const role of ['original', 'instrumental']) assert.deepEqual(transferPosition(incompatible, role, 1200), { time: null });
 });
 
 test('mappa, lacune e ripresa proposta, registrazione rimossa o diversa, identità per hash', () => {

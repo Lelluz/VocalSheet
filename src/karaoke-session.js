@@ -158,19 +158,27 @@ export function verseHTML(lyrics, verse, word, escape) {
     + '</mark>' + escape(lyrics.slice(word.to, verse.to));
 }
 
+// Una proposta non verificata resta disponibile nell'editor. Solo una mappa
+// verificata sostituisce i tempi diretti, anche dove lascia una lacuna.
+export function backingTime(map, ms, inverse = false) {
+  if (!Number.isFinite(ms) || map?.status === 'incompatible') return null;
+  return map?.status === 'verified' ? mappedTime(map, ms, inverse) : ms;
+}
+
 export function originalTime(snapshot, role, ms) {
   const doc = snapshot?.document;
   if (!doc || !Number.isFinite(ms)) return null;
-  if (role === 'instrumental') return mappedTime(snapshot.map, ms, true);
+  if (role === 'instrumental') return snapshot.expected.instrumental ? backingTime(snapshot.map, ms, true) : null;
   return snapshot.expected.original?.hash === doc.recording.hash ? ms : null;
 }
 
 export function transferPosition(snapshot, target, ms) {
   const { document: doc, expected, map } = snapshot;
-  if (!doc || doc.recording.hash !== expected.original?.hash || map?.status !== 'verified') return { time: null };
+  if (!expected.original || !expected.instrumental || !Number.isFinite(ms)) return { time: null };
+  if (map?.status === 'verified' && doc?.recording.hash !== expected.original.hash) return { time: null };
   const inverse = target === 'original';
-  const time = mappedTime(map, ms, inverse);
-  if (time !== null) return { time };
+  const time = backingTime(map, ms, inverse);
+  if (time !== null || map?.status !== 'verified') return { time };
   // Prefer the next covered phrase, then the beginning of the final segment.
   const next = map.segments.find(segment => segment[0][Number(inverse)] > ms) ?? map.segments.at(-1);
   return { time: null, suggestion: next[0][Number(!inverse)] };

@@ -98,6 +98,7 @@
   .k-notice { text-align: center; color: var(--accent); margin-bottom: 8px; }
   .k-tools { gap: 8px; padding-block: 4px; }
   .k-tools .k-short { display: none; }
+  .k-tools #k-adapted { font-size: 12px; }
   .k-listening .icon { width: 16px; height: 16px; }
   .k-listening .lucide-chevron-down { width: 14px; }
   .k-listening[aria-expanded="true"] .lucide-chevron-down { transform: rotate(180deg); }
@@ -182,6 +183,9 @@
   .k-summary .k-status { order: 1; width: 100%; justify-content: center; margin: 0; }
   .k-tools .button span { display: none; }
   .k-tools .button .k-short { display: inline; }
+  .k-tools #k-adapted {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent); overflow: hidden; font-size: 0;
+  }
 }
 @media screen and (max-width: 700px) {
   .k-bar { padding: 10px 12px; gap: 6px; }
@@ -200,6 +204,7 @@
   .karaoke .square-button { min-width: 34px; width: 34px; }
   .k-bar [data-save] { max-width: 90px; }
   .k-bar [data-save] .icon { display: none; }
+  .k-bar:has([data-save]) h2 { white-space: normal; line-height: 1.2; }
   .k-section { padding: 10px; }
   .k-pair { grid-template-columns: 1fr 1fr 32px; gap: 6px; }
   .k-pair strong { grid-column: 1 / -1; }

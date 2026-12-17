@@ -5,10 +5,11 @@
 ## Cantare
 
 - Usa il player in basso. Se il brano è già in ascolto nella stessa scaletta, rimangono posizione, versione e pitch temporaneo. Per cambiare il pitch salvato usa **PITCH**. Le frecce in alto o ← e → scorrono la scaletta senza avviare il nuovo brano. Fuori dai controlli, Spazio riproduce o mette in pausa.
+- Scegli **Base senza voce** e canta subito. Tutte le basi, caricate o generate, usano i tempi salvati dell’originale. A 30 secondi vedrai la stessa parola su entrambe le tracce, anche se una ha una coda più lunga. Il cambio in entrambe le direzioni conserva posizione, pausa o riproduzione. Le correzioni successive si applicano a entrambe le versioni.
 - Nel selettore sopra il testo scegli **Parole automatiche** (predefinita), **Parole precise** o **Frasi**. La scelta vale per tutto l’account. La [guida alle tre modalità](karaoke-canto.md) spiega quali tempi vengono stimati.
 - Leggi il verso in primo piano e fino a due versi successivi. La parola corrente è sottolineata e si colora mentre canti. Sotto il testo puoi controllare la provenienza dei tempi. L’attacco è incluso e la fine esclusa. Con il movimento ridotto l’evidenziazione è statica.
 - **Schermo intero** nasconde i comandi di preparazione. Usa di nuovo lo stesso pulsante o premi Esc per tornare alla vista normale. Su schermi stretti trovi i comandi abbreviati **Cerca tempi**, **Correggi** e **Base**.
-- Clicca o tocca un verso in primo piano o uno dei successivi per saltare al suo inizio. Da tastiera usa Tab e Invio. Se il player è in pausa rimane in pausa, altrimenti il canto prosegue dal verso scelto. Basta conoscere l’inizio della riga. Sulla base il salto è disponibile nei tratti coperti dalla mappa verificata.
+- Clicca o tocca un verso in primo piano o uno dei successivi per saltare al suo inizio. Da tastiera usa Tab e Invio. Se il player è in pausa rimane in pausa, altrimenti il canto prosegue dal verso scelto. Basta conoscere l’inizio della riga. Se hai personalizzato la sincronizzazione della base, il salto segue i tratti coperti.
 - **Testo integrale** comprende spazi, intestazioni e righe vuote. Anche qui puoi saltare cliccando sul testo. Se premi il tempo accanto al verso, parte anche l’ascolto. **Segui il canto** torna alla vista sincronizzata. Senza audio puoi ancora leggere.
 - In **Ascolto**, se il testo arriva prima della voce premi **Ritarda**. Se arriva dopo premi **Anticipa**. Ogni pressione sposta il testo di 50 ms. Puoi anche trascinare il cursore o scrivere il valore esatto da −2000 a +2000 ms. **Azzera** ripristina lo zero. La regolazione vale durante la riproduzione per tutti i brani fino all’uscita dal karaoke. Il pulsante chiuso mostra lo spostamento attivo. L’eventuale compensazione automatica del pitch è indicata separatamente. [Dettagli della riproduzione](audio.md#ascolto-in-karaoke).
 - **Esc** chiude prima il pannello o l’editor attivo. Uscendo da Karaoke ritrovi il foglio, la selezione, la pagina e lo zoom di partenza. La navigazione interna al karaoke è temporanea. Il player resta disponibile sull’ultima traccia.
@@ -52,26 +53,32 @@ In caso di errore il modulo resta aperto con la bozza e il confronto con la vers
 
 ## Adattare una base
 
-Salva almeno un punto sull’originale e collega la base. In **Adattamento della base**, usa le frecce di ascolto dei singoli punti oppure il player e **Usa posizione** nella colonna della traccia corrispondente. Ogni coppia contiene due posizioni dello stesso evento musicale in ms. Le coppie devono essere strettamente crescenti su entrambe le tracce. Ogni tratto ha almeno due coppie.
+Se senti uno sfasamento o la struttura musicale cambia, apri **Regola sincronizzazione base** (**Base** su schermi stretti). Il comando è disponibile con tempi salvati e base collegata. **Precompila ancoraggi** propone inizio e fine dell’intervallo comune come punti di partenza. Puoi anche partire da **Aggiungi tratto**.
+
+Usa i pulsanti di ascolto dei singoli punti oppure il player e **Usa posizione** nella colonna della traccia corrispondente. Ogni coppia contiene due posizioni dello stesso evento musicale in ms. Le coppie devono essere strettamente crescenti su entrambe le tracce. Ogni tratto ha almeno due coppie.
 
 | Caso | Come impostare la prova |
 | --- | --- |
-| Stesso inizio e stesso andamento | **Usa tempi identici** propone l’intervallo comune fino alla traccia più corta. Verifica anche il finale. |
+| Stesso inizio e stesso andamento | Lascia i tempi originali. Non occorre aprire l’editor. |
 | La base anticipa di 2 s | Per esempio, abbina 30000 a 28000 e 60000 a 58000. Verifica altri punti e amplia la copertura con ancoraggi ascoltati. |
 | Velocità diversa | Due coppie determinano una scala e uno spostamento. Controlla almeno un terzo punto e inserisci altri ancoraggi per variazioni locali. |
 | Strofa tagliata, ripetizione ambigua o ritornello aggiunto | Termina il tratto prima della differenza. Usa **Aggiungi tratto** e riparti dove torna la corrispondenza. Nessun tempo viene estrapolato nella lacuna. |
 
-**Prova sulla base** usa in anteprima i tratti validi. Dopo l’ascolto di un tratto coperto seleziona **Verificata** e salva. Cambiare gli ancoraggi riporta la proposta a **Da verificare**. Scegli **Incompatibile** per lasciare la base disponibile per il solo ascolto. Durata, tipo di file e origine MDX non certificano la sincronia. L’audio rimane immutato.
+**Prova sulla base** usa in anteprima i tratti validi. Dopo l’ascolto di un tratto coperto seleziona **Verificata** e salva. Nel karaoke appare **Personalizzata** (un puntino su schermi stretti). Il cambio di versione converte la posizione nei due sensi. Nelle lacune il testo resta spento e il cambio mette in pausa, proponendo un punto coperto se disponibile.
 
-Durante il canto il cambio **Con voce / Base** converte la posizione nei due sensi e conserva pausa o riproduzione. Senza corrispondenza il player passa all’altra versione in pausa e propone un punto coperto se disponibile. Se rimuovi l’originale, una base verificata continua a funzionare anche dopo un ripristino. Una base diversa richiede una nuova mappa.
+Modificare gli ancoraggi richiede un nuovo ascolto per attivarli. Salvando con **Tempi originali** conservi la proposta e canti con i tempi diretti. Anche le proposte precedenti non verificate funzionano così. **Incompatibile** riserva la base al solo ascolto.
+
+Per eliminare gli ancoraggi o annullare la scelta **Incompatibile**, apri **Regola sincronizzazione base → Ripristina sincronizzazione originale** e conferma. La modifica vale per tutte le scalette. **Scarta modifiche** annulla solo le modifiche in bozza. Se rimuovi l’originale, la base continua a seguire i tempi salvati e l’eventuale adattamento anche dopo un ripristino da backup. Se sostituisci la base con un file diverso, torna ai tempi diretti.
 
 ## Formati e limiti
 
 Restano invariati [schema, revisioni e proiezione LRC](karaoke-fase2.md) e [archivio portabile](audio.md#contratto-del-backup-versione-2). Il backup .vsb conserva i tempi e la mappa salvati. L’LRC contiene solo gli inizi disponibili, arrotondati al centesimo dopo ritardo ed eventuale conversione. Le bozze, i cicli e la regolazione di ascolto non sono esportati.
 
-La forma d’onda mostra i picchi dell’intera traccia con voce. Se il browser non riesce a disegnarla puoi comunque usare il righello e i blocchi. Restano fuori da questa fase sincronia sillabica, adattamento automatico, generazione AI e video. La disponibilità dei cataloghi e la qualità musicale richiedono prove distinte. Restano valide le [misure della fase 1](karaoke-fase1.md).
+La forma d’onda mostra i picchi dell’intera traccia con voce. Se il browser non riesce a disegnarla puoi comunque usare il righello e i blocchi. Restano fuori da questa fase sincronia sillabica, rilevamento automatico di tagli o cambi di velocità, generazione AI e video. La disponibilità dei cataloghi e la qualità musicale richiedono prove distinte. Restano valide le [misure della fase 1](karaoke-fase1.md).
 
 ## Collaudo del 17 dicembre 2026
+
+Per la condivisione automatica dei tempi, le regressioni in Chromium usano una voce di 17 s e una base di 16,92 s. Controllano le tre modalità, la posizione e la parola durante il cambio, il salto mentre la base si carica, le modifiche successive, le proposte inattive e il ripristino da tastiera. Una prova separata con consegna MDX simulata ha verificato il passaggio WAV/MP3 e il ripristino della sola base da archivio senza mappa. Nessuna inferenza MDX reale.
 
 I [test del modello](../tests/karaoke-session.test.mjs) verificano occorrenze, intervalli, lacune e spostamenti con parole, frammenti e pause. Le [prove in Chromium](../tests/browser/karaoke-live.spec.mjs) usano il server HTTP locale, SQLite, media, account e profili temporanei, con toni WAV e audio silenziato. Una risposta LRCLIB simulata fornisce tre inizi. Il secondo brano parte dal testo e dalla registrazione. Il collaudo completa le righe, corregge una parola, riapre senza cataloghi, prova le due versioni e riproduce la sola base dopo rimozione dell’originale e ripristino .vsb. Il conflitto usa due schede. La perdita della risposta dopo il commit, il buffering e il cambio di visibilità sono simulati. I test su fogli e PDF controllano anteprima, contenuto inviato alla stampa e download, senza stampante fisica.
 

@@ -27,7 +27,7 @@ const play = async page => {
   await page.waitForFunction(() => !document.querySelector('audio').paused);
 };
 
-async function songWithWords(backend) {
+async function songWithWords(backend, { adapted = true } = {}) {
   const client = await prepare(backend);
   const lyrics = 'Sento il mare cambiare colore\nResta con me, ancora un po’\nSento il mare cambiare colore\nLa città si sveglia';
   const lines = savedVerses(lyrics).map(emptyLine);
@@ -45,13 +45,145 @@ async function songWithWords(backend) {
     offsetMs: 100, lines, pauses: [{ start: 8500, end: 9900 }] };
   expect((await client.request('/songs/fixture', { method: 'PATCH', body: { lyrics } })).status).toBe(200);
   expect(await upload(backend, client, '/songs/fixture/audio/original', wav(17))).toBe(200);
-  expect(await upload(backend, client, '/songs/fixture/audio/instrumental', wav(19))).toBe(200);
+  expect(await upload(backend, client, '/songs/fixture/audio/instrumental', wav(adapted ? 19 : 16.92))).toBe(200);
   const get = () => readTiming(backend.db, backend.admin.id, 'fixture');
   expect((await client.request(timing, { method: 'POST', body: { expected: get().expected, content } })).status).toBe(200);
+  if (!adapted) return get;
   const map = { version: 1, method: 'manual', status: 'verified', segments: [[[0, 500], [16000, 18500]]] };
   expect((await client.request(timing + '/map', { method: 'PUT', body: { expected: get().expected, content: map } })).status).toBe(200);
   return get;
 }
+
+test('base immediata nelle tre modalità, cambio in pausa e in ascolto e correzioni condivise', async ({ context, page }, testInfo) => {
+  const backend = await attachBackend(context);
+  try {
+    const get = await songWithWords(backend, { adapted: false });
+    const before = get();
+    const writes = [];
+    page.on('request', request => {
+      if (request.url().includes(timing) && request.method() !== 'GET') writes.push(request.method());
+    });
+    await page.goto('/'); await login(page); await open(page);
+    const version = page.getByLabel('Versione audio');
+    const mode = page.getByLabel('Modalità di canto');
+    const audio = page.locator('audio');
+    const position = () => audio.evaluate(a => a.currentTime);
+    const word = page.locator('[data-cues] mark');
+    const gap = page.locator('[data-gap]');
+    await expect(page.locator('.karaoke')).not.toContainText(/da verificare|personalizzata/i);
+    await setTime(page, 2950);
+    for (const role of ['instrumental', 'original', 'instrumental']) {
+      await version.selectOption(role);
+      await expect.poll(position).toBeCloseTo(2.95, 3);
+      await expect(audio).toHaveJSProperty('paused', true);
+      await expect(word).toHaveText('cambiare');
+      expect(await word.evaluate(node => parseFloat(node.style.getPropertyValue('--sweep')))).toBeCloseTo(50, 1);
+      await expect(gap).toBeEmpty();
+    }
+    await setTime(page, 4700);
+    await expect(word).toHaveText('colore');
+    await expect(page.locator('[data-guide]')).toContainText('stimata');
+    await mode.selectOption('lines');
+    await expect(page.locator('.singing')).toContainText('Sento');
+    await expect(word).toHaveCount(0);
+    await mode.selectOption('precise');
+    await expect(word).toHaveCount(0);
+    await page.locator('[data-cues] button').nth(1).press('Enter');
+    await expect.poll(position).toBeCloseTo(5.6, 3);
+    await page.locator('[data-full]').click();
+    await page.locator('[data-full-text] [data-verse-start]').first().click();
+    await expect.poll(position).toBeCloseTo(.3, 3);
+    await page.locator('[data-full]').click();
+    await setTime(page, 1900);
+    await play(page);
+    for (const role of ['original', 'instrumental']) {
+      const start = await position();
+      await version.selectOption(role);
+      await expect(audio).toHaveJSProperty('paused', false);
+      await expect.poll(position).toBeGreaterThan(start);
+      await expect(word).toHaveText('cambiare');
+      await expect(gap).toBeEmpty();
+    }
+    await setTime(page, 2950);
+    await page.screenshot({ path: testInfo.outputPath('base-automatica.png') });
+    expect(get()).toEqual(before);
+    expect(writes).toEqual([]);
+    await page.locator('[data-manual]').click();
+    await page.locator('summary').filter({ hasText: 'Ritardo e spostamento' }).click();
+    await fill(page, '[data-offset]', 1100);
+    await save(page);
+    await version.selectOption('instrumental');
+    await setTime(page, 1300);
+    await expect(word).toHaveText('Sento');
+    expect(writes).toEqual(['PATCH']);
+    expect(get().map).toBeNull();
+    expect(get().expected.mapRevision).toBe(before.expected.mapRevision);
+  } finally { await context.close(); await backend.close(); }
+});
+
+test('cambio immediato prima della lettura dei tempi e salto a un verso mentre si carica la base', async ({ context, page }) => {
+  const backend = await attachBackend(context);
+  try {
+    const get = await songWithWords(backend, { adapted: false });
+    await page.goto('/'); await login(page); await open(page);
+    await setTime(page, 2950);
+    await page.keyboard.press('Escape');
+    const detail = Promise.withResolvers(), media = Promise.withResolvers();
+    await context.route('**/api' + timing, async route => { await detail.promise; await route.fallback(); });
+    await context.route('**/api/audio/' + get().expected.instrumental.id, async route => { await media.promise; await route.fallback(); });
+    await page.locator('[data-action="karaoke"]').press('Enter');
+    await page.getByLabel('Versione audio').selectOption('instrumental');
+    detail.resolve();
+    await expect(page.locator('[data-cues] mark')).toHaveText('cambiare');
+    await page.locator('[data-cues] button').nth(1).press('Enter');
+    media.resolve();
+    await expect.poll(() => page.locator('audio').evaluate(a => a.currentTime)).toBeCloseTo(5.6, 3);
+    await expect(page.locator('audio')).toHaveJSProperty('paused', true);
+    await expect(page.locator('[data-gap]')).toBeEmpty();
+    expect(get().map).toBeNull();
+  } finally { await context.close(); await backend.close(); }
+});
+
+test('ripristino da tastiera elimina solo la mappa e riattiva subito i tempi originali', async ({ context, page }, testInfo) => {
+  const backend = await attachBackend(context);
+  try {
+    const get = await songWithWords(backend);
+    const before = get();
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.goto('/'); await login(page); await open(page);
+    const adapt = page.getByRole('button', { name: 'Regola sincronizzazione base', exact: true });
+    const reset = page.getByRole('button', { name: 'Ripristina sincronizzazione originale' });
+    const version = page.getByLabel('Versione audio');
+    const position = () => page.locator('audio').evaluate(a => a.currentTime);
+    await expect(adapt).toHaveAccessibleDescription('Personalizzata');
+    await setTime(page, 2950);
+    await version.selectOption('instrumental');
+    await expect.poll(position).toBeCloseTo(3.81875, 3);
+    await adapt.press('Enter');
+    await expect(page.locator('[data-problem]')).toBeEmpty();
+    await page.screenshot({ path: testInfo.outputPath('regola-base.png') });
+    page.once('dialog', dialog => dialog.dismiss());
+    await reset.press('Enter');
+    expect(get()).toEqual(before);
+    page.once('dialog', dialog => dialog.accept());
+    await reset.press('Enter');
+    await expect(adapt).toHaveAccessibleDescription('');
+    await expect(version).toHaveValue('instrumental');
+    await expect.poll(position).toBeCloseTo(3.81875, 3);
+    await page.locator('[data-cues] button').first().press('Enter');
+    await expect.poll(position).toBeCloseTo(.3, 3);
+    await expect(page.locator('[data-cues] mark')).toHaveText('Sento');
+    expect(get()).toEqual({ ...before, map: null, expected: { ...before.expected, mapRevision: before.expected.mapRevision + 1 } });
+    await page.reload(); await open(page);
+    await setTime(page, 2950);
+    await version.selectOption('instrumental');
+    await expect.poll(position).toBeCloseTo(2.95, 3);
+    await expect(page.locator('[data-cues] mark')).toHaveText('cambiare');
+    await adapt.click();
+    await expect(reset).toHaveCount(0);
+    await expect(page.locator('[data-problem]')).toBeEmpty();
+  } finally { await context.close(); await backend.close(); }
+});
 
 test('colore sul tempo del player, pausa, latenza, base, ritorno e preferenza privata', async ({ context, page }, testInfo) => {
   const backend = await attachBackend(context);
@@ -611,7 +743,7 @@ test('due brani in scaletta, LRCLIB simulato e marcatura manuale, riapertura off
       if (restored) expect(await upload(backend, client, '/restore/archive', archive, true)).toBe(200);
       await page.reload(); await open(page);
       await page.locator('[data-next]').click();
-      await expect(page.locator('[data-adapt]')).toContainText('verificata');
+      await expect(page.locator('[data-adapt]')).toHaveAccessibleDescription('Personalizzata');
       await expect(role).toHaveValue('instrumental');
       await page.locator('[data-cues]').getByText('Ancora qui').click();
       await expect.poll(() => audio.evaluate(a => a.currentTime)).toBeCloseTo(6.6, 2);
@@ -797,6 +929,7 @@ test('identità della registrazione e correzione della mappa dopo la riapertura'
     await fill(page, last, 900);
     await save(page);
     await page.locator('[data-adapt]').click();
+    await expect(page.locator('[data-problem]')).toBeEmpty();
     await page.locator('[data-identity]').click();
     await page.locator('[data-sample="0"]').first().click();
     await page.waitForFunction(() => document.querySelector('audio').currentTime > .1);
@@ -814,6 +947,13 @@ test('identità della registrazione e correzione della mappa dopo la riapertura'
     await save(page);
     expect(get().map.status).toBe('unverified');
     expect(get().map.segments).toEqual([[[0, 100], [5000, 5000]]]);
+    await page.reload(); await open(page);
+    await setTime(page, 300);
+    await page.getByLabel('Versione audio').selectOption('instrumental');
+    await expect.poll(() => page.locator('audio').evaluate(a => a.currentTime)).toBeCloseTo(.3, 3);
+    await expect(page.locator('.singing')).toContainText('L’estate');
+    await expect(page.locator('[data-gap]')).toBeEmpty();
+    await expect(page.locator('[data-adapt]')).toHaveAccessibleDescription('');
     const previous = get().document;
     await client.request('/workspace');
     expect(await upload(backend, client, original, wav(7))).toBe(200);
