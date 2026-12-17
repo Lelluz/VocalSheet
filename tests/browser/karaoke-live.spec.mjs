@@ -78,7 +78,7 @@ test('SimpMusic da tastiera su mobile, confronto locale, annullamento e salvatag
     await paste.fill('Senza tempi');
     await select.selectOption('lrclib');
     await expect(paste).toBeHidden();
-    await expect(page.locator('#lyrics-search input')).toHaveValue('Riva - Isole - Porto');
+    await expect(page.locator('#lyrics-search input')).toHaveValue('Riva - Isole');
     await select.selectOption('simpmusic');
     expect(requests).toEqual([]);
     await compare.press('Enter');

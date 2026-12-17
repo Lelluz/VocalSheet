@@ -126,7 +126,7 @@ La risposta è `{source, requested, results}`. `requested` contiene i campi di r
 - `metadata` con i soli campi confermati fra `title`, `artist`, `album` e `duration`.
 - `status` fra `available`, `missing` e `instrumental`. Solo il primo ha `lyrics` non vuoto. `credits` vale `null` in assenza di attribuzione.
 
-LRCLIB preferisce `plainLyrics`, con ripiego su `syncedLyrics` senza marcatori temporali LRC. Il testo conserva spazi, strofe e ripetizioni, con terminatori LF e limite di 200000 caratteri. Tutti i campi sono dati esterni da rendere con `escape()`.
+LRCLIB preferisce `plainLyrics`, con ripiego su `syncedLyrics` senza marcatori temporali LRC. Il testo conserva spazi, strofe e ripetizioni, con terminatori LF e limite di 200000 caratteri. Solo per titolo, artista e album il connettore riconosce i valori separati da U+001F, elimina i duplicati e unisce i valori distinti con ` / ` prima della validazione. Tutti i campi sono dati esterni da rendere con `escape()`.
 
 La POST ordinaria non accetta opzioni temporali. `POST /api/lyrics/timing` aggiunge il [parser della fase 1](../server/lyrics/timing.mjs) ai medesimi client e limiti. Un `syncedLyrics` malformato lascia utilizzabile il `plainLyrics` valido. Entrambe le ricerche sono di sola lettura.
 
@@ -157,7 +157,11 @@ Un 404 di queste tre ricerche restituisce `results: []`. Con HTTP 200 il campo p
 
 ### Dalla ricerca alla bozza
 
-**Cerca online** e **Cerca testo** condividono [un campo unico](../src/lyrics-search.js). Ogni apertura parte dalla ricerca libera di LRCLIB. Per Better Lyrics, QQ Music e KuGou il campo accetta il solo titolo oppure `Titolo - Artista - Album`, con album facoltativo e trattini circondati da spazi. Per il brano esistente si precompila il campo con i dati dell’editor e l’eventuale album dal catalogo. Se la stringa resta invariata si conservano i valori originali per le fonti che li richiedono separati, anche in presenza di trattini. Queste fonti ricevono anche l’eventuale durata dall’originale o dal catalogo.
+**Cerca online**, **Cerca testo** e **Cerca sincronizzazione online** condividono [un campo unico](../src/lyrics-search.js). Ogni apertura parte dalla ricerca libera di LRCLIB. Per un brano esistente si propone `Titolo - Artista` senza ripetere l’artista già indicato nel titolo. Si usano i dati della bozza per la ricerca del testo e quelli salvati per i tempi. Se è disponibile l’ID LRCLIB di `lyricsOrigin` e la versione manca dall’elenco, **Cerca la versione importata** avvia una ricerca esplicita col solo ID.
+
+Il [confronto locale](../src/lyrics-ranking.js) dei risultati LRCLIB per un brano esistente mette in testa la **Versione importata** con lo stesso ID. Seguono le versioni con testo disponibile o, nella ricerca dei tempi, con versi temporizzati. Si confrontano titolo, artista, album, vicinanza della durata e uguaglianza delle parole normalizzate. Per i tempi si confronta la trascrizione sincronizzata. A parità si mantiene l’ordine della fonte. Nessun testo personale viene inviato. L’ID identifica la voce di catalogo e la registrazione va comunque verificata all’ascolto.
+
+Per Better Lyrics, QQ Music e KuGou il campo accetta il solo titolo oppure `Titolo - Artista - Album`, con album facoltativo e trattini circondati da spazi. Il cambio di fonte aggiunge l’eventuale album del brano o del catalogo solo se l’utente non ha modificato la ricerca. Se la stringa resta invariata si conservano i valori originali anche in presenza di trattini. Queste fonti ricevono anche l’eventuale durata dall’originale o dal catalogo.
 
 Un cambio di fonte o criteri annulla la richiesta. L’identità del controller e la generazione della sessione proteggono dalle risposte tardive. Il client applica i secondi di `Retry-After` per servizio anche riaprendo il pannello, senza ripetere chiamate.
 

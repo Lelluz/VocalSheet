@@ -8,6 +8,56 @@ import { parseTiming } from '../../server/lyrics/timing.mjs';
 import { createLyricsSearch } from '../../server/lyrics/index.mjs';
 import { readWorkspace } from '../../server/db.mjs';
 
+test('Misty, ricerca breve e accesso esplicito alla versione LRCLIB importata fuori elenco', async ({ page, context }) => {
+  const calls = [];
+  const song = { title: 'Misty', artist: 'Sarah Vaughan', album: 'Vaughan And Violins',
+    lyricsOrigin: { source: 'lrclib', externalId: '37' } };
+  const track = { id: 37, trackName: song.title, artistName: song.artist, albumName: song.album,
+    duration: 5, instrumental: false, syncedLyrics: source };
+  const backend = await attachBackend(context, { findLyrics: createLyricsSearch({
+    now: () => calls.length * 1500,
+    fetchImpl: async url => {
+      calls.push(url.pathname + url.search);
+      if (url.pathname === '/api/get/37') return Response.json(track);
+      return Response.json([{ ...track, id: 42, duration: 200 }, { ...track, id: 43 }]);
+    },
+  }) });
+  try {
+    const client = await prepare(backend);
+    expect((await client.request(path, { method: 'PATCH', body: song })).status).toBe(200);
+    await page.goto('/'); await login(page);
+    await page.locator('[data-action="view-library"]').click();
+    await page.locator('[data-action="edit-song"]').click();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.locator('[data-action="song-timing"]').press('Enter');
+    await page.locator('[data-online]').press('Enter');
+    const field = page.locator('#lyrics-search input');
+    const lookup = page.getByRole('button', { name: /Cerca la versione importata · ID 37/ });
+    const select = page.getByLabel('Fonte dei tempi');
+    await expect(field).toHaveValue('Misty - Sarah Vaughan');
+    await select.selectOption('qq');
+    await expect(lookup).toBeHidden();
+    await expect(field).toHaveValue('Misty - Sarah Vaughan - Vaughan And Violins');
+    await select.selectOption('lrclib');
+    expect(calls).toEqual([]);
+    await field.press('Enter');
+    const rows = page.locator('.lyrics-results article');
+    await expect(rows.first()).toContainText('LRCLIB · 43');
+    await expect(rows).toHaveCount(2);
+    await lookup.press('Enter');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('37 · Versione importata');
+    await expect(page.locator('[data-preview]')).toBeFocused();
+    expect(await page.locator('.modal-content').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-jump]')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-preview]')).toBeFocused();
+    expect(calls).toEqual(['/api/search?q=Misty+-+Sarah+Vaughan', '/api/get/37']);
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0].timing).toBeUndefined();
+  } finally { await backend.close(); }
+});
+
 test('tempi online, ascolto, bozza, riapertura, LRC, conferma superata in due schede', async ({ page, context }) => {
   const urls = [];
   const backend = await attachBackend(context, { findLyrics: createLyricsSearch({ fetchImpl: async url => {

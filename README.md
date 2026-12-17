@@ -115,6 +115,8 @@ To compare versions, select **Better Lyrics**, **QQ Music** or **KuGou**. In the
 - **New song** — Select the eye icon (**Anteprima**) to check the edition and credits. Choose **Verifica e modifica**, confirm any missing details, optionally select the active setlist and press **Salva in libreria**.
 - **Existing song** — Select the pencil on the library card and choose **Cerca testo**. Keep your credits, use the supplied ones or combine them. **Sostituisci nell’editor** changes the draft. **Salva modifiche** updates every setlist that uses the song.
 
+For existing songs, both lyrics and timing searches start with `Title - Artist` on LRCLIB. You can add the album to narrow the search. If VocalSheet has the LRCLIB ID, **Cerca la versione importata** retrieves that edition directly. When it appears in the list, it comes first with the label **Versione importata**. Other results are ranked locally using the words, title, artist, album and recording length. Timing searches favor versions with timed lines. Check the recording even when the ID matches.
+
 VocalSheet sends only the metadata needed for each search you request. Better Lyrics, QQ Music and KuGou share one service and rate limit. Some searches require a key that VocalSheet does not supply. Try LRCLIB or enter the lyrics manually. See the [provider checks and limits](docs/piano-ricerca-testi.md).
 
 Use material you have permission to store, edit, print and export. **Crediti / copyright** appears on screen and on exported sheets. **Modifica cover** accepts JPEG, PNG or WebP up to 5 MiB. Saved covers stay in your account’s local database.

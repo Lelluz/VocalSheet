@@ -3,6 +3,13 @@ import { stripLrcTimes } from './timed-text.mjs';
 
 const validId = id => Number.isSafeInteger(id) && id > 0;
 
+// Alcune edizioni ripetono i tag separandoli con U+001F (Unit Separator).
+function tag(value) {
+  if (typeof value !== 'string' || value.length > 2000 || !value.includes('\u001f')
+    || /[\u0000-\u001e\u007f]/.test(value)) return value;
+  return [...new Set(value.split('\u001f').map(part => part.trim()).filter(Boolean))].join(' / ');
+}
+
 function plainText(track) {
   const { plainLyrics, syncedLyrics } = track;
   if (plainLyrics != null && typeof plainLyrics !== 'string') throw invalidResponse();
@@ -19,8 +26,8 @@ function plainText(track) {
 function record(track, parseTiming, expectedId) {
   if (!validId(track?.id) || (expectedId && String(track.id) !== expectedId)
     || typeof track.instrumental !== 'boolean') throw invalidResponse();
-  const result = lyricsResult('lrclib', { externalId: String(track.id), title: track.trackName,
-    artist: track.artistName, album: track.albumName, duration: track.duration,
+  const result = lyricsResult('lrclib', { externalId: String(track.id), title: tag(track.trackName),
+    artist: tag(track.artistName), album: tag(track.albumName), duration: track.duration,
     instrumental: track.instrumental, lyrics: plainText(track) });
   if (!result.metadata.title || !result.metadata.artist) throw invalidResponse();
   if (parseTiming) result.timing = parseTiming(result, track.syncedLyrics);

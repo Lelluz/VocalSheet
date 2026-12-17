@@ -1,6 +1,7 @@
 import { formatDuration, isLyricsOrigin, songDuration } from './model.js';
 import { icon, refreshIcons } from './icons.js';
 import { bindSearchStatus } from './loading.js';
+import { lrclibTerm, rankLrclib } from './lyrics-ranking.js';
 
 export const lyricsSources = { lrclib: 'LRCLIB', 'better-lyrics': 'Better Lyrics', qq: 'QQ Music', kugou: 'KuGou' };
 export const timingSources = { ...lyricsSources, simpmusic: 'SimpMusic' };
@@ -56,7 +57,10 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   if (song?.audio?.original?.source === 'deezer') catalogs.reverse();
   const duration = song && (songDuration(song) || catalogs.find(track => track?.duration)?.duration);
   const albumHint = fields.album || catalogs.find(track => track?.album)?.album;
-  const initial = [fields.title, fields.artist, albumHint].filter(Boolean).join(' - ').trim();
+  const initial = lrclibTerm(fields);
+  const structured = [fields.title, fields.artist, albumHint].filter(Boolean).join(' - ').trim();
+  const originId = fields.lyricsOrigin?.source === 'lrclib' ? fields.lyricsOrigin.externalId : null;
+  let edited = false;
   let request, timer, previewButton, disposePreview;
   const find = selector => root.querySelector(selector);
   root.innerHTML = `<div class="lyrics-search">
@@ -70,6 +74,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
         <button type="submit" class="button primary">${icon('search')} <span></span></button>
       </div>
       <p id="lyrics-format"></p>
+      ${originId ? `<button type="button" class="text-button" data-origin-search>${icon('search')} Cerca la versione importata · ID ${escape(originId)}</button>` : ''}
       ${timingPreview ? simpMusicFields(song, escape) : ''}
       <div class="search-feedback">
         <div class="lyrics-message" role="status"></div>
@@ -84,6 +89,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   const form = find('form'), field = form.elements.q, select = form.elements.source, submit = find('[type="submit"]');
   const paste = find('[data-simpmusic]'), lrc = form.elements.lrc, compare = paste?.querySelector('button');
   const stop = find('[data-stop]'), message = find('.lyrics-message');
+  const byId = find('[data-origin-search]');
   const list = find('.lyrics-results'), preview = find('.lyrics-preview'), panel = find('.lyrics-search');
   const setSearchStatus = bindSearchStatus({ status: message, results: list, cancel: stop, field, submit });
   const wait = () => Math.ceil(((deadlines.get(service(select.value)) || 0) - Date.now()) / 1000);
@@ -92,7 +98,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     const source = select.value;
     if (source === 'lrclib') return { source, q: term };
     // I dati dell’editor possono già contenere trattini nel titolo o nell’artista.
-    const [title, artist, ...rest] = term === initial && fields.title && fields.artist
+    const [title, artist, ...rest] = term === structured && fields.title && fields.artist
       ? [fields.title, fields.artist, albumHint] : term.split(/\s+[-–—]\s+/);
     const album = rest.join(' - ');
     return { source, title, ...(artist ? { artist } : {}), ...(album ? { album } : {}),
@@ -109,6 +115,12 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
       compare.disabled = !local || Boolean(request);
     }
     submit.disabled = local || seconds > 0;
+    if (byId) {
+      const entry = history.get('lrclib');
+      byId.hidden = select.value !== 'lrclib' || (entry?.term === field.value.trim()
+        && entry.results.some(item => item.externalId === originId));
+      byId.disabled = Boolean(request) || seconds > 0;
+    }
     submit.querySelector('span').textContent = 'Cerca';
     const free = local || select.value === 'lrclib';
     field.placeholder = free ? 'Titolo, artista o album…' : 'Titolo - Artista - Album';
@@ -125,7 +137,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
 
   function details({ source, metadata, status, credits, externalId, timing }) {
     return `<div class="lyrics-info">
-      <span class="eyebrow">${lyricsSources[source]}${externalId ? ' · ' + escape(externalId) : ''} · ${availability[status]}</span>
+      <span class="eyebrow">${lyricsSources[source]}${externalId ? ' · ' + escape(externalId) : ''}${originId && source === 'lrclib' && externalId === originId ? ' · Versione importata' : ''} · ${availability[status]}</span>
       <strong>${escape(metadata.title || 'Titolo non confermato')}</strong>
       <span>${escape(metadata.artist || 'Artista non confermato')}</span>
       <small>${escape(metadata.album || 'Album non confermato')} · ${metadata.duration === undefined ? 'Durata non confermata' : formatDuration(metadata.duration)}</small>
@@ -154,9 +166,11 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     event.preventDefault();
     if (request || wait() > 0) return;
     const local = select.value === 'simpmusic';
+    const lookup = event.currentTarget === byId;
     const term = field.value.trim();
-    if (!local && !term) return showResults('Inserisci un titolo, un artista o un album.');
-    const input = local ? { source: 'simpmusic', lrc: lrc.value } : query(term);
+    if (!lookup && !local && !term) return showResults('Inserisci un titolo, un artista o un album.');
+    const input = lookup ? { source: 'lrclib', externalId: originId }
+      : local ? { source: 'simpmusic', lrc: lrc.value } : query(term);
     const { source } = input;
     const controller = new AbortController();
     request = controller;
@@ -165,12 +179,19 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
       const data = await api.request(timingPreview ? '/lyrics/timing' : '/lyrics/search', { method: 'POST', body: input, signal: controller.signal });
       if (request !== controller) return;
       if (data?.source !== source || !Array.isArray(data.results) || data.results.length > 20 || (local && data.results.length !== 1)
+        || (lookup && (data.results.length !== 1 || data.results[0]?.externalId !== originId))
         || !data.results.every(item => validResult(item, source))) {
         throw new SyntaxError();
       }
-      if (!local) history.set(source, { term, query: input, results: data.results });
+      if (!local) {
+        const results = source === 'lrclib' && song ? rankLrclib(data.results, {
+          ...fields, album: albumHint, duration, originId, timing: Boolean(timingPreview),
+        }) : data.results;
+        history.set(source, { term, query: input, results });
+      }
       request = null;
       showResults();
+      if (lookup) (list.querySelector('button') || field).focus();
       if (local) openPreview(compare, data.results[0]);
     } catch (error) {
       if (request !== controller) return;
@@ -186,6 +207,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
         errors[error.code] || (error instanceof SyntaxError ? errors.LYRICS_INVALID : errors.LYRICS_UNAVAILABLE);
       showResults(reason + (history.has(source) ? ' Restano disponibili i risultati precedenti.' : ''));
       if (local) lrc.focus();
+      else if (lookup) field.focus();
       else if (wait() <= 0) submit.querySelector('span').textContent = 'Riprova';
     }
   }
@@ -239,7 +261,13 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   }
 
   form.onsubmit = search;
-  form.oninput = () => { cancel(); showResults(); };
+  if (byId) byId.onclick = search;
+  form.oninput = event => {
+    if (event.target === field) edited = true;
+    if (event.target === select && !edited) field.value = select.value === 'lrclib' ? initial : structured;
+    cancel();
+    showResults();
+  };
   stop.onclick = () => { cancel(); showResults('Ricerca annullata.'); (select.value === 'simpmusic' ? compare : submit).focus(); };
   if (back) find('[data-back]').onclick = back;
   panel.onclick = event => {
@@ -254,6 +282,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
       cancel();
       select.value = button.dataset.history;
       field.value = history.get(select.value).term;
+      edited = field.value !== (select.value === 'lrclib' ? initial : structured);
       showResults();
       select.focus();
     }

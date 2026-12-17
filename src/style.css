@@ -601,6 +601,7 @@
 .lyrics-search-row [hidden] { display: none; }
 .lyrics-search-row input[hidden] + select { grid-column: 1 / -1; }
 .lyrics-search-row .button { min-width: 104px; }
+[data-origin-search] { margin-top: 8px; min-height: 32px; text-align: left; }
 #lyrics-format:not(:empty) { margin-top: 8px; }
 #lyrics-format, .lyrics-hint, .lyrics-limit, .lyrics-preview p, .lyrics-info small {
   font-size: 12px; line-height: 1.6; color: var(--muted);

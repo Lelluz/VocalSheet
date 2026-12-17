@@ -98,6 +98,38 @@ test('quattro fonti, omonimi e anteprima da tastiera, salvataggio atomico e riap
   } finally { await backend.close(); }
 });
 
+test('la versione LRCLIB della bozza viene prima e l’anteprima segue il nuovo ordine', async ({ page, context }) => {
+  const calls = [];
+  const backend = await attachBackend(context, { findLyrics: async ({ source, ...requested }) => {
+    calls.push(requested);
+    return { source, requested, results: [
+      result(source, { metadata: fields, externalId: '44', lyrics: 'Nuova versione' }),
+      result(source, { metadata: { ...fields, album: 'Altro' }, externalId: '45', lyrics: 'Versione iniziale' }),
+    ] };
+  } });
+  try {
+    const client = apiSession(backend.origin);
+    await client.login(); await client.request('/workspace');
+    await client.request('/songs', post({ id: 'local', ...fields, lyrics: 'Testo personale',
+      lyricsOrigin: { source: 'lrclib', externalId: '45' } }));
+    await page.goto('/'); await login(page);
+    await page.locator('[data-action="view-library"]').click();
+    await page.locator('[data-action="edit-song"]').click();
+    const rows = page.locator('.lyrics-results article');
+    for (const id of ['45', '44']) {
+      await page.locator('[data-action="search-lyrics"]').press('Enter');
+      await page.locator('#lyrics-search input').press('Enter');
+      await expect(rows.first()).toContainText(id + ' · Versione importata');
+      await expect(page.locator('[data-origin-search]')).toBeHidden();
+      await rows.nth(1).locator('button').press('Enter');
+      await expect(page.locator('.lyrics-text')).toHaveText(id === '45' ? 'Nuova versione' : 'Versione iniziale');
+      await page.locator('[data-choose]').press('Enter');
+    }
+    expect(calls).toEqual([{ q: 'Riva - Isole' }, { q: 'Riva - Isole' }]);
+    expect(readWorkspace(backend.db, backend.admin.id).songs[0].lyrics).toBe('Testo personale');
+  } finally { await backend.close(); }
+});
+
 test('mobile scuro, metadati assenti, annullamento e sostituzione con scelta crediti e player continuo', async ({ page, context }) => {
   let input;
   const backend = await attachBackend(context, { findLyrics: async ({ source, ...requested }) => {
@@ -145,9 +177,10 @@ test('mobile scuro, metadati assenti, annullamento e sostituzione con scelta cre
     await edit.locator('[name=lyrics]').fill('Bozza');
     const search = async (title = 'Solo ricerca') => {
       await page.locator('[data-action="search-lyrics"]').click();
-      await expect(form.getByRole('searchbox')).toHaveValue(ownTitle + ' - Isole - Porto');
+      await expect(form.getByRole('searchbox')).toHaveValue(ownTitle + ' - Isole');
       if (title !== ownTitle) await form.getByRole('searchbox').fill(title + ' - Isole - Porto');
       await form.locator('select').selectOption('kugou');
+      await expect(form.getByRole('searchbox')).toHaveValue(title + ' - Isole - Porto');
       await form.locator('[type=submit]').click();
       await page.locator('[data-preview]').click();
       expect(input).toEqual({ ...fields, title, duration: 90, source: 'kugou' });

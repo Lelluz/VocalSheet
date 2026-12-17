@@ -923,7 +923,8 @@ function searchSongLyrics(button) {
     form.hidden = false;
     button.focus();
   }
-  disposeSearch = lyricsSearch(root, { api, escape, song, fields: Object.fromEntries(new FormData(form)), back,
+  disposeSearch = lyricsSearch(root, { api, escape, song, back,
+    fields: { ...Object.fromEntries(new FormData(form)), lyricsOrigin: songDraft.origin },
     choose: ({ lyrics, copyright, lyricsOrigin }) => {
       back();
       form.elements.lyrics.value = lyrics;

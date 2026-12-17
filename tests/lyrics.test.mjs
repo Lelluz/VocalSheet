@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setTimeout as wait } from 'node:timers/promises';
 import { createLyricsSearch } from '../server/lyrics/index.mjs';
+import { lrclibTerm, rankLrclib } from '../src/lyrics-ranking.js';
 import { apiSession, testBackend } from './helpers/database.mjs';
 
 const query = { source: 'lrclib', title: 'È qui & ora?', artist: 'Città + 海' };
@@ -9,6 +10,41 @@ const detail = { source: 'lrclib', externalId: '37' };
 const track = { id: 37, trackName: 'È qui & ora? (Live)', artistName: 'Città', albumName: 'Isola',
   duration: 182.5, instrumental: false, plainLyrics: 'È sera  🌙\r\n\r\n  Qui\rQui', syncedLyrics: '[00:01.00] Altro' };
 const fixture = value => createLyricsSearch({ fetchImpl: async () => Response.json(value) });
+
+test('Misty, tag LRCLIB separati da U+001F nella lista e nel dettaglio', async () => {
+  const misty = { ...track, trackName: 'Misty\u001fMisty', artistName: 'Sarah Vaughan',
+    albumName: 'Vaughan and Violins\u001fVaughan and Violins' };
+  const { results } = await fixture([misty, { ...track, artistName: 'Isole\u001fVoci' }])(query);
+  assert.equal(results[0].metadata.title, 'Misty');
+  assert.equal(results[0].metadata.album, 'Vaughan and Violins');
+  assert.equal(results[1].metadata.artist, 'Isole / Voci');
+  assert.deepEqual((await fixture(misty)(detail)).results[0], results[0]);
+  await assert.rejects(fixture([{ ...misty, trackName: 'Misty\n\u001fMisty' }])(query), { code: 'LYRICS_INVALID' });
+  await assert.rejects(fixture([{ ...misty, plainLyrics: 'a\u001fb' }])(query), { code: 'LYRICS_INVALID' });
+});
+
+test('LRCLIB, titolo e artista senza duplicazioni, ID prima degli indizi e ordine stabile a parità', () => {
+  const song = { title: 'Misty', artist: 'Sarah Vaughan', album: 'Vaughan And Violins', duration: 183, lyrics: 'Città!' };
+  assert.equal(lrclibTerm(song), 'Misty - Sarah Vaughan');
+  assert.equal(lrclibTerm({ ...song, title: 'Misty - Sarah Vaughan' }), 'Misty - Sarah Vaughan');
+  assert.equal(lrclibTerm({ ...song, title: 'Misty - Live' }), 'Misty - Live - Sarah Vaughan');
+  const item = (externalId, metadata, lyrics = 'Altro') => ({ externalId, status: 'available', lyrics,
+    metadata: { title: song.title, artist: song.artist, ...metadata } });
+  const results = [item('1', { artist: 'Altra voce' }), item('2', { duration: 356 }),
+    item('3', { duration: 183 }), item('4', { duration: 183, album: 'vaughan and violins' }),
+    item('5', { duration: 183, album: song.album }), item('6', { duration: 182 }, 'citta')];
+  const ids = options => rankLrclib(results, options).map(item => item.externalId);
+  assert.deepEqual(ids(song), ['6', '4', '5', '3', '2', '1']);
+  assert.deepEqual(ids({ ...song, originId: '1' }), ['1', '6', '4', '5', '3', '2']);
+  assert.equal(results[0].externalId, '1');
+});
+
+test('per la sincronizzazione contano i versi con tempi e il loro testo, anche se il testo semplice differisce', () => {
+  const song = { title: 'Misty', artist: 'Sarah Vaughan', lyrics: 'Ora qui', timing: true };
+  const results = [[], [{ text: 'Altro', start: 20 }], [{ text: 'Ora qui', start: 20 }]].map((lines, index) =>
+    ({ externalId: String(index + 1), status: 'available', metadata: {}, lyrics: 'Ora qui', timing: { lines } }));
+  assert.deepEqual(rankLrclib(results, song).map(item => item.externalId), ['3', '2', '1']);
+});
 
 test('ricerca libera per parole in qualsiasi ordine senza dedurre titolo, artista o album', async () => {
   const q = '海 & Città + È qui? #1';
