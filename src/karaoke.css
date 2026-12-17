@@ -60,9 +60,55 @@
   .karaoke [data-full-text] { margin-inline: auto; text-align: left; font-size: 20px; }
   .k-notice { text-align: center; color: var(--accent); margin-bottom: 8px; }
   .k-tools { gap: 8px; padding-block: 4px; }
-  .k-latency[open] { flex-basis: 100%; text-align: center; }
-  .k-latency :is(label, small) { margin: 6px auto; display: block; }
-  .k-latency input { margin-left: 10px; }
+  .k-listening .icon { width: 16px; height: 16px; }
+  .k-listening .lucide-chevron-down { width: 14px; }
+  .k-listening[aria-expanded="true"] .lucide-chevron-down { transform: rotate(180deg); }
+  .k-listening [data-latency-summary] { font-variant-numeric: tabular-nums; color: var(--accent); }
+  .k-listening[aria-expanded="true"] span, .k-listening span:empty { display: none; }
+  .k-latency {
+    width: min(100%, 560px); margin: 8px auto 0; padding: 10px 18px 14px; scroll-margin-bottom: 10px;
+    background: var(--theme-surface); border: 1px solid var(--line); border-radius: var(--radius-panel);
+    box-shadow: var(--theme-shadow);
+  }
+  .k-latency-heading, .k-latency-adjust, .k-latency-value { display: flex; align-items: center; gap: 12px; }
+  .k-latency-heading label { color: var(--theme-text); font-size: 14px; font-weight: 700; }
+  .k-latency-heading .text-button { margin-left: auto; }
+  .k-latency-heading .icon { width: 15px; height: 15px; }
+  .k-latency-value {
+    gap: 4px; flex-shrink: 0; white-space: nowrap; padding-right: 10px; border-radius: var(--radius-medium); border: 1px solid var(--line);
+    background: var(--theme-input); color: var(--muted); font-size: 12px;
+  }
+  .k-latency-value:focus-within { outline: 2px solid var(--theme-focus); outline-offset: 1px; }
+  .k-latency-value input[type="number"] {
+    appearance: textfield; width: 66px; padding: 4px; min-height: 34px; text-align: right;
+    background: transparent; border: 0; outline: none; font-weight: 600; color: var(--accent);
+  }
+  .k-latency-value input::-webkit-inner-spin-button { appearance: none; }
+  .k-latency-adjust { margin: 8px 0 10px; gap: 16px; }
+  .k-latency-adjust button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 98px;
+    min-height: 38px; border-radius: var(--radius-medium); background: var(--accent-soft);
+    color: var(--accent); font-weight: 650; font-size: 13px;
+  }
+  .k-latency-adjust button:hover:enabled { box-shadow: inset 0 0 0 1px var(--theme-selected-line); }
+  .k-latency-adjust .icon { width: 16px; height: 16px; }
+  .k-latency-adjust input[type="range"] {
+    flex: 1; width: 100%; min-width: 0; padding: 0; margin: 0; border: 0; cursor: pointer; appearance: none;
+    background:
+      linear-gradient(var(--muted), var(--muted)) center / 1px 14px no-repeat,
+      linear-gradient(to right, var(--line) min(50%, var(--position)), var(--accent) min(50%, var(--position)),
+        var(--accent) max(50%, var(--position)), var(--line) max(50%, var(--position))) center / 100% 4px no-repeat;
+  }
+  .k-latency-adjust input::-webkit-slider-thumb {
+    appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--accent);
+    border: 2px solid var(--theme-surface); box-shadow: 0 0 0 1px var(--accent);
+  }
+  .k-latency-adjust input::-moz-range-thumb {
+    width: 12px; height: 12px; border-radius: 50%; background: var(--accent);
+    border: 2px solid var(--theme-surface); box-shadow: 0 0 0 1px var(--accent);
+  }
+  .k-latency small { display: block; font-size: 12px; line-height: 1.5; }
+  .k-latency [data-latency-label]:not(:empty) { margin-top: 4px; }
   .k-editor { display: block; width: min(100%, 970px); padding-top: 6px; padding-bottom: 40px; }
   .k-editor > p { margin: 12px 0; }
   .k-history [data-state] { margin-left: auto; font-variant-numeric: tabular-nums; }
@@ -126,6 +172,15 @@
 }
 @media screen and (max-width: 450px) {
   .studio-layout .workspace-tabs .karaoke-button .icon { width: 16px; height: 16px; }
+}
+@media screen and (max-width: 520px) {
+  .k-latency { padding: 10px 12px 12px; }
+  .k-latency-heading { gap: 8px; }
+  .k-latency-heading label { font-size: 13px; }
+  .k-latency-heading .text-button { flex-shrink: 0; }
+  .k-latency-value input[type="number"] { width: 58px; }
+  .k-latency-adjust { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 0; }
+  .k-latency-adjust input[type="range"] { grid-row: 1; grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .karaoke * { transition: none; animation: none; }

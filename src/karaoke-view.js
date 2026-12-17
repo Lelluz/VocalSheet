@@ -6,6 +6,8 @@ import { karaokeEditor } from './karaoke-editor.js';
 
 const seconds = ms => (ms / 1000).toFixed(3) + ' s';
 const states = { incompatible: 'Base incompatibile', unverified: 'Base da verificare', verified: 'Base verificata' };
+const latencyLimit = 2000;
+const latencyStep = 50;
 
 // A temporary cursor in the setlist. The underlying page, layout and selection stay mounted.
 export function openKaraoke({ songs, selected, setlist, player, api, escape, read, commit, recheck, panel, exit }) {
@@ -114,7 +116,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       showMessage(suggestion ? 'Cambio in pausa. Nessuna corrispondenza in questo punto.' : '', suggestion?.ms);
     } else {
       const label = find('[data-latency-label]');
-      const text = 'Pitch · ' + pitchMs + ' ms';
+      const text = pitchMs ? `Compensazione automatica del pitch · ${pitchMs} ms` : '';
       if (label.textContent !== text) label.textContent = text;
       let message = '';
       if (suggestion?.target === role) message = 'Cambio in pausa. Nessuna corrispondenza in questo punto.';
@@ -209,11 +211,29 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       ${expected.original && track.verses.length ? `<button class="button secondary" data-search>${icon('search')} Cerca sincronizzazione online</button>` : ''}
       ${(expected.original || doc) && track.verses.length ? `<button class="button primary" data-manual>${icon('pencil')} Crea o correggi manualmente</button>` : ''}
       ${doc && expected.instrumental ? `<button class="button secondary" data-adapt>${icon('audio-lines')} Adattamento della base · ${states[map?.status || 'unverified']}</button>` : ''}
-      <details class="k-latency"><summary>${icon('headphones')} Ascolto</summary>
-        <label>Ritardo dispositivo (ms)<input type="number" step="1" min="-2000" max="2000" value="${latency}" data-latency></label>
-        <small data-latency-label></small><small>Solo durante la riproduzione. Un valore positivo ritarda il testo su questo dispositivo.</small>
-      </details>
-    </div>`;
+      <button class="button secondary k-listening" aria-controls="k-latency" aria-expanded="false">
+        ${icon('headphones')} Ascolto<span data-latency-summary></span>${icon('chevron-down')}
+      </button>
+    </div>
+    <section id="k-latency" class="k-latency" aria-label="Ascolto" hidden>
+      <div class="k-latency-heading">
+        <label for="k-delay">Allineamento del testo</label>
+        <div class="k-latency-value">
+          <input id="k-delay" type="number" step="1" min="-${latencyLimit}" max="${latencyLimit}" required
+            data-latency aria-describedby="k-unit k-latency-help" title="Da −${latencyLimit} a +${latencyLimit} ms">
+          <span id="k-unit">ms</span>
+        </div>
+        <button class="text-button" data-latency-reset>${icon('rotate-ccw')} Azzera</button>
+      </div>
+      <div class="k-latency-adjust">
+        <button data-earlier title="Anticipa il testo di ${latencyStep} ms">${icon('minus')} Anticipa</button>
+        <input type="range" min="-${latencyLimit}" max="${latencyLimit}" step="1" data-latency-range
+          aria-label="Anticipa o ritarda il testo" aria-describedby="k-latency-help">
+        <button data-later title="Ritarda il testo di ${latencyStep} ms">Ritarda ${icon('plus')}</button>
+      </div>
+      <small id="k-latency-help"><span data-latency-feedback role="status"></span> Solo per questa sessione.</small>
+      <small data-latency-label></small>
+    </section>`;
     refreshIcons(pane);
     find('.k-stage').onclick = event => {
       const button = event.target.closest('[data-verse-start], [data-listen]');
@@ -223,9 +243,7 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
       suggestion = null;
       seek(time, button.hasAttribute('data-listen'));
     };
-    find('[data-latency]').oninput = event => {
-      if (event.target.validity.valid) latency = event.target.valueAsNumber || 0;
-    };
+    bindListening();
     find('[data-full]').onclick = () => {
       const full = find('[data-full-text]');
       const show = full.hidden;
@@ -241,6 +259,40 @@ export function openKaraoke({ songs, selected, setlist, player, api, escape, rea
     if (find('[data-manual]')) find('[data-manual]').onclick = () => edit(false);
     if (find('[data-adapt]')) find('[data-adapt]').onclick = () => edit(true);
     tick();
+  }
+
+  function bindListening() {
+    const toggle = find('.k-listening'), panel = find('.k-latency');
+    const field = find('[data-latency]'), slider = find('[data-latency-range]');
+    const earlier = find('[data-earlier]'), later = find('[data-later]'), reset = find('[data-latency-reset]');
+    function adjust(value, typing = false) {
+      latency = Math.max(-latencyLimit, Math.min(latencyLimit, value));
+      if (!typing) field.value = latency;
+      slider.value = latency;
+      slider.style.setProperty('--position', (50 + latency / latencyLimit * 50) + '%');
+      const shift = `${Math.abs(latency)} ms ${latency < 0 ? 'prima' : 'dopo'}`;
+      slider.setAttribute('aria-valuetext', latency ? shift : 'Nessuno spostamento');
+      find('[data-latency-feedback]').textContent = latency ? `In riproduzione il testo appare ${shift}.`
+        : 'Se il testo arriva prima della voce, scegli Ritarda.';
+      find('[data-latency-summary]').textContent = latency ? `${latency > 0 ? '+' : ''}${latency} ms` : '';
+      earlier.disabled = latency === -latencyLimit;
+      later.disabled = latency === latencyLimit;
+      reset.disabled = latency === 0;
+    }
+    toggle.onclick = () => {
+      panel.hidden = !panel.hidden;
+      toggle.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) panel.scrollIntoView({ block: 'nearest' });
+    };
+    field.oninput = () => {
+      if (field.validity.valid) adjust(field.valueAsNumber, true);
+    };
+    field.onblur = () => adjust(Number.isFinite(field.valueAsNumber) ? Math.round(field.valueAsNumber) : latency);
+    slider.oninput = () => adjust(slider.valueAsNumber);
+    earlier.onclick = () => adjust(latency - latencyStep);
+    later.onclick = () => adjust(latency + latencyStep);
+    reset.onclick = () => adjust(0);
+    adjust(latency);
   }
 
   function renderText(full) {

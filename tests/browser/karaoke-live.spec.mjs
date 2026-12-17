@@ -388,6 +388,55 @@ for (const lost of [false, true]) {
   });
 }
 
+test('Ascolto su mobile, anticipo, ritardo e azzeramento restano nella sessione karaoke', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = await prepare(backend);
+    await addSong(backend, client);
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.goto('/'); await login(page); await open(page);
+    const toggle = page.getByRole('button', { name: /^Ascolto/ });
+    const panel = page.getByRole('region', { name: 'Ascolto' });
+    const field = panel.getByRole('spinbutton', { name: 'Allineamento del testo' });
+    const slider = panel.getByRole('slider');
+    const earlier = panel.getByRole('button', { name: 'Anticipa' });
+    const later = panel.getByRole('button', { name: 'Ritarda' });
+    const reset = panel.getByRole('button', { name: 'Azzera' });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.press('Enter');
+    await expect(field).toHaveValue('0');
+    await expect(reset).toBeDisabled();
+    await expect(panel.locator('[data-latency-label]')).toBeHidden();
+    expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await earlier.press('Enter');
+    await expect(field).toHaveValue('-50');
+    await expect(slider).toHaveAttribute('aria-valuetext', '50 ms prima');
+    await slider.press('ArrowRight');
+    await expect(field).toHaveValue('-49');
+    await slider.press('Home');
+    await expect(earlier).toBeDisabled();
+    await field.fill('1980');
+    await later.click();
+    await expect(later).toBeDisabled();
+    await expect(slider).toHaveValue('2000');
+    await expect(panel).toContainText('2000 ms dopo');
+    await toggle.click();
+    await expect(panel).toBeHidden();
+    await expect(toggle).toContainText('+2000 ms');
+    await page.locator('[data-next]').click();
+    await toggle.click();
+    await expect(field).toHaveValue('2000');
+    await reset.click();
+    await expect(slider).toHaveValue('0');
+    await later.press('Enter');
+    await expect(field).toHaveValue('50');
+    await page.keyboard.press('Escape');
+    await open(page);
+    await toggle.click();
+    await expect(field).toHaveValue('0');
+  } finally { await backend.close(); }
+});
+
 test('piccola altezza, offset, pausa, buffering e ritorno visibile, pitch e base incompatibile', async ({ page, context }, testInfo) => {
   const backend = await attachBackend(context);
   try {
@@ -413,11 +462,11 @@ test('piccola altezza, offset, pausa, buffering e ritorno visibile, pitch e base
     await setTime(page, 1020);
     await expect(active).toHaveCount(1);
     await page.screenshot({ path: testInfo.outputPath('compact.png') });
-    await page.locator('.k-latency summary').click();
+    await page.getByRole('button', { name: 'Ascolto' }).click();
     await fill(page, '[data-latency]', 1000);
     await play(page);
     await expect(active).toHaveCount(0);
-    await expect(page.locator('[data-latency-label]')).toHaveText(/Pitch · [1-9]\d* ms/);
+    await expect(page.locator('[data-latency-label]')).toHaveText(/Compensazione automatica del pitch · [1-9]\d* ms/);
     await expect(active).toHaveCount(1);
     await audio.evaluate(a => {
       a.pause();
