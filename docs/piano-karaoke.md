@@ -1,6 +1,6 @@
 # Piano per testi sincronizzati, modalità karaoke e video
 
-**Revisione del 17 dicembre 2026 · Piano approvato, fase 1 da avviare.** La prima versione utilizzabile arriva alla fine della fase 3. Con un testo salvato e la registrazione originale si potrà preparare il karaoke cercando i tempi online oppure segnandoli durante l'ascolto. Una volta salvati i tempi, basterà il server locale per cantare anche senza Internet, Python o VocalSheet Audio.
+**17 dicembre 2026 · Fase 1 conclusa con limiti di copertura, fase 2 da avviare.** La prima versione utilizzabile arriva alla fine della fase 3. Con un testo salvato e la registrazione originale si potrà preparare il karaoke cercando i tempi online oppure segnandoli durante l'ascolto. Una volta salvati i tempi, basterà il server locale per cantare anche senza Internet, Python o VocalSheet Audio.
 
 ## Percorso di lavoro
 
@@ -25,11 +25,13 @@ Dalla scaletta, **Karaoke** apre una vista accanto a **Modalità palco**. Se esi
 
 ## 1. Ricerca delle sincronizzazioni
 
-**Misurare quanti brani sono utilizzabili e quanto lavoro serve per correggerli.** Preparare una prova isolata, senza migrazioni, scritture nella libreria o installazione di modelli.
+**Esito della [prova isolata su 27 brani](karaoke-fase1.md).** Su 108 ricerche LRCLIB ha fornito inizi di riga per 8 brani, senza fini né parole. Better Lyrics, QQ Music e KuGou hanno chiesto accesso su tutte le 81 ricerche. Un controllo tecnico separato ha confermato intervalli di riga e parola in TTML e QRC e soli inizi in KuGou. Nessuna versione del campione è pronta per il canto senza completamenti. Su Caruso lo scarto varia durante il brano. Restano da misurare la precisione delle parole online sulla stessa registrazione e il tempo effettivo di correzione.
+
+**Decisione per le fasi 2 e 3.** Procedere anche da zero. Usare LRCLIB per proporre punti di ascolto. Offrire TTML e QRC come proposte da verificare quando disponibili, KuGou come ulteriore traccia per l'editor. Conservare estremità ignote e occorrenze ambigue. La conferma richiede confronto e ascolto. Il [laboratorio](../tools/karaoke/probe.mjs) non introduce comandi nell'app, migrazioni o salvataggi.
 
 ### Cosa riusare
 
-La [ricerca dei testi](architecture.md#ricerca-dei-testi) usa già quattro fonti su due servizi HTTP. Il [pannello](../src/lyrics-search.js) gestisce scelta della fonte, annullamento, confronto e ripresa dell'ultima risposta. Oggi il [risultato comune](../server/lyrics/common.mjs) contiene testo semplice. I tempi eventualmente presenti a monte vengono scartati. La loro disponibilità e precisione sulla registrazione scelta restano da misurare.
+La [ricerca dei testi](architecture.md#ricerca-dei-testi) usa già quattro fonti su due servizi HTTP. Il [pannello](../src/lyrics-search.js) gestisce scelta della fonte, annullamento, confronto e ripresa dell'ultima risposta. Il [risultato comune](../server/lyrics/common.mjs) contiene testo semplice. Solo il [percorso sperimentale](../tools/karaoke/timing.mjs) recupera anche i tempi.
 
 | Fonte | Punto di partenza | Cosa verificare nella risposta |
 | --- | --- | --- |

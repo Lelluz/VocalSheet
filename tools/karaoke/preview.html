@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="it" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VocalSheet · Prova di sincronizzazione</title>
+  <link rel="stylesheet" href="/src/style.css">
+  <style>
+    body { display: block; height: auto; overflow: auto; }
+    main { width: min(100% - 32px, 44rem); margin: 24px auto; padding-bottom: var(--audio-player-height, 64px); }
+    header { position: sticky; top: 0; padding: 14px 0; background: #faf7f2; border-bottom: 1px solid #d5c8bf; }
+    h1 { font-size: 1.35rem; margin-bottom: .6rem; }
+    label, output, small { display: block; margin-top: .5rem; }
+    input { max-width: 100%; }
+    #offset { width: 7rem; }
+    #lines { font-size: 1.2rem; }
+    #lines > div { padding: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.5rem; }
+    #lines button { color: #73350d; margin-right: .6rem; text-decoration: underline; font-variant-numeric: tabular-nums; }
+    #lines .current { background: #f3e4d1; border-radius: .4rem; }
+    .current .singing { color: white; background: #753412; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Prova di sincronizzazione</h1>
+      <label>Registrazione locale <input type="file" id="file" accept="audio/*"></label>
+      <label>Ritardo del testo (ms) <input id="offset" type="number" step="1" value="0"></label>
+      <output id="summary">Avvia la prova dal comando di ricerca.</output>
+      <small>Usa i tempi per spostarti. Solo gli intervalli completi si illuminano. Verifica la registrazione all’ascolto.</small>
+    </header>
+    <section id="lines" aria-label="Testo salvato"></section>
+  </main>
+</body>
+</html>

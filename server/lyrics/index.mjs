@@ -3,7 +3,7 @@ import { lyricsClient } from './http.mjs';
 import { lrclib } from './lrclib.mjs';
 import { betterLyrics, isBetterSource } from './better-lyrics.mjs';
 
-export function createLyricsSearch(options) {
+export function createLyricsSearch({ parseTiming, ...options } = {}) {
   const getLibrary = lyricsClient(options);
   const getBetter = lyricsClient(options);
   return async (input, { signal } = {}) => {
@@ -15,8 +15,8 @@ export function createLyricsSearch(options) {
       requested = { externalId: input.externalId };
     } else requested = searchMetadata(input);
     const results = source === 'lrclib'
-      ? await lrclib(requested, { getJson: getLibrary, signal })
-      : await betterLyrics(source, requested, { getJson: getBetter, signal });
+      ? await lrclib(requested, { getJson: getLibrary, signal, parseTiming })
+      : await betterLyrics(source, requested, { getJson: getBetter, signal, parseTiming });
     signal?.throwIfAborted();
     return { source, requested, results };
   };

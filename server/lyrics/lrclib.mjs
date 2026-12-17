@@ -5,9 +5,8 @@ const validId = id => Number.isSafeInteger(id) && id > 0;
 
 function plainText(track) {
   const { plainLyrics, syncedLyrics } = track;
-  for (const value of [plainLyrics, syncedLyrics]) {
-    if (value != null && typeof value !== 'string') throw invalidResponse();
-  }
+  if (plainLyrics != null && typeof plainLyrics !== 'string') throw invalidResponse();
+  if (!plainLyrics?.trim() && syncedLyrics != null && typeof syncedLyrics !== 'string') throw invalidResponse();
   if (track.instrumental) return '';
   const raw = plainLyrics?.trim() ? plainLyrics : syncedLyrics || '';
   if (raw.length > 200000) throw invalidResponse();
@@ -17,22 +16,23 @@ function plainText(track) {
     .join('\n');
 }
 
-function record(track, expectedId) {
+function record(track, parseTiming, expectedId) {
   if (!validId(track?.id) || (expectedId && String(track.id) !== expectedId)
     || typeof track.instrumental !== 'boolean') throw invalidResponse();
   const result = lyricsResult('lrclib', { externalId: String(track.id), title: track.trackName,
     artist: track.artistName, album: track.albumName, duration: track.duration,
     instrumental: track.instrumental, lyrics: plainText(track) });
   if (!result.metadata.title || !result.metadata.artist) throw invalidResponse();
+  if (parseTiming) result.timing = parseTiming(result, track.syncedLyrics);
   return result;
 }
 
-export async function lrclib(requested, { getJson, signal }) {
+export async function lrclib(requested, { getJson, signal, parseTiming }) {
   if (requested.externalId !== undefined) {
     const id = requested.externalId;
     if (typeof id !== 'string' || !validId(Number(id)) || String(Number(id)) !== id) throw invalidQuery();
     const track = await getJson(new URL('https://lrclib.net/api/get/' + id), { signal });
-    return [record(track, id)];
+    return [record(track, parseTiming, id)];
   }
   const url = new URL('https://lrclib.net/api/search');
   if (requested.q) url.searchParams.set('q', requested.q);
@@ -43,5 +43,5 @@ export async function lrclib(requested, { getJson, signal }) {
   }
   const tracks = await getJson(url, { signal });
   if (!Array.isArray(tracks) || tracks.length > 20) throw invalidResponse();
-  return tracks.map(track => record(track));
+  return tracks.map(track => record(track, parseTiming));
 }

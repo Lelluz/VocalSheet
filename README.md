@@ -276,7 +276,7 @@ $audioDev = Join-Path $env:TEMP 'vocalsheet-audio-development'
 
 Keep the native window open. The connection and file-based MDX tests in settings use temporary results that expire after five minutes. Generating a track from a saved song requires a companion with `durable-mdx-v1` support.
 
-For background, see the [audio integration plan](docs/piano-audio.md), [vocal separation plan](docs/piano-vocal-remover.md) and [karaoke proposal](docs/piano-karaoke.md). The proposal describes ideas for future work.
+For background, see the [audio integration plan](docs/piano-audio.md), [vocal separation plan](docs/piano-vocal-remover.md) and [karaoke plan](docs/piano-karaoke.md). The [timing experiment](docs/karaoke-fase1.md) runs separately from the app. Karaoke editing and playback are planned for phase 3.
 
 </details>
 

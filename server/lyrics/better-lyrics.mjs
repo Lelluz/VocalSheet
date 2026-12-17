@@ -10,7 +10,7 @@ const sources = new Map([
 
 export const isBetterSource = source => sources.has(source);
 
-export async function betterLyrics(source, requested, { getJson, signal }) {
+export async function betterLyrics(source, requested, { getJson, signal, parseTiming }) {
   const { path, provider, key, parse } = sources.get(source);
   const url = new URL(path, 'https://api.betterlyrics.org');
   url.searchParams.set('s', requested.title);
@@ -29,5 +29,7 @@ export async function betterLyrics(source, requested, { getJson, signal }) {
   const raw = data[key];
   if (raw !== null && (typeof raw !== 'string' || raw.length > 500000 || !raw.isWellFormed())) throw invalidResponse();
   const parsed = raw?.trim() ? parse(raw) : {};
-  return [lyricsResult(source, { ...parsed, instrumental: data.instrumental })];
+  const result = lyricsResult(source, { ...parsed, instrumental: data.instrumental });
+  if (parseTiming) result.timing = parseTiming(result, raw);
+  return [result];
 }

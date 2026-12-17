@@ -4,7 +4,7 @@ import { invalidResponse } from './common.mjs';
 const reject = () => { throw invalidResponse(); };
 
 // Nessun DOM o risolutore esterno. Limiti anche per documenti piccoli con molti nodi.
-function readXml(xml, { open, text, close }) {
+export function readXml(xml, { open, text, close }) {
   const parser = new SaxesParser({ xmlns: true });
   const path = [];
   let nodes = 0, attributes = 0;

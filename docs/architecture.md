@@ -126,6 +126,8 @@ La risposta è `{source, requested, results}`. `requested` contiene i campi di r
 
 LRCLIB preferisce `plainLyrics`, con ripiego su `syncedLyrics` senza marcatori temporali LRC. Il testo conserva spazi, strofe e ripetizioni, con terminatori LF e limite di 200000 caratteri. Tutti i campi sono dati esterni da rendere con `escape()`.
 
+Il [laboratorio karaoke](karaoke-fase1.md) abilita la lettura separata dei tempi con un'opzione interna di `createLyricsSearch`. La POST ordinaria non accetta opzioni temporali e restituisce solo il contratto precedente. Un `syncedLyrics` malformato non invalida un `plainLyrics` utilizzabile. Nessuno dei due percorsi salva i tempi.
+
 Le sole altre fonti accettate passano da [better-lyrics.mjs](../server/lyrics/better-lyrics.mjs) su `https://api.betterlyrics.org`. Una GET per ricerca con `s` e, se disponibili, `a`, `al` e `d` arrotondato al secondo intero. Nessun dettaglio per ID, chiave, ricerca alternativa automatica o cache locale. Si verifica anche `X-Provider` quando presente.
 
 | `source` | Endpoint | Dati letti |
