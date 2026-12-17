@@ -368,6 +368,38 @@ test('snapshot SQLite e media conserva frammenti, ambiguità e mappa della sola 
   } finally { copy.close(); }
 });
 
+test('SimpMusic elabora solo LRC locali, separa le provenienze e conserva i tempi nel backup', async t => {
+  const calls = [];
+  const b = await setup(t, { findLyrics: createLyricsSearch({ fetchImpl: async url => calls.push(url) }) });
+  const initial = await b.get();
+  const input = { source: 'simpmusic', lrc: '[offset:25]\n' + source };
+  const parse = body => b.client.request('/lyrics/timing', post(body));
+  assert.equal((await b.client.request('/lyrics/search', post(input))).status, 400);
+  for (const body of [{ ...input, title: 'Riva' }, { ...input, lrc: 'Senza tempi' },
+    { ...input, lrc: '[00:80.00]Errore' }, { ...input, lrc: '[00:00.00]<img src=x>' },
+    { ...input, lrc: '[00:01.00]' }, { ...input, lrc: 12 }]) {
+    assert.equal((await parse(body)).status, 400);
+  }
+  assert.equal((await parse({ ...input, lrc: source.repeat(500) })).status, 413);
+  const result = await parse(input);
+  assert.equal(result.status, 200);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(await b.get(), initial);
+  const [item] = result.data.results;
+  assert.equal(item.timing.offsetMs, 25);
+  const { content } = timingProposal(lyrics, item.timing, 5000);
+  assert.deepEqual(content.origin, { source: 'simpmusic', externalId: null });
+  assert.deepEqual(content.lines.map(line => [line.start, line.end]), [[105, null], [1000, null], [2300, null]]);
+  assert.equal((await b.write('POST', { ...content, origin: { source: 'simpmusic', externalId: 'YtFixture01' } })).status, 400);
+  assert.equal((await b.write('POST', content)).status, 200);
+  const archive = (await b.client.request('/backup/archive')).data;
+  assert.equal(await upload(b, b.client, '/restore/archive', archive, true), 200);
+  assert.deepEqual((await b.get()).document.origin, content.origin);
+  assert.equal(b.song().lyrics, lyrics);
+  assert.equal(b.song().copyright, 'Miei');
+  assert.equal(b.song().lyricsOrigin.source, 'qq');
+});
+
 test('ricerca con limiti HTTP condivisi e salvataggio esplicito di LRC, TTML e QRC su testo indipendente', async t => {
   let now = 0;
   const calls = [];

@@ -3,6 +3,7 @@ import { icon, refreshIcons } from './icons.js';
 import { bindSearchStatus } from './loading.js';
 
 export const lyricsSources = { lrclib: 'LRCLIB', 'better-lyrics': 'Better Lyrics', qq: 'QQ Music', kugou: 'KuGou' };
+export const timingSources = { ...lyricsSources, simpmusic: 'SimpMusic' };
 const availability = { available: 'Testo disponibile', missing: 'Testo mancante', instrumental: 'Brano strumentale' };
 const errors = {
   LYRICS_QUERY: 'Controlla titolo, artista e album.',
@@ -15,10 +16,30 @@ const errors = {
   LYRICS_TIMEOUT: 'Tempo scaduto. La fonte non ha risposto in tempo.',
 };
 const deadlines = new Map();
-const service = source => source === 'lrclib' ? 'lrclib' : 'better-lyrics';
+const service = source => ['lrclib', 'simpmusic'].includes(source) ? source : 'better-lyrics';
+
+function simpMusicFields(song, escape) {
+  const query = new URLSearchParams({ q: [song.title, song.artist].filter(Boolean).join(' ') });
+  const site = 'https://lyrics.simpmusic.org/#/';
+  const link = (path, label) => `<a class="text-button" href="${escape(site + path)}" target="_blank" rel="noopener noreferrer">${label} ${icon('external-link')}</a>`;
+  return `<div data-simpmusic hidden>
+    <div class="timing-controls">
+      ${song.youtubeMusic ? link('video/' + encodeURIComponent(song.youtubeMusic.id), 'Apri il video associato su SimpMusic') : ''}
+      ${link('search?' + query, 'Cerca titolo e artista su SimpMusic')}
+    </div>
+    <p>Apri SimpMusic in una nuova scheda. Scegli la versione e copia il testo con i tempi da <strong>Synced lyrics</strong>. Il confronto avviene in locale.</p>
+    <label>Incolla il testo sincronizzato di SimpMusic
+      <textarea name="lrc" spellcheck="false" placeholder="[00:12.50] Prima riga…" required disabled></textarea>
+    </label>
+    <button class="button primary" type="submit">${icon('eye')} Confronta tempi</button>
+  </div>`;
+}
 
 function validResult(item, source) {
-  return item?.source === source && isLyricsOrigin({ source, externalId: item.externalId })
+  return item?.source === source && (source === 'simpmusic'
+    ? item.externalId === null && item.timing?.origin?.source === source && item.timing.origin.externalId === null
+      && Array.isArray(item.timing.lines) && item.status === 'available'
+    : isLyricsOrigin({ source, externalId: item.externalId }))
     && item.metadata && typeof item.metadata === 'object' && !Array.isArray(item.metadata)
     && ['title', 'artist', 'album'].every(key => item.metadata[key] === undefined || typeof item.metadata[key] === 'string')
     && (item.metadata.duration === undefined || Number.isFinite(item.metadata.duration))
@@ -29,6 +50,7 @@ function validResult(item, source) {
 
 // Una sola richiesta e al massimo l'ultima risposta riuscita per fonte nella modale.
 export function lyricsSearch(root, { api, escape, song, fields = {}, choose, back, timingPreview }) {
+  const sources = timingPreview ? timingSources : lyricsSources;
   const history = new Map();
   const catalogs = [song?.youtubeMusic, song?.deezer];
   if (song?.audio?.original?.source === 'deezer') catalogs.reverse();
@@ -43,11 +65,12 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
       <div class="lyrics-search-row">
         <input type="search" name="q" required maxlength="2606" value="${escape(initial)}"
           aria-label="Titolo, artista o album" aria-describedby="lyrics-format" placeholder="Titolo, artista o album…">
-        <select name="source" aria-label="${timingPreview ? 'Fonte dei tempi' : 'Fonte del testo'}">${Object.entries(lyricsSources).map(([id, name]) =>
+        <select name="source" aria-label="${timingPreview ? 'Fonte dei tempi' : 'Fonte del testo'}">${Object.entries(sources).map(([id, name]) =>
           `<option value="${id}">${name}</option>`).join('')}</select>
         <button type="submit" class="button primary">${icon('search')} <span></span></button>
       </div>
       <p id="lyrics-format"></p>
+      ${timingPreview ? simpMusicFields(song, escape) : ''}
       <div class="search-feedback">
         <div class="lyrics-message" role="status"></div>
         <button type="button" class="text-button" data-stop aria-label="Annulla ricerca" hidden>${icon('x')} Annulla</button>
@@ -59,6 +82,7 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     <p class="lyrics-hint">Verifica versione e crediti. Usa solo testi che puoi conservare, modificare e stampare. Mantieni le attribuzioni dovute.</p>
   </div><div class="lyrics-preview" hidden></div>`;
   const form = find('form'), field = form.elements.q, select = form.elements.source, submit = find('[type="submit"]');
+  const paste = find('[data-simpmusic]'), lrc = form.elements.lrc, compare = paste?.querySelector('button');
   const stop = find('[data-stop]'), message = find('.lyrics-message');
   const list = find('.lyrics-results'), preview = find('.lyrics-preview'), panel = find('.lyrics-search');
   const setSearchStatus = bindSearchStatus({ status: message, results: list, cancel: stop, field, submit });
@@ -78,9 +102,15 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
   function controls() {
     clearTimeout(timer);
     const seconds = wait();
-    submit.disabled = seconds > 0;
+    const local = select.value === 'simpmusic';
+    if (paste) {
+      paste.hidden = lrc.disabled = !local;
+      field.hidden = field.disabled = submit.hidden = local;
+      compare.disabled = !local || Boolean(request);
+    }
+    submit.disabled = local || seconds > 0;
     submit.querySelector('span').textContent = 'Cerca';
-    const free = select.value === 'lrclib';
+    const free = local || select.value === 'lrclib';
     field.placeholder = free ? 'Titolo, artista o album…' : 'Titolo - Artista - Album';
     find('#lyrics-format').textContent = free ? '' : 'Scrivi il titolo oppure usa il formato «Titolo - Artista - Album». L’album è facoltativo.';
     find('.lyrics-limit').textContent = seconds > 0 ? `Riprova tra ${seconds} s` : '';
@@ -116,36 +146,47 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
       `<article>${details(item)}${item.status === 'available' ?
         `<button type="button" class="button secondary square-button" title="${timingPreview ? 'Confronta tempi' : 'Anteprima del testo'}" data-preview="${index}" aria-label="${timingPreview ? 'Confronta tempi' : 'Anteprima'} ${index + 1} · ${escape(item.metadata.title || lyricsSources[source])}">${icon('eye')}</button>` : ''}</article>`).join('');
     refreshIcons(panel);
-    setSearchStatus(request && lyricsSources[source], notice || summary);
+    if (source === 'simpmusic') setSearchStatus(false, request ? 'Lettura dei tempi…' : notice);
+    else setSearchStatus(request && sources[source], notice || summary);
   }
 
   async function search(event) {
     event.preventDefault();
     if (request || wait() > 0) return;
+    const local = select.value === 'simpmusic';
     const term = field.value.trim();
-    if (!term) return showResults('Inserisci un titolo, un artista o un album.');
-    const input = query(term), { source } = input;
+    if (!local && !term) return showResults('Inserisci un titolo, un artista o un album.');
+    const input = local ? { source: 'simpmusic', lrc: lrc.value } : query(term);
+    const { source } = input;
     const controller = new AbortController();
     request = controller;
     showResults();
     try {
       const data = await api.request(timingPreview ? '/lyrics/timing' : '/lyrics/search', { method: 'POST', body: input, signal: controller.signal });
       if (request !== controller) return;
-      if (data?.source !== source || !Array.isArray(data.results) || data.results.length > 20
+      if (data?.source !== source || !Array.isArray(data.results) || data.results.length > 20 || (local && data.results.length !== 1)
         || !data.results.every(item => validResult(item, source))) {
         throw new SyntaxError();
       }
-      history.set(source, { term, query: input, results: data.results });
+      if (!local) history.set(source, { term, query: input, results: data.results });
       request = null;
       showResults();
+      if (local) openPreview(compare, data.results[0]);
     } catch (error) {
       if (request !== controller) return;
       request = null;
+      if (local && ['LYRICS_QUERY', 'BODY_SIZE'].includes(error.code)) {
+        showResults(error.code === 'BODY_SIZE' ? 'Testo troppo lungo. La richiesta supera 16 KiB.'
+          : 'Controlla il formato LRC. Ogni verso deve iniziare con un tempo come [00:12.50].');
+        lrc.focus();
+        return;
+      }
       if (error.code === 'LYRICS_RATE') deadlines.set(service(source), Date.now() + (error.retryAfter || 1) * 1000);
       const reason = error.status === 401 ? 'Sessione scaduta. Accedi di nuovo.' :
         errors[error.code] || (error instanceof SyntaxError ? errors.LYRICS_INVALID : errors.LYRICS_UNAVAILABLE);
       showResults(reason + (history.has(source) ? ' Restano disponibili i risultati precedenti.' : ''));
-      if (wait() <= 0) submit.querySelector('span').textContent = 'Riprova';
+      if (local) lrc.focus();
+      else if (wait() <= 0) submit.querySelector('span').textContent = 'Riprova';
     }
   }
 
@@ -159,15 +200,15 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
     previewButton = null;
   }
 
-  function openPreview(button) {
+  function openPreview(button, item) {
     const entry = history.get(select.value);
-    const item = entry?.results[button.dataset.preview];
-    if (request || item?.status !== 'available' || field.value.trim() !== entry.term) return;
     previewButton = button;
     panel.hidden = true;
     preview.hidden = false;
     if (timingPreview) {
-      preview.innerHTML = details(item);
+      preview.innerHTML = item.source === 'simpmusic'
+        ? '<h3>SimpMusic · Tempi incollati</h3><p>Gli inizi di riga permettono di saltare al verso. Per evidenziarlo durante il canto, aggiungi anche la fine nell’editor manuale.</p>'
+        : details(item);
       disposePreview = timingPreview(item, preview, closePreview);
       return;
     }
@@ -199,12 +240,16 @@ export function lyricsSearch(root, { api, escape, song, fields = {}, choose, bac
 
   form.onsubmit = search;
   form.oninput = () => { cancel(); showResults(); };
-  stop.onclick = () => { cancel(); showResults('Ricerca annullata.'); submit.focus(); };
+  stop.onclick = () => { cancel(); showResults('Ricerca annullata.'); (select.value === 'simpmusic' ? compare : submit).focus(); };
   if (back) find('[data-back]').onclick = back;
   panel.onclick = event => {
     const button = event.target.closest('button');
     if (!button) return;
-    if (button.dataset.preview) openPreview(button);
+    if (button.dataset.preview) {
+      const entry = history.get(select.value);
+      const item = entry?.results[button.dataset.preview];
+      if (!request && item?.status === 'available' && field.value.trim() === entry.term) openPreview(button, item);
+    }
     if (button.dataset.history) {
       cancel();
       select.value = button.dataset.history;

@@ -90,7 +90,7 @@ export function validateDocument(doc, lyrics, textHash) {
   check(only(audio, ['id', 'hash', 'durationMs']) && typeof audio.id === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(audio.id)
     && hash(audio.hash) && uint(audio.durationMs) && audio.durationMs > 0);
   check(isLyricsOrigin(origin) || (only(origin, ['source', 'externalId'])
-    && ['manual', 'ai'].includes(origin.source) && origin.externalId === null));
+    && ['manual', 'ai', 'simpmusic'].includes(origin.source) && origin.externalId === null));
   const verses = new Map(savedVerses(lyrics).map(row => [row.index, row]));
   check(verses.size <= 20000, 'Il testo supera 20.000 righe cantabili.');
   if (doc.ambiguous !== undefined) {

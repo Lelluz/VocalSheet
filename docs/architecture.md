@@ -130,7 +130,9 @@ LRCLIB preferisce `plainLyrics`, con ripiego su `syncedLyrics` senza marcatori t
 
 La POST ordinaria non accetta opzioni temporali. `POST /api/lyrics/timing` aggiunge il [parser della fase 1](../server/lyrics/timing.mjs) ai medesimi client e limiti. Un `syncedLyrics` malformato lascia utilizzabile il `plainLyrics` valido. Entrambe le ricerche sono di sola lettura.
 
-Le sole altre fonti accettate passano da [better-lyrics.mjs](../server/lyrics/better-lyrics.mjs) su `https://api.betterlyrics.org`. Una GET per ricerca con `s` e, se disponibili, `a`, `al` e `d` arrotondato al secondo intero. Nessun dettaglio per ID, chiave, ricerca alternativa automatica o cache locale. Si verifica anche `X-Provider` quando presente.
+Solo `POST /api/lyrics/timing` accetta anche `{"source":"simpmusic","lrc":"[00:12.50] Prima riga"}`. Il [pannello](../src/lyrics-search.js) apre il [sito SimpMusic](https://lyrics.simpmusic.org/) su richiesta con titolo e artista oppure ID YouTube Music. Il server locale analizza il testo incollato entro i 16 KiB del corpo JSON, senza chiamate esterne. Richiede almeno una riga di testo con inizio valido. Restituisce una sola proposta con `requested` e `metadata` vuoti ed `externalId: null`. La provenienza è dichiarata solo per i [tempi](karaoke-fase2.md#simpmusic).
+
+Better Lyrics, QQ Music e KuGou passano da [better-lyrics.mjs](../server/lyrics/better-lyrics.mjs) su `https://api.betterlyrics.org`. Una GET per ricerca con `s` e, se disponibili, `a`, `al` e `d` arrotondato al secondo intero. Nessun dettaglio per ID, chiave, ricerca alternativa automatica o cache locale. Si verifica anche `X-Provider` quando presente.
 
 | `source` | Endpoint | Dati letti |
 | --- | --- | --- |

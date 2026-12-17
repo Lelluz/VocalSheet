@@ -14,6 +14,8 @@
 
 **Cerca sincronizzazione online** apre il [confronto della fase 2](karaoke-fase2.md) sul testo salvato. Seleziona la fonte, cerca, confronta e ascolta prima di confermare. LRCLIB spesso fornisce soltanto gli attacchi. Una riga senza fine resta da completare. Le ripetizioni ambigue sono indicate singolarmente. L’importazione sostitutiva richiede la conferma della perdita delle correzioni. **Tempi e LRC** mostra il documento e permette di esportare o eliminare la sincronizzazione.
 
+Per [SimpMusic](karaoke-fase2.md#simpmusic) apri il sito dal pannello, copia **Synced lyrics** e incolla le righe con i tempi in VocalSheet. **Confronta tempi** avvia il confronto locale.
+
 ## Da zero o da tempi parziali
 
 1. Apri **Crea o correggi manualmente**. In **Tempi sull’originale** scegli la riga. I numeri contano anche intestazioni e righe vuote, che mantengono il proprio posto nel testo.

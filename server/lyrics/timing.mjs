@@ -2,7 +2,7 @@ import { qrcBody, readXml } from './xml.mjs';
 import { timedText } from './timed-text.mjs';
 import { words } from '../../src/karaoke-alignment.js';
 
-const formats = { lrclib: 'lrc', kugou: 'lrc', qq: 'qrc', 'better-lyrics': 'ttml' };
+const formats = { lrclib: 'lrc', simpmusic: 'lrc', kugou: 'lrc', qq: 'qrc', 'better-lyrics': 'ttml' };
 const maxTime = 86400000;
 const reject = () => { throw new RangeError('Tempi non interpretabili'); };
 

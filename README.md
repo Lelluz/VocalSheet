@@ -127,6 +127,8 @@ Use material you have permission to store, edit, print and export. **Crediti / c
 
 All setlists share the timing. Changing even spaces or line breaks can invalidate it. **Annulla** keeps your draft. **Salva ed elimina sincronizzazione** removes the timing and backing map across setlists. Removing the vocal recording keeps both. A different recording shows **Da verificare**. Use **Cerca testo** separately to change the words.
 
+For **SimpMusic**, choose it under **Fonte dei tempi** and open the title and artist search or the linked YouTube Music video. Copy **Synced lyrics** from [SimpMusic Lyrics](https://lyrics.simpmusic.org/), paste it into VocalSheet and choose **Confronta tempi**. VocalSheet parses the LRC locally. If only line starts are available, use **Testo integrale** to jump to them and **Crea o correggi manualmente** to add ends for highlighting.
+
 This [timing workflow](docs/karaoke-fase2.md) runs without the audio companion. Online timing availability varies by service and recording.
 
 ### Sing from a setlist

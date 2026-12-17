@@ -1,8 +1,8 @@
-import { lyricsSearch, lyricsSources } from './lyrics-search.js';
+import { lyricsSearch, timingSources } from './lyrics-search.js';
 import { savedVerses } from './karaoke-alignment.js';
 import { exportLrc, timingProposal, validateDocument } from './karaoke.js';
 
-const labels = { manual: 'Manuale', ai: 'AI', ...lyricsSources };
+const labels = { manual: 'Manuale', ai: 'AI', ...timingSources };
 const states = { verified: 'Verificata', unverified: 'Da verificare', incompatible: 'Incompatibile', absent: 'Assente' };
 const time = ms => ms === null ? '—' : (ms / 1000).toFixed(3) + ' s';
 

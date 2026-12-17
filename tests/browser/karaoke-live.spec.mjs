@@ -53,6 +53,59 @@ async function addSong(backend, client) {
   await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'prima', selectedSongId: 'fixture' } });
 }
 
+test('SimpMusic da tastiera su mobile, confronto locale, annullamento e salvataggio dopo ascolto', async ({ context, page }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = await prepare(backend);
+    const youtubeMusic = { id: 'YtFixture01', title: 'Riva', artist: 'Isole', album: 'Porto', duration: 5 };
+    expect((await client.request('/songs/fixture', { method: 'PATCH', body: { youtubeMusic } })).status).toBe(200);
+    const get = () => readTiming(backend.db, backend.admin.id, 'fixture').document;
+    const requests = [];
+    page.on('request', request => {
+      if (request.url().includes('/api/lyrics/')) requests.push(request.postDataJSON());
+    });
+    await context.route('https://**/*', route => route.abort());
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.goto('/'); await login(page);
+    await open(page);
+    await page.locator('[data-search]').press('Enter');
+    const select = page.getByLabel('Fonte dei tempi');
+    await select.selectOption('simpmusic');
+    await expect(page.getByRole('link', { name: /video associato/ })).toHaveAttribute('href', 'https://lyrics.simpmusic.org/#/video/YtFixture01');
+    await expect(page.getByRole('link', { name: /Cerca titolo/ })).toHaveAttribute('href', 'https://lyrics.simpmusic.org/#/search?q=Riva+Isole');
+    const paste = page.getByLabel('Incolla il testo sincronizzato di SimpMusic');
+    const compare = page.getByRole('button', { name: 'Confronta tempi' });
+    await paste.fill('Senza tempi');
+    await select.selectOption('lrclib');
+    await expect(paste).toBeHidden();
+    await expect(page.locator('#lyrics-search input')).toHaveValue('Riva - Isole - Porto');
+    await select.selectOption('simpmusic');
+    expect(requests).toEqual([]);
+    await compare.press('Enter');
+    await expect(page.locator('.lyrics-message')).toContainText('formato LRC');
+    await expect(paste).toBeFocused();
+    await paste.fill(source);
+    expect(await page.locator('.modal-content').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await compare.press('Enter');
+    await expect(page.locator('[data-jump]')).toHaveCount(3);
+    await page.keyboard.press('Escape');
+    await expect(compare).toBeFocused();
+    await expect(paste).toHaveValue(source);
+    expect(get()).toBeNull();
+    await compare.press('Enter');
+    await expect(page.locator('.lyrics-preview [data-save]')).toBeDisabled();
+    await page.locator('[data-jump]').first().press('Enter');
+    await expect(page.locator('[data-heard]')).toBeEnabled();
+    await page.locator('[data-pause]').click();
+    await page.locator('[data-heard]').check();
+    await page.locator('.lyrics-preview [data-save]').press('Enter');
+    await expect(page.locator('[data-manual]')).toBeVisible();
+    expect(get().origin).toEqual({ source: 'simpmusic', externalId: null });
+    expect(get().lines.map(line => line.start)).toEqual([105, 1000, 2300]);
+    expect(requests).toEqual(['Senza tempi', source, source].map(lrc => ({ source: 'simpmusic', lrc })));
+  } finally { await backend.close(); }
+});
+
 test('due brani in scaletta, LRCLIB simulato e marcatura manuale, riapertura offline e base ripristinata', async ({ context, page }, testInfo) => {
   test.setTimeout(90000);
   const calls = [];

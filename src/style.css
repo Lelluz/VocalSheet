@@ -599,6 +599,8 @@
 #song-form .form-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lyrics-search-row { display: grid; grid-template-columns: minmax(0, 1fr) 145px auto; gap: 10px; }
 .lyrics-search-row > * { min-height: 44px; }
+.lyrics-search-row [hidden] { display: none; }
+.lyrics-search-row input[hidden] + select { grid-column: 1 / -1; }
 .lyrics-search-row .button { min-width: 104px; }
 #lyrics-format:not(:empty) { margin-top: 8px; }
 #lyrics-format, .lyrics-hint, .lyrics-limit, .lyrics-preview p, .lyrics-info small {
