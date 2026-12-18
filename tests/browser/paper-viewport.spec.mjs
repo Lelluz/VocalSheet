@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { attachBackend, login } from './backend.mjs';
-import { apiSession } from '../helpers/database.mjs';
+import { apiSession, png } from '../helpers/database.mjs';
+import { readWorkspace } from '../../server/db.mjs';
 
 async function setup(page, context) {
   const backend = await attachBackend(context);
@@ -19,6 +20,66 @@ const geometry = holder => holder.evaluate(element => {
   const rect = element.getBoundingClientRect();
   const transform = new DOMMatrixReadOnly(getComputedStyle(element).transform);
   return { x: rect.x, y: rect.y, width: rect.width, height: rect.height, zoom: transform.a, panX: transform.e, panY: transform.f };
+});
+
+test('stage navigation reuses A4 pages and emergency artwork, saving only a changed song', async ({ page, context }) => {
+  const backend = await attachBackend(context);
+  try {
+    const client = apiSession(backend.origin);
+    await client.login(); await client.request('/workspace');
+    const lyrics = Array.from({ length: 40 }, (_, i) => 'Verso ' + (i + 1)).join('\n');
+    for (const id of ['Prima', 'Seconda']) {
+      await client.request('/songs', { method: 'POST', body: { id, title: id, artist: 'Coro', lyrics } });
+    }
+    await client.request('/setlists', { method: 'POST', body: { id: 'live', name: 'Live', songIds: ['Prima', 'Seconda'] } });
+    await client.request('/settings', { method: 'PATCH', body: { activeSetId: 'live', selectedSongId: 'Prima' } });
+    await page.goto('/'); await login(page);
+    await page.locator('[data-action="song-menu"]').first().click();
+    await page.getByRole('dialog').locator('[data-action="edit-cover"]').click();
+    await page.getByLabel('Nuova cover').setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
+    const cached = page.waitForResponse('**/api/backup?metadata=1');
+    await page.locator('#save-cover').click();
+    await (await cached).finished();
+    await page.locator('[data-action="stage"]').first().click();
+    await expect(page.locator('.stage-controls strong')).toHaveText('1 / 4');
+    const requests = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (path === '/api/backup' || path === '/api/settings') requests.push(path);
+    });
+    await page.evaluate(() => {
+      const measure = CanvasRenderingContext2D.prototype.measureText;
+      window.measuredVerses = 0;
+      CanvasRenderingContext2D.prototype.measureText = function (text) {
+        if (text.startsWith('Verso ')) window.measuredVerses++;
+        return measure.call(this, text);
+      };
+    });
+    await page.keyboard.press('PageDown');
+    await expect(page.locator('.paper-lyrics')).toContainText('Verso 40');
+    await page.keyboard.press('PageUp');
+    await expect(page.locator('.paper-lyrics')).toContainText('Verso 1');
+    expect(requests).toEqual([]);
+    await page.keyboard.press('PageDown');
+    const saved = page.waitForResponse('**/api/settings');
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('.paper-header h2')).toHaveText('Seconda');
+    expect((await saved).status()).toBe(200);
+    expect(readWorkspace(backend.db, backend.admin.id).selectedSongId).toBe('Seconda');
+    expect(requests).toEqual(['/api/settings']);
+    expect(await page.evaluate(() => window.measuredVerses)).toBe(0);
+
+    await page.keyboard.press('Escape');
+    await page.route('**/api/settings', route => route.abort());
+    await page.locator('[data-action="toggle-theme"]').click();
+    const download = page.waitForEvent('download');
+    await page.locator('[data-action="emergency"]').click();
+    const chunks = [];
+    for await (const chunk of await (await download).createReadStream()) chunks.push(chunk);
+    const backup = JSON.parse(Buffer.concat(chunks));
+    expect(backup.incomplete).toBe(false);
+    expect(backup.attachments.map(image => image.base64)).toEqual([png.toString('base64')]);
+  } finally { await context.close(); await backend.close(); }
 });
 
 test('wheel zoom anchors the sheet, dragging and animated reset preserve A4 and workspace', async ({ page, context }, testInfo) => {

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import Database from 'better-sqlite3';
 import { openDatabase, readWorkspace } from '../server/db.mjs';
 import { readTiming, timingBytes } from '../server/karaoke.mjs';
+import { manifestBytes } from '../server/backup-manifest.mjs';
 import { snapshotInstallation } from '../server/media-snapshots.mjs';
 import { apiSession, png, testBackend } from './helpers/database.mjs';
 import { wav } from './helpers/audio.mjs';
@@ -296,6 +297,7 @@ test('archivi con e senza originale, hash, budget, rinomina storica, rollback e 
   const size = bytes.readUInt32BE(8);
   const manifest = JSON.parse(bytes.subarray(12, size + 12));
   const { karaoke, ...without } = manifest;
+  assert.equal(manifestBytes(b.db, b.admin.id, b.workspace()), size);
   assert.equal(timingBytes(b.db, b.admin.id), size - Buffer.byteLength(JSON.stringify(without)));
   assert.equal(karaoke[0].document.lines[0].corrected, true);
   const pack = callback => {

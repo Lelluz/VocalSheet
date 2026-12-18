@@ -1,8 +1,30 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testBackend, apiSession, png } from './helpers/database.mjs';
+import { manifestBytes } from '../server/backup-manifest.mjs';
+import { readWorkspace } from '../server/db.mjs';
 
 const upload = { method: 'PUT', body: { mime: 'image/png', base64: png.toString('base64') } };
+
+test('manifest budget matches the exported bytes with shared covers and independent Base64 padding', async t => {
+  const backend = await testBackend();
+  t.after(() => backend.close());
+  const { db, admin, origin } = backend;
+  const client = apiSession(origin);
+  await client.login(); await client.request('/workspace');
+  for (const [index, padding] of [0, 1, 2, 0].entries()) {
+    const id = 'song-' + index;
+    await client.request('/songs', { method: 'POST', body: { id, title: 'Città 🌙', artist: 'Coro', lyrics: 'Una "voce"\nDue' } });
+    const bytes = Buffer.concat([png, Buffer.alloc(padding)]);
+    const result = await client.request('/songs/' + id + '/cover', { method: 'PUT', body: { mime: 'image/png', base64: bytes.toString('base64') } });
+    assert.equal(result.status, 200);
+  }
+  const archive = (await client.request('/backup/archive')).data;
+  const size = archive.readUInt32BE(8);
+  assert.equal(JSON.parse(archive.subarray(12, 12 + size)).attachments.length, 3);
+  assert.equal(manifestBytes(db, admin.id, readWorkspace(db, admin.id)), size);
+});
+
 test('shared cover replacement is private, atomic, revision protected and included in backups', async t => {
   const backend = await testBackend(); t.after(() => backend.close());
   const a = apiSession(backend.origin), b = apiSession(backend.origin), stale = apiSession(backend.origin);

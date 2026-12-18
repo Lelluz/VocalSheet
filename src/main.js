@@ -185,10 +185,18 @@ function toggleAudioNotifications() {
 audioCompanion.onJobs = paintAudioJobs;
 audioCompanion.onReady = job => toast(`Base per «${job.source.title}» pronta da ascoltare e salvare.`);
 
-function cacheCovers() {
+async function loadCoverAttachments(workspace) {
+  if (!workspace.songs.some(song => coverUrl(song.cover))) return [];
+  return (await api.request('/backup?metadata=1')).attachments;
+}
+
+function cacheCovers(workspace) {
+  const covers = new Set(workspace.songs.map(song => coverUrl(song.cover)).filter(Boolean));
+  cachedAttachments = cachedAttachments.filter(image => covers.has('/api/covers/' + image.id));
+  if (cachedAttachments.length === covers.size) return;
   const generation = sessionGeneration, revision = api.etag;
-  api.request('/backup?metadata=1').then(backup => {
-    if (generation === sessionGeneration && revision === api.etag) cachedAttachments = backup.attachments;
+  loadCoverAttachments(workspace).then(attachments => {
+    if (generation === sessionGeneration && revision === api.etag) cachedAttachments = attachments;
   }).catch(() => {});
 }
 
@@ -209,7 +217,7 @@ async function persist(removal, artwork) {
     }
     saveError = null;
     // Cache image bytes for an emergency copy, including while the server is offline later.
-    cacheCovers();
+    cacheCovers(saved);
     return true;
   } catch (error) {
     if (generation !== sessionGeneration) return false;
@@ -236,7 +244,7 @@ function recalculatePages() {
 
 const cover = (song, cls = '') => coverHTML(song, cls, escape);
 
-function render() {
+function render({ reusePages = false } = {}) {
   const scrollPositions = new Map($$('[data-scroll-region]').map(element => [element.dataset.scrollRegion, [element.scrollLeft, element.scrollTop]]));
   paperViewport.disconnect();
   const previousViewKey = $('.page-content')?.dataset.viewKey;
@@ -246,7 +254,7 @@ function render() {
   if (!user || user.mustChangePassword) return renderAccess();
   const current = setlist();
   if (view === 'setlist' && !current) view = 'setlists';
-  if (view === 'setlist') recalculatePages();
+  if (view === 'setlist' && !reusePages) recalculatePages();
   audioCompanion.reconcileSongs(state.songs);
   audioPlayer.refresh(state.songs, state.setlists, saver?.confirmed.setlists || state.setlists);
   paintSetlistItemSettings();
@@ -466,20 +474,25 @@ function attachDragAndDrop() {
 }
 
 function selectSong(id) {
-  if (audioPlayer.songId && audioPlayer.songId !== id) audioPlayer.reset();
-  state.selectedSongId = id;
-  const index = pages.findIndex(p => p.songId === id);
-  currentPage = Math.max(0, index);
-  persist(); render();
+  showPage(pages.findIndex(page => page.songId === id));
 }
 
 function changePage(direction) {
-  currentPage = Math.max(0, Math.min(pages.length - 1, currentPage + direction));
-  if (pages[currentPage]) {
-    if (audioPlayer.songId && audioPlayer.songId !== pages[currentPage].songId) audioPlayer.reset();
-    state.selectedSongId = pages[currentPage].songId;
+  showPage(currentPage + direction);
+}
+
+function showPage(index) {
+  const page = pages[index];
+  if (!page) return;
+  // A failed edit can leave changed lyrics or layout in memory before a full render.
+  const reusePages = !saveError;
+  if (audioPlayer.songId && audioPlayer.songId !== page.songId) audioPlayer.reset();
+  currentPage = index;
+  if (state.selectedSongId !== page.songId) {
+    state.selectedSongId = page.songId;
+    persist();
   }
-  persist(); render();
+  render({ reusePages });
 }
 
 function openModal(title, subtitle, content, options = {}) {
@@ -725,7 +738,7 @@ function findMissingCovers() {
     } catch (error) {
       if (!signal.aborted) message = error.message;
     } finally {
-      if (saved && generation === sessionGeneration) cacheCovers();
+      if (saved && generation === sessionGeneration) cacheCovers(saver.confirmed);
       if (status.isConnected) {
         start.hidden = true;
         const outcome = message || (signal.aborted ? 'Recupero interrotto.' : 'Recupero completato.');
@@ -1138,16 +1151,13 @@ audioPlayer.onPitchChange = value => {
   paintSetlistItemSettings();
 };
 
-async function mutateAttachments(operation, batch = false) {
+async function mutateAttachments(operation, deferCoverCache = false) {
   if (pendingSaves || saveError) throw new Error('Completa il salvataggio o conserva la copia di emergenza e ricarica prima di modificare gli allegati.');
   const generation = sessionGeneration; pendingSaves++; paintSaveStatus();
   try {
     const workspace = await saver.run(operation);
     if (generation !== sessionGeneration) return;
-    if (!batch) {
-      const cached = new Set(cachedAttachments.map(item => '/api/covers/' + item.id));
-      if (workspace.songs.some(song => coverUrl(song.cover) && !cached.has(song.cover))) cacheCovers();
-    }
+    if (!deferCoverCache) cacheCovers(workspace);
     state = workspace;
     render();
     return workspace;
@@ -1332,11 +1342,11 @@ async function drawPage(page, index, total) {
 async function loadWorkspace() {
   const generation = sessionGeneration;
   const result = await api.request('/workspace');
-  const backup = await api.request('/backup?metadata=1');
+  const attachments = await loadCoverAttachments(result.workspace);
   if (generation !== sessionGeneration) return;
   if (karaoke) exitKaraoke();
   audioPlayer.reset();
-  state = result.workspace; cachedAttachments = backup.attachments;
+  state = result.workspace; cachedAttachments = attachments;
   saver = new WorkspaceSaver(api, state); saveError = null;
   pendingSaves = 0; saveSequence = 0; currentPage = 0;
   closeModal(); render();
@@ -1638,10 +1648,14 @@ function settingsModal(category = 'appearance') {
             method: 'POST', onProgress: percentage => {
               if (percentage !== null) setStatus(button, percentage === 100 ? 'Ripristino…' : `Caricamento ${percentage}%`, true);
             },
-          }) : api.request('/restore', { method: 'POST', body: imported, revision: true }));
+          }) : api.request('/restore', { method: 'POST', body: imported, revision: true }), true);
           if (generation !== sessionGeneration) return;
           state = restored; saver = new WorkspaceSaver(api, state);
-          cachedAttachments = (await api.request('/backup?metadata=1')).attachments;
+          // A restored archive can reuse an existing cover ID with different bytes.
+          cachedAttachments = [];
+          const attachments = await loadCoverAttachments(restored);
+          if (generation !== sessionGeneration) return;
+          cachedAttachments = attachments;
           currentPage = 0; searchTerm = ''; view = 'setlist'; closeModal(); render(); toast('Il tuo studio è stato ripristinato');
         } catch (error) { toast(error.message, 'error'); restore(); }
       });
