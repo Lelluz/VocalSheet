@@ -14,7 +14,7 @@ Build a setlist, rehearse in your key, and take your lyrics on stage or print th
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/setlist-dark.png">
-  <img src="docs/setlist-light.png" alt="The Sunset Sessions setlist with Paper Boats selected, its A4 lyric sheet on the right and the rehearsal player set to −2 semitones." width="100%">
+  <img src="docs/setlist-light.png" alt="Paper Boats is selected in Sunset Sessions. Its A4 lyric sheet appears on the right, and the player is paused at 1:21 with pitch set to −2 semitones." width="100%">
 </picture>
 
 ## One song, two shows
